@@ -1,16 +1,18 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>이방뭐야 — 비공개 AI 테스트</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>이방뭐야 — 비공개 AI 테스트</title></head>
 <body>
 <!-- TODO(design): operator-only diagnostic page; do not link from public site. -->
 <main>
 <h1>비공개 AI 테스트</h1>
-<p>등록된 테스트 계정 전용. 합성 샘플을 권장합니다. 실제 파일은 모든 참여자가 후보 메시지의 Supabase·OpenAI 전송에 동의한 경우만 사용하세요. 일부 식별자를 치환하더라도 완전한 익명화는 아닙니다.</p>
-<fieldset id="auth"><legend>테스트 계정</legend>
-<p><label>Supabase 공개 anon / publishable key <input id="key" type="password" autocomplete="off"></label></p>
-<p><label>이메일 <input id="email" type="email" autocomplete="username"></label></p>
-<p><label>비밀번호 <input id="password" type="password" autocomplete="current-password"></label></p>
-<button id="login" type="button">로그인</button></fieldset>
+<p>비밀 링크 전용. 합성 샘플을 권장합니다. 실제 파일은 모든 참여자가 후보 메시지의 Supabase·OpenAI 전송에 동의한 경우만 사용하세요. 일부 식별자를 치환하더라도 완전한 익명화는 아닙니다.</p>
+<fieldset id="auth" hidden><legend>최초 1회 비밀 링크 설정</legend>
+<p><label>Supabase legacy anon JWT <input id="key" type="password" autocomplete="off"></label></p>
+<button id="generate" type="button">비밀 링크 생성</button>
+<p><label>Edge Function Secret: AI_TEST_LINK_SHA256 <input id="digest" type="text" readonly size="64"></label></p>
+<p><label>테스트 링크 <textarea id="link" readonly rows="4" cols="45"></textarea></label></p>
+<p>위 Secret을 Supabase에 저장한 뒤 링크를 개인적으로 보관하세요. 다음부터 링크만 열면 됩니다.</p>
+</fieldset>
 <fieldset id="setup" disabled><legend>테스트 대화</legend>
 <label>샘플 <select id="sample"><option value="duo">1:1</option><option value="group">단톡방</option><option value="fixture">AI 규칙 검증 샘플</option></select></label>
 <button type="button" id="loadSample">샘플 불러오기</button>
@@ -37,18 +39,25 @@
 <script src="engine.js?v=20261211-14a"></script>
 <script src="storage.js?v=20261211-private1"></script>
 <script src="common.js"></script>
-<script src="ai-test.js?v=20261211-private1"></script>
+<script src="ai-test.js?v=20261211-private2"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
-let session=null,chat=null,isPrivate=false,preview=null,decisions={},offsets={},busy=false,requests=0;
+let session=PrivateAI.readLink(location.hash),chat=null,isPrivate=false,preview=null,decisions={},offsets={},busy=false,requests=0;
 for(const id of Engine.AI_V2_RULES){const o=document.createElement('option');o.value=id;o.textContent=id+' — '+SPEC[id].name;$('rule').append(o);}
 $('rule').value='R029';
 function invalidate(){preview=null;$('approve').checked=false;$('payload').value='';$('send').disabled=true;$('coverage').textContent='';}
-function setBusy(b){busy=b;$('auth').disabled=b||!!session;$('setup').disabled=b||!session;$('review').disabled=b||!chat;$('send').disabled=b||!preview||!$('approve').checked||requests>=2||isPrivate&&!$('consent').checked;}
+function setBusy(b){busy=b;$('auth').hidden=!!session;$('auth').disabled=b||!!session;$('setup').disabled=b||!session;$('review').disabled=b||!chat;$('send').disabled=b||!preview||!$('approve').checked||requests>=2||isPrivate&&!$('consent').checked;}
 async function action(fn){if(busy)return;setBusy(true);try{await fn();}catch(e){status(e.message||'테스트 오류');}finally{setBusy(false);}}
 function setChat(c,privateFile){chat=c;isPrivate=privateFile;decisions={};offsets={};invalidate();$('results').textContent='';$('finish').disabled=true;status('로컬 대화 '+c.msgs.length+'개 · '+c.people.length+'명');}
-$('login').onclick=()=>action(async()=>{const password=$('password').value;$('password').value='';session=await PrivateAI.login($('key').value.trim(),$('email').value,password);$('key').value='';status('로그인 완료. 서버는 지정 테스트 계정만 허용합니다.');});
+$('generate').onclick=()=>action(async()=>{
+ const r=await PrivateAI.createLink($('key').value.trim(),location.origin+location.pathname);
+ $('key').value='';$('digest').value=r.digest;$('link').value=r.url;
+ status('Secret을 저장하고 생성된 링크를 여세요.');
+});
+if(session){history.replaceState(null,'',location.pathname+location.search);status('비밀 링크 준비 완료');}
+else status('최초 1회 비밀 링크를 생성하세요.');
+setBusy(false);
 $('loadSample').onclick=()=>action(async()=>{
  const k=$('sample').value;
  if(k==='fixture'){
