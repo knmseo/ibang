@@ -45,3 +45,14 @@ assert.equal(E.statsCards(adaptive).length,8);
 const old=P.parse(mk('2025년 12월 1일 월요일\n[가] [오전 9:00] 최초\n2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:01] 사진 5장'),'kakao');
 assert.equal(old.room.firstObserved.text,'최초');assert.equal(old.msgs[1].photoCount,5);assert.equal(old.msgs.length,2);
 console.log('adaptive statistics fixtures passed');
+
+const inviteChat=P.parse(mk('2025년 12월 1일 월요일\n[가] [오전 9:00] 초대\n[나] [오전 9:01] 첫 인사\n2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:01] 반가워'),'kakao');
+const opening=E.statsCards(inviteChat)[0];assert.equal(opening.excerpt,'첫 인사');assert.equal(opening.firstName,'나');assert.equal(opening.day,'2025. 12. 1.');
+const echoes={room:{name:'echo'},people:['가','나'],msgs:[]};
+for(let i=0;i<10;i++)echoes.msgs.push({a:i%2,t:i,type:'text',text:'😀'});
+for(let i=0;i<8;i++)echoes.msgs.push({a:i%2,t:10+i,type:'text',text:'이모티콘'});
+for(let i=0;i<6;i++)echoes.msgs.push({a:i%2,t:20+i,type:'emoticon'});
+for(let i=0;i<4;i++)echoes.msgs.push({a:i%2,t:30+i,type:'text',text:'축하해'});
+const echo=E.statCandidates(echoes).pool.find(x=>x.kind==='echo');
+assert.equal(echo.excerpt,'축하해');assert.equal(echo.count,4);
+console.log('invitation and emoticon exclusion fixtures passed');
