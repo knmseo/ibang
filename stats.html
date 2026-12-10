@@ -130,7 +130,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-9a"></script>
-<script src="engine.js?v=20261211-9b"></script>
+<script src="engine.js?v=20261211-10a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
 <script src="statviz.js?v=20261211-10a"></script>
@@ -145,19 +145,19 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   setAdVisible(bottomAd,false);setAdVisible(inter,false);
   function syncAds(){var privateOpen=false;adSlots.forEach((el,i)=>setAdVisible(el,rendered&&finished&&!privateOpen&&i===cur));setAdVisible(bottomAd,rendered&&finished&&!privateOpen);}
   function openTransition(){if(transitionShown)return false;transitionShown=true;inter.hidden=false;inter.style.display='';inter.classList.add('on');skip.focus();return true;}
-  function closeTransition(){inter.classList.remove('on');setAdVisible(inter,false);location.href='certs.html?room='+key+'&v=20261211-9b';}
+  function closeTransition(){inter.classList.remove('on');setAdVisible(inter,false);location.href='certs.html?room='+key+'&v=20261211-10a';}
   skip.addEventListener('click',closeTransition);
   inter.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeTransition();}else if(e.key==='Tab'){e.preventDefault();skip.focus();}});
   var steps=['대화 정리','기록 측정','기관 배정','대표 인증서 선정','발급 순번 기록'];
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
-  function ready(){if(!rendered||!finished)return;syncAds();bar.style.width='100%';stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=async()=>{if(navigating)return;navigating=true;btn.disabled=true;try{if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}if(!openTransition())location.href='certs.html?room='+key+'&v=20261211-9b';}catch(e){navigating=false;fail(e.message);}};}
+  function ready(){if(!rendered||!finished)return;syncAds();bar.style.width='100%';stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=async()=>{if(navigating)return;navigating=true;btn.disabled=true;try{if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}if(!openTransition())location.href='certs.html?room='+key+'&v=20261211-10a';}catch(e){navigating=false;fail(e.message);}};}
   var session=key==='upload'?IB.sessionId():null;
   var data;
   try{
     data=await new Promise((resolve,reject)=>{
-      worker=new Worker('analysis-worker.js?v=20261211-9b');
+      worker=new Worker('analysis-worker.js?v=20261211-10a');
       worker.onerror=()=>{const e=Error('심사 Worker 오류');reject(e);fail(e.message);};
       worker.onmessage=async ({data:d})=>{
         if(d.error){reject(Error(d.error));fail(d.error);return;}
@@ -195,11 +195,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   }
   var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=v=>'<p class="lead">'+esc(v)+'</p>';
   // Private excerpts only when explicitly revealed. Never included in saved cards.
-  var privateText=()=>''; // 대화 내용(문장·단어·사이트)은 카드에 보이지 않음
+
   function bars(rows){return '<div class="bars">'+rows.map(x=>'<div><div class="l"><span>'+esc(x.name)+'</span><span>'+esc(x.label)+'</span></div><i style="background:currentColor;width:'+Math.max(0,Math.min(100,x.share))+'%"></i></div>').join('')+'</div>';}
   function render(c){
     switch(c.kind){
-      case 'opening':return title('우리 방의 시작')+big('D+'+fmt(c.dplus))+p('최초 확인 기록 '+c.day+' · '+c.asOf+' 기준')+p('실제 방 개설일은 알 수 없어 내보내기 파일의 최초 기록으로 계산합니다.')+p('첫 메시지 · '+(c.firstName||'')+(c.firstType==='text'?'':' · '+(c.firstType==='photo'?'미디어':'이모티콘')))+privateText(c.excerpt,'첫 번째 대화 멘트 보기');
+      case 'opening':return title('우리 방의 시작')+big('D+'+fmt(c.dplus))+p('최초 확인 기록 '+c.day+' · '+c.asOf+' 기준')+p('실제 방 개설일은 알 수 없어 내보내기 파일의 최초 기록으로 계산합니다.')+p('첫 메시지 · '+(c.firstName||'')+(c.firstType==='text'?'':' · '+(c.firstType==='photo'?'미디어':'이모티콘')));
       case 'peakPeriod':return title('가장 활발했던 '+(c.period==='month'?'달':'날'))+big(c.label)+p(fmt(c.chars)+'자 · 전체 글자 수의 '+pct(c.share))+lead('공백 제외 글자 수 기준');
       case 'total':return title('우리 방의 말풍선')+big(fmt(c.total)+'개')+p(c.people+'명이 보낸 2026년 메시지 전체')+lead('텍스트 및 미디어 메시지 포함');
       case 'chars':return title('우리 방이 쓴 원고')+big(fmt(c.pages)+'장')+p(fmt(c.total)+'자 · 200자 원고지 기준');
@@ -208,16 +208,16 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'talker':return title('가장 말 많이 한 사람')+big(c.top[0].name)+p(fmt(c.top[0].chars)+'자 · '+pct(c.top[0].share))+bars(c.top.slice(0,8).map(x=>({name:x.name,label:fmt(x.chars)+'자',share:x.share})))+lead('공백 제외 글자 수 순위');
       case 'hours':{const max=Math.max(...c.hours)||1;return title('시간대별 메시지')+big(String(c.peakHour).padStart(2,'0')+'시')+'<svg viewBox="0 0 288 110" role="img" aria-label="시간대별 메시지 막대그래프" style="width:100%;height:110px">'+c.hours.map((v,i)=>'<rect x="'+(i*12+1)+'" y="'+(90-85*v/max)+'" width="9" height="'+(85*v/max)+'" fill="currentColor"><title>'+i+'시 '+v+'개</title></rect>').join('')+'<text x="0" y="107" fill="currentColor" font-size="10">0시</text><text x="136" y="107" fill="currentColor" font-size="10">12시</text><text x="267" y="107" fill="currentColor" font-size="10">23시</text></svg>'+p('가장 활발한 시간: '+fmt(c.hours[c.peakHour])+'개');}
       case 'burst':return title('채팅방이 터진 10분')+big(fmt(c.count)+'개')+p(c.label+'부터 10분 이내')+lead('연속 10분 구간 중 최다');
-      case 'drip':return title('올해의 드립')+big(c.count+'명')+p(c.name+'의 메시지 · '+c.label)+privateText(c.excerpt,'올해의 드립 보기')+lead('직후 2분 내 서로 다른 멤버의 ㅋㅋ 반응 추정');
+      case 'drip':return title('올해의 드립')+big(c.count+'명')+p(c.name+'의 메시지 · '+c.label)+lead('직후 2분 내 서로 다른 멤버의 ㅋㅋ 반응 추정');
       case 'photoDay':return title('사진첩이 된 하루')+big(fmt(c.total)+'장')+p(c.label+' · 전체 사진의 '+pct(c.share));
       case 'percentile':return title('대화량 상위')+big(pct(c.topPercent))+p('비교 대화방 '+fmt(c.sampleSize)+'개 · 메시지 수 기준');
       case 'continuous':return title('최장 대화')+big(dur(c.minutes))+p('시작 · '+c.startLabel)+p('종료 · '+c.endLabel)+p(fmt(c.count)+'개 메시지')+lead('메시지 간격 10분 이하로 이어진 구간');
-      case 'word':return title('우리 방의 단골 단어')+big(fmt(c.count)+'회')+privateText(c.word,'가장 많이 사용된 단어 보기')+lead('URL·일부 불용어 제외, 표기 단위 집계');
+      case 'word':return title('우리 방의 단골 단어')+big(fmt(c.count)+'회')+lead('URL·일부 불용어 제외, 표기 단위 집계');
       case 'shortLong':return title('단답 vs 장문')+big(pct(c.short)+' / '+pct(c.long))+bars([{name:'단답 (5자 이하)',label:pct(c.short),share:c.short},{name:'중간 (6–59자)',label:pct(c.middle),share:c.middle},{name:'장문 (60자 이상)',label:pct(c.long),share:c.long}])+lead('텍스트 메시지 수 기준 · 공백 제외');
       case 'longest':return title('가장 긴 말풍선')+big(fmt(c.v)+'자')+p(c.name+' · '+c.label)+lead('공백 제외');
       case 'median':return title('우리 방의 말풍선 길이')+big(c.median+'자')+lead('텍스트 메시지별 공백 제외 글자 수의 중앙값');
-      case 'echo':return title('채팅방 메아리')+big(c.count+'연속')+p(c.members+'명이 같은 본문을 보냈어요. · '+c.label)+privateText(c.excerpt,'반복된 멘트 보기');
-      case 'domain':return title('가장 많이 공유한 사이트')+big(fmt(c.count)+'회')+privateText(c.domain,'사이트 보기')+lead('호스트명 기준');
+      case 'echo':return title('채팅방 메아리')+big(c.count+'연속')+p(c.members+'명이 같은 본문을 보냈어요. · '+c.label);
+      case 'domain':return title('가장 많이 공유한 사이트')+big(fmt(c.count)+'회')+lead('호스트명 기준');
       case 'linker':return title('링크 공유왕')+big(c.name)+p(fmt(c.count)+'개 링크');
       case 'silence':return title('가장 길었던 침묵')+big(dur(c.minutes))+p(c.label+' · '+c.name+'님이 대화 재개');
       case 'english':return title('영어를 가장 많이 쓴 사람')+big(c.name)+p(fmt(c.letters)+'개 영문자 · '+pct(c.share))+lead('URL 제외 A–Z 문자 수 기준');
@@ -227,10 +227,10 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   }
   // Explain every card from its measured, locally stored aggregate data.
   function statDetail(c){
-    let heading='',rows=[],method='',extra='';
+    let heading='',rows=[],method='';
     const item=(a,b)=>rows.push([a,b]);
     switch(c.kind){
-      case 'opening':heading='우리 방의 시작';item('최초 확인일',c.day);item('집계 기준일',c.asOf);item('경과 일수','D+'+fmt(c.dplus));item('첫 메시지 발신자',c.firstName||'기록 없음');item('첫 메시지 유형',({text:'텍스트',photo:'미디어',emoticon:'이모티콘'})[c.firstType]||'기록 없음');method='최초 확인 날짜부터 기준일까지의 달력 날짜 차이입니다. 방 개설일은 확인할 수 없으며 초대 안내는 첫 실제 메시지에서 제외합니다.';extra=privateText(c.excerpt,'첫 번째 대화 멘트 보기');break;
+      case 'opening':heading='우리 방의 시작';item('최초 확인일',c.day);item('집계 기준일',c.asOf);item('경과 일수','D+'+fmt(c.dplus));item('첫 메시지 발신자',c.firstName||'기록 없음');item('첫 메시지 유형',({text:'텍스트',photo:'미디어',emoticon:'이모티콘'})[c.firstType]||'기록 없음');method='최초 확인 날짜부터 기준일까지의 달력 날짜 차이입니다. 방 개설일은 확인할 수 없으며 초대 안내는 첫 실제 메시지에서 제외합니다.';break;
       case 'peakPeriod':heading='가장 활발했던 '+(c.period==='month'?'달':'날');item('최고 기록',c.label);item('글자 수',fmt(c.chars)+'자');item('전체 글자 수',fmt(c.totalChars)+'자');item('점유율',pct(c.share));method='공백을 제외한 텍스트의 글자 수를 월별 또는 일별로 합산합니다. 텍스트 기록이 있는 달이 2개 이상이면 월별, 아니면 일별로 비교합니다.';break;
       case 'total':heading='우리 방의 말풍선';item('메시지 수',fmt(c.total)+'개');item('참여자',fmt(c.people)+'명');method='2026년 실제 발신 메시지(텍스트, 사진 등 미디어, 이모티콘)를 포함하고 시스템 메시지는 제외합니다.';break;
       case 'chars':heading='우리 방이 쓴 원고';item('글자 수',fmt(c.total)+'자');item('원고지',fmt(c.pages)+'장');method='공백 제외 글자 수를 200으로 나눈 뒤 올림합니다.';break;
@@ -239,16 +239,16 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'talker':heading='가장 말 많이 한 사람';c.top.forEach((x,i)=>item((i+1)+'위 · '+x.name,fmt(x.chars)+'자 · '+pct(x.share)+' · '+fmt(x.messages)+'개 메시지'));method='공백을 제외한 글자 수 순위입니다. 메시지 수는 참고값입니다.';break;
       case 'hours':heading='시간대별 메시지';c.hours.forEach((v,i)=>item(String(i).padStart(2,'0')+'시',fmt(v)+'개'));method='메시지 기록 시각의 시(hour)를 기준으로 24개 시간대에 나누어 합산합니다.';break;
       case 'burst':heading='채팅방이 터진 10분';item('시작',c.label);item('메시지 수',fmt(c.count)+'개');method='첫 메시지 시점부터 10분 미만의 이동 구간에서 메시지가 가장 많았던 기록입니다.';break;
-      case 'drip':heading='올해의 드립';item('발신자',c.name);item('시각',c.label);item('웃음 반응 인원',c.count+'명');method='직후 2분 및 10개 메시지 이내에 ㅋㅋ로 반응한 서로 다른 참여자 수를 추정합니다. 실제 답장 연결을 보장하지 않습니다.';extra=privateText(c.excerpt,'올해의 드립 보기');break;
+      case 'drip':heading='올해의 드립';item('발신자',c.name);item('시각',c.label);item('웃음 반응 인원',c.count+'명');method='직후 2분 및 10개 메시지 이내에 ㅋㅋ로 반응한 서로 다른 참여자 수를 추정합니다. 실제 답장 연결을 보장하지 않습니다.';break;
       case 'photoDay':heading='사진첩이 된 하루';item('날짜',c.label);item('사진',fmt(c.total)+'장');item('전체 사진 비중',pct(c.share));method='날짜별 확인된 사진 수가 가장 높은 날입니다.';break;
       case 'percentile':heading='대화량 상위';item('상위 비율',pct(c.topPercent));item('비교 표본',fmt(c.sampleSize)+'개 방');method='비교 표본 중 이 방 이상의 메시지 수를 기록한 방의 비율입니다.';break;
       case 'continuous':heading='최장 대화';item('시작 시각',c.startLabel);item('종료 시각',c.endLabel);item('실제 경과 시간',dur(c.minutes)+' ('+fmt(c.minutes)+'분)');item('메시지 수',fmt(c.count)+'개');item('참여자 수',fmt(c.memberCount)+'명');item('최대 메시지 간격',c.maxGap+'분');method='연속 메시지 사이 간격이 10분을 초과하면 새 구간으로 분리합니다. 60분 이상이면서 메시지 20개 이상인 구간 중 최장 경과 시간을 선택합니다. 자정을 넘어도 이어진 구간이며, 기록 시각은 분 단위입니다.';break;
-      case 'word':heading='우리 방의 단골 단어';item('출현 횟수',fmt(c.count)+'회');method='URL·일부 불용어를 제외한 표기 단위 출현 횟수입니다. 형태소 분석은 아닙니다.';extra=privateText(c.word,'단어 보기');break;
+      case 'word':heading='우리 방의 단골 단어';item('출현 횟수',fmt(c.count)+'회');method='URL·일부 불용어를 제외한 표기 단위 출현 횟수입니다. 형태소 분석은 아닙니다.';break;
       case 'shortLong':heading='단답 vs 장문';item('단답 (5자 이하)',pct(c.short));item('중간 (6–59자)',pct(c.middle));item('장문 (60자 이상)',pct(c.long));method='텍스트 메시지의 공백 제외 글자 수로 나눈 비율입니다.';break;
       case 'longest':heading='가장 긴 말풍선';item('발신자',c.name);item('시각',c.label);item('길이',fmt(c.v)+'자');method='단일 텍스트 메시지의 공백 제외 글자 수 중 최댓값입니다.';break;
       case 'median':heading='우리 방의 말풍선 길이';item('중앙값',c.median+'자');method='텍스트 메시지 길이를 정렬한 중앙값이며 짝수 개는 가운데 두 값의 평균입니다. 공백은 제외합니다.';break;
-      case 'echo':heading='채팅방 메아리';item('시작 시각',c.label);item('연속 반복',c.count+'개');item('참여자',c.members+'명');method='동일 본문이 연속된 구간 중 두 명 이상이 참여한 최장 기록입니다. 이모티콘·스티커·이모지만 있는 본문과 초대 안내는 제외합니다.';extra=privateText(c.excerpt,'반복된 멘트 보기');break;
-      case 'domain':heading='가장 많이 공유한 사이트';item('링크 수',fmt(c.count)+'회');method='URL에서 호스트명을 추출하여 동일 호스트 출현 횟수를 비교합니다.';extra=privateText(c.domain,'사이트 보기');break;
+      case 'echo':heading='채팅방 메아리';item('시작 시각',c.label);item('연속 반복',c.count+'개');item('참여자',c.members+'명');method='동일 본문이 연속된 구간 중 두 명 이상이 참여한 최장 기록입니다. 이모티콘·스티커·이모지만 있는 본문과 초대 안내는 제외합니다.';break;
+      case 'domain':heading='가장 많이 공유한 사이트';item('링크 수',fmt(c.count)+'회');method='URL에서 호스트명을 추출하여 동일 호스트 출현 횟수를 비교합니다.';break;
       case 'linker':heading='링크 공유왕';item('발신자',c.name);item('링크 수',fmt(c.count)+'개');method='확인 가능한 URL 출현 횟수를 개인별로 합산합니다.';break;
       case 'silence':heading='가장 길었던 침묵';item('대화 재개 시각',c.label);item('공백',dur(c.minutes));item('재개한 사람',c.name);method='시간순으로 인접한 두 메시지 사이의 최장 간격입니다. 내보내기 파일에 없는 기록은 알 수 없습니다.';break;
       case 'english':heading='영어를 가장 많이 쓴 사람';item('참여자',c.name);item('영문자',fmt(c.letters)+'개');item('전체 영문자 비중',pct(c.share));method='URL을 제외한 A–Z 영문자의 개수를 합산합니다. 영어 단어 수는 아닙니다.';break;
@@ -260,7 +260,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   // 인포그래픽은 statviz.js (디자인): 한 줄 설명(lead) 바로 위에 넣음
   const withViz=(c,html)=>{const v=IB.statViz?IB.statViz(c):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
   data.forEach((c,i)=>card(i,withViz(c,render(c))));
-  // Ad placeholders are hidden while any private excerpt is open.
+  // Statistical cards contain aggregate data only.
   var track = document.getElementById('track');
   track.innerHTML = cards.join('');
   function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3><div class="rows">'+d.rows.map(function(r){return '<div class="row"><span>'+esc(r[0])+'</span><i></i><b>'+esc(r[1])+'</b></div>';}).join('')+'</div>'+(d.method?'<div class="how"><small>집계 기준</small>'+esc(d.method)+'</div>':'')+'<button class="flip-btn" type="button" data-unflip>앞면 보기</button>';}
