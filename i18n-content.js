@@ -1,0 +1,65 @@
+/* 이방뭐야 콘텐츠 번역 (팀 번역 · 검수용)
+   한국어 원문 → 번역. 비어 있으면 한국어 그대로 보임.
+   지금 들어 있는 것은 디자인 쪽 초안(기관명, 대결 라운드·역할·조합, 통계 카드 제목)입니다.
+   인증서 항목 이름·설명·발급 기준과 수치 라벨은 번역 시트에서 채워서 여기에 넣어 주세요. */
+window.IB_CONTENT = {
+  en: {
+    // 발급 기관 (초안)
+    '국립칭호수여원': 'National Title Office', '대화징계위원회': 'Chat Disciplinary Committee', '채팅질병관리청': 'Chat Disease Control Agency',
+    '국립채팅언어원': 'National Chat Language Institute', 'ㅋㅋ학회': 'Society of LOL Studies', '대화문화진흥원': 'Chat Culture Foundation',
+    '이모티콘표준원': 'Emoji Standards Institute', '답장속도측정소': 'Reply Speed Lab', '읽씹피해자연대': 'Left-on-Read Survivors Alliance',
+    '선처요청본부': 'Leniency Request HQ', '선톡진흥공사': 'First Text Promotion Corp.', '새벽대화보존회': 'Late-Night Chat Preservation Society',
+    '채팅근로감독청': 'Chat Labor Inspection Office', '대화취향조사원': 'Chat Taste Survey Bureau', '다정표창협회': 'Kindness Awards Association',
+    '관계기상청': 'Relationship Weather Service', '감정감정원': 'Emotion Appraisal Institute', '말빚청산사무소': 'Word Debt Settlement Office',
+    '단톡민 청원게시판': 'Group Chat Petition Board', '단톡금융감독원': 'Group Chat Financial Authority', '단톡방 인사처': 'Group Chat HR Department',
+    '쌍방인증원': 'Mutual Certification Agency', '우정보증보험': 'Friendship Guarantee Insurance', '대화자산운용': 'Chat Asset Management',
+    '디지털기록관리청': 'Digital Records Agency',
+    // 1:1 대결 라운드 (초안)
+    '글자 수': 'Characters', '선톡': 'First texts', '답장 속도': 'Reply speed', 'ㅋ 개수': 'LOL count', '새벽': 'Late night',
+    '단답 vs 장문': 'Short vs long', '가장 긴 말풍선': 'Longest message', '침묵 깬 사람': 'Silence breaker',
+    // 역할 (초안)
+    '수다 담당': 'The talker', '경청 담당': 'The listener', '먼저 연락 담당': 'First to text', '기다려 주는 담당': 'The patient one',
+    '칼답 담당': 'Instant replier', '숙성 답장 담당': 'Slow-cooked replies', '웃음 담당': 'The laugher', '웃기는 담당': 'The funny one',
+    '새벽 담당': 'Night owl', '아침 담당': 'Early bird', '장문 담당': 'Essay writer', '요약 담당': 'Summarizer',
+    '편지 담당': 'Letter writer', '짧고 굵게 담당': 'Short and sharp', '침묵 깨기 담당': 'Silence breaker', '돌아올 자리 담당': 'Always there', '균형 담당': 'The balancer',
+    // 조합 유형 (초안)
+    '핑퐁 콤비': 'Ping-pong duo', '라디오와 청취자': 'Radio host & listener', '시차 있는 사이': 'Different time zones', '편지와 답장': 'Letter & reply',
+    '언제 와도 그 자리': 'Always right here', '개그맨과 관객': 'Comedian & audience', '소설가와 편집자': 'Novelist & editor', '쉴 틈 없는 수다방': 'Nonstop chatter',
+    '부르면 웃는 사이': 'Call and laugh', '야간 당직 콤비': 'Night shift duo', '웃음과 진지함': 'Laughs & depth', '다시 불러 주는 사이': 'Always calling back',
+    '말 많은 쪽, 먼저 거는 쪽': 'One talks, one calls first',
+    // 통계 카드 제목 (초안)
+    '우리 방의 시작': 'Where it began', '우리 방의 말풍선': 'Our messages', '우리 방이 쓴 원고': 'What we wrote', '웃음의 길이': 'Length of our laughter',
+    '우리 방의 사진첩': 'Our photo album', '가장 말 많이 한 사람': 'Biggest talker', '시간대별 메시지': 'Messages by hour', '채팅방이 터진 10분': 'The busiest 10 minutes',
+    '올해의 드립': 'Joke of the year', '사진첩이 된 하루': 'The photo day', '대화량 상위': 'Chat volume rank', '최장 대화': 'Longest conversation',
+    '우리 방의 단골 단어': 'Our favorite word', '우리 방의 말풍선 길이': 'Typical message length', '채팅방 메아리': 'Chat echo',
+    '가장 많이 공유한 사이트': 'Most shared site', '링크 공유왕': 'Link sharer', '가장 길었던 침묵': 'Longest silence',
+    '영어를 가장 많이 쓴 사람': 'Most English', '가장 많이 태그된 사람': 'Most tagged', '가장 활발했던 달': 'Busiest month', '가장 활발했던 날': 'Busiest day'
+  },
+  ja: {
+    '국립칭호수여원': '国立称号授与院', '대화징계위원회': '会話懲戒委員会', '채팅질병관리청': 'チャット疾病管理庁',
+    '국립채팅언어원': '国立チャット言語院', 'ㅋㅋ학회': 'www学会', '대화문화진흥원': '会話文化振興院',
+    '이모티콘표준원': '絵文字標準院', '답장속도측정소': '返信速度測定所', '읽씹피해자연대': '既読スルー被害者連盟',
+    '선처요청본부': '情状酌量請求本部', '선톡진흥공사': '先トーク振興公社', '새벽대화보존회': '深夜トーク保存会',
+    '채팅근로감독청': 'チャット労働監督庁', '대화취향조사원': '会話嗜好調査院', '다정표창협회': 'やさしさ表彰協会',
+    '관계기상청': '関係気象庁', '감정감정원': '感情鑑定院', '말빚청산사무소': '口約束清算事務所',
+    '단톡민 청원게시판': 'グループ民請願掲示板', '단톡금융감독원': 'グループ金融監督院', '단톡방 인사처': 'グループ人事部',
+    '쌍방인증원': '双方認証院', '우정보증보험': '友情保証保険', '대화자산운용': '会話資産運用',
+    '디지털기록관리청': 'デジタル記録管理庁',
+    '글자 수': '文字数', '선톡': '先トーク', '답장 속도': '返信速度', 'ㅋ 개수': 'w の数', '새벽': '深夜',
+    '단답 vs 장문': '短答 vs 長文', '가장 긴 말풍선': 'いちばん長い吹き出し', '침묵 깬 사람': '沈黙を破った人',
+    '수다 담당': 'おしゃべり担当', '경청 담당': '聞き役担当', '먼저 연락 담당': '先に連絡する担当', '기다려 주는 담당': '待ってあげる担当',
+    '칼답 담당': '即レス担当', '숙성 답장 담당': '熟成返信担当', '웃음 담당': '笑い担当', '웃기는 담당': '笑わせ担当',
+    '새벽 담당': '深夜担当', '아침 담당': '朝担当', '장문 담당': '長文担当', '요약 담당': '要約担当',
+    '편지 담당': '手紙担当', '짧고 굵게 담당': '短く太く担当', '침묵 깨기 담당': '沈黙破り担当', '돌아올 자리 담당': '帰る場所担当', '균형 담당': 'バランス担当',
+    '핑퐁 콤비': 'ピンポンコンビ', '라디오와 청취자': 'ラジオとリスナー', '시차 있는 사이': '時差のある仲', '편지와 답장': '手紙と返事',
+    '언제 와도 그 자리': 'いつ来てもそこにいる', '개그맨과 관객': '芸人と観客', '소설가와 편집자': '小説家と編集者', '쉴 틈 없는 수다방': '休む暇なしのおしゃべり部屋',
+    '부르면 웃는 사이': '呼べば笑う仲', '야간 당직 콤비': '夜勤コンビ', '웃음과 진지함': '笑いと真剣さ', '다시 불러 주는 사이': 'また呼んでくれる仲',
+    '말 많은 쪽, 먼저 거는 쪽': '話す側と、先にかける側',
+    '우리 방의 시작': 'わたしたちの始まり', '우리 방의 말풍선': 'わたしたちの吹き出し', '우리 방이 쓴 원고': 'わたしたちが書いた原稿', '웃음의 길이': '笑いの長さ',
+    '우리 방의 사진첩': 'わたしたちのアルバム', '가장 말 많이 한 사람': 'いちばん話した人', '시간대별 메시지': '時間帯別メッセージ', '채팅방이 터진 10분': 'トークが爆発した10分',
+    '올해의 드립': '今年のギャグ', '사진첩이 된 하루': 'アルバムになった一日', '대화량 상위': '会話量の順位', '최장 대화': '最長の会話',
+    '우리 방의 단골 단어': 'わたしたちの定番ワード', '우리 방의 말풍선 길이': '吹き出しの長さ', '채팅방 메아리': 'トークのこだま',
+    '가장 많이 공유한 사이트': 'いちばん共有したサイト', '링크 공유왕': 'リンク共有王', '가장 길었던 침묵': 'いちばん長い沈黙',
+    '영어를 가장 많이 쓴 사람': 'いちばん英語を使った人', '가장 많이 태그된 사람': 'いちばんタグされた人', '가장 활발했던 달': 'いちばん盛り上がった月', '가장 활발했던 날': 'いちばん盛り上がった日'
+  }
+};
