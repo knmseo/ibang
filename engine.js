@@ -146,6 +146,54 @@
     for(const g of splitCandidates(chat))if(accepted.has(g.id))counts[g.person]++;
     return counts;
   }
+  // AI pilot counts positive, individually verified evidence only. Keyword
+  // filters are candidate generators, not awards or a representative sample.
+  const AI_EVENT_RULES=Object.freeze({
+    R028:{min:3,days:0,pattern:/잃어|잃었|어디.*(?:뒀|두었|놓았)|분실|두고 왔|놓고 왔|못 찾/u},
+    R029:{min:10,days:5,pattern:/괜찮|힘내|고생|수고|걱정|챙겨|잘 쉬|푹 쉬|잘 먹|조심|아프/u},
+    R031:{min:5,days:0,pattern:/할게|해줄게|해 줄게|갈게|올게|약속|보낼게|줄게|하겠|하자/u},
+    R033:{min:5,days:0,pattern:/불만|건의|민원|불편|문제|왜.*안|개선|해 줘|해줘|바꿔/u},
+    R055:{min:10,days:5,pattern:/기뻐|슬퍼|서운|속상|화나|행복|불안|무서|외로|답답|고마|좋아|싫어|기분/u}
+  });
+  function aiCandidates(chat){
+    const out=[],eligible=chat.people.map(()=>({n:0,d:new Set()}));
+    for(const m of chat.msgs){const p=eligible[m.a];p.n++;p.d.add(Math.floor(m.t/1440));}
+    const allowed=i=>eligible[i].n>=ELIGIBILITY.messages&&eligible[i].d.size>=ELIGIBILITY.days;
+    // Fair deterministic round-robin of rule/person buckets. Bound prompt size;
+    // no participant names or literal timestamps are needed by the model.
+    const buckets=new Map(),seen=new Set();
+    const push=(g)=>{const k=g.rule+'|'+g.person;if(!buckets.has(k))buckets.set(k,[]);const a=buckets.get(k);if(a.length<15)a.push(g);};
+    for(const g of splitCandidates(chat))if(allowed(g.person)&&g.messages.length<=12&&g.messages.every(s=>s.length<=180))push({...g,rule:'R012'});
+    for(let i=0;i<chat.msgs.length;i++){
+      const m=chat.msgs[i];if(m.type!=='text'||!allowed(m.a)||!m.text.trim()||m.text.length>180)continue;
+      for(const [rule,def] of Object.entries(AI_EVENT_RULES)){
+        if(!def.pattern.test(m.text))continue;
+        const key=rule+'|'+m.a+'|'+m.text.normalize('NFKC').replace(/\s+/gu,'').toLowerCase();
+        if(seen.has(key))continue;seen.add(key);
+        push({id:rule+':'+i,rule,person:m.a,start:m.t,messages:[m.text]});
+      }
+    }
+    const queues=[...buckets.values()];let more=true;
+    while(more&&out.length<60){
+      more=false;for(const q of queues){if(q.length&&out.length<60){out.push(q.shift());more=true;}}
+    }
+    return out;
+  }
+  function aiPositiveEvals(chat,SPEC,confirmed,eligible){
+    if(!Array.isArray(confirmed))return [];
+    const valid=new Set(confirmed.filter(id=>typeof id==='string')),groups=new Map();
+    for(const c of aiCandidates(chat)){
+      if(c.rule==='R012'||!valid.has(c.id)||!eligible[c.person])continue;
+      const k=c.rule+'|'+c.person;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);
+    }
+    const out=[];
+    for(const cs of groups.values()){
+      const {rule,person}=cs[0],def=AI_EVENT_RULES[rule],days=new Set(cs.map(c=>Math.floor(c.start/1440))).size;
+      if(cs.length<def.min||days<def.days||!SPEC[rule])continue;
+      out.push({it:{id:rule,key:'ai:'+rule,scope:'person',kind:'thr',thr:def.min,unit:'건',est:'AI 확인 후보의 보수적 최소 건수(전체 대화 전수 판정 아님)'},s:SPEC[rule],target:person,v:cs.length,pass:true,reason:'',margin:Math.min(1,Math.log(cs.length/def.min)/Math.log(10)),stats:[['AI 확인 사건',cs.length+'건'],['확인된 활동일',days+'일']]});
+    }
+    return out;
+  }
   // Monday through Sunday fully inside the first/last observed date.
   // This assumes the export is continuous between those dates.
   function weekdayPattern(p,first,last){
@@ -653,6 +701,7 @@
         });
       }
     }
+    evals.push(...aiPositiveEvals(chat,SPEC,options.ai?.confirmed,eligible));
     stage(3);
     // Rarity counts distinct people, not variants of the same trait.
     const nElig=eligible.filter(Boolean).length,passSets=new Map();
@@ -762,6 +811,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
