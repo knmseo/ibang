@@ -22,6 +22,7 @@ function time(s){
   return x?[+x[2],+x[3],x[1]||x[4]||'']:null;
 }
 function combine(d,t){return d&&t?stamp(...d,...t):null;}
+const isInvite=s=>/^(?:초대(?:했습니다|되었습니다)?[.!]?|[^\n]+님이\s+[^\n]+(?:님을|을|를)\s*초대했습니다[.!]?|[^\n]+님이\s*초대했습니다[.!]?)$/u.test(String(s||'').trim());
 function classification(s){
   const a=clean(s).trim();
   if(/^(?:삭제된 메시지입니다\.?|메시지가 삭제되었습니다\.?|This message was deleted|You deleted this message|This message was unsent)$/i.test(a))return null;
@@ -30,13 +31,15 @@ function classification(s){
   return 'text';
 }
 function finalize(rows,name){
-  let firstObserved=null;
+  let firstObserved=null,firstMessage=null;
   const people=[],map=new Map(),msgs=[];
   for(const r of rows.sort((a,b)=>a.t-b.t)){
     if(!Number.isFinite(r.t)||!r.name)continue;
     const type=r.type||classification(r.text);if(!type)continue;
     const n=clean(r.name).trim();if(!n)continue;
     if(!firstObserved)firstObserved={t:r.t,name:n,type,...(type==='text'?{text:Array.from(clean(r.text)).slice(0,180).join('')}:{})};
+    if(type==='text'&&isInvite(r.text))continue;
+    if(!firstMessage)firstMessage={t:r.t,name:n,type,...(type==='text'?{text:Array.from(clean(r.text)).slice(0,180).join('')}:{})};
     if(r.t<0||r.t>=(END-BASE)/60000)continue;
     if(!map.has(n)){map.set(n,people.length);people.push(n);}
     const photoMatch=clean(r.text).trim().match(/^사진(?:\s*(\d+)장)?$|^(?:画像|写真|image omitted)$/i);
@@ -44,7 +47,7 @@ function finalize(rows,name){
     msgs.push({a:map.get(n),t:r.t,type,...(type==='text'?{text:clean(r.text)}:{}),...(type==='photo'?{photoCount}:{})});
   }
   if(msgs.length<2||people.length<2)throw Error('2026년 대화 메시지와 참여자 2명 이상이 필요합니다. 파일 형식과 날짜를 확인해 주세요.');
-  return {room:{name:clean(name||'우리 방').trim()||'우리 방',firstObserved},people,msgs};
+  return {room:{name:clean(name||'우리 방').trim()||'우리 방',firstObserved,firstMessage},people,msgs};
 }
 function csv(s){
   const rows=[];let row=[],v='',quoted=false;
