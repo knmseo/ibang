@@ -161,3 +161,23 @@ gapFixture.msgs.push({a:0,t:201,type:'text',text:'다음 대화'});
 const gapCard=E.statCandidates(gapFixture).pool.find(x=>x.kind==='continuous');
 assert.equal(gapCard.minutes,190);assert.equal(gapCard.count,20);assert.equal(gapCard.maxGap,10);
 console.log('longest conversation qualification, midnight and same-minute fixtures passed');
+
+const averageChat={room:{name:'평균 비교'},people:['가','나'],msgs:[{a:0,t:0,type:'text',text:'시작'}]};
+let averageTime=0;
+for(let i=0;i<20;i++){
+  averageTime+=5;averageChat.msgs.push({a:1,t:averageTime,type:'text',text:'답장'});
+  averageTime+=i===19?200:1;averageChat.msgs.push({a:0,t:averageTime,type:'text',text:'답장'});
+}
+// Add same-sender messages on separate days to meet common eligibility without adding reply samples.
+const replyPadding=[];
+for(let d=1;d<=4;d++)for(let j=0;j<100;j++)replyPadding.push({a:d%2,t:d*1440+j,type:'text',text:'기록'});
+const shortReplyChat={...averageChat,msgs:averageChat.msgs.slice(0,-2).concat(replyPadding)};
+averageChat.msgs.push(...replyPadding);
+const averageResult=E.run(averageChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+const averageRound=averageResult.battle.rounds.find(r=>r.k==='reply');
+assert.equal(averageRound.a,219/20);assert.equal(averageRound.b,5);assert.equal(averageRound.res,'B');
+assert.equal(averageRound.show(averageRound.a),'11분');
+const averageSaved=E.snapshot(averageResult,E.statsCards(averageChat));
+assert.equal(averageSaved.version,9);assert.equal(averageSaved.result.battle.rounds.find(r=>r.k==='reply').showA,'11분');
+assert.equal(E.run(shortReplyChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).battle.rounds.find(r=>r.k==='reply').res,'skip');
+console.log('1:1 arithmetic mean fixtures passed');
