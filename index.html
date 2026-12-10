@@ -93,8 +93,8 @@ dialog::backdrop{background:rgba(10,10,30,.6)}
   </div>
 </dialog>
 
-<script src="storage.js"></script>
-<script src="common.js"></script>
+<script src="storage.js?v=20261211-6a"></script>
+<script src="common.js?v=20261211-6a"></script>
 <script>
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const T = [
@@ -126,12 +126,12 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let worker;
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js');
+    worker=new Worker('parse-worker.js?v=20261211-6a');
     worker.onmessage=async ({data})=>{
       if(data.error){fail(data.error);return;}
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
-      worker.terminate();location.href='stats.html?room=upload';
+      worker.terminate();location.href='stats.html?room=upload&v=20261211-6a';
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
