@@ -137,3 +137,5 @@ const saved=E.snapshot(issuance,E.statsCards(issuance.chat));assert.equal(saved.
 assert.equal(E.applyIssuer(saved.result,ctx.window.TD,JSON.parse(JSON.stringify(issuanceDB)),issuer.issuer).map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));
 assert.throws(()=>E.issue(issuance,ctx.window.TD,issuanceDB,0,'R001',issuer.issuer));
 console.log('issuer application and automatic quota fixtures passed');
+
+assert.equal(E.issuedApplications(saved.result,ctx.window.TD,issuanceDB).map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));
