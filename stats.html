@@ -78,6 +78,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script>
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
+  document.querySelectorAll('.ad,.anchor,.inter').forEach(x=>{x.hidden=true;x.style.display='none';});
   var steps=['대화 정리','기록 측정','기관 배정','대표 인증서 선정','발급 순번 기록'];
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, rendered=false, finished=false;
@@ -154,7 +155,6 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   }
   data.forEach((c,i)=>card(i,render(c)));
   // Cards can contain private text, so this page is ad-free.
-  document.querySelectorAll('.ad,.anchor,.inter').forEach(x=>x.hidden=true);
   var track = document.getElementById('track');
   track.innerHTML = cards.join('');
   track.addEventListener('click',function(e){if(!e.target.closest('.save'))return;var card=e.target.closest('.card').cloneNode(true);card.querySelector('.save').remove();card.querySelectorAll('[data-private]').forEach(x=>x.remove());var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([card.innerText],{type:'text/plain;charset=utf-8'}));a.download='ibang-stat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});

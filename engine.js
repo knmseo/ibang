@@ -239,7 +239,7 @@
       }
       if(i===0||msgs[i-1].type!=='text'||msgs[i-1].text!==s){echoStart=i;echoMembers=new Set();}
       echoMembers.add(m.a);
-      if(s.trim()&&(!echo||i-echoStart+1>echo.count))echo={count:i-echoStart+1,excerpt:excerpt(s),t:msgs[echoStart].t,members:echoMembers.size};
+      if(s.trim()&&echoMembers.size>=2&&(!echo||i-echoStart+1>echo.count))echo={count:i-echoStart+1,excerpt:excerpt(s),t:msgs[echoStart].t,members:echoMembers.size};
       // Consecutive laughter replies within 2 min / 10 messages; no reply metadata => heuristic.
       if(anchor&&(m.t-anchor.t>2||i-anchor.i>10))closeDrip();
       if(/ㅋ{2,}/u.test(s)&&anchor&&m.a!==anchor.a){reactors.add(m.a);}
@@ -256,27 +256,27 @@
     const pool=[];
     // Score in [0, 100], thresholds reject thin samples. Category diversity penalty is applied by selector.
     function candidate(kind,category,score,ok,data){if(ok)pool.push({kind,category,score:Math.min(100,Math.round(score)),...data});}
-    const charRank=ranked(chars),msgRank=ranked(c.M.map(p=>p.msgs)),linkRank=ranked(links),engRank=ranked(eng),tagRank=ranked(tags);
+    const charRank=ranked(chars),linkRank=ranked(links),engRank=ranked(eng),tagRank=ranked(tags);
     const domain=sorted(domains)[0],word=sorted(words)[0],photoDay=sorted(photoDays)[0];
     const topHour=Math.max(...hour),topHourIndex=hour.indexOf(topHour);
     const med=median(lengths), shortPct=pct(short,textCount),longPct=pct(long,textCount);
-    candidate('chars','volume',35+12*Math.log10(Math.max(1,totalChars)),totalChars>=1000,{total:totalChars,pages:Math.ceil(totalChars/200)});
-    candidate('laugh','language',40+15*Math.log10(Math.max(1,kk)),kk>=100,{total:kk,meters:kk*0.0045});
-    candidate('photos','media',40+17*Math.log10(Math.max(1,photos)),photos>=20,{total:photos});
-    candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),totalChars>=500&&n>=30,{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:msgRank.find(y=>y.i===x.i).v})),total:totalChars});
+    candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),totalChars>=1000,{total:totalChars,pages:Math.ceil(totalChars/200)});
+    candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),kk>=100,{total:kk,meters:kk*0.0045});
+    candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),photos>=20,{total:photos});
+    candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),totalChars>=500&&n>=30,{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:c.M[x.i].msgs})),total:totalChars});
     candidate('hours','time',40+Math.min(45,pct(topHour,n)),n>=100&&topHour>=10,{hours:hour,peakHour:topHourIndex});
-    candidate('burst','time',45+15*Math.log10(Math.max(1,peak.count)),peak.count>=20,{...peak,label:when(peak.start)});
-    candidate('drip','language',60+Math.min(35,drip?drip.count*7:0),!!drip&&N>=3,{...(drip||{}),private:true,label:drip?when(drip.t):''});
+    candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),peak.count>=20,{...peak,label:when(peak.start)});
+    candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),!!drip&&N>=3,{...(drip||{}),private:true,label:drip?when(drip.t):''});
     candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),photos>=10&&photoDay?.[1]>=10,{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos)});
     // Global percentile requires a real population baseline; never fabricate.
     const reference=options.reference;
     if(reference?.length>=100){const valid=reference.filter(v=>Number.isFinite(v)&&v>=0);if(valid.length>=100)candidate('percentile','volume',85,true,{topPercent:100*valid.filter(v=>v>=n).length/valid.length,sampleSize:valid.length,metric:'messageCount'});}
     candidate('continuous','time',40+15*Math.log10(Math.max(1,continuous?.minutes||0)),continuous?.minutes>=60&&continuous.count>=20,{...continuous,label:continuous?when(continuous.start):''});
-    candidate('word','language',42+15*Math.log10(Math.max(1,word?.[1]||0)),word?.[1]>=10&&textCount>=50,{word:word?.[0],count:word?.[1],private:true});
+    candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),word?.[1]>=10&&textCount>=50,{word:word?.[0],count:word?.[1],private:true});
     candidate('shortLong','language',42+Math.abs(shortPct-longPct)*.5,textCount>=50&&(short>=10||long>=10),{short:shortPct,long:longPct,middle:Math.max(0,100-shortPct-longPct),shortMax:5,longMin:60});
     candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),longest?.v>=150,{...longest,label:longest?when(longest.t):''});
     candidate('median','language',42+Math.min(20,Math.abs((med||0)-15)),textCount>=100,{median:med});
-    candidate('echo','language',55+Math.min(35,(echo?.count||0)*5),echo?.count>=4&&echo.members>=2,{...echo,private:true,label:echo?when(echo.t):''});
+    candidate('echo','language',65+Math.min(35,(echo?.count||0)*5),echo?.count>=4&&echo.members>=2,{...echo,private:true,label:echo?when(echo.t):''});
     candidate('domain','links',45+15*Math.log10(Math.max(1,domain?.[1]||0)),domain?.[1]>=5,{domain:domain?.[0],count:domain?.[1],private:true});
     candidate('linker','links',45+15*Math.log10(Math.max(1,linkRank[0].v)),sum(links)>=8&&linkRank[0].v>=5,{name:linkRank[0].name,count:linkRank[0].v});
     candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),gap?.minutes>=1440,{...gap,label:gap?when(gap.t):''});
