@@ -25,3 +25,11 @@ const metrics=E.compute({room:{name:'test'},people:['A','B'],msgs:m}).M;
 assert.equal(metrics[1].longReply,24);
 assert.equal(metrics[0].longReply,0);
 console.log('empty-card and R103 fixtures passed');
+
+const ctx= {window:{}};require('vm').runInNewContext(require('fs').readFileSync(__dirname+'/data.js','utf8'),ctx);
+const ledger={serials:{},counter:0},original=E.gen(E.ROOMS.duo),result=E.run(original,ctx.window.SPEC,ctx.window.TD,ledger),snap=E.snapshot(result,E.statsCards(original));
+assert.equal(snap.result.chat.msgs.length,2);assert.equal(Object.hasOwn(snap.result.chat.msgs[0],'text'),false);assert.equal(Object.hasOwn(snap.result.c,'M'),false);assert.equal(typeof snap.result.battle.rounds[0].showA,'string');
+const person=snap.result.people.find(p=>p.list.length),card=person.list[0];
+const issued=E.issue(snap.result,ctx.window.TD,ledger,person.i,card.main.s.id,card.issuer),again=E.issue(snap.result,ctx.window.TD,ledger,person.i,card.main.s.id,card.issuer);
+assert.equal(issued.look.serial,again.look.serial);
+console.log('raw-free snapshot and issuance fixtures passed');

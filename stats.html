@@ -73,11 +73,40 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 
 <script src="data.js"></script>
 <script src="engine.js"></script>
+<script src="storage.js"></script>
 <script src="common.js"></script>
 <script>
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
-  var chat = await IB.chat(key), room = chat.room, data = E.statsCards(chat), audit=data[0], mic=data[1], monthly=data[2], laugh=data[3], starter=data[4], photo=data[5], dawn=data[6], silence=data[7], N=audit.people;
+  var steps=['대화 정리','기록 측정','기관 배정','대표 인증서 선정','발급 순번 기록'];
+  var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
+  var worker, rendered=false, finished=false;
+  var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent='다시 시도';btn.onclick=()=>location.reload();};
+  function ready(){if(!rendered||!finished)return;bar.style.width='100%';stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=()=>location.href='certs.html?room='+key;}
+  var session=key==='upload'?IB.sessionId():null;
+  var data;
+  try{
+    data=await new Promise((resolve,reject)=>{
+      worker=new Worker('analysis-worker.js');
+      worker.onerror=()=>{const e=Error('심사 Worker 오류');reject(e);fail(e.message);};
+      worker.onmessage=async ({data:d})=>{
+        if(d.error){reject(Error(d.error));fail(d.error);return;}
+        if(d.stage){bar.style.width=(d.stage*20)+'%';stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];}
+        if(d.cards)resolve(d.cards);
+        if(d.done){
+          try{
+            if(!d.cached){
+              if(!IB.saveDB(d.db))throw Error('발급 기록을 저장할 수 없어요.');
+              if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot)))throw Error('분석 세션이 만료되었어요.');
+            }
+            worker.terminate();finished=true;ready();
+          }catch(e){reject(e);fail(e.message);}
+        }
+      };
+      worker.postMessage({key,session,db:IB.loadDB()});
+    });
+  }catch(e){fail(e.message);return;}
+  var audit=data[0],mic=data[1],monthly=data[2],laugh=data[3],starter=data[4],photo=data[5],dawn=data[6],silence=data[7],N=audit.people,room={name:audit.room};
   var ga = function (n) { var c = n.charCodeAt(n.length - 1) - 0xAC00; return esc(n) + (c >= 0 && c < 11172 && c % 28 ? '이' : '가'); };
   var fmt = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
   document.getElementById('brand').innerHTML = IB.mark(22) + '이방뭐야';
@@ -156,18 +185,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   document.getElementById('next').addEventListener('click', function () { go(cur + 1); });
   track.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); } });
 
-  // 실제 심사 단계. 광고 승인이 없으므로 가짜 강제 광고 없이 이동.
-  var steps=['대화 정리','기록 측정','기관 배정','대표 인증서 선정','발급 순번 기록'];
-  var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
-  var worker=new Worker('analysis-worker.js');
-  var fail=function(){worker.terminate();stage.textContent='심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent='다시 시도';btn.onclick=()=>location.reload();};
-  worker.onmessage=function({data}){
-    if(data.error){fail();return;}
-    if(data.stage){bar.style.width=(data.stage*20)+'%';stage.textContent='인증서 심사 중 · '+data.stage+'/5 '+steps[data.stage-1];}
-    if(data.db){IB.saveDB(data.db);worker.terminate();stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=()=>location.href='certs.html?room='+key;}
-  };
-  worker.onerror=fail;
-  worker.postMessage({chat,db:IB.loadDB()});
+  rendered=true;ready();
 
 })();
 </script>

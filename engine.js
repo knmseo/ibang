@@ -297,6 +297,36 @@
   const FUN = { '칭호': 2, '고발서': 3, '질병': 3, '표창장': 1, '인증서': 1 };
   const W = { margin: 0.6, rare: 0.25, fun: 0.15 };
 
+  function issuersOf(s) { return s.issuers.split(',').map(x=>x.trim()); }
+  function makeLook(fp,TD,db) {
+    const award = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
+    const fins = TD.finishes; const main = fins.slice(0, 50).map((f) => f[0]); const paper = fins.slice(57).map((f) => f[0]);
+    function look(who, e, issuer) {
+      const h = fnv(fp + '|' + who + '|' + e.s.id); const pool = e.s.type === '표창장' ? award : e.s.type === '질병' ? paper : main;
+      const fname = pool[h % pool.length]; const f = fins.find((x) => x[0] === fname);
+      const key = fp + '|' + who + '|' + e.s.id + (issuer && issuer !== issuersOf(e.s)[0] ? '|' + issuer : ''); let fresh = false;
+      if (!(key in db.serials)) { db.serials[key] = ++db.counter; fresh = true; }
+      const art = 1 + (fnv(key + 'n') % 99), par = 1 + (fnv(key + 'm') % 20);
+      return { finish: fname, bg: f[1], holo: f[2], ink: f[3], paper: e.s.type === '질병', noise: 1 + ((h >>> 7) % 100), edge: 1 + ((h >>> 14) % 10), serial: db.serials[key], fresh: fresh, article: '제' + art + '조 제' + par + '항' };
+    }
+    return look;
+  }
+  function issue(result,TD,db,person,id,issuer){
+    const p=result.people[person];
+    if(!p)throw Error('발급 대상이 없습니다.');
+    const e=p.evals.find(e=>e.pass&&e.s.id===id);
+    if(!e||!issuersOf(e.s).includes(issuer))throw Error('발급 자격 또는 기관을 확인해 주세요.');
+    return {main:e,issuer,look:makeLook(result.fp,TD,db)(p.name,e,issuer)};
+  }
+  function snapshot(result,cards){
+    const {chat,c,fp,people,shared,battle,evals,pending,isDuo}=result;
+    const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
+    return JSON.parse(JSON.stringify({
+      version:1,cards,result:{chat:{room:chat.room,people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
+      c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo}
+    }));
+  }
+
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
@@ -363,17 +393,7 @@
     const docRank = (t) => DOC_ORDER.indexOf(t);
     const sortE = (a, b) => b.score - a.score || docRank(a.s.type) - docRank(b.s.type) || (a.s.id < b.s.id ? -1 : 1);
     // 카드 모양 + 발급 순번
-    const award = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
-    const fins = TD.finishes; const main = fins.slice(0, 50).map((f) => f[0]); const paper = fins.slice(57).map((f) => f[0]);
-    function look(who, e, issuer) {
-      const h = fnv(fp + '|' + who + '|' + e.s.id); const pool = e.s.type === '표창장' ? award : e.s.type === '질병' ? paper : main;
-      const fname = pool[h % pool.length]; const f = fins.find((x) => x[0] === fname);
-      const key = fp + '|' + who + '|' + e.s.id + (issuer && issuer !== issuersOf(e.s)[0] ? '|' + issuer : ''); let fresh = false;
-      if (!(key in db.serials)) { db.serials[key] = ++db.counter; fresh = true; }
-      const art = 1 + (fnv(key + 'n') % 99), par = 1 + (fnv(key + 'm') % 20);
-      return { finish: fname, bg: f[1], holo: f[2], ink: f[3], paper: e.s.type === '질병', noise: 1 + ((h >>> 7) % 100), edge: 1 + ((h >>> 14) % 10), serial: db.serials[key], fresh: fresh, article: '제' + art + '조 제' + par + '항' };
-    }
-    function issuersOf(s) { return s.issuers.split(',').map((x) => x.trim()); }
+    const look=makeLook(fp,TD,db);
     // 사람별 결과
     const people = chat.people.map((name, i) => {
       const mine = evals.filter((e) => e.target === i);
@@ -410,14 +430,9 @@
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
     stage(5);
-    function issue(person,id,issuer){
-      const p=people[person];
-      if(!p)throw Error('발급 대상이 없습니다.');
-      const e=p.evals.find(e=>e.pass&&e.s.id===id);
-      if(!e||!issuersOf(e.s).includes(issuer))throw Error('발급 자격 또는 기관을 확인해 주세요.');
-      return {main:e,issuer,look:look(p.name,e,issuer)};
-    }
-    return { chat, c, fp, people, shared, battle, evals, pending: PENDING, isDuo, issue };
+    const result={chat,c,fp,people,shared,battle,evals,pending:PENDING,isDuo};
+    result.issue=(person,id,issuer)=>issue(result,TD,db,person,id,issuer);
+    return result;
   }
 
   // ---------- 1:1 대결 ----------
@@ -452,6 +467,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, run, I, fmt, dateLabel, W };
+  const api = { ROOMS, gen, compute, statsCards, run, snapshot, issue, I, fmt, dateLabel, W };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
