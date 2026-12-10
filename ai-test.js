@@ -2,6 +2,27 @@
 (function(root){
 'use strict';
 const origin='https://cbmilwqzeugfhniqnpxv.supabase.co';
+function publicKey(key){
+ if(typeof key!=='string'||key.length>5000)return false;
+ if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))return true;
+ try{return JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon';}catch{return false;}
+}
+function legacyAnon(key){
+ return typeof key==='string'&&key.split('.').length===3&&publicKey(key);
+}
+function readLink(hash){
+ const p=new URLSearchParams(String(hash||'').replace(/^#/,''));
+ const apikey=p.get('key'),linkToken=p.get('token');
+ if(!legacyAnon(apikey)||!(/^[0-9a-f]{64}$/.test(linkToken||'')))return null;
+ return {apikey,linkToken};
+}
+const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+async function createLink(apikey,base){
+ if(!legacyAnon(apikey))throw Error('Supabase legacy anon JWT 키를 입력하세요.');
+ const linkToken=hex(crypto.getRandomValues(new Uint8Array(32)));
+ const digest=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(linkToken))));
+ return {digest,url:base+'#'+new URLSearchParams({key:apikey,token:linkToken}).toString()};
+}
 function redact(s,names){
  // Best-effort minimization, not a guarantee of anonymization.
  for(const name of [...new Set(names)].filter(n=>typeof n==='string'&&n.trim().length>=2).sort((a,b)=>b.length-a.length)){
@@ -13,7 +34,7 @@ function redact(s,names){
   .replace(/\b\d{6}[- ]?[1-4]\d{6}\b/gu,'[식별번호]');
 }
 const MAX_CALLS=60,MAX_PER_RULE=120,MAX_GROUPS=60,MAX_BYTES=20000;
-const validKey=k=>typeof k==='string'&&/^[a-f0-9]{64}$/i.test(k);
+const validKey=s=>!!s&&legacyAnon(s.apikey)&&/^[0-9a-f]{64}$/.test(s.linkToken||'');
 function sampleEvenly(items,n){
  if(items.length<=n)return items;
  return Array.from({length:n},(_,i)=>items[Math.floor(i*(items.length-1)/(n-1))]);
@@ -58,7 +79,7 @@ function makePlan(Engine,chat,privateTest){
 async function submit(body,key,request=fetch){
  if(!validKey(key))throw Error('비공개 테스트 링크가 필요합니다.');
  if(!body.groups.length)throw Error('보낼 후보가 없습니다.');
- const response=await request(origin+'/functions/v1/ai-pilot',{method:'POST',headers:{'x-private-test-key':key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});
+ const response=await request(origin+'/functions/v1/ai-pilot',{method:'POST',headers:{apikey:key.apikey,Authorization:'Bearer '+key.apikey,'x-ai-test-token':key.linkToken,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});
  let data;try{data=await response.json();}catch{throw Error('AI 응답 오류 ('+response.status+')');}
  if(!response.ok)throw Error('AI 요청 실패 ('+response.status+'): '+String(data.error||'unknown').slice(0,80));
  const ids=new Set(body.groups.map(g=>g.id)),seen=new Set();
@@ -91,6 +112,6 @@ async function runPlan(plan,key,{request=fetch,onProgress=()=>{},shouldStop=()=>
  await Promise.all(Array.from({length:Math.min(3,plan.batches.length)},worker));
  return {decisions,coverage,finished,attempted,total:plan.batches.length,error,stopped:shouldStop()};
 }
-const api={validKey,redact,makePlan,submit,runPlan,MAX_CALLS,MAX_PER_RULE};
+const api={validKey,readLink,createLink,redact,makePlan,submit,runPlan,MAX_CALLS,MAX_PER_RULE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrivateAI=api;
 })(typeof self!=='undefined'?self:globalThis);
