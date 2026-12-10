@@ -295,3 +295,6 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
   TODO(func) — 화면은 준비됨, 아래만 붙여 주세요:
   1. 공유 받기(안드로이드): `manifest.webmanifest`에 `share_target`(POST, multipart, files: .txt/.csv/.zip/.json/.html)을 추가하고 서비스 워커에서 받은 파일을 IndexedDB에 넣은 뒤 `index.html?shared=1`로 이동. 첫 화면에서 파일을 꺼내 `IBUpload.setFiles(files, app)`를 부르면 업로드 대화상자가 파일이 들어간 채로 열림. 동작하면 `IBUpload.caps.share=true; IBUpload.refresh()` → 안내 단계가 '공유 목록에서 이방뭐야'로 바뀜.
   2. 인스타그램 전체 .zip: 받은 다운로드 zip을 그대로 읽어 `messages/inbox/*/` 대화방 목록을 만들고, 두 개 이상이면 `await IBUpload.chooseThread([{id,title,people,messages,last}])`로 고르게 해 주세요(취소 시 null). 동작하면 `IBUpload.caps.instaZip=true; IBUpload.refresh()` → 인스타그램에서 .zip 허용, 안내 마지막 단계가 '받은 .zip 그대로 여기로'로 바뀜.
+
+- [design] 공유 링크 짧게(1단계): `IB.certLink` v2는 다시 찾을 수 있는 글(항목 이름·설명·기준·기관 이름)을 빼고 번호·숫자만 담아 `certificate.html#…` 길이를 약 900~1,500자 → 220~400자로 줄임. 연속 기록은 보이는 3구간만, 다른 참여자 이름은 넣지 않음. 기존 `#c=` 링크도 계속 열림.
+  TODO(func) 2단계 — 진짜 짧은 주소(`…/certificate.html#t=x7Kq2`): Supabase에 `ibang_links(code text primary key, payload text not null, created_at timestamptz default now())`와 저장/조회 함수(익명 쓰기는 크기 2KB·속도 제한, 대화 내용 없음)를 만들고, 페이지에서 `IB.shortenLink = async (longUrl) => shortUrl`을 정의해 주세요(`#` 뒤 payload를 저장하고 코드 반환). `certificate.html`은 `#t=코드`일 때 payload를 받아 `location.hash`를 바꾸거나 `IB.readCertLink`가 읽게 해 주세요. 정의만 하면 '링크 공유' 버튼이 자동으로 짧은 주소를 씀(1.5초 넘으면 긴 주소).
