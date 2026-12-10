@@ -24,6 +24,28 @@ const mock = async (_url,{body})=>{
   return Response.json({version:p.version,decisions:checks.map(c=>({id:c.id,label:'yes'}))});
 };
 
+function mockProvider(p,onUsage){
+  const schema=p.text.format.schema;
+  const labels=Object.fromEntries(schema.properties.labels.required.map(id=>[id,'yes']));
+  const text=JSON.stringify({labels});
+  onUsage?.(p,text);
+  return Response.json({status:'completed',output:[{content:[{type:'output_text',text}]}]});
+}
+function mockEdge(provider,onReserve=()=>{}){
+  const env={AI_PILOT_ENABLED:'true',SUPABASE_URL:'url',SUPABASE_SERVICE_ROLE_KEY:'service',SUPABASE_ANON_KEY:'anon',
+    OPENAI_API_KEY:'mock',OPENAI_MODEL:'mock',AI_PILOT_USER_ID:'a1234567-1234-1234-1234-123456789abc',
+    AI_TEST_LINK_SHA256:require('node:crypto').createHash('sha256').update(token).digest('hex')};
+  let handler;
+  const script=fs.readFileSync(__dirname+'/supabase/functions/ai-pilot/index.ts','utf8').replace(/^import .*;$/m,'');
+  vm.runInNewContext(stripTypeScriptTypes(script),{
+    Deno:{env:{get:k=>env[k]},serve:f=>{handler=f;}},Response,TextEncoder,TextDecoder,crypto,AbortSignal,
+    createClient:()=>({rpc:async()=>{onReserve();return {data:true};},auth:{getUser:async()=>({data:{user:{id:env.AI_PILOT_USER_ID}}})}}),
+    fetch:provider
+  });
+  return (p,secret=token)=>handler(new Request('https://example.invalid',{
+    method:'POST',headers:{authorization:'Bearer mock',...(secret?{'x-ai-test-token':secret}:{})},body:JSON.stringify(p)
+  }));
+}
 async function test(){
   const legacy=AI.makePlan(Engine,fixture,false,3),current=AI.makePlan(Engine,fixture,false);
   assert.ok(current.batches.length<legacy.batches.length);
@@ -45,25 +67,13 @@ async function test(){
   const privatePlan=AI.makePlan(Engine,fixture,true);
   assert.equal((await AI.runPlan(privatePlan,key,{request:mock})).attempted,0);
 
-  const env={AI_PILOT_ENABLED:'true',SUPABASE_URL:'url',SUPABASE_SERVICE_ROLE_KEY:'service',SUPABASE_ANON_KEY:'anon',
-    OPENAI_API_KEY:'mock',OPENAI_MODEL:'mock',AI_PILOT_USER_ID:'a1234567-1234-1234-1234-123456789abc',
-    AI_TEST_LINK_SHA256:require('node:crypto').createHash('sha256').update(token).digest('hex')};
-  let handler,calls=0,quota=0;
-  const script=fs.readFileSync('supabase/functions/ai-pilot/index.ts','utf8').replace(/^import .*;$/m,'');
-  vm.runInNewContext(stripTypeScriptTypes(script),{
-    Deno:{env:{get:k=>env[k]},serve:f=>{handler=f;}},Response,TextEncoder,TextDecoder,crypto,AbortSignal,
-    createClient:()=>({rpc:async()=>{quota++;return {data:true};},auth:{getUser:async()=>({data:{user:{id:env.AI_PILOT_USER_ID}}})}}),
-    fetch:async (_url,{body})=>{
-      calls++; const p=JSON.parse(body);
-      const labels=Object.fromEntries(p.text.format.schema.properties.labels.required.map(id=>[id,'yes']));
-      assert.ok(p.instructions.includes('directReply'));
-      assert.ok(JSON.parse(p.input).some(c=>c.checks.length>1));
-      return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({labels})}]}]});
-    }
-  });
-  const send=(p,secret=token)=>handler(new Request('https://example.invalid',{
-    method:'POST',headers:{authorization:'Bearer mock',...(secret?{'x-ai-test-token':secret}:{})},body:JSON.stringify(p)
-  }));
+  let calls=0,quota=0;
+  const send=mockEdge(async (_url,{body})=>{
+    calls++; const p=JSON.parse(body);
+    assert.ok(p.instructions.includes('directReply'));
+    assert.ok(JSON.parse(p.input).some(c=>c.checks.length>1));
+    return mockProvider(p);
+  },()=>quota++);
   const batch=current.batches[0];
   assert.equal((await send(batch,null)).status,403);
   assert.equal((await send(batch,'b'.repeat(64))).status,403);
@@ -80,6 +90,7 @@ async function test(){
 }
 
 async function benchmark(){
+  const encoding=process.argv.includes('--estimate')?require('js-tiktoken').getEncoding('o200k_base'):null;
   for(const [name,chat] of [['240-message fixture',fixture],['generated group',Engine.gen(Engine.ROOMS[Object.keys(Engine.ROOMS)[0]])]]){
     for(const version of [3,4]){
       const times=[];
@@ -95,9 +106,20 @@ async function benchmark(){
       const rows=Object.values(plan.coverage),sum=k=>rows.reduce((n,row)=>n+row[k],0);
       const start=performance.now();
       const result=await AI.runPlan(plan,key,{request:async (...args)=>{await new Promise(r=>setTimeout(r,25));return mock(...args);}});
+      let estimate;
+      if(encoding){
+        let inputTokens=0,outputTokens=0;
+        const edge=mockEdge(async (_url,{body})=>mockProvider(JSON.parse(body),(p,text)=>{
+          inputTokens+=encoding.encode(p.instructions).length+encoding.encode(p.input).length+
+            encoding.encode(JSON.stringify(p.text.format.schema)).length;
+          outputTokens+=encoding.encode(text).length;
+        }));
+        for(const body of plan.batches)assert.equal((await edge(body)).status,200);
+        estimate={inputTokens,outputTokens,estimatedUSD:Number(((inputTokens*.4+outputTokens*1.6)/1000000).toFixed(4))};
+      }
       console.log(JSON.stringify({fixture:name,version,planningMs:Math.round(times.sort((a,b)=>a-b)[2]),
         mockWallMs:Math.round(performance.now()-start),requests:result.attempted,bytes,checks,
-        rulesWithCandidates:rows.filter(r=>r.selected).length,candidates:sum('total'),available:sum('available'),selected:sum('selected')}));
+        rulesWithCandidates:rows.filter(r=>r.selected).length,candidates:sum('total'),available:sum('available'),selected:sum('selected'),...estimate}));
     }
   }
 }
