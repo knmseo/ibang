@@ -240,6 +240,7 @@
     const atSession=i=>sessions[sessionAt[i]];
     const inDuo=['R017','R018','R019','R046','R047','R048','R053','R077','R104','R086','R111'];
     if(inDuo.includes(rule)&&!duo)applicable=false;
+    if(rule==='R111'&&duo&&!eligible.every(Boolean))applicable=false;
     if(rule==='R036'&&n<3||rule==='R090'&&n<4||rule==='R061'&&n<3||rule==='R073'&&n<3)applicable=false;
     if(!applicable)return {rule,cases,total,complete:false,applicable,eligible,sessions:0};
     if(rule==='R012'){
@@ -280,7 +281,7 @@
           restartEnd=Math.max(end,restartEnd);while(restartEnd+1<msgs.length&&msgs[restartEnd+1].t<=m.t+7*1440)restartEnd++;
           indices=whole(i,restartEnd);
         }
-        add(subject,rule==='R053'?'support':rule==='R047'?'restart':'question',indices,{anchor:i,from:m.a,to:recipient,day:Math.floor(m.t/1440)});
+        add(subject,rule==='R053'?'support':rule==='R047'?'restart':'question',indices,{anchor:i,from:m.a,to:recipient,day:Math.floor(m.t/1440),hasResponse:indices.some(j=>j>i&&msgs[j].a===recipient&&msgs[j].t-m.t<=1440),hasRestart:rule==='R047'&&indices.some(j=>j>i&&msgs[j].a===m.a&&msgs[j].t-m.t>1440&&atSession(j).start===j)});
       }
     }else if(['R019','R048','R077','R104'].includes(rule)){
       const delays=[];
@@ -358,13 +359,13 @@
           }
           const later=[...next].sort((a,b)=>a-b);
           if(later.length>10){complete=false;continue;}
-          add(m.a,'promise',[i,...later],{anchor:i,day:Math.floor(m.t/1440)});
+          if(later.length)add(m.a,'promise',[i,...later],{anchor:i,day:Math.floor(m.t/1440)});
         }
       }else{
         const unique=new Set();
         for(const t of topics.values()){
           if(t.overflow){complete=false;continue;}
-          const indices=[...t.bySession.values()];if(indices.length<3)continue;
+          const indices=[...t.bySession.values()];if(indices.length<(rule==='R060'?2:3))continue;
           const a=indices[0],b=indices[indices.length-1],days=(msgs[b].t-msgs[a].t)/1440;if(days<14)continue;
           if(indices.length>12){complete=false;continue;}
           const k=indices.join(',');if(unique.has(k))continue;unique.add(k);
@@ -389,6 +390,10 @@
       else labels.set(d.id,d.label);
     }
     for(const id of conflicts)labels.delete(id);
+    for(const c of p.cases){
+      const l=labels.get(c.id);
+      if((['R017','R018'].includes(rule)&&l==='no'&&!c.hasResponse)||(rule==='R046'&&l==='yes'&&!c.hasResponse)||(rule==='R053'&&l==='yes'&&!c.hasResponse)||(rule==='R047'&&l==='yes'&&!c.hasRestart)||(rule==='R070'&&l==='yes'&&!c.laugh)||(rule==='R100'&&l==='yes'&&!c.laughOnly))labels.delete(c.id);
+    }
     const known=c=>labels.has(c.id)&&labels.get(c.id)!=='unknown';
     const label=c=>labels.get(c.id)||'unknown';
     const full=p.complete&&p.cases.every(known),groups=new Map(),evals=[];
@@ -450,10 +455,14 @@
     }
     if(full&&rankings.length){
       const qualified=rankings.filter(r=>r.ok),top=Math.max(0,...qualified.map(r=>r.v));
-      for(const r of rankings)emit(r.subject,r.v,rule==='R009'?10:rule==='R090'?20:30,'건',r.ok&&r.v===top,r.stats,true);
+      for(const r of rankings){
+        const pass=r.ok&&r.v===top;
+        emit(r.subject,r.v,rule==='R009'?10:rule==='R090'?20:30,'건',pass,r.stats,true);
+        if(pass){const other=rankings.filter(x=>x.subject!==r.subject);const second=Math.max(0,...other.map(x=>x.v));const ev=evals[evals.length-1];ev.margin=top>0?clamp01((top-second)/top):0;ev.tie=qualified.filter(x=>x.v===top).length>1;}
+      }
     }
     if(rule==='R111'&&full){
-      const meeting=[0,0];for(const c of p.cases)if(label(c)==='yes')meeting[c.subject]++;
+      const meeting=[0,0],meetingSessions=new Set();for(const c of p.cases)if(label(c)==='yes'){const k=c.subject+'|'+c.session;if(!meetingSessions.has(k)){meetingSessions.add(k);meeting[c.subject]++;}}
       const starts=p.starts,nt=starts[0]+starts[1],mt=meeting[0]+meeting[1];
       const v=Math.max(...[0,1].map(i=>Math.min(rate(starts[i],nt),rate(meeting[i],mt))));
       emit('pair',v,80,'%',nt>=10&&mt>=10&&v>=80,[['선톡',starts.join(' : ')],['만남 제안',meeting.join(' : ')],['같은 한쪽 최소 지분',r1(v)+'%']]);
