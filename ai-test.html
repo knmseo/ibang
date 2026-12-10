@@ -26,7 +26,7 @@
 <details id="details"><summary>전송할 후보 내용 보기</summary><textarea id="payload" rows="14" cols="45" readonly aria-label="전송 후보"></textarea></details>
 <p><label><input id="approve" type="checkbox"> 위 전송 계획을 확인했습니다.</label></p>
 <button id="send" type="button" disabled>36개 AI 규칙 자동 심사</button>
-<p>파일당 최대 60회 요청, 규칙당 최대 120개 후보. 미심사·표본 부족·지원 불가 규칙은 구분해 표시합니다.</p>
+<p>파일당 최대 60회 요청(복구 포함), 규칙당 최대 120개 후보. 미심사·표본 부족·지원 불가 규칙은 구분해 표시합니다.</p>
 </fieldset>
 <button id="stop" type="button" disabled>추가 요청 중단</button>
 <p id="status" role="status" aria-live="polite"></p>
@@ -38,7 +38,7 @@
 <script src="engine.js?v=20261211-14a"></script>
 <script src="storage.js?v=20261211-private1"></script>
 <script src="common.js"></script>
-<script src="ai-test.js?v=20261211-private4"></script>
+<script src="ai-test.js?v=20261211-private5"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
@@ -97,13 +97,13 @@ $('send').onclick=()=>action(async()=>{
  $('progress').hidden=false;$('progress').max=Math.max(1,plan.batches.length);$('progress').value=0;
  let outcome;
  try{
-   outcome=await PrivateAI.runPlan(plan,key,{shouldStop:()=>stop,onProgress:p=>{$('progress').value=p.finished;status('AI 심사 '+p.finished+' / '+p.total+' 배치');display(p.coverage);}});
+   outcome=await PrivateAI.runPlan(plan,key,{shouldStop:()=>stop,onProgress:p=>{$('progress').value=p.finished;status('AI 심사 '+p.finished+' / '+p.total+' 배치 · 요청 '+p.attempted+'회'+(p.retries?' · 복구 '+p.retries+'회':'')+(p.failed?' · 실패 '+p.failed+'개':''));display(p.coverage);}});
  }finally{running=false;sync();}
  const r=Engine.run(chat,SPEC,TD,{serials:{},counter:0},{ai:{decisions:outcome.decisions}});
  result={decisions:outcome.decisions};
  display(outcome.coverage,r);
  $('progress').value=outcome.finished;
- status('완료 '+outcome.finished+' / '+outcome.total+' 배치 · 보류 '+r.pending.AI.length+'개'+(outcome.error?' · '+outcome.error:outcome.stopped?' · 중단':''));
+ status('완료 '+outcome.finished+' / '+outcome.total+' 배치 · 요청 '+outcome.attempted+'회 · 복구 '+outcome.retries+'회 · 미완료 '+outcome.unresolved+'개 · 보류 '+r.pending.AI.length+'개'+(outcome.error?' · '+outcome.error:outcome.stopped?' · 중단':''));
 });
 $('finish').onclick=()=>action(async()=>{
  if(!chat||!result)throw Error('AI 심사 후 결과를 확인하세요.');
