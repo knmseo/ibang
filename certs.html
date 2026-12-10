@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
-<link rel="stylesheet" href="ticket.css?v=20261211-10a">
+<link rel="stylesheet" href="ticket.css?v=20261211-11a">
 <link rel="stylesheet" href="battle.css?v=20261211-9b">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
@@ -184,7 +184,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="engine.js?v=20261211-11a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
-<script src="ticket.js?v=20261211-10a"></script>
+<script src="ticket.js?v=20261211-11a"></script>
 <script src="battle.js?v=20261211-10b"></script>
 <script src="capture.js?v=20261211-10a"></script>
 <script>
@@ -254,6 +254,13 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       const lower=m.it.kind==='min',same=(R.evals||[]).filter(e=>e.s&&e.s.id===m.s.id&&typeof e.target==='number'&&Number.isFinite(Number(e.v)));
       same.sort((a,b)=>lower?a.v-b.v:b.v-a.v);
       Object.assign(detail,{lower,unit:m.it.unit||'',thr:Number.isFinite(Number(m.it.thr))?Number(m.it.thr):null,weights:E.W,ranks:same.map(e=>({name:R.chat.people[e.target],v:Number(e.v),me:e.target===m.target}))});
+    }
+    // 연속 기록 그래프: 엔진이 runs를 주면 그대로, 없으면 이 화면에 있는 대화 날짜로 구간만 나눔 (R064 방 전체 연속 대화일)
+    // TODO(func): 연속 항목(R064 일, R062 주) 판정에 runs: [[시작 일(또는 주) 번호, 길이], ...] 시간순으로 넣어 주세요. 업로드 결과에는 대화 날짜가 없어 지금은 샘플 방에서만 그려짐
+    if(m&&(m.s.id==='R064'||m.s.id==='R062')){
+      let raw=m.runs||null;
+      if(!raw&&m.s.id==='R064'&&R.chat&&R.chat.msgs&&R.chat.msgs.length>100){const ds=[...new Set(R.chat.msgs.map(q=>Math.floor(q.t/1440)))].sort((a,b)=>a-b);raw=[];let st=ds[0],n=1;for(let k=1;k<ds.length;k++){if(ds[k]===ds[k-1]+1)n++;else{raw.push([st,n]);st=ds[k];n=1;}}raw.push([st,n]);}
+      if(raw&&raw.length){const wk=m.s.id==='R062',lab=v=>wk?(v+1)+'주차':E.dateLabel(v);detail.runUnit=wk?'주':'일';detail.runs=raw.map((r,k)=>({n:r[1],a:lab(r[0]),b:lab(r[0]+r[1]-1),gapBefore:k?r[0]-(raw[k-1][0]+raw[k-1][1]):null}));}
     }
     return '<div class="it" data-ib-box>'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'',detail)+'<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
   }

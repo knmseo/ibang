@@ -152,7 +152,7 @@
     if (d.roomShare != null && isFinite(d.roomShare)) notes.push(['이 방 발급률', pct(d.roomShare)]);
     return '<div class="tk-more"><div class="tk-more-in">' +
       (d.crit ? '<section><div class="tk-mono tk-k">' + (dc.reason || '발급 기준') + ' · 발급 기준</div><p class="tk-reason">' + esc(d.crit) + '</p></section>' : '') +
-      gauge(d) + ranks(d, name) + compose(d, sc, has) +
+      streak(d) + gauge(d) + ranks(d, name) + compose(d, sc, has) +
       (notes.length ? '<section><div class="tk-mono tk-k">특기사항</div><div class="tk-notes">' + notes.map(function (n) { return '<div><span>' + esc(n[0]) + '</span><i></i><b>' + esc(n[1]) + '</b></div>'; }).join('') + '</div></section>' : '') +
       (d.est ? '<p class="tk-est">' + esc(d.est) + '</p>' : '') +
       '<div class="tk-sign"><div><div class="tk-sig">' + esc(o.issuer) + '</div><span>' + esc(o.issuer) + '장 (인)</span></div><div><div class="tk-sig"></div><span>수령인 ' + esc(name) + ' (인)</span></div></div>' +
@@ -160,6 +160,22 @@
   }
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : null; };
   var show = function (v, u) { var n = num(v); if (n == null) return '–'; var r = Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10; return r.toLocaleString('ko-KR') + (u || ''); };
+  /* 연속 기록: [ 앞 구간 ] ✕ 쉰 날 [ 최장 구간 ] ✕ 쉰 날 [ 뒤 구간 ]
+     d.runs = 시간순 [{ n: 길이, a: '시작', b: '끝' }], d.runUnit = '일' | '주' */
+  function streak(d) {
+    var R = d.runs; if (!R || !R.length) return '';
+    var bi = 0; R.forEach(function (r, k) { if (r.n > R[bi].n) bi = k; });
+    var pick = [bi - 1, bi, bi + 1].filter(function (k) { return k >= 0 && k < R.length; });
+    var max = Math.max.apply(null, pick.map(function (k) { return R[k].n; })), u = d.runUnit || '일';
+    var out = '', prev = null;
+    pick.forEach(function (k) {
+      var r = R[k];
+      if (prev != null) { var gap = r.gapBefore; out += '<div class="tk-x" title="끊긴 기간"><b>✕</b><small>' + (gap != null ? gap + u + ' 쉼' : '쉼') + '</small></div>'; }
+      out += '<div class="tk-run' + (k === bi ? ' best' : '') + '" style="flex:' + Math.max(0.32, r.n / max).toFixed(3) + '"><i></i><b>' + r.n + u + '</b><small>' + esc(r.a) + (r.b && r.b !== r.a ? '–' + esc(r.b) : '') + '</small></div>';
+      prev = k;
+    });
+    return '<section><div class="tk-mono tk-k tk-row"><span>연속 기록</span><span>최장 ' + R[bi].n + u + ' · 총 ' + R.length + '번 이어짐</span></div><div class="tk-runs">' + out + '</div></section>';
+  }
   /* 기준 대비 반원 게이지: 기준을 몇 배로 넘겼나 */
   function gauge(d) {
     var me = (d.ranks || []).filter(function (x) { return x.me; })[0], thr = num(d.thr), v = me ? num(me.v) : null;
