@@ -533,11 +533,13 @@
     const {chat,c,fp,people,shared,battle,evals,pending,isDuo}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
-      version:4,cards,result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
+      version:SNAPSHOT_VERSION,cards,result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
       c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo}
     }));
   }
 
+  const ELIGIBILITY=Object.freeze({messages:100,days:3});
+  const SNAPSHOT_VERSION=5;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
@@ -546,7 +548,7 @@
     M.forEach((p,i)=>{p.splitConfirmed=split?split[i]:null;});
     M.forEach((p, i) => { p.joined = c.sessions.filter((s) => s.members.has(i)).length; });
     const ctx = { total: c.room.total, kkTotal: M.reduce((a, p) => a + p.kk, 0), sessions: c.sessions.length, roomDays: c.room.days, wkDays: c.room.wkDays };
-    const eligible = M.map((p) => p.msgs >= 100 && p.days.size >= 7);
+    const eligible = M.map(p=>p.msgs>=ELIGIBILITY.messages&&p.days.size>=ELIGIBILITY.days);
     // 방 지문: 처음 50개 메시지의 작성자 순서 + 시각, 비밀값 섞어서
     const fp = fnv('ibang-salt|' + chat.msgs.slice(0, 50).map((m) => m.a + '@' + m.t).join(',')).toString(16);
     const evals = [];
@@ -614,7 +616,7 @@
       const passed = mine.filter((e) => e.pass).sort(sortE);
       const res = { name, i, eligible: eligible[i], msgs: M[i].msgs, days: M[i].days.size, evals: mine, rep: null, list: [], fallback: null };
       if (!eligible[i]) {
-        res.fallback = { kind: 'observer', title: '관찰자 인증서', issuer: '단톡방 인사처', type: '인증서', copy: '말은 적어도 이 방을 끝까지 지켜본 기록을 인증합니다.', stats: [['메시지', M[i].msgs], ['활동일', M[i].days.size + '일']], reason: '자격 기준(메시지 100개 · 활동 7일) 미달' };
+        res.fallback = { kind: 'observer', title: '관찰자 인증서', issuer: '단톡방 인사처', type: '인증서', copy: '말은 적어도 이 방을 끝까지 지켜본 기록을 인증합니다.', stats: [['메시지', M[i].msgs], ['활동일', M[i].days.size + '일']], reason: '자격 기준 미달 · 메시지 '+M[i].msgs+'/'+ELIGIBILITY.messages+'개 · 활동 '+M[i].days.size+'/'+ELIGIBILITY.days+'일' };
         res.fallback.look = look(name, { s: { id: 'OBS', type: '인증서' } }); return res;
       }
       if (!passed.length) {
@@ -681,6 +683,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, I, fmt, dateLabel, W };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
