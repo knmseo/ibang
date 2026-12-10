@@ -523,8 +523,12 @@
 
   // ---------- 발급 ----------
   const DOC_ORDER = ['칭호', '고발서', '질병', '표창장', '인증서'];
-  const FUN = { '칭호': 2, '고발서': 3, '질병': 3, '표창장': 1, '인증서': 1 };
-  const W = { margin: 0.6, rare: 0.25, fun: 0.15 };
+  const THEME={"R007":"laugh","R008":"laugh","R069":"laugh","R039":"laugh","R040":"laugh","R072":"laugh","R071":"laugh","R009":"laugh","R070":"laugh","R073":"laugh","R100":"laugh","R120":"laugh","R004":"style","R116":"style","R005":"style","R099":"style","R117":"style","R006":"style","R119":"style","R003":"style","R118":"style","R068":"style","R115":"style","R002":"style","R067":"style","R113":"style","R001":"style","R066":"style","R098":"style","R038":"style","R074":"style","R114":"style","R012":"volume","R010":"volume","R011":"volume","R075":"volume","R042":"volume","R095":"volume","R096":"volume","R101":"volume","R091":"attendance","R062":"attendance","R102":"attendance","R052":"attendance","R064":"attendance","R093":"attendance","R041":"media","R013":"media","R121":"media","R014":"media","R015":"media","R016":"media","R020":"initiation","R021":"initiation","R022":"initiation","R078":"initiation","R106":"initiation","R024":"initiation","R025":"initiation","R023":"initiation","R063":"initiation","R061":"initiation","R026":"night","R079":"night","R080":"night","R049":"night","R050":"night","R081":"night","R107":"night","R043":"reply","R044":"reply","R045":"reply","R051":"reply","R103":"reply","R017":"reply","R018":"reply","R019":"reply","R046":"reply","R047":"reply","R048":"reply","R058":"reply","R077":"reply","R104":"reply","R105":"reply","R027":"interest","R082":"interest","R083":"interest","R084":"interest","R108":"interest","R028":"interest","R029":"care","R030":"care","R053":"care","R054":"care","R055":"care","R056":"care","R057":"care","R085":"care","R086":"care","R109":"care","R031":"organization","R032":"organization","R033":"organization","R034":"organization","R035":"organization","R088":"organization","R089":"organization","R059":"organization","R060":"organization","R087":"organization","R110":"organization","R036":"relationship","R037":"relationship","R090":"relationship","R092":"relationship","R111":"relationship","R065":"growth","R097":"growth","R112":"growth","R094":"growth"};
+  const FUN={"R007":3,"R008":3,"R069":3,"R039":1,"R040":1,"R072":3,"R071":2,"R009":2,"R070":2,"R073":3,"R100":3,"R120":3,"R004":2,"R116":3,"R005":2,"R099":3,"R117":3,"R006":2,"R119":3,"R003":2,"R118":3,"R068":2,"R115":3,"R002":3,"R067":3,"R113":3,"R001":2,"R066":1,"R098":3,"R038":1,"R074":3,"R114":3,"R012":3,"R010":2,"R011":2,"R075":2,"R042":2,"R095":1,"R096":1,"R101":3,"R091":1,"R062":1,"R102":2,"R052":1,"R064":1,"R093":1,"R041":1,"R013":2,"R121":3,"R014":2,"R015":2,"R016":3,"R020":2,"R021":3,"R022":2,"R078":3,"R106":3,"R024":2,"R025":2,"R023":2,"R063":2,"R061":2,"R026":3,"R079":2,"R080":3,"R049":1,"R050":2,"R081":2,"R107":3,"R043":1,"R044":1,"R045":1,"R051":1,"R103":3,"R017":3,"R018":3,"R019":3,"R046":1,"R047":2,"R048":2,"R058":1,"R077":2,"R104":3,"R105":3,"R027":3,"R082":3,"R083":3,"R084":3,"R108":3,"R028":3,"R029":2,"R030":2,"R053":2,"R054":2,"R055":2,"R056":2,"R057":2,"R085":2,"R086":2,"R109":3,"R031":3,"R032":3,"R033":3,"R034":2,"R035":3,"R088":3,"R089":3,"R059":2,"R060":2,"R087":2,"R110":3,"R036":2,"R037":2,"R090":3,"R092":2,"R111":3,"R065":1,"R097":1,"R112":3,"R094":1};
+  const TRAIT_ALIAS={"R014":"photoVolume","R015":"photoVolume","R016":"photoVolume","R020":"sessionStart","R021":"sessionStart","R022":"sessionStart","R078":"sessionStart","R095":"roomVolume","R096":"roomVolume","R065":"roomGrowth","R097":"roomGrowth","R043":"replySpeed","R044":"replySpeed","R045":"replySpeed"};
+  const trait=e=>TRAIT_ALIAS[e.s.id]||e.it.key||e.s.id;
+  const theme=e=>THEME[e.s.id]||e.it.key||e.s.id;
+  const W = { margin:0.30, rare:0.40, fun:0.30 };
 
   const QUOTAS=Object.freeze({commendations:2,certificates:3,diagnoses:1,issuerRecipients:2});
   const sortE=(a,b)=>(b.score||0)-(a.score||0)||DOC_ORDER.indexOf(a.s.type)-DOC_ORDER.indexOf(b.s.type)||a.s.id.localeCompare(b.s.id)||String(a.target).localeCompare(String(b.target));
@@ -557,15 +561,15 @@
   }
   function issuerOptions(result,db){
     const ledger=roomApplications(result,db),used=new Set(),map=new Map();
-    for(const p of result.people)for(const c of p.automatic||[])used.add(p.i+'|'+c.main.s.id);
-    for(const rows of Object.values(ledger))if(Array.isArray(rows))for(const r of rows)used.add(r.person+'|'+r.id);
+    for(const p of result.people)for(const c of p.automatic||[])used.add(p.i+'|'+trait(c.main));
+    for(const rows of Object.values(ledger))if(Array.isArray(rows))for(const r of rows){const e=result.people[r.person]?.evals.find(e=>e.s.id===r.id);if(e)used.add(r.person+'|'+trait(e));}
     for(const p of result.people){
       if(!p.eligible)continue;
       for(const e of p.evals.filter(e=>e.pass).sort(sortE)){
         for(const issuer of issuersOf(e.s)){
           if(!map.has(issuer))map.set(issuer,new Map());
           const people=map.get(issuer);
-          if(!used.has(p.i+'|'+e.s.id)&&!people.has(p.i))people.set(p.i,e);
+          if(!used.has(p.i+'|'+trait(e))&&!people.has(p.i))people.set(p.i,e);
         }
       }
     }
@@ -596,7 +600,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=10;
+  const SNAPSHOT_VERSION=11;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
@@ -650,32 +654,50 @@
       }
     }
     stage(3);
-    // 항목별 방 안 발급률 (자격자 중 통과한 비율)
-    const nElig = eligible.filter(Boolean).length; const passShare = {};
-    evals.forEach((e) => { if (typeof e.target === 'number' && e.pass) passShare[e.it.id] = (passShare[e.it.id] || 0) + 1 / Math.max(1, nElig); });
-    // 강도 점수
-    evals.forEach((e) => {
-      if (!e.pass) return;
-      const rare = e.it.rare != null ? e.it.rare : e.rank ? 2 : 1; const fun = e.it.fun != null ? e.it.fun : FUN[e.s.type] || 1;
-      // 희귀도: 팀 지정값(1~3)과 이 방 안 발급률을 반반. 사용자가 쌓이면 방 안 발급률 대신 전체 발급률을 써요
-      const roomShare = typeof e.target === 'number' ? passShare[e.it.id] || 0 : 0;
-      e.roomShare = roomShare;
-      e.parts = { margin: e.margin, rare: 0.5 * (rare - 1) / 2 + 0.5 * (1 - roomShare), fun: (fun - 1) / 2 };
-      e.score = W.margin * e.parts.margin + W.rare * e.parts.rare + W.fun * e.parts.fun;
-    });
+    // Rarity counts distinct people, not variants of the same trait.
+    const nElig=eligible.filter(Boolean).length,passSets=new Map();
+    for(const e of evals)if(e.pass&&typeof e.target==='number'){
+      const k=trait(e);if(!passSets.has(k))passSets.set(k,new Set());passSets.get(k).add(e.target);
+    }
+    for(const e of evals){
+      if(!e.pass)continue;
+      const prior=e.it.rare!=null?(e.it.rare-1)/2:e.rank?0.5:0;
+      const roomShare=typeof e.target==='number'?(passSets.get(trait(e))?.size||0)/Math.max(1,nElig):null;
+      e.roomShare=roomShare??0;
+      e.parts={margin:e.margin,rare:roomShare==null?0.5:0.8*(1-roomShare)+0.2*prior,fun:((FUN[e.s.id]??2)-1)/2};
+      e.score=W.margin*e.parts.margin+W.rare*e.parts.rare+W.fun*e.parts.fun;
+    }
     const look=makeLook(fp,TD,db);
     const card=e=>({main:e,issuer:issuersOf(e.s)[0],versions:[],look:look(typeof e.target==='number'?chat.people[e.target]:e.target,e)});
-    const awardSeen=new Set(),awards=[];
-    for(const e of evals.filter(e=>e.pass&&e.s.type==='표창장').sort(sortE)){
-      const k=e.target+'|'+e.it.key;if(awardSeen.has(k))continue;
-      awardSeen.add(k);awards.push(e);if(awards.length===QUOTAS.commendations)break;
+    const selectedBy=new Map(),traitsBy=new Map(),themesBy=new Map(),roomIds=new Set(),awardPeople=new Set(),awardThemes=new Set();
+    const get=(map,k)=>{if(!map.has(k))map.set(k,new Set());return map.get(k);};
+    // Respect already-issued applications when recalculating the same room.
+    for(const rows of Object.values(db.applications?.[fp]||{}))if(Array.isArray(rows))for(const r of rows){
+      const prior=evals.find(e=>e.target===r.person&&e.s.id===r.id);
+      if(prior){get(traitsBy,r.person).add(trait(prior));get(themesBy,r.person).add(theme(prior));roomIds.add(prior.s.id);}
     }
-    function topType(passed,type,n){
-      const keys=new Set(),out=[];
-      for(const e of passed.filter(e=>e.s.type===type)){
-        if(keys.has(e.it.key))continue;keys.add(e.it.key);out.push(e);if(out.length===n)break;
-      }
-      return out;
+    function select(pool,award=false){
+      const candidates=pool.filter(e=>!get(traitsBy,e.target).has(trait(e)));
+      const value=e=>e.score-(get(themesBy,e.target).has(theme(e))?0.20:0)-(roomIds.has(e.s.id)?0.20:0)-(award&&awardPeople.has(e.target)?0.12:0)-(award&&awardThemes.has(theme(e))?0.12:0);
+      candidates.sort((a,b)=>value(b)-value(a)||sortE(a,b));
+      const e=candidates[0];if(!e)return null;
+      get(traitsBy,e.target).add(trait(e));get(themesBy,e.target).add(theme(e));roomIds.add(e.s.id);
+      if(!selectedBy.has(e.target))selectedBy.set(e.target,[]);selectedBy.get(e.target).push(e);
+      if(award){awardPeople.add(e.target);awardThemes.add(theme(e));}
+      return e;
+    }
+    const passedAll=evals.filter(e=>e.pass),awards=[];
+    for(let i=0;i<QUOTAS.commendations;i++){const e=select(passedAll.filter(e=>e.s.type==='표창장'),true);if(e)awards.push(e);}
+    // Round-robin slots: choose the highest-adjusted candidate for each slot,
+    // rotating participant order by strongest available candidate.
+    const personal=passedAll.filter(e=>typeof e.target==='number');
+    const order=M.map((_,i)=>i).filter(i=>eligible[i]).sort((a,b)=>Math.max(0,...personal.filter(e=>e.target===b).map(e=>e.score))-Math.max(0,...personal.filter(e=>e.target===a).map(e=>e.score))||a-b);
+    for(const type of ['인증서','질병','인증서','인증서']){
+      for(const i of order)select(personal.filter(e=>e.target===i&&e.s.type===type));
+    }
+    for(const i of order){
+      const best=personal.filter(e=>e.target===i).sort(sortE)[0];
+      if(best&&['칭호','고발서'].includes(best.s.type))select(personal.filter(e=>e.target===i&&['칭호','고발서'].includes(e.s.type)));
     }
     const people=chat.people.map((name,i)=>{
       const mine=evals.filter(e=>e.target===i),passed=mine.filter(e=>e.pass).sort(sortE);
@@ -684,8 +706,7 @@
         res.fallback={kind:'observer',title:'관찰자 인증서',issuer:'단톡방 인사처',type:'인증서',copy:'말은 적어도 이 방을 끝까지 지켜본 기록을 인증합니다.',stats:[['메시지',M[i].msgs],['활동일',M[i].days.size+'일']],reason:'자격 기준 미달 · 메시지 '+M[i].msgs+'/'+ELIGIBILITY.messages+'개 · 활동 '+M[i].days.size+'/'+ELIGIBILITY.days+'일'};
         res.fallback.look=look(name,{s:{id:'OBS',type:'인증서'}});return res;
       }
-      const selected=[...awards.filter(e=>e.target===i),...topType(passed,'인증서',QUOTAS.certificates),...topType(passed,'질병',QUOTAS.diagnoses)];
-      if(passed[0]&&['칭호','고발서'].includes(passed[0].s.type))selected.push(passed[0]);
+      const selected=selectedBy.get(i)||[];
       if(selected.length){
         res.automatic=selected.sort(sortE).map(card);res.rep=res.automatic[0];res.list=res.automatic.slice(1);return res;
       }
@@ -737,6 +758,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
