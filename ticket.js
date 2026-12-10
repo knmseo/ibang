@@ -255,70 +255,100 @@
   };
 
   /* ---------- 3D 기울임 + 흔들림 ----------
-     PC: 마우스를 올린 티켓만 움직임 (마우스 쪽을 바라봄). 마우스가 나가면 흔들리며 제자리.
-     모바일: 끌면 기울고 놓으면 흔들리며 제자리. 가로 스크롤 줄 안에서는 짧게 눌렀다 끌기.
-     멈춰 있을 때는 아무 계산도 하지 않음. 빛·반사는 transform만 바꿔 다시 그리지 않음. */
+     PC: 마우스를 올린 티켓만 움직임 (마우스 쪽을 바라봄). 나가면 흔들리며 제자리.
+         크기·위치는 올릴 때 한 번만 읽고, 움직임은 transform만 바꿈.
+     모바일: 목록의 티켓은 작게, 손가락에 반응하지 않음(스크롤 방해 없음).
+             톡 누르면 크게 열리는 3D 보기(IB.focus)에서만 끌어서 기울임.
+             끌기 방향을 먼저 보고, 세로로 움직이면 스크롤, 가로로 움직이면 기울임. */
   var live = [], running = false, reduce = false, fine = false;
   try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   try { fine = matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
   var MAX = 11, K = 0.12, D = 0.78;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function inHScroll(el) { for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) { var o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; }
   function wake(c) { if (live.indexOf(c) < 0) { live.push(c); c.el.classList.add('tk-live'); } if (!running) { running = true; requestAnimationFrame(step); } }
   function aim(c, px, py) {
-    var r = c.el.getBoundingClientRect(), u = clamp((px - r.left) / r.width, 0, 1), v = clamp((py - r.top) / r.height, 0, 1);
-    c.ty = (u - 0.5) * 2 * MAX; c.tx = -(v - 0.5) * 2 * MAX; c.u = u; c.v = v;
+    var r = c.rect || (c.rect = c.el.getBoundingClientRect()), u = clamp((px - r.left) / r.width, 0, 1), v = clamp((py - r.top) / r.height, 0, 1);
+    c.ty = (u - 0.5) * 2 * c.max; c.tx = -(v - 0.5) * 2 * c.max; c.u = u; c.v = v;
   }
-  function release(c) { c.tx = 0; c.ty = 0; c.u = 0.5; c.v = 0.5; c.on = false; wake(c); }
+  function release(c) { c.tx = 0; c.ty = 0; c.u = 0.5; c.v = 0.5; c.on = false; c.rect = null; wake(c); }
   function step() {
     for (var i = 0; i < live.length; i++) {
       var c = live[i];
       c.vx = (c.vx + (c.tx - c.x) * K) * D; c.vy = (c.vy + (c.ty - c.y) * K) * D; c.x += c.vx; c.y += c.vy;
       var rest = !c.on && Math.abs(c.x) < 0.05 && Math.abs(c.y) < 0.05 && Math.abs(c.vx) < 0.02 && Math.abs(c.vy) < 0.02;
       if (rest || !c.el.isConnected) {
-        c.x = c.y = c.vx = c.vy = 0; c.inner.style.transform = ''; c.glare.style.opacity = ''; c.el.classList.remove('tk-live'); live.splice(i--, 1); continue;
+        c.x = c.y = c.vx = c.vy = 0; c.inner.style.transform = ''; if (c.glare) { c.glare.style.opacity = ''; c.glare.style.transform = ''; } if (c.sheen) c.sheen.style.transform = '';
+        c.el.classList.remove('tk-live'); live.splice(i--, 1); continue;
       }
-      c.inner.style.transform = 'rotateX(' + c.x.toFixed(2) + 'deg) rotateY(' + c.y.toFixed(2) + 'deg)' + (c.on ? ' scale(1.02)' : '');
-      var amt = Math.min(1, Math.hypot(c.x, c.y) / MAX);
-      if (c.glare) { c.glare.style.transform = 'translate(' + ((c.u - 0.5) * 60).toFixed(1) + '%,' + ((c.v - 0.5) * 60).toFixed(1) + '%)'; c.glare.style.opacity = (0.15 + amt * 0.6).toFixed(2); }
-      if (c.sheen) c.sheen.style.transform = 'translateX(' + (c.y * -1.2).toFixed(1) + '%)';
+      c.inner.style.transform = 'rotateX(' + c.x.toFixed(2) + 'deg) rotateY(' + c.y.toFixed(2) + 'deg)';
+      var amt = Math.min(1, Math.hypot(c.x, c.y) / c.max);
+      if (c.glare) { c.glare.style.transform = 'translate3d(' + ((c.u - 0.5) * 60).toFixed(1) + '%,' + ((c.v - 0.5) * 60).toFixed(1) + '%,0)'; c.glare.style.opacity = (0.1 + amt * 0.5).toFixed(2); }
+      if (c.sheen) c.sheen.style.transform = 'translate3d(' + (c.y * -1.2).toFixed(1) + '%,0,0)';
     }
     if (live.length) requestAnimationFrame(step); else running = false;
   }
+  function card(el, max) {
+    var inner = el.querySelector('.tkx'); if (!inner) return null;
+    return el._tilt || (el._tilt = { el: el, inner: inner, glare: inner.querySelector('.tk-glare'), sheen: inner.querySelector('.tk-sheen'), x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, u: 0.5, v: 0.5, on: false, max: max || MAX });
+  }
+  /* 손가락으로 끌어 기울이기 (3D 보기, 단독 인증서 페이지) */
+  function touchTilt(el) {
+    var c = card(el, 16); if (!c || c.touch) return; c.touch = 1;
+    var t0 = null, mode = null;
+    el.addEventListener('touchstart', function (e) { if (e.target.closest('button,a')) return; var p = e.touches[0]; t0 = { x: p.clientX, y: p.clientY }; mode = null; c.rect = el.getBoundingClientRect(); }, { passive: true });
+    el.addEventListener('touchmove', function (e) {
+      if (!t0) return; var p = e.touches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y;
+      if (!mode) { if (Math.hypot(dx, dy) < 6) return; mode = Math.abs(dx) > Math.abs(dy) * 0.8 ? 'tilt' : 'scroll'; if (mode === 'tilt') { c.on = true; wake(c); } }
+      if (mode !== 'tilt') return;
+      e.preventDefault();
+      c.ty = clamp(dx / c.rect.width * 60, -c.max, c.max); c.tx = clamp(-dy / c.rect.height * 60, -c.max, c.max);
+      c.u = clamp((p.clientX - c.rect.left) / c.rect.width, 0, 1); c.v = clamp((p.clientY - c.rect.top) / c.rect.height, 0, 1);
+    }, { passive: false });
+    var end = function () { t0 = null; if (mode === 'tilt') release(c); mode = null; };
+    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+  }
   function setup(el) {
-    if (el._tilt) return; var inner = el.querySelector('.tkx'); if (!inner) return;
-    var c = el._tilt = { el: el, inner: inner, glare: inner.querySelector('.tk-glare'), sheen: inner.querySelector('.tk-sheen'), x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, u: 0.5, v: 0.5, on: false };
+    if (el._setup) return; el._setup = 1;
+    if (el.closest('[data-ib-static]')) return;
     if (fine) {
-      el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse') return; c.on = true; aim(c, e.clientX, e.clientY); wake(c); });
-      el.addEventListener('pointermove', function (e) { if (!c.on) return; aim(c, e.clientX, e.clientY); });
+      var c = card(el); if (!c) return;
+      el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse') return; c.rect = el.getBoundingClientRect(); c.on = true; aim(c, e.clientX, e.clientY); wake(c); });
+      el.addEventListener('pointermove', function (e) { if (c.on) aim(c, e.clientX, e.clientY); }, { passive: true });
       el.addEventListener('pointerleave', function () { release(c); });
       return;
     }
-    if (inHScroll(el)) {
-      el.classList.add('tk-hold');
-      var t0 = null, timer = 0;
-      el.addEventListener('touchstart', function (e) { var p = e.touches[0]; t0 = { x: p.clientX, y: p.clientY }; clearTimeout(timer); timer = setTimeout(function () { c.on = true; aim(c, t0.x, t0.y); wake(c); }, 170); }, { passive: true });
-      el.addEventListener('touchmove', function (e) {
-        var p = e.touches[0];
-        if (!c.on) { if (t0 && Math.hypot(p.clientX - t0.x, p.clientY - t0.y) > 8) { clearTimeout(timer); t0 = null; } return; }
-        e.preventDefault(); aim(c, p.clientX, p.clientY);
-      }, { passive: false });
-      var end = function () { clearTimeout(timer); t0 = null; if (c.on) release(c); };
-      el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
-      el.addEventListener('contextmenu', function (e) { if (c.on) e.preventDefault(); });
-    } else {
-      el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; c.on = true; aim(c, e.clientX, e.clientY); try { el.setPointerCapture(e.pointerId); } catch (_) {} wake(c); });
-      el.addEventListener('pointermove', function (e) { if (c.on && e.pointerType !== 'mouse') aim(c, e.clientX, e.clientY); });
-      var up = function () { if (c.on) release(c); };
-      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    }
+    if (el.closest('[data-ib-solo]')) { touchTilt(el); return; }
+    el.classList.add('tk-tap');
   }
-  /* 칸이 360px보다 좁으면 티켓 전체를 비율대로 줄임 (3장 나란히) */
+
+  /* ---------- 모바일 3D 보기: 목록의 작은 티켓을 누르면 크게 ---------- */
+  var focusEl = null;
+  IB.focus = function (tid) {
+    var o = IB._t && IB._t[tid]; if (!o || focusEl) return;
+    focusEl = document.createElement('div'); focusEl.className = 'tk-focus'; focusEl.setAttribute('role', 'dialog'); focusEl.setAttribute('aria-modal', 'true'); focusEl.setAttribute('aria-label', o.title + ' 크게 보기');
+    focusEl.innerHTML = '<button type="button" class="tk-focus-x" aria-label="닫기">✕</button><div class="tk-focus-in" data-ib-box data-ib-solo>' + IB.ticket(o) +
+      '<p class="tk-focus-hint">옆으로 밀면 기울어져요</p><div class="tk-focus-acts"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
+    document.body.appendChild(focusEl); document.documentElement.classList.add('tk-noscroll');
+    var t = focusEl.querySelector('.tk3d'); IB.fit(focusEl); setup(t);
+    requestAnimationFrame(function () { focusEl.classList.add('on'); });
+    focusEl.addEventListener('click', function (e) { if (e.target === focusEl || e.target.closest('.tk-focus-x')) history.back(); });
+    try { history.pushState({ ibFocus: 1 }, ''); } catch (e) {}
+    focusEl.querySelector('.tk-focus-x').focus({ preventScroll: true });
+  };
+  function closeFocus() { if (!focusEl) return; var f = focusEl; focusEl = null; f.classList.remove('on'); document.documentElement.classList.remove('tk-noscroll'); setTimeout(function () { f.remove(); }, 250); }
+  addEventListener('popstate', closeFocus);
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && focusEl) history.back(); });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('.tk-tap'); if (!t || e.target.closest('button,a')) return;
+    IB.focus(t.dataset.tid);
+  });
+
+  /* 칸이 360px보다 좁으면 티켓 전체를 비율대로 줄임 (3장 나란히, 모바일 작은 카드) */
   var ro = 'ResizeObserver' in window ? new ResizeObserver(function (es) { es.forEach(function (e) { var w = e.contentRect.width, x = e.target.querySelector('.tkx'); if (x && w) x.style.zoom = Math.min(1, w / 360).toFixed(4); }); }) : null;
   IB.fit = function (root) { if (!ro) return; (root || document).querySelectorAll('.tk3d').forEach(function (el) { if (!el._fit) { el._fit = 1; ro.observe(el); } }); };
   IB.tilt = function (root) {
     IB.fit(root);
-    if (reduce) return;
+    if (reduce) { (root || document).querySelectorAll('.tk3d').forEach(function (el) { if (!fine && !el.closest('[data-ib-static],[data-ib-solo]')) el.classList.add('tk-tap'); }); return; }
     (root || document).querySelectorAll('.tk3d').forEach(setup);
   };
 })();

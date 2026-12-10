@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
-<link rel="stylesheet" href="ticket.css?v=20261211-11a">
+<link rel="stylesheet" href="ticket.css?v=20261211-12a">
 <link rel="stylesheet" href="battle.css?v=20261211-9b">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
@@ -146,6 +146,13 @@ body.debug .dbg{display:block}
 #rep>.it{scroll-snap-align:start;min-width:0}
 #rep:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 @media(max-width:410px){#rep{grid-auto-columns:min(374px,100%)}}
+/* 모바일: 인증서 카드는 작게(누르면 3D 보기), 버튼은 3D 보기 안에서 */
+@media (hover:none),(max-width:640px){
+  #rep{grid-auto-columns:44vw!important;gap:12px;padding:14px 16px 18px;margin:-14px -16px -6px}
+  .shared:not(#rep){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px 12px}
+  .it:has(.tk-tap) .r{display:none}
+  .it:has(.tk-tap)::after{content:'눌러서 크게 보기';display:block;margin-top:8px;font-size:11px;color:var(--sub);text-align:center}
+}
 /* 기울어진 티켓이 스크롤 영역 끝에서 잘리지 않도록 여유 공간 */
 #rep{padding:26px 16px 34px;margin:-26px -16px -22px;scroll-padding-inline:16px}
 /* 인증서 3장은 항상 한 줄에 나란히: 640px 이상은 3칸으로 나누고 티켓이 칸에 맞게 줄어듦, 그보다 좁으면 옆으로 넘김 */
@@ -184,7 +191,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="engine.js?v=20261211-11a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
-<script src="ticket.js?v=20261211-11a"></script>
+<script src="ticket.js?v=20261211-12a"></script>
 <script src="battle.js?v=20261211-10b"></script>
 <script src="capture.js?v=20261211-10a"></script>
 <script>
