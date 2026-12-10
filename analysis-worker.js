@@ -1,4 +1,4 @@
-self.window=self;importScripts('storage.js?v=20261211-7a','data.js?v=20261211-7a','engine.js?v=20261211-7a');
+self.window=self;importScripts('storage.js?v=20261211-9a','data.js?v=20261211-9a','engine.js?v=20261211-9a');
 self.onmessage=async({data})=>{
   try{
     let chat;
