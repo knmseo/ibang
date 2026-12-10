@@ -6,8 +6,9 @@
 <title>이방뭐야 · 올해 우리 대화 정체가 뭐야??</title>
 <meta name="description" content="카카오톡, 인스타 DM, 왓츠앱, 라인 대화를 올리면 통계 카드와 사람별 인증서를 발급해 드려요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="ticket.css?v=20261211-8d">
 <style>
 body{background:#1F3FFF;color:#fff;overflow-x:clip}
 .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
@@ -20,10 +21,12 @@ h1{margin:0;font-weight:900;font-size:clamp(52px,10.4vw,150px);line-height:1.08;
 h1 span{display:inline-block;margin-left:1.1em}
 .cta{display:inline-flex;align-items:center;gap:16px;min-height:88px;padding:0 44px;background:#FF5722;color:#3A3A3A;border:2.5px solid #111;font-weight:900;font-size:28px;letter-spacing:-.8px;text-decoration:none;box-shadow:8px 8px 0 #111;white-space:nowrap;cursor:pointer;font-family:inherit;margin-bottom:14px}
 .cta:active{transform:translate(4px,4px);box-shadow:4px 4px 0 #111}
-.fan{position:relative;flex:1;min-height:420px;margin-top:40px}
-.fan .tk{position:absolute;top:0;filter:drop-shadow(12px 16px 0 rgba(17,17,17,.9))}
+.fan{position:relative;flex:1;min-height:560px;margin-top:40px}
+.fan .tk{position:absolute;top:0;width:360px}
+.fan .tk3d{filter:drop-shadow(12px 16px 0 rgba(17,17,17,.9))}
+.fan .badge{z-index:2}
 .badge{position:absolute;right:-26px;top:-18px;padding:8px 12px;background:#FF5CA8;color:#111;border:2px solid #111;font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px;transform:rotate(-14deg)}
-@media(max-width:700px){.cta{font-size:22px;min-height:72px;padding:0 26px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.fan{min-height:360px;margin-top:28px}}
+@media(max-width:700px){.cta{font-size:22px;min-height:72px;padding:0 26px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.fan{min-height:380px;margin-top:28px}.fan .tk{scale:.6;transform-origin:0 0}}
 .how{background:#111;color:#F4F1E8;padding:64px max(4vw,18px)}
 .how h2{margin:0 0 28px;font-weight:900;font-size:clamp(28px,4vw,44px);letter-spacing:-.03em}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;max-width:1240px}
@@ -95,19 +98,21 @@ dialog::backdrop{background:rgba(10,10,30,.6)}
 
 <script src="storage.js?v=20261211-7a"></script>
 <script src="common.js?v=20261211-7a"></script>
+<script src="data.js?v=20261211-7b"></script>
+<script src="ticket.js?v=20261211-8d"></script>
 <script>
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
+const F = (n) => { const f = (TD.finishes.find((x) => x[0] === n) || TD.finishes[0]); return { finish: f[0], bg: f[1], holo: f[2], ink: f[3] }; };
 const T = [
-  { x: 2, y: 30, r: -7, z: 3, issuer: '대화자산운용', doc: '칭호', title: '수다 최대 주주', bg: 'linear-gradient(135deg,#0E0E0E,#3A3A3A 45%,#0E0E0E 60%,#5A5A5A)', ink: '#F4F4F4', badge: 1 },
-  { x: 21, y: 80, r: 5, z: 1, issuer: '쌍방인증원', doc: '인증서', title: '칼답 인증', bg: 'linear-gradient(120deg,#FFB3E6,#B3F0FF 35%,#E6FFB3 65%,#FFD6B3)', ink: '#111' },
-  { x: 40, y: 10, r: -3, z: 4, issuer: '대화징계위원회', doc: '고발서', title: '읽고 안 읽은 척 혐의', bg: 'linear-gradient(135deg,#D7263D,#8E1424)', ink: '#fff' },
-  { x: 59, y: 70, r: 6, z: 2, issuer: '답장속도측정소', doc: '표창장', title: '선톡 공로상', bg: 'linear-gradient(135deg,#E8C35A,#FFF1B8 40%,#B8892A 70%,#F6DB86)', ink: '#3B2A05' },
-  { x: 78, y: 20, r: -5, z: 5, issuer: '채팅질병관리청', doc: '질병', title: '새벽 각성 증후군', bg: '#F4F1E8', ink: '#0F766E' }
+  { x: 0, y: 40, r: -7, z: 3, badge: 1, o: { issuer: '대화자산운용', type: '인증서', title: '대화자산 잔고증명서', name: '지우', rid: 'R095', stats: [['누적 메시지', '4,812'], ['활동일', '301일'], ['방 안 지분', '32%'], ['최장 연속', '43일']], look: Object.assign(F('블랙 크롬'), { noise: 23, edge: 3, serial: 38412 }) } },
+  { x: 20, y: 110, r: 5, z: 1, o: { issuer: '쌍방인증원', type: '인증서', title: '쌍방 통행 허가증', name: '서연', rid: 'R092', stats: [['보낸 메시지', '2,104'], ['받은 메시지', '2,087'], ['지분', '50 : 50'], ['차이', '17개']], look: Object.assign(F('홀로그램'), { noise: 47, edge: 6, serial: 38419 }) } },
+  { x: 40, y: 0, r: -3, z: 4, o: { issuer: '대화징계위원회', type: '고발서', title: '무의미 웃음 남발 고발장', name: '민준', rid: 'R100', stats: [['해당 건수', '31건'], ['평가 질문', '96건'], ['비율', '32%'], ['최장 연속', 'ㅋ 6회']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 38426, article: '제12조 제3항' }) } },
+  { x: 60, y: 90, r: 6, z: 2, o: { issuer: '답장속도측정소', type: '표창장', title: '칼답 마스터 표창장', name: '하린', rid: 'R043', stats: [['답장 중앙값', '1분'], ['응답 수', '2,140건'], ['5분 내 답장', '81%'], ['순위', '6명 중 1위']], look: Object.assign(F('골드 포일'), { noise: 61, edge: 1, serial: 38433 }) } },
+  { x: 80, y: 30, r: -5, z: 5, o: { issuer: '채팅질병관리청', type: '질병', title: '초성 통신 증후군', name: '도윤', rid: 'R113', stats: [['초성 메시지', '1,204개'], ['비율', '18%'], ['활동일', '188일'], ['중증도', '3단계']], look: Object.assign(F('진료 기록지'), { noise: 89, edge: 10, serial: 38440, paper: true }) } }
 ];
-const DOCT = { '칭호': '칭 호 수 여 증', '인증서': '인 증 서', '고발서': '고 발 장', '표창장': '표 창 장', '질병': '진 단 서' };
-document.getElementById('fan').innerHTML = T.map((t, i) =>
+document.getElementById('fan').innerHTML = T.map((t) =>
   '<div class="tk" style="left:' + t.x + '%;top:' + t.y + 'px;z-index:' + t.z + ';transform:translateX(-' + (t.x * 0.6) + '%) rotate(' + t.r + 'deg)">' +
-  IB.miniTicket({ issuer: t.issuer, doc: DOCT[t.doc], title: t.title, room: '야식 원정대', bg: t.bg, ink: t.ink, serial: 38412 + i * 7 }) +
+  IB.ticket(Object.assign({ room: '야식 원정대', compact: true }, t.o)) +
   (t.badge ? '<div class="badge">NEW 2026</div>' : '') + '</div>').join('');
 const dlg = document.getElementById('pick');
 document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => dlg.showModal()));

@@ -1,0 +1,246 @@
+/* 이방뭐야 티켓 (디자인 담당)
+   IB.ticket(o)      전체 인증서 티켓 HTML (캔버스 Ticket 컴포넌트와 같은 구조)
+   IB.issuerLogo()   발급 기관 로고 27종
+   IB.noise()        이름 칸 노이즈 패턴 100종
+   IB.tilt(root)     3D 기울임: PC는 마우스를 바라보고, 모바일은 터치로 끌면 기울고 놓으면 흔들리며 돌아옴 */
+(function () {
+  var IB = window.IB = window.IB || {};
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var uid = 0;
+
+  /* ---------- 발급 기관 로고 ---------- */
+  var MARKS = {
+    rings: '<g fill="none" stroke-width="2.4"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></g>',
+    gavel: '<g fill="none" stroke-width="2.4"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M7.5 16.5l9-9"/></g>',
+    star: '<path stroke="none" d="M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z"/>',
+    lens: '<g fill="none" stroke-width="2.4"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></g>',
+    dots: '<g stroke="none"><circle cx="4.5" cy="12" r="2.8"/><circle cx="12" cy="12" r="2.8"/><circle cx="19.5" cy="12" r="2.8"/></g>',
+    eye: '<path fill="none" stroke-width="2.2" d="M2 12c3-5.5 6.5-8 10-8s7 2.5 10 8c-3 5.5-6.5 8-10 8s-7-2.5-10-8z"/><circle stroke="none" cx="12" cy="12" r="3.4"/>',
+    arrow: '<g fill="none" stroke-width="2.4"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 15.5l7-7M10 8.5h5.5V14"/></g>',
+    moon: '<path stroke="none" d="M15.5 2.5a9.5 9.5 0 1 0 6 16A8.2 8.2 0 0 1 15.5 2.5z"/>',
+    smile: '<circle fill="none" stroke-width="2.2" cx="12" cy="12" r="9.5"/><circle stroke="none" cx="8.8" cy="10" r="1.5"/><circle stroke="none" cx="15.2" cy="10" r="1.5"/><path fill="none" stroke-width="2.2" d="M8 14.5c2.2 2.4 5.8 2.4 8 0"/>',
+    bolt: '<path stroke="none" d="M13.5 1.5L4 14h7l-1 8.5L20 9h-7z"/>',
+    kieuk: '<path fill="none" stroke-width="2.8" d="M5 4.5h13.5V20M5 12h13.5"/>',
+    shield: '<path stroke="none" d="M12 1.8l8.5 3.2v6.3c0 5.2-3.6 9.3-8.5 11-4.9-1.7-8.5-5.8-8.5-11V5z"/>',
+    sun: '<path stroke="none" d="M4.5 17a7.5 7.5 0 0 1 15 0z"/><path fill="none" stroke-width="2.2" d="M12 3v3M4.4 7.4l2.1 2.1M19.6 7.4l-2.1 2.1M2 20.5h20"/>',
+    bars: '<g stroke="none"><rect x="3" y="13" width="5" height="8" rx="1"/><rect x="9.5" y="8" width="5" height="13" rx="1"/><rect x="16" y="3" width="5" height="18" rx="1"/></g>',
+    gem: '<path stroke="none" d="M6.5 3h11l4.5 6.5L12 22 2 9.5z"/>',
+    scale: '<g fill="none" stroke-width="2.2"><path d="M12 3v18M7 21h10M4 7h16"/><path d="M4 7l-2.5 6h5zM20 7l-2.5 6h5z"/></g>',
+    envelope: '<g fill="none" stroke-width="2.2"><rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M3 6l9 7 9-7"/></g>',
+    pen: '<path stroke="none" d="M12 2l6 8-6 12-6-12z"/><circle cx="12" cy="11" r="1.8" fill="#FFFFFF" stroke="none" opacity="0.9"/>',
+    megaphone: '<path stroke="none" d="M3 9.5h4l10-5.5v16L7 14.5H3z"/><path fill="none" stroke-width="2.2" d="M7 15l1.5 5.5M20 9.5v5"/>',
+    medal: '<path stroke="none" d="M7 2h4l1.5 5h-4zM17 2h-4l-1.5 5h4z"/><circle fill="none" stroke-width="2.2" cx="12" cy="15" r="6.8"/><path stroke="none" d="M12 10.8l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z"/>',
+    pill: '<g fill="none" stroke-width="2.3" transform="rotate(-40 12 12)"><rect x="2.5" y="7.5" width="19" height="9" rx="4.5"/><path d="M12 7.5v9"/><path stroke="none" fill="currentColor" d="M12 7.5H7a4.5 4.5 0 0 0 0 9h5z"/></g>',
+    bubble: '<g fill="none" stroke-width="2.2"><path d="M4 3.5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2z"/><path d="M7 9h10M7 12.5h6"/></g>',
+    spark: '<path stroke="none" d="M12 1.5c.8 5.6 3.4 8.6 9.5 10.5-6.1 1.9-8.7 4.9-9.5 10.5-.8-5.6-3.4-8.6-9.5-10.5 6.1-1.9 8.7-4.9 9.5-10.5z"/>',
+    clock: '<g fill="none" stroke-width="2.4"><circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9 2h6"/></g>',
+    clipboard: '<rect fill="none" stroke-width="2.2" x="4" y="4" width="16" height="18" rx="2"/><rect stroke="none" x="8.5" y="2" width="7" height="4" rx="1"/><path fill="none" stroke-width="2.2" d="M8 12l2 2 4-4M8 18h8"/>',
+    coin: '<circle fill="none" stroke-width="2.3" cx="12" cy="12" r="9.5"/><path fill="none" stroke-width="2" d="M7.5 7.5l2 9 2.5-7 2.5 7 2-9M6.5 11h11"/>',
+    floppy: '<path fill="none" stroke-width="2.2" d="M3.5 4.5a1 1 0 0 1 1-1h12.5l3.5 3.5v12.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><rect stroke="none" x="7" y="3.5" width="8" height="5.5" rx="0.5"/><rect fill="none" stroke-width="2" x="6.5" y="13" width="11" height="7.5" rx="1"/>'
+  };
+  /* 기관 → 로고. data.js(TD.issuerMark)에 없는 기관도 같은 로고가 나오도록 여기에도 둠 */
+  var ISSUER_MARK = { '국립칭호수여원': 'medal', '대화징계위원회': 'gavel', '채팅질병관리청': 'pill', '국립채팅언어원': 'bubble', 'ㅋㅋ학회': 'kieuk', '대화문화진흥원': 'spark', '이모티콘표준원': 'smile', '답장속도측정소': 'bolt', '읽씹피해자연대': 'scale', '선처요청본부': 'pen', '선톡진흥공사': 'arrow', '새벽대화보존회': 'moon', '채팅근로감독청': 'clock', '대화취향조사원': 'clipboard', '다정표창협회': 'star', '관계기상청': 'sun', '감정감정원': 'gem', '말빚청산사무소': 'envelope', '단톡민 청원게시판': 'megaphone', '단톡금융감독원': 'coin', '단톡방 인사처': 'dots', '쌍방인증원': 'rings', '우정보증보험': 'shield', '대화자산운용': 'bars', '디지털기록관리청': 'floppy' };
+  var ISSUER_ORDER = Object.keys(ISSUER_MARK);
+  IB.issuerMarkOf = function (issuer) { return ISSUER_MARK[issuer] || (window.TD && TD.issuerMark && TD.issuerMark[issuer]) || 'eye'; };
+  IB.issuerLogo = function (issuer, size, label) {
+    var m = MARKS[IB.issuerMarkOf(issuer)] || MARKS.eye, s = size || 16;
+    return '<svg class="ib-logo" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" ' + (label ? 'role="img" aria-label="' + esc(label) + '"' : 'aria-hidden="true"') + '>' + m + '</svg>';
+  };
+
+  /* ---------- 노이즈 (Noise 컴포넌트 이식) ---------- */
+  IB.noise = function (n, color) {
+    n = Math.max(1, Math.min(100, Math.round(n || 1)));
+    var kind = (n - 1) % 5, k = Math.floor((n - 1) / 5), id = 'ibn' + (++uid);
+    var bands = function (c) { var a = []; for (var i = 0; i < c; i++) a.push(i % 2); return a.join(' '); };
+    var p = { ptype: 'fractalNoise', pfreq: '0.01', poct: 1, bands: '0 0', pk: 0, gk: 0.4, op: 0.16 + (k % 3) * 0.03 };
+    var extra = '';
+    if (kind === 0) Object.assign(p, { pfreq: (0.005 + (k % 10) * 0.0008).toFixed(4), poct: 2, bands: bands(8 + (k % 5) * 2), pk: 0.9, gk: 0.35 });
+    else if (kind === 1) Object.assign(p, { pfreq: (0.008 + (k % 10) * 0.001).toFixed(4), poct: 3, bands: bands(16 + (k % 4) * 4), pk: 0.7, gk: 0.35 });
+    else if (kind === 2) Object.assign(p, { pfreq: (0.002 + (k % 5) * 0.0005).toFixed(4) + ' ' + (0.02 + (k % 4) * 0.006).toFixed(3), poct: 2, bands: bands(10 + (k % 4) * 2), pk: 0.85, gk: 0.35 });
+    else if (kind === 3) Object.assign(p, { ptype: 'turbulence', pfreq: (0.006 + (k % 8) * 0.0012).toFixed(4), poct: 3, bands: bands(4 + (k % 3) * 2), pk: 0.8, gk: 0.35 });
+    else {
+      var g = k % 5, vv = Math.floor(k / 5), sw = (0.7 + vv * 0.25).toFixed(2), f = function (x) { return x.toFixed(2); };
+      var pat = function (w, h, rot, d, fill, stroke, swd) { return '<pattern id="' + id + 'p" width="' + w + '" height="' + h + '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + rot + ')"><path d="' + d + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + swd + '"/></pattern><rect width="100%" height="100%" fill="url(#' + id + 'p)"/>'; };
+      if (g === 0) {
+        var C = [['50%', '50%'], ['15%', '25%'], ['85%', '75%'], ['0%', '100%']][vv], gap = 8 + vv * 3, rings = '';
+        for (var r = gap; r < 420; r += gap) rings += '<circle cx="' + C[0] + '" cy="' + C[1] + '" r="' + r + '"/>';
+        extra = '<g fill="none" stroke="' + color + '" stroke-width="' + sw + '">' + rings + '</g>';
+      } else if (g === 1) {
+        var s = 12 + vv * 5;
+        extra = pat(s, s, [0, 15, 30, 0][vv], 'M' + s / 2 + ' 0L' + s + ' ' + s / 2 + 'L' + s / 2 + ' ' + s + 'L0 ' + s / 2 + 'Z', 'none', color, sw);
+      } else if (g === 2) {
+        var rr = 6 + vv * 2.5, hh = rr * Math.sqrt(3);
+        extra = pat(f(3 * rr), f(hh), [0, 30, 90, 15][vv], 'M0 ' + f(hh / 2) + 'L' + f(rr / 2) + ' 0L' + f(1.5 * rr) + ' 0L' + f(2 * rr) + ' ' + f(hh / 2) + 'L' + f(1.5 * rr) + ' ' + f(hh) + 'L' + f(rr / 2) + ' ' + f(hh) + 'ZM' + f(2 * rr) + ' ' + f(hh / 2) + 'L' + f(3 * rr) + ' ' + f(hh / 2), 'none', color, sw);
+      } else if (g === 3) {
+        var s3 = 7 + vv * 2.5, r3 = s3 * (0.16 + vv * 0.05), c = s3 / 2;
+        extra = pat(s3, s3, vv % 2 ? 45 : 0, 'M' + (c - r3) + ' ' + c + 'a' + r3 + ' ' + r3 + ' 0 1 0 ' + 2 * r3 + ' 0a' + r3 + ' ' + r3 + ' 0 1 0 ' + -2 * r3 + ' 0', color, 'none', 0);
+      } else {
+        var cnt = 28 + vv * 12, X = [0.5, 0.15, 0.85, 0.5][vv] * 308, Y = [0.5, 1.1, -0.1, 1.4][vv] * 150, d = '';
+        for (var i = 0; i < cnt; i++) { var a = i / cnt * Math.PI * 2; d += 'M' + X.toFixed(1) + ' ' + Y.toFixed(1) + 'L' + (X + Math.cos(a) * 600).toFixed(1) + ' ' + (Y + Math.sin(a) * 600).toFixed(1); }
+        extra = '<path d="' + d + '" stroke="' + color + '" stroke-width="' + (0.6 + vv * 0.2).toFixed(2) + '" fill="none"/>';
+      }
+    }
+    return '<svg class="tk-noise" aria-hidden="true" preserveAspectRatio="none" style="opacity:' + p.op + '"><filter id="' + id + '" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="' + n * 7 + '" stitchTiles="stitch" result="gt"/>' +
+      '<feColorMatrix in="gt" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.3 0 0 0 -0.5" result="ga"/>' +
+      '<feTurbulence type="' + p.ptype + '" baseFrequency="' + p.pfreq + '" numOctaves="' + p.poct + '" seed="' + (n * 13 + 5) + '" stitchTiles="stitch" result="pt"/>' +
+      '<feColorMatrix in="pt" type="matrix" values="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1" result="pg"/>' +
+      '<feComponentTransfer in="pg" result="pb"><feFuncR type="discrete" tableValues="' + p.bands + '"/></feComponentTransfer>' +
+      '<feConvolveMatrix in="pb" order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" divisor="1" preserveAlpha="true" result="pe"/>' +
+      '<feColorMatrix in="pe" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0" result="pa"/>' +
+      '<feComposite in="pa" in2="ga" operator="arithmetic" k1="0" k2="' + p.pk + '" k3="' + p.gk + '" k4="0" result="a"/>' +
+      '<feFlood flood-color="' + color + '" result="f"/><feComposite in="f" in2="a" operator="in"/></filter>' +
+      '<rect width="100%" height="100%" filter="url(#' + id + ')"/>' + extra + '</svg>';
+  };
+
+  /* ---------- 마감(색) · 반사광 ---------- */
+  var HL = {
+    W: ['rgba(255,255,255,.55)', 'rgba(255,255,255,.12)'], R: ['rgba(255,80,160,.32)', 'rgba(255,210,60,.32)', 'rgba(60,255,180,.32)', 'rgba(80,150,255,.32)', 'rgba(180,90,255,.28)'],
+    A: ['rgba(80,255,170,.34)', 'rgba(80,200,255,.3)', 'rgba(170,110,255,.24)'], G: ['rgba(255,240,180,.6)', 'rgba(255,200,90,.25)'], C: ['rgba(0,255,230,.32)', 'rgba(140,120,255,.28)', 'rgba(255,0,200,.26)'],
+    T: ['rgba(150,255,240,.45)', 'rgba(0,190,210,.2)'], P: ['rgba(255,200,225,.55)', 'rgba(255,120,180,.22)'], B: ['rgba(200,235,255,.55)', 'rgba(120,180,255,.22)'], V: ['rgba(220,190,255,.55)', 'rgba(150,120,255,.22)'],
+    E: ['rgba(190,255,215,.5)', 'rgba(60,220,140,.22)'], O: ['rgba(255,205,150,.55)', 'rgba(255,130,60,.22)'], S: ['rgba(255,170,120,.45)', 'rgba(255,90,140,.3)', 'rgba(170,90,255,.2)'],
+    F: ['rgba(255,235,130,.5)', 'rgba(255,130,40,.3)', 'rgba(230,40,70,.2)'], K: ['rgba(225,232,255,.55)', 'rgba(150,160,195,.2)'], L: ['rgba(235,255,130,.5)', 'rgba(140,225,40,.2)'],
+    Y: ['rgba(255,250,170,.6)', 'rgba(255,220,80,.2)'], Q: ['rgba(255,232,245,.6)', 'rgba(215,232,255,.42)', 'rgba(230,255,242,.28)']
+  };
+  var HMAP = { '블랙 크롬': 'A', '실버 크롬': 'K', '골드 포일': 'G', '로즈골드': 'P', '코퍼': 'O', '티타늄 블루': 'B', '건메탈': 'T', '바이올렛 크롬': 'V', '홀로그램': 'R', '오일 슬릭': 'C', '펄': 'Q', '크림 페이퍼': 'W', '크라프트': 'O', '민트': 'E', '라일락': 'V', '코발트': 'T', '시그널 오렌지': 'Y', '레드 스탬프': 'F', '네온 그린': 'L', '네온 핑크': 'P', '형광 옐로': 'W', '사선 스트라이프': 'K', '체커보드': 'W', '모눈종이': 'B', '도트': 'O', '기요셰 그린': 'E', '기요셰 블루': 'B', '듀오톤 선셋': 'S', '듀오톤 오션': 'A', '듀오톤 라임': 'L', '프로스트': 'K', '스모크': 'Q', '마블': 'Q', '버건디': 'G', '포레스트': 'L', '네이비 골드': 'G', '신문지': 'W', '블루프린트': 'T', '선플레어': 'F', '무지개 크롬': 'R', '에메랄드 크롬': 'E', '사파이어 크롬': 'B', '루비 크롬': 'F', '샴페인 골드': 'G', '아이스 블루': 'K', '피치 펄': 'S', '라벤더 홀로': 'Q', '카본': 'C', '체리': 'P', '올리브': 'Y', '앤티크 골드': 'G', '화이트 골드': 'Q', '골드 기요셰': 'G', '플래티넘': 'K', '브러시드 실버': 'W', '실버 기요셰': 'K', '실버 펄': 'Q' };
+  var PATBG = ['골드 기요셰', '실버 기요셰', '사선 스트라이프', '체커보드', '모눈종이', '도트', '기요셰 그린', '기요셰 블루', '마블', '신문지', '블루프린트'];
+  var POOL_AWARD = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
+  var isLight = function (hex) { var m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return false; var n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150; };
+  var finishIndex = function (name) { var F = (window.TD && TD.finishes) || []; for (var i = 0; i < F.length; i++) if (F[i][0] === name) return i; return 0; };
+
+  /* ---------- 테두리 10종 ---------- */
+  var hole = function (x, y, r) { return 'radial-gradient(circle ' + r + 'px at ' + x + ' ' + y + ',#0000 98%,#000 100%)'; };
+  var PY = 'calc(100% - 84px)';
+  var EDGES = [
+    { name: '둥근 홈', radius: '6px', mask: [hole('0', '0', 18), hole('100%', '0', 18), hole('0', '100%', 18), hole('100%', '100%', 18)].join(','), i: true },
+    { name: '각진 컷', radius: '0', clip: 'polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px)' },
+    { name: '사이드 반원', radius: '18px', mask: [hole('0', PY, 14), hole('100%', PY, 14)].join(','), i: true },
+    { name: '지그재그', radius: '0', mask: 'conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/16px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 51% repeat-x' },
+    { name: '스캘럽', radius: '0', mask: 'radial-gradient(circle 8px at 0 50%,#0000 98%,#000 100%) 0 0/51% 22px repeat-y,radial-gradient(circle 8px at 100% 50%,#0000 98%,#000 100%) 100% 0/51% 22px repeat-y' },
+    { name: '라운드', radius: '26px' },
+    { name: '펀치 홀', radius: '20px', mask: 'radial-gradient(circle 4px at 8px ' + PY + ',#0000 98%,#000 100%) 0 0/16px 100% repeat-x' },
+    { name: '홈 + 반원', radius: '0', mask: [hole('0', '0', 16), hole('100%', '0', 16), hole('0', '100%', 16), hole('100%', '100%', 16), hole('0', PY, 12), hole('100%', PY, 12)].join(','), i: true },
+    { name: '우표', radius: '0', mask: 'radial-gradient(circle 5px at 50% 0,#0000 98%,#000 100%) 0 0/14px 100% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000 100%) 0 0/14px 100% repeat-x,radial-gradient(circle 5px at 0 50%,#0000 98%,#000 100%) 0 0/100% 14px repeat-y,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000 100%) 0 0/100% 14px repeat-y', i: true },
+    { name: 'V컷', radius: '4px', clip: 'polygon(0 0,100% 0,100% calc(100% - 98px),calc(100% - 14px) calc(100% - 84px),100% calc(100% - 70px),100% 100%,0 100%,0 calc(100% - 70px),14px calc(100% - 84px),0 calc(100% - 98px))' }
+  ];
+
+  /* ---------- 문서 종류 ---------- */
+  var DOCS = {
+    '칭호': { name: '칭 호 수 여 증', sub: 'TITLE · 칭호', stamp: '칭호', kicker: '부여 칭호', rule: '1px solid currentColor', track: '2px', size: 28, award: '칭호 수여 · ' },
+    '표창장': { name: '표 창 장', sub: 'COMMENDATION', stamp: '표창', kicker: '위 사람은 아래 공적으로 표창함', rule: '3px double currentColor', track: '6px', size: 24, award: '표창 대상 · ' },
+    '인증서': { name: '인 증 서', sub: 'CERTIFICATE', stamp: '인증', kicker: '인증 항목', rule: '1px solid currentColor', track: '6px', size: 24, award: '인증 대상 · ' },
+    '고발서': { name: '고 발 장', sub: 'COMPLAINT · 가상', stamp: '고발', kicker: '고발 내용', rule: '2px solid currentColor', track: '6px', size: 22, award: '피고발인 ', red: true, fk: '적용 조항', notice: '※ 오락용 가상 문서이며 실제 법적 효력이나 판정이 없습니다.' },
+    '질병': { name: '진 단 서', sub: 'DIAGNOSIS · 가상', stamp: '진단', kicker: '진단명', rule: '1px dashed currentColor', track: '6px', size: 24, award: '진단 대상 · ', fk: '분류 코드', notice: '※ 오락용 가상 진단이며 실제 의학적 판정이 아닙니다.' }
+  };
+  var p2 = function (x) { return String(x).padStart(2, '0'); };
+
+  /* o: { look, type, issuer, title, name, room, rid, stats:[[k,v]...], copy, compact } */
+  IB.ticket = function (o) {
+    var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], edge = EDGES[Math.max(1, Math.min(10, look.edge || 1)) - 1];
+    var fname = look.finish || '블랙 크롬', fx = finishIndex(fname), paper = !!look.paper, ink = look.ink || '#111111', light = isLight(ink);
+    var hl = HL[HMAP[fname] || 'W'], ang = 100 + (fx * 7) % 36, st0 = 22 + (fx * 5) % 22, span = 16 + (fx * 3) % 14;
+    var stops = hl.map(function (c, i) { return c + ' ' + (st0 + 8 + (i * span) / Math.max(1, hl.length - 1)).toFixed(0) + '%'; }).join(',');
+    var sheen = paper ? 'linear-gradient(180deg,rgba(255,255,255,.18),transparent 30%)' : 'linear-gradient(' + ang + 'deg,transparent ' + st0 + '%,' + stops + ',transparent ' + (st0 + span + 18) + '%),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)';
+    var holo = look.holo || '';
+    var bg = paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
+    var serial = look.serial || 0, no = String(serial).padStart(7, '0');
+    var ii = Math.max(0, ISSUER_ORDER.indexOf(o.issuer)), pool = o.type === '표창장' ? 'A' : paper ? 'P' : 'M';
+    var pi = pool === 'A' ? Math.max(0, POOL_AWARD.indexOf(fname)) : pool === 'P' ? Math.max(0, fx - 57) : fx;
+    var code = pool + '·I' + p2(ii + 1) + '·F' + p2(pi + 1) + '·N' + String(look.noise || 1).padStart(3, '0') + '·E' + p2(look.edge || 1);
+    var name = o.name || '', nameSize = name.length > 6 ? 30 : name.length > 4 ? 36 : 44;
+    var stampInk = dc.red ? '#D7263D' : 'currentColor', rid = o.rid || '';
+    var field = dc.fk ? (o.type === '고발서' ? '가상 대화법 ' + (look.article || '제1조 제1항') : 'K-CHAT-' + (String(rid).replace(/^R/, '') || '000') + ' · 중증도 ' + '●●●●●'.slice(0, 1 + serial % 5) + '○○○○○'.slice(0, 4 - serial % 5)) : '';
+    var micro = (o.issuer + ' · 제 2026-' + no + '호 · 이방뭐야 · ').repeat(6);
+    var stats = (o.stats || []).slice(0, 4);
+    var label = o.issuer + ' 발급 ' + dc.name.replace(/ /g, '') + ' · ' + o.title + ' · ' + name;
+    var style = 'border-radius:' + edge.radius + ';background:' + bg + ';color:' + ink + ';' +
+      (edge.mask ? '-webkit-mask:' + edge.mask + ';mask:' + edge.mask + ';' + (edge.i ? '-webkit-mask-composite:source-in;mask-composite:intersect;' : '') : '') +
+      (edge.clip ? 'clip-path:' + edge.clip + ';' : '');
+    return '<div class="tk3d' + (o.compact ? ' tk-compact' : '') + '"><div class="tkx" role="img" aria-label="' + esc(label) + '" style="' + style + '">' +
+      '<div class="tk-sheen" style="background:' + sheen + '"></div><div class="tk-glare"></div>' +
+      '<div class="tk-body">' +
+        '<div class="tk-hd"><span class="tk-iss">' + IB.issuerLogo(o.issuer, 16) + esc(o.issuer) + '</span><span class="tk-mono">제 2026-' + no + '호</span></div>' +
+        '<div class="tk-doc" style="border-top:' + dc.rule + ';border-bottom:' + dc.rule + '"><span style="letter-spacing:' + dc.track + '">' + dc.name + '</span><span class="tk-mono tk-sub">' + dc.sub + (rid ? ' · ' + esc(rid) : '') + '</span></div>' +
+        '<div class="tk-panel" style="background:' + (light ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.08)') + ';color:' + ink + '">' + IB.noise(look.noise || 1, ink) +
+          '<span class="tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</span>' +
+          '<div class="tk-stamp" style="border-color:' + stampInk + ';box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 4.5px ' + stampInk + ';color:' + stampInk + '"><div><b>' + dc.stamp + '</b><i class="tk-mono">' + esc(rid) + '</i></div></div>' +
+          (o.room ? '<span class="tk-room">' + esc(o.room) + '에서</span>' : '') +
+        '</div>' +
+        '<div><div class="tk-mono tk-k">' + dc.kicker + '</div><div class="tk-title" style="font-size:' + dc.size + 'px">' + esc(o.title) + '</div><div class="tk-award">' + dc.award + esc(name) + '</div>' +
+          (field ? '<div class="tk-field" style="border-color:' + stampInk + ';color:' + stampInk + '"><span>' + dc.fk + '</span><span>' + esc(field) + '</span></div>' : '') +
+          (o.copy && !o.compact ? '<p class="tk-copy">' + esc(o.copy) + '</p>' : '') + '</div>' +
+        (stats.length ? '<div class="tk-stats">' + stats.map(function (s) { return '<div><div class="tk-sk">' + esc(s[0]) + '</div><div class="tk-sv">' + esc(s[1]) + '</div></div>'; }).join('') + '</div>' : '') +
+        '<div class="tk-micro tk-mono" aria-hidden="true">' + esc(micro) + '</div>' +
+        (dc.notice ? '<div class="tk-notice">' + dc.notice + '</div>' : '') +
+      '</div>' +
+      '<div class="tk-perf" style="border-top-color:' + (light ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.35)') + '"></div>' +
+      '<div class="tk-stub"><div class="tk-seal">' + (IB.mark ? IB.mark(28) : '') + '</div>' +
+        '<div class="tk-sinfo"><b>이방뭐야 발급</b><div class="tk-mono">발급 순번 #' + Number(serial).toLocaleString('ko-KR') + '</div><div class="tk-mono">' + code + ' · 4,250,000종 중 1장</div></div>' +
+        '<div class="tk-qr" aria-hidden="true" style="background:repeating-conic-gradient(' + ink + ' 0 25%,transparent 0 50%) 0 0/9px 9px"></div></div>' +
+    '</div></div>';
+  };
+
+  /* ---------- 3D 기울임 + 흔들림 ---------- */
+  var cards = [], running = false, mouse = null, reduce = false;
+  try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var fine = false; try { fine = matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
+  var MAX = 18, K = 0.09, D = 0.82;   // 최대 각도, 스프링 세기, 감쇠 (감쇠가 작을수록 더 흔들림)
+  function setup(el) {
+    if (el._tilt) return; var inner = el.querySelector('.tkx'); if (!inner) return;
+    var c = el._tilt = { el: el, inner: inner, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, drag: null, vis: true, seed: Math.random() * 6.28 };
+    cards.push(c);
+    if (!fine) {
+      el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; c.drag = { x: e.clientX, y: e.clientY, bx: c.tx, by: c.ty }; try { el.setPointerCapture(e.pointerId); } catch (_) {} kick(); });
+      el.addEventListener('pointermove', function (e) { if (!c.drag) return; var r = el.getBoundingClientRect(); c.ty = clamp((e.clientX - c.drag.x) / r.width * 70, -MAX * 1.6, MAX * 1.6); c.tx = clamp(-(e.clientY - c.drag.y) / r.height * 70, -MAX * 1.6, MAX * 1.6); c.gx = (e.clientX - r.left) / r.width; c.gy = (e.clientY - r.top) / r.height; kick(); });
+      var up = function () { if (!c.drag) return; c.drag = null; c.tx = 0; c.ty = 0; c.gx = null; kick(); };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    }
+  }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function kick() { if (!running && !reduce) { running = true; requestAnimationFrame(step); } }
+  function step(t) {
+    var moving = false, W = innerWidth, H = innerHeight;
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i]; if (!c.el.isConnected) { cards.splice(i--, 1); continue; } if (!c.vis) continue;
+      if (fine && !c.drag) {
+        if (mouse) {
+          var r = c.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          var dx = (mouse.x - cx) / Math.max(r.width, 280), dy = (mouse.y - cy) / Math.max(r.height, 280);
+          var fall = 1 / (1 + Math.hypot(dx, dy) * 0.35);
+          c.ty = clamp(dx * MAX * 1.3, -MAX, MAX) * fall; c.tx = clamp(-dy * MAX * 1.3, -MAX, MAX) * fall;
+          c.gx = (mouse.x - r.left) / r.width; c.gy = (mouse.y - r.top) / r.height;
+        } else { c.tx = 0; c.ty = 0; c.gx = null; }
+      }
+      // 살짝 숨 쉬는 흔들림
+      var idle = Math.sin(t / 900 + c.seed) * 1.6, idle2 = Math.cos(t / 1300 + c.seed) * 1.2;
+      var ax = (c.tx + (c.drag ? 0 : idle2) - c.x) * K, ay = (c.ty + (c.drag ? 0 : idle) - c.y) * K;
+      c.vx = (c.vx + ax) * D; c.vy = (c.vy + ay) * D; c.x += c.vx; c.y += c.vy;
+      var gx = c.gx == null ? 0.5 - c.y / 60 : c.gx, gy = c.gy == null ? 0.5 + c.x / 60 : c.gy;
+      c.inner.style.transform = 'rotateX(' + c.x.toFixed(2) + 'deg) rotateY(' + c.y.toFixed(2) + 'deg)' + (c.drag ? ' scale(1.03)' : '');
+      c.inner.style.setProperty('--gx', (gx * 100).toFixed(1) + '%'); c.inner.style.setProperty('--gy', (gy * 100).toFixed(1) + '%');
+      c.inner.style.setProperty('--sx', (c.y * 2).toFixed(1) + '%'); c.inner.style.setProperty('--ga', Math.min(1, 0.35 + Math.hypot(c.x, c.y) / 22).toFixed(2));
+      moving = true;
+    }
+    if (moving) requestAnimationFrame(step); else running = false;
+  }
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.target._tilt) e.target._tilt.vis = e.isIntersecting; }); kick(); }, { rootMargin: '100px' }) : null;
+  IB.tilt = function (root) {
+    if (reduce) return;
+    (root || document).querySelectorAll('.tk3d, .tilt3d').forEach(function (el) {
+      if (el.classList.contains('tilt3d') && !el.querySelector('.tkx')) { var w = el.firstElementChild; if (w) w.classList.add('tkx'); }
+      setup(el); if (io) io.observe(el);
+    });
+    kick();
+  };
+  if (fine) {
+    addEventListener('pointermove', function (e) { mouse = { x: e.clientX, y: e.clientY }; kick(); }, { passive: true });
+    document.addEventListener('pointerleave', function () { mouse = null; kick(); });
+  }
+})();
+/* 새로 그려진 티켓에 자동으로 기울임 연결 (화면 스크립트를 건드리지 않도록) */
+(function () {
+  var go = function () { IB.tilt(document); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  var pend = false;
+  new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; go(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+})();
