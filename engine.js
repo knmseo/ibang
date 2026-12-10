@@ -473,11 +473,11 @@
   add({ id: 'R106', key: 'sessLow', kind: 'thr', mode: 'group', dir: 'low', val: (p, c) => ratio(p.sess, c.sessions) * 100, ok: (p) => p.joined >= 20, thr: 5, unit: '%', stats: (p, c) => [['참여 세션', p.joined], ['선톡 지분', r1(ratio(p.sess, c.sessions) * 100) + '%']] });
   add({ id: 'R024', key: 'amFirst', kind: 'thr', val: (p) => ratio(p.amFirst, p.days.size) * 100, ok: (p) => p.amFirst >= 7, thr: 20, unit: '%', stats: (p) => [['오전 첫 메시지', p.amFirst + '일']] });
   add({ id: 'R025', key: 'wkFirst', kind: 'thr', val: (p, c) => ratio(p.wkFirst, c.wkDays) * 100, ok: (p) => p.wkFirst >= 4, thr: 30, unit: '%', stats: (p, c) => [['주말 첫 메시지', p.wkFirst + '일'], ['비율', Math.round(ratio(p.wkFirst, c.wkDays) * 100) + '%']] });
-  add({ id: 'R026', key: 'dawnDays', kind: 'thr', val: (p) => p.dawnDays.size, ok: () => true, thr: 10, unit: '일', stats: (p) => [['새벽 활동일', p.dawnDays.size + '일']] });
-  add({ id: 'R079', key: 'dawnShare', kind: 'thr', val: (p) => ratio(p.dawn, p.msgs) * 100, ok: (p) => p.dawn >= 20, thr: 30, unit: '%', stats: (p) => [['새벽 메시지', p.dawn], ['비율', Math.round(ratio(p.dawn, p.msgs) * 100) + '%']] });
-  add({ id: 'R080', key: 'h2', kind: 'thr', val: (p) => p.h2Days.size, ok: () => true, thr: 5, unit: '일', stats: (p) => [['02시 활동일', p.h2Days.size + '일']] });
+  add({ id: 'R026', key: 'dawnDays', kind: 'max', val:p=>ratio(p.dawnDays.size,p.days.size)*100, ok:p=>p.dawnDays.size>=10, thr:null, unit:'%', stats:p=>[['새벽 활동일',p.dawnDays.size+'일'],['활동일 대비',r1(ratio(p.dawnDays.size,p.days.size)*100)+'%']] });
+  add({ id: 'R079', key: 'dawnShare', kind: 'thr', val:p=>ratio(p.dawn,p.msgs)*100, ok:p=>p.dawn>=20, thr:40, unit:'%', stats:p=>[['새벽 메시지',p.dawn],['비율',r1(ratio(p.dawn,p.msgs)*100)+'%']] });
+  add({ id: 'R080', key: 'h2', kind: 'thr', val:p=>ratio(p.h2Days.size,p.days.size)*100, ok:p=>p.h2Days.size>=5, thr:20, unit:'%', stats:p=>[['02시 활동일',p.h2Days.size+'일'],['활동일 대비',r1(ratio(p.h2Days.size,p.days.size)*100)+'%']] });
   add({ id: 'R049', key: 'early', kind: 'thr', val: (p) => p.early, ok: (p) => p.earlyDays.size >= 5, thr: 10, unit: '개', stats: (p) => [['05~06시 메시지', p.early], ['일수', p.earlyDays.size + '일']] });
-  add({ id: 'R050', key: 'dawnLong', kind: 'thr', val: (p) => p.dawnLongSess, ok: () => true, thr: 3, unit: '회', stats: (p) => [['새벽까지 이어진 긴 대화', p.dawnLongSess + '회']] });
+  add({ id: 'R050', key: 'dawnLong', kind: 'max', val:p=>p.dawnLongSess, ok:p=>p.dawnLongSess>=3, thr:3, unit:'회', stats:p=>[['새벽까지 이어진 긴 대화',p.dawnLongSess+'회']] });
   add({ id: 'R081', key: 'eve', kind: 'thr', val: (p) => ratio(p.eve, p.msgs) * 100, ok: (p) => p.eve >= 20, thr: 50, unit: '%', stats: (p) => [['저녁 메시지', p.eve], ['비율', Math.round(ratio(p.eve, p.msgs) * 100) + '%']] });
   add({ id: 'R102', key: 'absent', kind: 'thr', mode: 'group', val: (p) => p.maxGap, ok: (p, c) => c.roomDays >= 10, thr: 30, unit: '일', stats: (p) => [['최장 비활동', p.maxGap + '일']] });
   add({id:'R052',key:'weekdayPattern',kind:'thr',val:p=>ratio(p.weekdayPattern.wins,p.weekdayPattern.weeks)*100,ok:p=>p.weekdayPattern.weeks>=8,thr:60,unit:'%',est:'관측 범위 내 완전한 월~일 주 기준, 기록 연속성 가정',stats:p=>[['최다 요일',p.weekdayPattern.weekday?p.weekdayPattern.weekday+'요일':'없음'],['해당 요일 단독 최다 주',p.weekdayPattern.wins+'주'],['관측 주',p.weekdayPattern.weeks+'주'],['비율',r1(ratio(p.weekdayPattern.wins,p.weekdayPattern.weeks)*100)+'%']]});
@@ -524,7 +524,7 @@
   // ---------- 발급 ----------
   const DOC_ORDER = ['칭호', '고발서', '질병', '표창장', '인증서'];
   const THEME={"R007":"laugh","R008":"laugh","R069":"laugh","R039":"laugh","R040":"laugh","R072":"laugh","R071":"laugh","R009":"laugh","R070":"laugh","R073":"laugh","R100":"laugh","R120":"laugh","R004":"style","R116":"style","R005":"style","R099":"style","R117":"style","R006":"style","R119":"style","R003":"style","R118":"style","R068":"style","R115":"style","R002":"style","R067":"style","R113":"style","R001":"style","R066":"style","R098":"style","R038":"style","R074":"style","R114":"style","R012":"volume","R010":"volume","R011":"volume","R075":"volume","R042":"volume","R095":"volume","R096":"volume","R101":"volume","R091":"attendance","R062":"attendance","R102":"attendance","R052":"attendance","R064":"attendance","R093":"attendance","R041":"media","R013":"media","R121":"media","R014":"media","R015":"media","R016":"media","R020":"initiation","R021":"initiation","R022":"initiation","R078":"initiation","R106":"initiation","R024":"initiation","R025":"initiation","R023":"initiation","R063":"initiation","R061":"initiation","R026":"night","R079":"night","R080":"night","R049":"night","R050":"night","R081":"night","R107":"night","R043":"reply","R044":"reply","R045":"reply","R051":"reply","R103":"reply","R017":"reply","R018":"reply","R019":"reply","R046":"reply","R047":"reply","R048":"reply","R058":"reply","R077":"reply","R104":"reply","R105":"reply","R027":"interest","R082":"interest","R083":"interest","R084":"interest","R108":"interest","R028":"interest","R029":"care","R030":"care","R053":"care","R054":"care","R055":"care","R056":"care","R057":"care","R085":"care","R086":"care","R109":"care","R031":"organization","R032":"organization","R033":"organization","R034":"organization","R035":"organization","R088":"organization","R089":"organization","R059":"organization","R060":"organization","R087":"organization","R110":"organization","R036":"relationship","R037":"relationship","R090":"relationship","R092":"relationship","R111":"relationship","R065":"growth","R097":"growth","R112":"growth","R094":"growth"};
-  const FUN={"R007":3,"R008":3,"R069":3,"R039":1,"R040":1,"R072":3,"R071":2,"R009":2,"R070":2,"R073":3,"R100":3,"R120":3,"R004":2,"R116":3,"R005":2,"R099":3,"R117":3,"R006":2,"R119":3,"R003":2,"R118":3,"R068":2,"R115":3,"R002":3,"R067":3,"R113":3,"R001":2,"R066":1,"R098":3,"R038":1,"R074":3,"R114":3,"R012":3,"R010":2,"R011":2,"R075":2,"R042":2,"R095":1,"R096":1,"R101":3,"R091":1,"R062":1,"R102":2,"R052":1,"R064":1,"R093":1,"R041":1,"R013":2,"R121":3,"R014":2,"R015":2,"R016":3,"R020":2,"R021":3,"R022":2,"R078":3,"R106":3,"R024":2,"R025":2,"R023":2,"R063":2,"R061":2,"R026":3,"R079":2,"R080":3,"R049":1,"R050":2,"R081":2,"R107":3,"R043":1,"R044":1,"R045":1,"R051":1,"R103":3,"R017":3,"R018":3,"R019":3,"R046":1,"R047":2,"R048":2,"R058":1,"R077":2,"R104":3,"R105":3,"R027":3,"R082":3,"R083":3,"R084":3,"R108":3,"R028":3,"R029":2,"R030":2,"R053":2,"R054":2,"R055":2,"R056":2,"R057":2,"R085":2,"R086":2,"R109":3,"R031":3,"R032":3,"R033":3,"R034":2,"R035":3,"R088":3,"R089":3,"R059":2,"R060":2,"R087":2,"R110":3,"R036":2,"R037":2,"R090":3,"R092":2,"R111":3,"R065":1,"R097":1,"R112":3,"R094":1};
+  const FUN={"R007":3,"R008":3,"R069":3,"R039":1,"R040":1,"R072":3,"R071":2,"R009":2,"R070":2,"R073":3,"R100":3,"R120":3,"R004":2,"R116":3,"R005":2,"R099":3,"R117":3,"R006":2,"R119":3,"R003":2,"R118":3,"R068":2,"R115":3,"R002":3,"R067":3,"R113":3,"R001":2,"R066":1,"R098":3,"R038":1,"R074":3,"R114":3,"R012":3,"R010":2,"R011":2,"R075":2,"R042":2,"R095":1,"R096":1,"R101":3,"R091":1,"R062":1,"R102":2,"R052":1,"R064":1,"R093":1,"R041":1,"R013":2,"R121":3,"R014":2,"R015":2,"R016":3,"R020":2,"R021":3,"R022":2,"R078":3,"R106":3,"R024":2,"R025":2,"R023":2,"R063":2,"R061":2,"R026":2,"R079":1,"R080":2,"R049":1,"R050":1,"R081":2,"R107":3,"R043":1,"R044":1,"R045":1,"R051":1,"R103":3,"R017":3,"R018":3,"R019":3,"R046":1,"R047":2,"R048":2,"R058":1,"R077":2,"R104":3,"R105":3,"R027":3,"R082":3,"R083":3,"R084":3,"R108":3,"R028":3,"R029":2,"R030":2,"R053":2,"R054":2,"R055":2,"R056":2,"R057":2,"R085":2,"R086":2,"R109":3,"R031":3,"R032":3,"R033":3,"R034":2,"R035":3,"R088":3,"R089":3,"R059":2,"R060":2,"R087":2,"R110":3,"R036":2,"R037":2,"R090":3,"R092":2,"R111":3,"R065":1,"R097":1,"R112":3,"R094":1};
   const TRAIT_ALIAS={"R014":"photoVolume","R015":"photoVolume","R016":"photoVolume","R020":"sessionStart","R021":"sessionStart","R022":"sessionStart","R078":"sessionStart","R095":"roomVolume","R096":"roomVolume","R065":"roomGrowth","R097":"roomGrowth","R043":"replySpeed","R044":"replySpeed","R045":"replySpeed"};
   const trait=e=>TRAIT_ALIAS[e.s.id]||e.it.key||e.s.id;
   const theme=e=>THEME[e.s.id]||e.it.key||e.s.id;
@@ -674,11 +674,11 @@
     // Respect already-issued applications when recalculating the same room.
     for(const rows of Object.values(db.applications?.[fp]||{}))if(Array.isArray(rows))for(const r of rows){
       const prior=evals.find(e=>e.target===r.person&&e.s.id===r.id);
-      if(prior){get(traitsBy,r.person).add(trait(prior));get(themesBy,r.person).add(theme(prior));roomIds.add(prior.s.id);}
+      if(prior){get(traitsBy,r.person).add(trait(prior));get(themesBy,r.person).add(theme(prior));}
     }
     function select(pool,award=false){
-      const candidates=pool.filter(e=>!get(traitsBy,e.target).has(trait(e)));
-      const value=e=>e.score-(get(themesBy,e.target).has(theme(e))?0.20:0)-(roomIds.has(e.s.id)?0.20:0)-(award&&awardPeople.has(e.target)?0.12:0)-(award&&awardThemes.has(theme(e))?0.12:0);
+      const candidates=pool.filter(e=>!get(traitsBy,e.target).has(trait(e))&&!roomIds.has(e.s.id));
+      const value=e=>e.score-(get(themesBy,e.target).has(theme(e))?0.20:0)-(award&&awardPeople.has(e.target)?0.12:0)-(award&&awardThemes.has(theme(e))?0.12:0);
       candidates.sort((a,b)=>value(b)-value(a)||sortE(a,b));
       const e=candidates[0];if(!e)return null;
       get(traitsBy,e.target).add(trait(e));get(themesBy,e.target).add(theme(e));roomIds.add(e.s.id);
@@ -693,7 +693,11 @@
     const personal=passedAll.filter(e=>typeof e.target==='number');
     const order=M.map((_,i)=>i).filter(i=>eligible[i]).sort((a,b)=>Math.max(0,...personal.filter(e=>e.target===b).map(e=>e.score))-Math.max(0,...personal.filter(e=>e.target===a).map(e=>e.score))||a-b);
     for(const type of ['인증서','질병','인증서','인증서']){
-      for(const i of order)select(personal.filter(e=>e.target===i&&e.s.type===type));
+      const remaining=new Set(order);
+      while(remaining.size){
+        const chosen=select(personal.filter(e=>remaining.has(e.target)&&e.s.type===type));
+        if(!chosen)break;remaining.delete(chosen.target);
+      }
     }
     for(const i of order){
       const best=personal.filter(e=>e.target===i).sort(sortE)[0];
