@@ -30,16 +30,21 @@ function classification(s){
   return 'text';
 }
 function finalize(rows,name){
+  let firstObserved=null;
   const people=[],map=new Map(),msgs=[];
   for(const r of rows.sort((a,b)=>a.t-b.t)){
-    if(!Number.isFinite(r.t)||r.t<0||r.t>=(END-BASE)/60000||!r.name)continue;
+    if(!Number.isFinite(r.t)||!r.name)continue;
     const type=r.type||classification(r.text);if(!type)continue;
     const n=clean(r.name).trim();if(!n)continue;
+    if(!firstObserved)firstObserved={t:r.t,name:n,type,...(type==='text'?{text:Array.from(clean(r.text)).slice(0,180).join('')}:{})};
+    if(r.t<0||r.t>=(END-BASE)/60000)continue;
     if(!map.has(n)){map.set(n,people.length);people.push(n);}
-    msgs.push({a:map.get(n),t:r.t,type,...(type==='text'?{text:clean(r.text)}:{})});
+    const photoMatch=clean(r.text).trim().match(/^사진(?:\s*(\d+)장)?$|^(?:画像|写真|image omitted)$/i);
+    const photoCount=type==='photo'?(Number.isInteger(r.photoCount)?r.photoCount:photoMatch?Number(photoMatch[1]||1):0):undefined;
+    msgs.push({a:map.get(n),t:r.t,type,...(type==='text'?{text:clean(r.text)}:{}),...(type==='photo'?{photoCount}:{})});
   }
   if(msgs.length<2||people.length<2)throw Error('2026년 대화 메시지와 참여자 2명 이상이 필요합니다. 파일 형식과 날짜를 확인해 주세요.');
-  return {room:{name:clean(name||'우리 방').trim()||'우리 방'},people,msgs};
+  return {room:{name:clean(name||'우리 방').trim()||'우리 방',firstObserved},people,msgs};
 }
 function csv(s){
   const rows=[];let row=[],v='',quoted=false;
@@ -94,7 +99,7 @@ function instagram(files){
       const dt=new Date(m.timestamp_ms),t=stamp(dt.getFullYear(),dt.getMonth()+1,dt.getDate(),dt.getHours(),dt.getMinutes());
       const media=['photos','videos','audio_files','files','gifs'].some(k=>m[k]?.length);
       const type=media?'photo':m.sticker?'emoticon':m.content?'text':null;
-      if(type)rows.push({t,name:decodeMeta(m.sender_name),text:decodeMeta(m.content||''),type});
+      if(type)rows.push({t,name:decodeMeta(m.sender_name),text:decodeMeta(m.content||''),type,photoCount:Array.isArray(m.photos)?m.photos.length:0});
     }
   }
   return {rows,name};
