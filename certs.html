@@ -153,10 +153,10 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   <div id="pend"></div>
 </section>
 
-<script src="data.js?v=20261211-6a"></script>
-<script src="engine.js?v=20261211-6a"></script>
-<script src="storage.js?v=20261211-6a"></script>
-<script src="common.js?v=20261211-6a"></script>
+<script src="data.js?v=20261211-7a"></script>
+<script src="engine.js?v=20261211-7a"></script>
+<script src="storage.js?v=20261211-7a"></script>
+<script src="common.js?v=20261211-7a"></script>
 <script>
 (async function(){
   const E = window.Engine, SPEC = window.SPEC, TD = window.TD;
@@ -174,10 +174,10 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     let chat;
     if(st.room==='upload'){
       const row=await IB.readSession();
-      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-6a','통계에서 심사 다시 시작');return false;}
-      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-6a','대화 다시 올리기');return false;}
+      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-7a','통계에서 심사 다시 시작');return false;}
+      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-7a','대화 다시 올리기');return false;}
       R=row.snapshot.result;
-      R.issue=(person,id,issuer)=>E.issue(R,TD,db,person,id,issuer);
+      R.applyIssuer=issuer=>E.applyIssuer(R,TD,db,issuer);
     }else{const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);R=E.run(chat,SPEC,TD,db);save();}
     document.getElementById('other').disabled=st.room==='upload';
     if (st.person >= R.people.length) st.person = 0;
@@ -222,28 +222,16 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     } else B.hidden = true;
     document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + (p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일'+(p.eligible?'':' · 자격 미달')) + '</small></button>').join('');
   }
-  function renderPerson() {
-    const p = R.people[st.person];
-    const rep = document.getElementById('rep'), why = document.getElementById('repWhy'), list = document.getElementById('list');
-    if (p.fallback) {
-      const f = p.fallback;
-      rep.innerHTML = ticket(f.look, f.type, f.issuer, f.title, p.name, f.stats, f.copy);
-      why.textContent = f.reason + '.';
-      document.getElementById('listLbl').textContent = '발급 가능 목록 · 0개';
-      list.innerHTML = '<div class="it"><div class="m">' + (f.kind === 'observer' ? '공통 자격은 메시지 '+E.ELIGIBILITY.messages+'개 및 활동 '+E.ELIGIBILITY.days+'일 이상이에요. 관찰자 인증서 1장만 발급돼요.' : '기준을 넘은 항목이 없어서 방 안 지분이 가장 높은 역할로 기본 인증서를 발급했어요.') + '</div></div>';
-      return;
-    }
-    const m = p.rep.main;
-    rep.innerHTML = ticket(p.rep.look, m.s.type, p.rep.issuer, m.s.name, p.name, m.stats, m.s.copy);
-    why.innerHTML = esc(m.s.rule) + (m.tie ? ' · 공동 1위' : '') + (p.rep.skipped ? ' · 더 강한 기록이 이미 다른 사람의 대표라서 ' + (p.rep.skipped + 1) + '순위 기록으로 발급' : '') + (p.rep.look.fresh ? '' : ' · 기존 발급 순번 재사용') + strengthBar(m);
-    document.getElementById('listLbl').textContent = '발급 가능 목록 · ' + p.list.length + '개 (강도 순)';
-    list.innerHTML = p.list.map((cd, idx) => {
-      const e = cd.main, col = DOCCOL[e.s.type];
-      const vers = cd.versions.length ? '<details><summary>같은 기록, 다른 기관 버전 ' + cd.versions.length + '개</summary>' + cd.versions.map((v) => '<div style="padding:4px 0">' + esc(v.e.s.name) + ' · ' + esc(v.e.s.type) + ' · ' + esc(v.issuer) + ' <button type="button" data-issue="' + esc(v.e.s.id) + '" data-issuer="' + esc(v.issuer) + '">신청</button></div>').join('') + '</details>' : '';
-      return '<div class="it"><div class="h"><span class="chip" style="color:' + col + '">' + esc(e.s.type) + '</span><span class="t">' + esc(e.s.name) + '</span></div>' +
-        '<div class="m">' + esc(cd.issuer) + ' · ' + e.stats.map((s) => esc(s[0]) + ' ' + esc(E.fmt(s[1]))).join(' · ') + (e.tie ? ' · 공동 1위' : '') + '</div>' +
-        strengthBar(e) + vers + '<div class="r"><span class="m" style="margin:0">' + esc(e.s.rule) + '</span><button type="button" data-issue="' + esc(e.s.id) + '" data-issuer="' + esc(cd.issuer) + '">신청 → 새 페이지</button></div></div>';
-    }).join('');
+  // TODO(design): distinguish automatic documents from room-wide issuer applications.
+  function renderPerson(){
+    const p=R.people[st.person],rep=document.getElementById('rep'),why=document.getElementById('repWhy'),list=document.getElementById('list');
+    document.getElementById('repLbl').textContent='자동 발급 · 대표 문서';
+    if(p.fallback){const f=p.fallback;rep.innerHTML=ticket(f.look,f.type,f.issuer,f.title,p.name,f.stats,f.copy);why.textContent=f.reason+'.';}
+    else{const x=p.rep,m=x.main;rep.innerHTML=ticket(x.look,m.s.type,x.issuer,m.s.name,p.name,m.stats,m.s.copy);why.innerHTML=esc(m.s.rule)+strengthBar(m);}
+    document.getElementById('listLbl').textContent='자동 발급 문서 · '+(p.fallback?1:p.automatic.length)+'개';
+    list.innerHTML=p.list.map((x,i)=>'<div class="it"><div class="h"><span class="chip" style="color:'+DOCCOL[x.main.s.type]+'">'+esc(x.main.s.type)+'</span><span class="t">'+esc(x.main.s.name)+'</span></div><div class="m">'+esc(x.issuer)+' · '+ser(x.look.serial)+'</div><button type="button" data-auto="'+i+'">보기 / 저장</button></div>').join('');
+    const opts=E.issuerOptions(R,db);
+    list.innerHTML+='<p class="lbl">기관별 신청 · 방 전체</p><p class="m">기관마다 가장 적합한 최대 두 명에게 각각 한 장을 발급합니다.</p>'+ (opts.length?opts.map(x=>'<div class="it"><div class="h"><span class="t">'+esc(x.issuer)+'</span></div><div class="m">'+(x.applied?'발급 완료':'신청 가능')+' · '+x.count+'명</div><button type="button" data-apply="'+esc(x.issuer)+'">'+(x.applied?'발급 결과 보기':'신청')+'</button></div>').join(''):'<p class="m">추가 발급 가능한 기관이 없습니다.</p>')+'<div id="issuerResult" aria-live="polite"></div>';
   }
   function renderShared() {
     const lab = R.isDuo ? '둘이 함께 받은 문서 · ' : '방 단위 문서 · ';
@@ -257,17 +245,17 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     document.getElementById('dtab').innerHTML = '<thead><tr><th>항목</th><th>유형</th><th>대상</th><th>결과</th><th>수치</th><th>사유 · 기준</th><th>강도</th></tr></thead><tbody>' + rows.map((e) => {
       const v = e.v == null ? '-' : typeof e.v === 'number' ? E.fmt(Math.round(e.v * 10) / 10) : e.v;
       const tgt = e.target === 'pair' ? '두 사람' : e.target === 'room' ? '방' : e.target == null ? '-' : p.name;
-      return '<tr><td>' + e.s.id + ' ' + esc(e.s.name) + '</td><td>' + esc(e.s.type) + '</td><td>' + esc(tgt) + '</td><td class="' + (e.pass ? 'pass">발급' : 'fail">미발급') + '</td><td class="n">' + esc(v) + ' ' + esc(e.it.unit || '') + '</td><td>' + esc(e.reason || e.s.crit) + (e.it.est ? ' · ' + esc(e.it.est) + '' : '') + (e.pass && e.roomShare >= 0.8 ? ' · 거의 모두 통과 → 기준 재검토' : '') + '</td><td class="n">' + (e.score != null ? e.score.toFixed(3) : '') + '</td></tr>';
+      return '<tr><td>' + e.s.id + ' ' + esc(e.s.name) + '</td><td>' + esc(e.s.type) + '</td><td>' + esc(tgt) + '</td><td class="' + (e.pass ? 'pass">자격 충족' : 'fail">미발급') + '</td><td class="n">' + esc(v) + ' ' + esc(e.it.unit || '') + '</td><td>' + esc(e.reason || e.s.crit) + (e.it.est ? ' · ' + esc(e.it.est) + '' : '') + (e.pass && e.roomShare >= 0.8 ? ' · 거의 모두 통과 → 기준 재검토' : '') + '</td><td class="n">' + (e.score != null ? e.score.toFixed(3) : '') + '</td></tr>';
     }).join('') + '</tbody>';
     const ai = R.pending.AI, dt = R.pending.DATA;
     document.getElementById('pendNote').textContent = '문맥 판단이 필요한 ' + ai.length + '개는 1월 AI 단계에서, 데이터가 부족한 ' + dt.length + '개는 규칙을 바꾼 뒤 판정해요.';
     document.getElementById('pend').innerHTML = '<div class="lbl">AI 단계</div><div class="pend">' + ai.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div><div class="lbl" style="margin-top:14px">데이터 · 규칙 보완 필요</div><div class="pend">' + dt.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div>';
   }
   function syncUrl() { history.replaceState(null, '', '?room=' + st.room); document.getElementById('back').href = 'stats.html?room=' + st.room; }
-  function renderAll() { syncUrl(); renderTop(); renderPerson(); renderShared(); renderDebug(); }
+  function renderAll() { document.querySelector('header h1 + p').textContent='자동 발급 문서와 기관별 신청 결과를 확인하세요.'; syncUrl(); renderTop(); renderPerson(); renderShared(); renderDebug(); }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
-  function showRecovery(msg,url='index.html?v=20261211-6a',label='대화 다시 올리기'){
+  function showRecovery(msg,url='index.html?v=20261211-7a',label='대화 다시 올리기'){
     R=null;toast(msg);
     const t=document.getElementById('toast'),link=document.createElement('a');
     link.href=url;link.textContent=label;link.style.color='inherit';link.style.display='block';t.appendChild(link);
@@ -284,12 +272,21 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   document.getElementById('people').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; st.person = +b.dataset.i; renderTop(); renderPerson(); renderDebug(); });
   // TODO(design): 대표/추가 발급 문서 단독 보기 및 공유 버튼의 외관
   function viewDoc(doc){
-    try{sessionStorage.setItem('ibang-certificate',JSON.stringify(doc));location.href='certificate.html?room='+st.room+'&v=20261211-6a';}catch(e){toast('문서를 저장할 수 없어요.');}
+    try{sessionStorage.setItem('ibang-certificate',JSON.stringify(doc));location.href='certificate.html?room='+st.room+'&v=20261211-7a';}catch(e){toast('문서를 저장할 수 없어요.');}
   }
   function docFrom(x,name){const e=x.main;return {name,title:e.s.name,type:e.s.type,issuer:x.issuer,stats:e.stats,copy:e.s.copy,serial:x.look.serial};}
+  let lastIssued=[];
   document.getElementById('list').addEventListener('click',ev=>{
-    const b=ev.target.closest('[data-issue]');if(!b)return;
-    try{const x=R.issue(st.person,b.dataset.issue,b.dataset.issuer);save();viewDoc(docFrom(x,R.people[st.person].name));}catch(e){toast(e.message);}
+    const auto=ev.target.closest('[data-auto]'),ap=ev.target.closest('[data-apply]'),issued=ev.target.closest('[data-issued]');
+    if(auto){const p=R.people[st.person],x=p.list[Number(auto.dataset.auto)];if(x)viewDoc(docFrom(x,p.name));return;}
+    if(issued){const x=lastIssued[Number(issued.dataset.issued)];if(x)viewDoc(docFrom(x,x.name));return;}
+    if(!ap)return;
+    try{
+      lastIssued=R.applyIssuer(ap.dataset.apply);
+      if(!IB.saveDB(db))throw Error('발급 기록을 저장할 수 없습니다.');
+      renderPerson();
+      document.getElementById('issuerResult').innerHTML='<p class="lbl">'+esc(ap.dataset.apply)+' · '+lastIssued.length+'명 발급</p>'+lastIssued.map((x,i)=>'<div class="it"><div class="h"><span class="t">'+esc(x.name)+' · '+esc(x.main.s.name)+'</span></div><div class="m">'+ser(x.look.serial)+'</div><button type="button" data-issued="'+i+'">보기 / 저장</button></div>').join('');
+    }catch(e){toast(e.message);}
   });
   const open=document.createElement('button');open.type='button';open.textContent='대표 인증서 보기 / 저장';document.getElementById('rep').after(open);
   open.addEventListener('click',()=>{const p=R.people[st.person];if(p.fallback){const f=p.fallback;viewDoc({name:p.name,title:f.title,type:f.type,issuer:f.issuer,stats:f.stats,copy:f.copy,serial:f.look.serial});}else viewDoc(docFrom(p.rep,p.name));});
