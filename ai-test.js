@@ -76,6 +76,15 @@ function makePlan(Engine,chat,privateTest){
  if(batches.length<MAX_CALLS&&body.groups.length)batches.push(body);
  return {batches,coverage};
 }
+async function checkAccess(key,privateFile,request=fetch){
+ if(!validKey(key))throw Error('비공개 테스트 링크가 필요합니다.');
+ const r=await request(origin+'/functions/v1/ai-pilot',{method:'POST',headers:{apikey:key.apikey,Authorization:'Bearer '+key.apikey,'x-ai-test-token':key.linkToken,'Content-Type':'application/json'},body:JSON.stringify({version:3,check:true}),signal:AbortSignal.timeout(15000)});
+ let data;try{data=await r.json();}catch{throw Error('접근 점검 실패 ('+r.status+')');}
+ if(!r.ok)throw Error('접근 점검 실패 ('+r.status+'): '+String(data.error||'unknown').slice(0,80)+(data.error==='pilot_access'||data.error==='invalid_test_request'?' — 최신 함수 재배포 필요':''));
+ if(data.version!==3||data.ready!==true)throw Error('최신 Edge Function 재배포 필요');
+ if(privateFile&&!data.privateUploads)throw Error('AI_PRIVATE_UPLOAD_ENABLED=true 설정 필요');
+ return true;
+}
 async function submit(body,key,request=fetch){
  if(!validKey(key))throw Error('비공개 테스트 링크가 필요합니다.');
  if(!body.groups.length)throw Error('보낼 후보가 없습니다.');
@@ -94,6 +103,7 @@ async function runPlan(plan,key,{request=fetch,onProgress=()=>{},shouldStop=()=>
  const coverage=Object.fromEntries(Object.entries(plan.coverage).map(([rule,row])=>[rule,{...row}]));
  const decisions=Object.fromEntries(Object.entries(coverage).filter(([,row])=>row.applicable).map(([rule])=>[rule,[]]));
  let cursor=0,finished=0,attempted=0,error=null;
+ try{await checkAccess(key,plan.batches.some(b=>b.synthetic===false),request);}catch(e){return {decisions,coverage,finished,attempted,total:plan.batches.length,error:e.message,stopped:false};}
  async function worker(){
    while(!error&&!shouldStop()&&cursor<plan.batches.length){
      const body=plan.batches[cursor++];attempted++;
@@ -112,6 +122,6 @@ async function runPlan(plan,key,{request=fetch,onProgress=()=>{},shouldStop=()=>
  await Promise.all(Array.from({length:Math.min(3,plan.batches.length)},worker));
  return {decisions,coverage,finished,attempted,total:plan.batches.length,error,stopped:shouldStop()};
 }
-const api={validKey,readLink,createLink,redact,makePlan,submit,runPlan,MAX_CALLS,MAX_PER_RULE};
+const api={validKey,readLink,createLink,redact,makePlan,checkAccess,submit,runPlan,MAX_CALLS,MAX_PER_RULE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrivateAI=api;
 })(typeof self!=='undefined'?self:globalThis);
