@@ -207,7 +207,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let worker;
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261211-9a');
+    worker=new Worker('parse-worker.js?v=20261211-15a');
     worker.onmessage=async ({data})=>{
       if(data.error){fail(data.error);return;}
       try{await IB.storeChat(data.chat);}
@@ -224,10 +224,10 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
 (function(){
   const $=id=>document.getElementById(id),fmt=$('uploadFormat'),input=$('uploadFiles'),drop=$('drop'),list=$('fileList'),warn=$('fileWarn'),go=$('uploadGo'),status=$('uploadStatus');
   const HOW={
-    auto:{ol:['아래 앱 중 하나를 골라 내보내는 방법을 확인하세요.','파일을 넣으면 앱을 자동으로 알아봐요.'],acc:'.txt,.csv,.json',hint:'.txt · .csv · .json · 여러 개 가능'},
+    auto:{ol:['아래 앱 중 하나를 골라 내보내는 방법을 확인하세요.','파일을 넣으면 앱을 자동으로 알아봐요.'],acc:'.txt,.csv,.json,.html,.htm,.zip',hint:'.txt · .csv · .json · .html · .zip'},
     kakao:{ol:['채팅방 오른쪽 위 ≡ 메뉴','오른쪽 아래 ⚙ 설정 → 대화 내용 내보내기','텍스트만 보내기 → 파일 저장','PC 카톡은 채팅방 ≡ → 대화 내용 → 저장'],acc:'.txt,.csv',hint:'.txt · .csv'},
-    instagram:{ol:['설정 → 계정 센터 → 내 정보 및 권한','내 정보 다운로드 → 정보 일부 → 메시지','형식을 JSON으로 바꾸고 요청','받은 압축 파일에서 messages/inbox/방 이름/message_1.json'],tip:'HTML 형식은 아직 못 읽어요. 꼭 JSON으로 받아 주세요.',acc:'.json',hint:'.json · message_1.json 등 여러 개 가능'},
-    whatsapp:{ol:['채팅방에서 상대(방) 이름 누르기','채팅 내보내기 → 미디어 없이','아이폰은 .zip으로 받아져요. 압축을 풀고 _chat.txt를 넣어 주세요'],acc:'.txt',hint:'.txt (아이폰은 압축 푼 _chat.txt)'},
+    instagram:{ol:['설정 → 계정 센터 → 내 정보 및 권한','내 정보 다운로드 → 정보 일부 → 메시지','형식을 JSON 또는 HTML로 선택하고 요청','압축을 풀고 같은 방의 message_1.json 또는 message_1.html 등 선택'],acc:'.json,.html,.htm',hint:'.json · .html (같은 방, 같은 형식 여러 개 가능)'},
+    whatsapp:{ol:['채팅방에서 상대(방) 이름 누르기','채팅 내보내기 → 미디어 없이','아이폰은 .zip 파일 그대로 또는 압축을 푼 _chat.txt를 넣어 주세요'],acc:'.txt,.zip',hint:'.txt · .zip (_chat.txt 포함)'},
     line:{ol:['대화방 오른쪽 위 ≡ 메뉴','설정 → 대화 내용 내보내기','.txt 파일 저장'],acc:'.txt',hint:'.txt'}
   };
   function setApp(k){
@@ -243,11 +243,15 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   const size=n=>n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
   function check(){
     const fs=Array.from(input.files||[]);let msg='';
-    list.innerHTML=fs.map(f=>{const bad=/\.(html?|zip|pdf|png|jpe?g)$/i.test(f.name);return '<li class="'+(bad?'bad':'')+'"><b>'+IB.esc(f.name)+'</b><small>'+size(f.size)+'</small></li>';}).join('');
-    if(fs.some(f=>/\.html?$/i.test(f.name)))msg='HTML 파일은 아직 못 읽어요. 인스타그램은 내 정보 다운로드에서 형식을 JSON으로 골라 다시 받아 주세요.';
-    else if(fs.some(f=>/\.zip$/i.test(f.name)))msg='압축 파일(.zip)은 풀어서 안에 있는 .txt(왓츠앱은 _chat.txt, 인스타그램은 message_1.json)를 넣어 주세요.';
-    else if(fs.some(f=>!/\.(txt|csv|json)$/i.test(f.name)))msg='.txt, .csv, .json 파일만 읽을 수 있어요.';
-    if(fs.some(f=>/\.txt$/i.test(f.name))&&fmt.value==='auto'&&fs.some(f=>/_chat\.txt$/i.test(f.name)))$('orderRow').hidden=false;
+    const app=fmt.value,ext=f=>(f.name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
+    const allowed={auto:['txt','csv','json','html','htm','zip'],kakao:['txt','csv'],instagram:['json','html','htm'],whatsapp:['txt','zip'],line:['txt']}[app];
+    const exts=fs.map(ext),isInsta=x=>['json','html','htm'].includes(x);
+    list.innerHTML=fs.map(f=>{const bad=!allowed.includes(ext(f));return '<li class="'+(bad?'bad':'')+'"><b>'+IB.esc(f.name)+'</b><small>'+size(f.size)+'</small></li>';}).join('');
+    if(fs.some(f=>!allowed.includes(ext(f))))msg='선택한 앱에서 지원하지 않는 파일 형식입니다. 위 내보내기 방법을 확인해 주세요.';
+    else if(fs.length>1&&(!exts.every(isInsta)||new Set(exts.map(x=>x==='htm'?'html':x)).size!==1))msg='같은 방의 Instagram 메시지 파일만 여러 개 선택할 수 있어요. JSON과 HTML을 섞지 마세요.';
+    else if(fs.some(f=>f.size>(ext(f)==='zip'?256:64)*1048576))msg='ZIP은 256MB, 텍스트 파일은 각각 64MB까지 읽을 수 있어요.';
+    else if(!exts.includes('zip')&&fs.reduce((n,f)=>n+f.size,0)>128*1048576)msg='전체 텍스트 파일은 128MB까지 읽을 수 있어요.';
+    $('orderRow').hidden=!(app==='whatsapp'||app==='auto'&&fs.some(f=>ext(f)==='txt'||ext(f)==='zip'));
     warn.hidden=!msg;warn.textContent=msg;
     go.disabled=!fs.length||!!msg;
     if(fs.length&&!msg)status.textContent='';
