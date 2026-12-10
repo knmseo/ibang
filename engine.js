@@ -207,6 +207,7 @@
     if(!AI_V2_RULES.includes(rule))throw Error('지원하지 않는 AI 규칙');
     const msgs=chat.msgs,n=chat.people.length,duo=n===2,cases=[],seen=new Set();
     const last=msgs[msgs.length-1]?.t??0,first=msgs[0]?.t??0;
+    const fullMonths=monthComparisons({},Math.floor(first/1440),Math.floor(last/1440)).full.map(x=>x.m);
     const active=chat.people.map(()=>({n:0,d:new Set()}));
     for(const m of msgs){active[m.a].n++;active[m.a].d.add(Math.floor(m.t/1440));}
     const eligible=active.map(p=>p.n>=ELIGIBILITY.messages&&p.d.size>=ELIGIBILITY.days);
@@ -222,7 +223,8 @@
       if(cases.length>=AI_PLAN_CAP){complete=false;return;}
       indices=[...new Set(indices)].filter(i=>i>=0&&i<msgs.length).sort((a,b)=>a-b);
       const base=indices.length?msgs[indices[0]].t:0;
-      const lines=indices.map(i=>line(i,base));
+      const lines=indices.map(i=>(i===meta.anchor?'[anchor] ':i===meta.reply?'[reply] ':'')+line(i,base));
+      if(meta.token&&lines.length)lines[0]='[focus: '+meta.token+'] '+lines[0];
       const available=lines.length>0&&lines.length<=12&&lines.every(x=>x.length<=180);
       cases.push({id:rule+':'+(total-1),rule,subject,kind,person:typeof subject==='number'?subject:0,messages:available?lines:[],available,...meta});
     }
@@ -232,7 +234,6 @@
       const s=sessions[sessions.length-1];s.end=i;s.members.add(msgs[i].a);sessionAt[i]=sessions.length-1;
     }
     const span=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,j)=>a+j);
-    const shortSpan=(a,b)=>b-a+1<=12?span(a,b):[...span(a,a+6),...span(b-5,b)];
     // Mark full-context requirements unavailable if the observed context is too long.
     const whole=(a,b)=>b-a+1<=12?span(a,b):[];
     const context=(i,j)=>whole(Math.max(0,i-1),Math.min(msgs.length-1,j+1));
@@ -252,7 +253,7 @@
       const def=AI_EVENT_RULES[rule];
       for(let i=0;i<msgs.length;i++)if(textAt(i)&&def.pattern.test(msgs[i].text)){
         const m=msgs[i],s=atSession(i);
-        add(m.a,'event',whole(Math.max(s.start,i-2),Math.min(s.end,i+2)),{day:Math.floor(m.t/1440),session:sessionAt[i]},m.a+'|'+sessionAt[i]+'|'+aiNormalize(m.text));
+        add(m.a,'event',whole(Math.max(s.start,i-2),Math.min(s.end,i+2)),{day:Math.floor(m.t/1440),session:sessionAt[i],anchor:i},m.a+'|'+sessionAt[i]+'|'+aiNormalize(m.text));
       }
     }else if(['R009','R070','R058','R090','R100','R036'].includes(rule)){
       // Sender changes are *possible* direct replies, not platform reply metadata.
@@ -272,7 +273,7 @@
         if(!textAt(i))continue;
         const m=msgs[i],recipient=1-m.a,subject=['R018','R047'].includes(rule)?m.a:recipient;
         const horizon=rule==='R047'?7*1440:1440;
-        if(last<m.t+horizon){complete=false;continue;}
+        if(last<m.t+horizon)continue;
         end=Math.max(i,end);while(end+1<msgs.length&&msgs[end+1].t<=m.t+1440)end++;
         let indices=whole(i,end);
         if(rule==='R047'){
@@ -303,8 +304,8 @@
     }else if(['R030','R032','R054','R061','R086','R105','R109','R110'].includes(rule)){
       for(let k=0;k<sessions.length;k++){
         const s=sessions[k],indices=whole(s.start,s.end),day=Math.floor(msgs[s.start].t/1440),month=dayInfo(day).mo;
-        if(rule==='R105'&&k===sessions.length-1){complete=false;continue;}
-        if(rule==='R086'){if(s.members.size===2)add('pair','session',indices,{session:k,day,month});continue;}
+        if(rule==='R105'&&k===sessions.length-1)continue;
+        if(rule==='R086'){if(fullMonths.includes(month)&&s.members.size===2)add('pair','session',indices,{session:k,day,month});continue;}
         for(const a of s.members){
           if(rule==='R061'&&s.members.size<3)continue;
           add(a,'session',indices,{session:k,day,month});
@@ -371,7 +372,6 @@
         }
       }
     }
-    const fullMonths=monthComparisons({},Math.floor(first/1440),Math.floor(last/1440)).full;
     return {rule,cases,total,complete,applicable,eligible,fullMonths,starts:chat.people.map((_,a)=>sessions.filter(s=>msgs[s.start].a===a).length)};
   }
   function aiRulePage(chat,rule,offset=0,limit=60){
@@ -395,7 +395,7 @@
     for(const c of p.cases){if(!groups.has(c.subject))groups.set(c.subject,[]);groups.get(c.subject).push(c);}
     const distinct=(xs,key)=>new Set(xs.map(c=>c[key])).size;
     const rate=(a,b)=>b?100*a/b:0;
-    const evidenceNote='AI 의미 판정·관측 후보 기반 추정; 실제 플랫폼 답장/읽음 메타데이터 아님';
+    const evidenceNote='AI 의미 판정·관측 후보 기반 추정; 실제 플랫폼 답장/읽음 메타데이터 아님. 키워드 후보는 전수 의미 판정이 아님';
     const emit=(target,v,thr,unit,pass,stats,rank=false)=>{
       if(!Number.isFinite(v))return;
       const margin=pass?Math.max(0,Math.min(1,Math.log(Math.max(v,thr)/Math.max(1,thr))/Math.log(10))):0;
@@ -407,7 +407,7 @@
     for(const [subject,cs] of groups){
       const yes=cs.filter(c=>label(c)==='yes'),valid=cs.filter(c=>['yes','no'].includes(label(c))),allKnown=full;
       if(countRules[rule]){
-        const [min,days]=countRules[rule],bySession=['R054','R061','R107'].includes(rule),count=bySession?distinct(yes,'session'):rule==='R060'?distinct(yes,'session'):yes.length;
+        const [min,days]=countRules[rule],bySession=['R028','R029','R031','R033','R054','R055','R061','R107'].includes(rule),count=bySession?distinct(yes,'session'):rule==='R060'?distinct(yes,'session'):yes.length;
         const d=distinct(yes,'day'),pass=count>=min&&d>=days;
         if(pass||allKnown)emit(subject,count,min,'건',pass,[['AI 확인 사건',count+'건'],...(days?[['확인 활동일',d+'일']]:[])]);
       }else if(ratios[rule]){
@@ -458,7 +458,7 @@
       const v=Math.max(...[0,1].map(i=>Math.min(rate(starts[i],nt),rate(meeting[i],mt))));
       emit('pair',v,80,'%',nt>=10&&mt>=10&&v>=80,[['선톡',starts.join(' : ')],['만남 제안',meeting.join(' : ')],['같은 한쪽 최소 지분',r1(v)+'%']]);
     }
-    return {evals,complete:full&&rule!=='R074'};
+    return {evals,complete:full&&!['R028','R029','R031','R033','R055','R059','R060','R073','R074','R087','R104','R107'].includes(rule)};
   }
   // Monday through Sunday fully inside the first/last observed date.
   // This assumes the export is continuous between those dates.
