@@ -91,7 +91,7 @@
     var L = o.look || {}, d = o.detail || null;
     var p = { v: 1, i: o.issuer, t: o.type, ti: o.title, n: o.name, r: o.room || '', id: o.rid || '', c: o.copy || '', s: o.stats || [],
       l: { f: L.finish, n: L.noise, e: L.edge, s: L.serial, a: L.article, p: L.paper ? 1 : 0 } };
-    if (d) p.d = { c: d.crit || '', sc: d.score, pa: d.parts, rs: d.roomShare, s: d.stats, e: d.est || '', u: d.unit || '', th: d.thr, lo: d.lower ? 1 : 0,
+    if (d) p.d = { c: d.crit || '', sc: d.score, pa: d.parts, s: d.stats, e: d.est || '', u: d.unit || '', th: d.thr, lo: d.lower ? 1 : 0,
       // 다른 사람 이름은 링크에 넣지 않음: 받는 사람만 이름, 나머지는 순위만
       ru: d.runs ? d.runs.map(function (r) { return [r.n, r.a, r.b, r.gapBefore]; }) : undefined, ruu: d.runUnit,
       rk: (d.ranks || []).map(function (x, k) { return [x.me ? o.name : (k + 1) + '위', x.v, x.label, x.me ? 1 : 0]; }), w: d.weights };
@@ -104,7 +104,7 @@
       var p = JSON.parse(unb64(m[1])), F = (window.TD && TD.finishes) || [], f = F.filter(function (x) { return x[0] === p.l.f; })[0] || F[0] || ['', '#111', '', '#fff'];
       var o = { issuer: p.i, type: p.t, title: p.ti, name: p.n, room: p.r, rid: p.id, copy: p.c, stats: p.s,
         look: { finish: f[0], bg: f[1], holo: f[2], ink: f[3], noise: p.l.n, edge: p.l.e, serial: p.l.s, article: p.l.a, paper: !!p.l.p } };
-      if (p.d) o.detail = { crit: p.d.c, score: p.d.sc, parts: p.d.pa, roomShare: p.d.rs, stats: p.d.s, est: p.d.e, unit: p.d.u, thr: p.d.th, lower: !!p.d.lo, weights: p.d.w,
+      if (p.d) o.detail = { crit: p.d.c, score: p.d.sc, parts: p.d.pa, stats: p.d.s, est: p.d.e, unit: p.d.u, thr: p.d.th, lower: !!p.d.lo, weights: p.d.w,
         runs: p.d.ru ? p.d.ru.map(function (r) { return { n: r[0], a: r[1], b: r[2], gapBefore: r[3] }; }) : null, runUnit: p.d.ruu,
         ranks: (p.d.rk || []).map(function (x) { return { name: x[0], v: x[1], label: x[2], me: !!x[3] }; }) };
       return o;

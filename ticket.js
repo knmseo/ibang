@@ -149,7 +149,6 @@
     var d = o.detail, sc = Number(d.score), has = isFinite(sc) && d.score != null;
     var pct = function (v) { return Math.round(v * 100) + '%'; };
     var notes = (d.stats || o.stats || []).slice();
-    if (d.roomShare != null && isFinite(d.roomShare)) notes.push(['이 방 발급률', pct(d.roomShare)]);
     return '<div class="tk-more"><div class="tk-more-in">' +
       (d.crit ? '<section><div class="tk-mono tk-k">' + (dc.reason || '발급 기준') + ' · 발급 기준</div><p class="tk-reason">' + esc(d.crit) + '</p></section>' : '') +
       streak(d) + gauge(d) + ranks(d, name) + compose(d, sc, has) +
@@ -206,7 +205,7 @@
       '<div class="tk-legend">' + seg.map(function (x) { return '<span class="' + x[2] + '"><i></i>' + x[0] + ' ' + x[1].toFixed(2) + '</span>'; }).join('') + '</div><div class="tk-row tk-ends"><span>아슬아슬</span><span>압도적</span></div></section>';
   }
 
-  /* o: { look, type, issuer, title, name, room, rid, stats:[[k,v]...], copy, compact, detail:{ crit, score, parts, roomShare, stats, est } } */
+  /* o: { look, type, issuer, title, name, room, rid, stats:[[k,v]...], copy, compact, detail:{ crit, score, parts, stats, est } } */
   IB.ticket = function (o) {
     var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], edge = EDGES[Math.max(1, Math.min(10, look.edge || 1)) - 1];
     var fname = look.finish || '블랙 크롬', fx = finishIndex(fname), paper = !!look.paper, ink = look.ink || '#111111', light = isLight(ink);

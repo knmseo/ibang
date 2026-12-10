@@ -180,7 +180,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <section class="wrap dsec" id="dsec" aria-label="디버그">
   <h2>판정 근거</h2>
-  <p>강도 = 0.6 × 압도도 + 0.25 × 희귀도 + 0.15 × 재미. 압도도는 1위형이면 (1위−2위)÷1위, 기준형이면 기준의 10배에서 1점(로그). 희귀도는 팀 지정값과 이 방 안 발급률을 반반 섞어요. 대표는 강도가 높은 사람부터 고르고, 같은 방에서 이미 대표로 나간 기록은 피해요.</p>
+  <p>강도 = 0.30 × 압도도 + 0.40 × 희귀도 + 0.30 × 재미. 압도도는 1위형이면 (1위−2위)÷1위, 기준형이면 기준의 10배에서 1점(로그). 희귀도는 사전 지정값을 사용하며 미지정 시 0.5입니다. 대표는 강도가 높은 사람부터 고르고, 같은 방에서 이미 대표로 나간 기록은 피해요.</p>
   <div class="scroll"><table class="stack" id="dtab"></table></div>
   <h2 style="margin-top:28px">아직 판정하지 않는 항목</h2>
   <p id="pendNote"></p>
@@ -188,12 +188,12 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </section>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261211-12a"></script>
+<script src="engine.js?v=20261211-13a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
-<script src="ticket.js?v=20261211-12a"></script>
+<script src="ticket.js?v=20261211-13a"></script>
 <script src="battle.js?v=20261211-10b"></script>
-<script src="capture.js?v=20261211-10a"></script>
+<script src="capture.js?v=20261211-13a"></script>
 <script>
 (async function(){
   const E = window.Engine, SPEC = window.SPEC, TD = window.TD;
@@ -211,8 +211,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     let chat;
     if(st.room==='upload'){
       const row=await IB.readSession();
-      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-12a','통계에서 심사 다시 시작');return false;}
-      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-12a','대화 다시 올리기');return false;}
+      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-13a','통계에서 심사 다시 시작');return false;}
+      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-13a','대화 다시 올리기');return false;}
       R=row.snapshot.result;
       R.applyIssuer=issuer=>E.applyIssuer(R,TD,db,issuer);
     }else{const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);R=E.run(chat,SPEC,TD,db);save();}
@@ -227,7 +227,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   function strengthBar(e) {
     if (!e || !e.parts) return '';
     const p = e.parts, w = E.W;
-    return '<div class="dbg">강도 ' + e.score.toFixed(3) + ' · 압도도 ' + p.margin.toFixed(2) + ' · 희귀도 ' + p.rare.toFixed(2) + ' (방 안 발급률 ' + Math.round((e.roomShare || 0) * 100) + '%) · 재미 ' + p.fun.toFixed(2) +
+    return '<div class="dbg">강도 ' + e.score.toFixed(3) + ' · 압도도 ' + p.margin.toFixed(2) + ' · 희귀도 ' + p.rare.toFixed(2) + ' · 재미 ' + p.fun.toFixed(2) +
       '<div class="bar"><i style="width:' + w.margin * p.margin * 100 + '%;background:#1F3FFF"></i><i style="width:' + w.rare * p.rare * 100 + '%;background:#FF5722"></i><i style="width:' + w.fun * p.fun * 100 + '%;background:#E2B400"></i></div></div>';
   }
   function renderTop() {
@@ -255,7 +255,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     const m=x.main,doc=m?docFrom(x,name):{name,title:x.title,type:x.type,issuer:x.issuer,stats:x.stats,copy:x.copy,serial:x.look.serial};
     const i=visibleDocs.push(doc)-1;
     // 상세보기는 티켓 안에서 펼쳐짐 (ticket.js). 판정 기준 · 전체 수치 · 강도 · 근거 추정 방식
-    const detail={crit:m?(m.s.crit||m.s.rule||'발급 기준'):(x.reason||'기본 발급'),score:m&&Number.isFinite(m.score)?m.score:null,parts:m?m.parts:null,roomShare:m?m.roomShare:null,stats:doc.stats.map(([k,v])=>[k,E.fmt(v)]),est:m?.it?.est||''};
+    const detail={crit:m?(m.s.crit||m.s.rule||'발급 기준'):(x.reason||'기본 발급'),score:m&&Number.isFinite(m.score)?m.score:null,parts:m?m.parts:null,stats:doc.stats.map(([k,v])=>[k,E.fmt(v)]),est:m?.it?.est||''};
     // 상세보기 그래프용: 같은 항목의 방 안 모든 사람 기록, 발급 기준, 단위 (계산 없이 이미 있는 판정 결과만 씀)
     if(m&&typeof m.target==='number'&&m.it){
       const lower=m.it.kind==='min',same=(R.evals||[]).filter(e=>e.s&&e.s.id===m.s.id&&typeof e.target==='number'&&Number.isFinite(Number(e.v)));
@@ -306,17 +306,17 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     document.getElementById('dtab').innerHTML = '<thead><tr><th>항목</th><th>유형</th><th>대상</th><th>결과</th><th>수치</th><th>사유 · 기준</th><th>강도</th></tr></thead><tbody>' + rows.map((e) => {
       const v = e.v == null ? '-' : typeof e.v === 'number' ? E.fmt(Math.round(e.v * 10) / 10) : e.v;
       const tgt = e.target === 'pair' ? '두 사람' : e.target === 'room' ? '방' : e.target == null ? '-' : p.name;
-      return '<tr><td>' + e.s.id + ' ' + esc(e.s.name) + '</td><td>' + esc(e.s.type) + '</td><td>' + esc(tgt) + '</td><td class="' + (e.pass ? 'pass">자격 충족' : 'fail">미발급') + '</td><td class="n">' + esc(v) + ' ' + esc(e.it.unit || '') + '</td><td>' + esc(e.reason || e.s.crit) + (e.it.est ? ' · ' + esc(e.it.est) + '' : '') + (e.pass && e.roomShare >= 0.8 ? ' · 거의 모두 통과 → 기준 재검토' : '') + '</td><td class="n">' + (e.score != null ? e.score.toFixed(3) : '') + '</td></tr>';
+      return '<tr><td>' + e.s.id + ' ' + esc(e.s.name) + '</td><td>' + esc(e.s.type) + '</td><td>' + esc(tgt) + '</td><td class="' + (e.pass ? 'pass">자격 충족' : 'fail">미발급') + '</td><td class="n">' + esc(v) + ' ' + esc(e.it.unit || '') + '</td><td>' + esc(e.reason || e.s.crit) + (e.it.est ? ' · ' + esc(e.it.est) + '' : '') + '</td><td class="n">' + (e.score != null ? e.score.toFixed(3) : '') + '</td></tr>';
     }).join('') + '</tbody>';
     const ai = R.pending.AI, dt = R.pending.DATA;
     document.getElementById('pendNote').textContent = '문맥 판단이 필요한 ' + ai.length + '개는 1월 AI 단계에서, 데이터가 부족한 ' + dt.length + '개는 규칙을 바꾼 뒤 판정해요.';
     document.getElementById('pend').innerHTML = '<div class="lbl">AI 단계</div><div class="pend">' + ai.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div><div class="lbl" style="margin-top:14px">데이터 · 규칙 보완 필요</div><div class="pend">' + dt.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div>';
   }
-  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261211-12a'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
+  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261211-13a'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
   function renderAll() { document.querySelector('header h1 + p').textContent='채팅방 공통 표창장과 개인 인증서·진단서를 확인하고 기관별로 신청하세요.'; syncUrl(); renderTop(); renderPerson(); renderShared(); renderDebug(); }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
-  function showRecovery(msg,url='index.html?v=20261211-12a',label='대화 다시 올리기'){
+  function showRecovery(msg,url='index.html?v=20261211-13a',label='대화 다시 올리기'){
     R=null;toast(msg);
     const t=document.getElementById('toast'),link=document.createElement('a');
     link.href=url;link.textContent=label;link.style.color='inherit';link.style.display='block';t.appendChild(link);
