@@ -35,5 +35,39 @@ async function run(){
  await assert.rejects(()=>Z.readChat(compressed,async()=>Uint8Array.of(0)));
  console.log('WhatsApp ZIP fixtures passed');
 }
-if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1;});
+if(require.main===module)run().then(instagramArchive).catch(e=>{console.error(e);process.exitCode=1;});
 module.exports={run,zip};
+
+async function instagramArchive(){
+ const fs=require('node:fs'),vm=require('node:vm'),ts=new Date(2026,1,1,9,0).getTime();
+ const json=(title,sender,offset)=>Buffer.from(JSON.stringify({title,participants:[{name:'A'},{name:'B'}],
+   messages:[{sender_name:sender,timestamp_ms:ts+offset,content:'Fixture '+sender}]}));
+ const prefix='your_instagram_activity/messages/inbox/';
+ const modern=(sender,time)=>'<div class="_a6-g"><div class="_a6-h">'+sender+'</div><div class="_a6-p">HTML message</div><div class="_a72d">Feb 1, 2026, 9:0'+time+' am</div></div>';
+ const archive=zip([
+  {name:prefix+'same_100/message_2.json',bytes:json('Same','B',0),method:8},
+  {name:prefix+'same_100/message_1.json',bytes:json('Same','A',60000)},
+  {name:prefix+'same_100/photos/attachment.jpg',bytes:Buffer.from([1]),flags:1},
+  {name:prefix+'same_200/message_1.html',bytes:Buffer.from('<title>Same</title>'+modern('B',0)+modern('A',1)),method:8},
+  {name:'__MACOSX/'+prefix+'ignored/message_1.json',bytes:Buffer.from('invalid')}
+ ]);
+ const threads=Z.instagramThreads(archive);
+ assert.equal(threads.length,2);
+ assert.deepEqual(threads[0].entries.map(e=>e.index),[1,2]);
+ const results=[],scope={ChatZip:Z,ChatParser:P,TextDecoder,self:{postMessage:r=>results.push(r)},importScripts:()=>{}};
+ vm.runInNewContext(fs.readFileSync(__dirname+'/parse-worker.js','utf8'),scope);
+ const file=new File([archive],'Instagram.zip');
+ const send=async data=>{await scope.self.onmessage({data});return results.pop();};
+ const listed=await send({files:[file],format:'auto',chooseInstagram:true});
+ assert.deepEqual(Array.from(listed.threads,t=>t.title),['Same','Same']);
+ assert.equal(listed.threads[0].messages,undefined);
+ assert.equal(listed.threads[1].messages,2);
+ assert.equal(listed.threads[1].last,'2026-02-01');
+ const one=await send({thread:threads[0].id});
+ assert.deepEqual(one.chat.msgs.map(m=>m.text),['Fixture B','Fixture A']);
+ assert.match((await send({thread:threads[1].id})).error,/다시 선택/);
+ await send({files:[file],format:'instagram',chooseInstagram:true});
+ assert.equal((await send({thread:threads[1].id})).chat.msgs.length,2);
+ assert.match((await send({files:[file],format:'auto'})).error,/여러 개/);
+ console.log('Instagram full ZIP discovery, shard extraction, formats and worker protocol passed');
+}
