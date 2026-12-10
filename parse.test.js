@@ -133,9 +133,31 @@ assert.equal(batch.every(x=>!issuance.people[x.person].automatic.some(y=>y.main.
 const beforeIssuer=issuanceDB.counter;
 const reissued=E.applyIssuer(issuance,ctx.window.TD,issuanceDB,issuer.issuer);
 assert.equal(reissued.map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));assert.equal(issuanceDB.counter,beforeIssuer);
-const saved=E.snapshot(issuance,E.statsCards(issuance.chat));assert.equal(saved.version,7);
+const saved=E.snapshot(issuance,E.statsCards(issuance.chat));assert.equal(saved.version,E.SNAPSHOT_VERSION);
 assert.equal(E.applyIssuer(saved.result,ctx.window.TD,JSON.parse(JSON.stringify(issuanceDB)),issuer.issuer).map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));
 assert.throws(()=>E.issue(issuance,ctx.window.TD,issuanceDB,0,'R001',issuer.issuer));
 console.log('issuer application and automatic quota fixtures passed');
 
 assert.equal(E.issuedApplications(saved.result,ctx.window.TD,issuanceDB).map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));
+
+// Sparse longer sessions must not suppress a qualifying shorter session.
+// Cross midnight with 19 five-minute steps + duplicates at the last minute.
+const midnightRows=['Date,User,Message'];
+for(let i=0;i<13;i++)midnightRows.push('2026-01-01 '+String(Math.floor(i*10/60)).padStart(2,'0')+':'+String(i*10%60).padStart(2,'0')+':00,'+(i%2?'나':'가')+',긴 간격');
+for(let i=0;i<19;i++){const mins=23*60+30+i*5,day=2+Math.floor(mins/1440),h=Math.floor(mins%1440/60),mi=mins%60;midnightRows.push('2026-01-0'+day+' '+String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')+':00,'+(i%2?'나':'가')+',대화');}
+midnightRows.push('2026-01-03 01:00:00,나,마지막','2026-01-03 01:00:00,가,마지막');
+const midnight=P.parse(mk(midnightRows.join('\n'),'chat.csv'),'kakao');
+const continuousCard=E.statCandidates(midnight).pool.find(x=>x.kind==='continuous');
+assert.equal(continuousCard.minutes,90);
+assert.equal(continuousCard.count,21);
+assert.equal(continuousCard.startLabel,'2026. 1. 2. 23:30');
+assert.equal(continuousCard.endLabel,'2026. 1. 3. 01:00');
+assert.equal(continuousCard.maxGap,5);
+assert.equal(continuousCard.memberCount,2);
+assert.equal(continuousCard.end-continuousCard.start,continuousCard.minutes);
+const gapFixture={room:{name:'gap'},people:['가','나'],msgs:[]};
+for(let i=0;i<20;i++)gapFixture.msgs.push({a:i%2,t:i*10,type:'text',text:'대화'});
+gapFixture.msgs.push({a:0,t:201,type:'text',text:'다음 대화'});
+const gapCard=E.statCandidates(gapFixture).pool.find(x=>x.kind==='continuous');
+assert.equal(gapCard.minutes,190);assert.equal(gapCard.count,20);assert.equal(gapCard.maxGap,10);
+console.log('longest conversation qualification, midnight and same-minute fixtures passed');

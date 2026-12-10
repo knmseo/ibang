@@ -167,10 +167,10 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   <div id="pend"></div>
 </section>
 
-<script src="data.js?v=20261211-7e"></script>
-<script src="engine.js?v=20261211-7e"></script>
-<script src="storage.js?v=20261211-7a"></script>
-<script src="common.js?v=20261211-7a"></script>
+<script src="data.js?v=20261211-9a"></script>
+<script src="engine.js?v=20261211-9a"></script>
+<script src="storage.js?v=20261211-9a"></script>
+<script src="common.js?v=20261211-9a"></script>
 <script src="ticket.js?v=20261211-9a"></script>
 <script src="battle.js?v=20261211-9a"></script>
 <script>
@@ -190,8 +190,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     let chat;
     if(st.room==='upload'){
       const row=await IB.readSession();
-      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-7a','통계에서 심사 다시 시작');return false;}
-      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-7a','대화 다시 올리기');return false;}
+      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-9a','통계에서 심사 다시 시작');return false;}
+      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-9a','대화 다시 올리기');return false;}
       R=row.snapshot.result;
       R.applyIssuer=issuer=>E.applyIssuer(R,TD,db,issuer);
     }else{const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);R=E.run(chat,SPEC,TD,db);save();}
@@ -233,7 +233,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   function inlineTicket(x,name){
     const m=x.main,doc=m?docFrom(x,name):{name,title:x.title,type:x.type,issuer:x.issuer,stats:x.stats,copy:x.copy,serial:x.look.serial};
     const i=visibleDocs.push(doc)-1;
-    return '<div class="it">'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'')+'<div class="r"><button type="button" data-save-doc="'+i+'">텍스트 저장</button><button type="button" data-share-doc="'+i+'">공유</button></div></div>';
+    const details='<details><summary>상세보기</summary><p class="m">'+esc(m?m.s.crit||m.s.rule||'발급 기준':x.reason||'기본 발급')+'</p><dl>'+doc.stats.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(E.fmt(v))+'</dd>').join('')+'</dl>'+(m&&Number.isFinite(m.score)?'<p class="m">판정 강도 '+m.score.toFixed(3)+'</p>':'')+(m?.it?.est?'<p class="m">'+esc(m.it.est)+'</p>':'')+'</details>';
+    return '<div class="it">'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'') +details+'<div class="r"><button type="button" data-save-doc="'+i+'">텍스트 저장</button><button type="button" data-share-doc="'+i+'">공유</button></div></div>';
   }
   function emptySlots(actual,limit){return Array.from({length:Math.max(0,limit-actual)},()=>'<div class="it"><p class="m">발급 기준을 충족한 문서 없음</p></div>').join('');}
   function sharedName(x){return x.main.target==='pair'?R.people.map(p=>p.name).join(' · '):R.chat.room.name;}
@@ -278,11 +279,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     document.getElementById('pendNote').textContent = '문맥 판단이 필요한 ' + ai.length + '개는 1월 AI 단계에서, 데이터가 부족한 ' + dt.length + '개는 규칙을 바꾼 뒤 판정해요.';
     document.getElementById('pend').innerHTML = '<div class="lbl">AI 단계</div><div class="pend">' + ai.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div><div class="lbl" style="margin-top:14px">데이터 · 규칙 보완 필요</div><div class="pend">' + dt.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div>';
   }
-  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261211-7e'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
+  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261211-9a'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
   function renderAll() { document.querySelector('header h1 + p').textContent='채팅방 공통 표창장과 개인 인증서·진단서를 확인하고 기관별로 신청하세요.'; syncUrl(); renderTop(); renderPerson(); renderShared(); renderDebug(); }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
-  function showRecovery(msg,url='index.html?v=20261211-7a',label='대화 다시 올리기'){
+  function showRecovery(msg,url='index.html?v=20261211-9a',label='대화 다시 올리기'){
     R=null;toast(msg);
     const t=document.getElementById('toast'),link=document.createElement('a');
     link.href=url;link.textContent=label;link.style.color='inherit';link.style.display='block';t.appendChild(link);

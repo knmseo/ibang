@@ -300,7 +300,7 @@
     const when=t=>dateFull(t)+' '+clock(t);
     const pct=(v,total)=>total?100*v/total:0;
     const sum=a=>a.reduce((x,y)=>x+y,0);
-    let kk=0,photos=0,short=0,long=0,longest=null,peak={count:0},left=0,echo=null,echoStart=0,drip=null,anchor=null,reactors=new Set(),gap=null,sessionStart=0,continuous=null;
+    let kk=0,photos=0,short=0,long=0,longest=null,peak={count:0},left=0,echo=null,echoStart=0,drip=null,anchor=null,reactors=new Set(),gap=null,sessionStart=0,continuous=null,sessionMaxGap=0,sessionMembers=new Set();
     const tagNames=new Map();
     for(let i=0;i<N;i++){const k=P[i].normalize('NFC').toLowerCase();if(tagNames.has(k))tagNames.set(k,null);else tagNames.set(k,i);}
     let echoMembers=new Set();
@@ -315,6 +315,14 @@
       if(anchor&&reactors.size>=2&&(!drip||reactors.size>drip.count))drip={...anchor,count:reactors.size};
       anchor=null;reactors=new Set();
     }
+    function closeContinuous(endIndex){
+      if(endIndex<sessionStart)return;
+      const start=msgs[sessionStart].t,end=msgs[endIndex].t,minutes=end-start,count=endIndex-sessionStart+1;
+      if(minutes<60||count<20)return;
+      if(!continuous||minutes>continuous.minutes||(minutes===continuous.minutes&&count>continuous.count)){
+        continuous={minutes,start,end,count,startLabel:when(start),endLabel:when(end),maxGap:sessionMaxGap,memberCount:sessionMembers.size};
+      }
+    }
     for(let i=0;i<n;i++){
       const m=msgs[i],d=Math.floor(m.t/1440),h=Math.floor(m.t%1440/60),di=dayInfo(d);
       hour[h]++;
@@ -323,10 +331,10 @@
       if(i){
         const delta=m.t-msgs[i-1].t;
         if(!gap||delta>gap.minutes)gap={minutes:delta,t:m.t,name:P[m.a]};
-        if(delta>10){sessionStart=i;}
+        if(delta>10){closeContinuous(i-1);sessionStart=i;sessionMaxGap=0;sessionMembers=new Set();}
+        else sessionMaxGap=Math.max(sessionMaxGap,delta);
       }
-      const duration=m.t-msgs[sessionStart].t;
-      if(!continuous||duration>continuous.minutes)continuous={minutes:duration,start:msgs[sessionStart].t,end:m.t,count:i-sessionStart+1};
+      sessionMembers.add(m.a);
       // Distinguish actual photos from generic media placeholders.
       const pc=m.type==='photo'?(Number.isInteger(m.photoCount)?m.photoCount:1):0;
       if(pc>0){photos+=pc;add(photoDays,d,pc);}
@@ -358,7 +366,7 @@
       if(/ㅋ{2,}/u.test(s)&&anchor&&m.a!==anchor.a){reactors.add(m.a);}
       else if(!/^\s*[ㅋㅎ!?.,~\s]+\s*$/u.test(s)){closeDrip();anchor={i,a:m.a,name:P[m.a],t:m.t,excerpt:excerpt(s)};}
     }
-    closeDrip();
+    closeDrip();closeContinuous(n-1);
     const totalChars=sum(chars),textCount=lengths.length,activeMonths=[...months].filter(x=>x[1]>0).length,period=activeMonths>=2?'month':'day',periodRows=sorted(period==='month'?months:days);
     const winner=periodRows[0],periodLabel=winner?(period==='month'?winner[0]+'월':dateFull(winner[0]*1440)):'기록 없음';
     const fixed=[
@@ -384,7 +392,7 @@
     // Global percentile requires a real population baseline; never fabricate.
     const reference=options.reference;
     if(reference?.length>=100){const valid=reference.filter(v=>Number.isFinite(v)&&v>=0);if(valid.length>=100)candidate('percentile','volume',85,true,{topPercent:100*valid.filter(v=>v>=n).length/valid.length,sampleSize:valid.length,metric:'messageCount'});}
-    candidate('continuous','time',40+15*Math.log10(Math.max(1,continuous?.minutes||0)),continuous?.minutes>=60&&continuous.count>=20,{...continuous,label:continuous?when(continuous.start):''});
+    candidate('continuous','time',40+15*Math.log10(Math.max(1,continuous?.minutes||0)),!!continuous,{...continuous,label:continuous?.startLabel||''});
     candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),word?.[1]>=10&&textCount>=50,{word:word?.[0],count:word?.[1],private:true});
     candidate('shortLong','language',42+Math.abs(shortPct-longPct)*.5,textCount>=50&&(short>=10||long>=10),{short:shortPct,long:longPct,middle:Math.max(0,100-shortPct-longPct),shortMax:5,longMin:60});
     candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),longest?.v>=150,{...longest,label:longest?when(longest.t):''});
@@ -589,7 +597,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=7;
+  const SNAPSHOT_VERSION=8;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
