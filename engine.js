@@ -142,9 +142,10 @@
     M.forEach(p=>{p.longReply=0;p.replyTurns=0;});
     if(N===2){
       const overlapsSleep=(a,b)=>{for(let d=Math.floor(a/1440);d<=Math.floor(b/1440);d++){if(a<d*1440+480&&b>d*1440+60)return true;}return false;};
+      const baselines=M.map(p=>median(p.replies));
       for(let i=1;i<msgs.length;i++){
         const a=msgs[i-1],b=msgs[i];if(a.a===b.a)continue;
-        const p=M[b.a],base=median(p.replies),gap=b.t-a.t;
+        const p=M[b.a],base=baselines[b.a],gap=b.t-a.t;
         if(overlapsSleep(a.t,b.t))continue;
         p.replyTurns++;
         if(base!=null&&gap>=360&&gap>=5*base)p.longReply++;
