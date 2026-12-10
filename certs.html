@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
-<link rel="stylesheet" href="ticket.css?v=20261211-9a">
-<link rel="stylesheet" href="battle.css?v=20261211-9a">
+<link rel="stylesheet" href="ticket.css?v=20261211-9b">
+<link rel="stylesheet" href="battle.css?v=20261211-9b">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
    PICTURE 대표 인증서 티켓 한 장. COLOUR 코발트 띠 + 흰 바탕, 주황은 행동 버튼, 노랑은 강조. TYPE Noto Sans KR 900 제목, Unbounded 숫자.
@@ -31,6 +31,19 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 .issuer-grid .it button{margin-top:auto}
 main.wrap>section{margin-block:24px}
 @media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 기관 로고 정사각형이 곧 신청 버튼 */
+.issuer-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px}
+.iss{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:0;padding:18px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:14px;font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.iss .ib-badge{margin-bottom:8px;transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
+.iss:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.iss:hover .ib-badge{transform:rotate(-6deg) scale(1.06)}
+.iss:active{transform:none;box-shadow:none}
+.iss-n{font-weight:900;font-size:16px;letter-spacing:-.4px}
+.iss-t{font-size:12.5px;line-height:1.5;color:var(--sub)}
+.iss-s{margin-top:auto;padding-top:6px;font-size:12px;font-weight:700;color:var(--orange)}
+.iss.done{border-color:var(--line)}.iss.done .iss-s{color:var(--ok)}
+.iss.sel{box-shadow:4px 4px 0 var(--orange)}
+@media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.iss{padding:14px}.iss .ib-badge{width:52px!important;height:52px!important}.iss-t{display:none}}
 </style>
 </head>
 <body>
@@ -111,8 +124,6 @@ main.wrap>section{margin-block:24px}
 .it:has(.tk3d){background:none;border:0;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
 .it:has(.tk3d) .r{width:100%;max-width:360px;justify-content:center;margin-top:14px}
 .it:has(.tk3d) .r button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:700;min-height:40px;border-radius:999px}
-.issuer-grid .it .t{display:flex;align-items:center;gap:8px}
-.issuer-grid .it .t .ib-logo{flex:none;color:var(--cobalt)}
 </style>
 
 <style>
@@ -171,8 +182,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="engine.js?v=20261211-9a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
-<script src="ticket.js?v=20261211-9a"></script>
-<script src="battle.js?v=20261211-9a"></script>
+<script src="ticket.js?v=20261211-9b"></script>
+<script src="battle.js?v=20261211-9b"></script>
 <script>
 (async function(){
   const E = window.Engine, SPEC = window.SPEC, TD = window.TD;
@@ -199,9 +210,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     if (st.person >= R.people.length) st.person = 0;
     return true;
   }
-  function ticket(look, type, issuer, title, name, stats, copy, rid) {
+  function ticket(look, type, issuer, title, name, stats, copy, rid, detail) {
     const room = R && R.chat && R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
-    return IB.ticket({ look, type, issuer, title, name, room, rid, copy, stats: (stats || []).map((s) => [s[0], E.fmt(s[1])]) });
+    return IB.ticket({ look, type, issuer, title, name, room, rid, copy, detail, stats: (stats || []).map((s) => [s[0], E.fmt(s[1])]) });
   }
   function strengthBar(e) {
     if (!e || !e.parts) return '';
@@ -233,8 +244,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   function inlineTicket(x,name){
     const m=x.main,doc=m?docFrom(x,name):{name,title:x.title,type:x.type,issuer:x.issuer,stats:x.stats,copy:x.copy,serial:x.look.serial};
     const i=visibleDocs.push(doc)-1;
-    const details='<details><summary>상세보기</summary><p class="m">'+esc(m?m.s.crit||m.s.rule||'발급 기준':x.reason||'기본 발급')+'</p><dl>'+doc.stats.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(E.fmt(v))+'</dd>').join('')+'</dl>'+(m&&Number.isFinite(m.score)?'<p class="m">판정 강도 '+m.score.toFixed(3)+'</p>':'')+(m?.it?.est?'<p class="m">'+esc(m.it.est)+'</p>':'')+'</details>';
-    return '<div class="it">'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'') +details+'<div class="r"><button type="button" data-save-doc="'+i+'">텍스트 저장</button><button type="button" data-share-doc="'+i+'">공유</button></div></div>';
+    // 상세보기는 티켓 안에서 펼쳐짐 (ticket.js). 판정 기준 · 전체 수치 · 강도 · 근거 추정 방식
+    const detail={crit:m?(m.s.crit||m.s.rule||'발급 기준'):(x.reason||'기본 발급'),score:m&&Number.isFinite(m.score)?m.score:null,parts:m?m.parts:null,roomShare:m?m.roomShare:null,stats:doc.stats.map(([k,v])=>[k,E.fmt(v)]),est:m?.it?.est||''};
+    return '<div class="it">'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'',detail)+'<div class="r"><button type="button" data-save-doc="'+i+'">텍스트 저장</button><button type="button" data-share-doc="'+i+'">공유</button></div></div>';
   }
   function emptySlots(actual,limit){return Array.from({length:Math.max(0,limit-actual)},()=>'<div class="it"><p class="m">발급 기준을 충족한 문서 없음</p></div>').join('');}
   function sharedName(x){return x.main.target==='pair'?R.people.map(p=>p.name).join(' · '):R.chat.room.name;}
@@ -256,7 +268,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     document.getElementById('personalExtras').innerHTML=other.map(x=>inlineTicket(x,p.name)).join('');
     const opts=E.issuerOptions(R,db);
     document.getElementById('listLbl').textContent='기관별 신청 · 방 전체';
-    document.getElementById('list').innerHTML=opts.length?opts.map(x=>'<div class="it"><div class="h"><span class="t">'+IB.issuerLogo(x.issuer,20)+esc(x.issuer)+'</span></div><div class="m">'+(x.applied?'발급 완료':'신청 가능')+' · '+x.count+'명</div><button type="button" data-apply="'+esc(x.issuer)+'">'+(x.applied?'발급 결과 확인':'신청')+'</button></div>').join(''):'<p class="m">추가 발급 가능한 기관이 없습니다.</p>';
+    document.getElementById('list').innerHTML=opts.length?opts.map(x=>'<button type="button" class="iss'+(x.applied?' done':'')+(selectedIssuer===x.issuer?' sel':'')+'" data-apply="'+esc(x.issuer)+'" aria-label="'+esc(x.issuer)+' '+(x.applied?'발급 결과 보기':'인증서 신청')+'">'+IB.issuerBadge(x.issuer,64)+'<span class="iss-n">'+esc(x.issuer)+'</span><span class="iss-t">'+esc(IB.issuerTag(x.issuer))+'</span><span class="iss-s">'+(x.applied?'발급 완료 ✓':'신청 가능 · '+x.count+'명')+'</span></button>').join(''):'<p class="m">추가 발급 가능한 기관이 없습니다.</p>';
     const issued=selectedIssuer?applied.filter(x=>x.issuer===selectedIssuer):applied;
     document.getElementById('issuerResult').textContent=selectedIssuer?selectedIssuer+' · '+issued.length+'명 발급':'기관 신청 발급 문서 · '+issued.length+'장';
     document.getElementById('issuerIssued').innerHTML=issued.map(x=>inlineTicket(x,x.name)).join('');

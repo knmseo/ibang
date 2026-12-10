@@ -55,13 +55,22 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 /* TODO(design): refine the statistics detail dialog while preserving its data and controls. */
 .card .detail-button{position:absolute;right:18px;bottom:16px;min-height:36px;padding:0 12px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .card{padding-bottom:64px}
-#statDetail{box-sizing:border-box;width:min(480px,calc(100vw - 32px));max-height:85vh;overflow:auto;border:1px solid #555;border-radius:18px;padding:24px;background:#181818;color:#f4f1e8}
+/* 상세보기: 통계 카드와 같은 종이 카드에 핀 */
+#statDetail{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:85vh;overflow:visible;border:2px solid #111;border-radius:26px;padding:30px 24px 22px;background:#F4F1E8;color:#111;box-shadow:0 22px 34px rgba(0,0,0,.6);transform:rotate(-1deg)}
+#statDetail[open]{animation:sdIn .35s cubic-bezier(.2,.8,.2,1.2)}
+@keyframes sdIn{from{opacity:0;transform:translateY(30px) rotate(3deg) scale(.96)}to{opacity:1;transform:rotate(-1deg)}}
+#statDetail::before{content:'';position:absolute;top:-12px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.75) 0 14%,#E53935 18% 100%);box-shadow:0 5px 7px rgba(0,0,0,.45)}
 #statDetail::backdrop{background:rgba(0,0,0,.72)}
-#statDetail h2{margin:0 0 16px;font-size:22px}
-#statDetail dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px 12px}
-#statDetail dt{color:#bdbdbd}#statDetail dd{margin:0;overflow-wrap:anywhere}
-#statDetail p,#statDetail li{overflow-wrap:anywhere;line-height:1.6}
-#statDetail button{margin-top:16px;min-height:44px;width:100%;cursor:pointer}
+#statDetail #detailBody{max-height:calc(85vh - 160px);overflow:auto}
+#statDetail h2{margin:0 0 16px;padding-bottom:10px;border-bottom:2px dashed currentColor;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:30px;line-height:1.1}
+#statDetail dl{display:flex;flex-direction:column;gap:10px;margin:0}
+#statDetail dl>dt{display:flex;align-items:baseline;gap:6px;font-size:13px;color:#5B574E}
+#statDetail dl>dt::after{content:'';flex:1;border-bottom:1.5px dotted #111;opacity:.4;min-width:12px}
+#statDetail dd{margin:-30px 0 0 auto;padding-left:8px;background:#F4F1E8;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-size:18px;text-align:right;overflow-wrap:anywhere;max-width:62%}
+#statDetail h3{margin:20px 0 6px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:#5B574E}
+#statDetail p,#statDetail li{margin:0;overflow-wrap:anywhere;line-height:1.6;font-size:13px}
+#statDetail details{margin-top:12px;font-size:13px}#statDetail summary{cursor:pointer;min-height:32px;font-weight:700}
+#statDetail button{margin-top:18px;min-height:48px;width:100%;cursor:pointer;background:#111;color:#FFE45C;border:0;border-radius:999px;font:inherit;font-weight:900;font-size:15px}
 </style>
 </head>
 <body>
