@@ -272,3 +272,5 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [design] 대화 올리기 화면 다시 만듦(`index.html` 대화상자): 1) 앱 고르기 타일(자동·카카오톡·인스타 DM·왓츠앱·라인, 값은 숨긴 `#uploadFormat`에 그대로) + 앱별 내보내는 방법, 2) 끌어 놓기 영역과 파일 목록, 형식 경고(HTML·zip·기타), 왓츠앱일 때만 날짜 순서, 3) 심사 시작 버튼(진행 중·오류 모양). 샘플 방은 아래 '파일 없이 먼저 보기'. 기존 id(`uploadFiles`, `uploadGo`, `uploadStatus`, `dateOrder`, `clearAnalysis`, `uploadOpen`, `uploadForm`)와 업로드 스크립트는 그대로. TODO(func): 인스타그램 HTML 내보내기(`messages/inbox/*/message_*.html`) 파서와 왓츠앱 아이폰 `.zip`(_chat.txt 포함) 읽기를 추가해 주세요. 추가되면 `index.html` 화면 스크립트의 `HOW`(허용 확장자·안내)와 `check()`의 경고 문구만 바꾸면 됨.
 
 - [func] Claude 인계: 인스타 DM HTML 및 왓츠앱 ZIP 파서와 업로드 형식 검사 추가. 기존 카톡/LINE/JSON/TXT 흐름과 디자인 유지. 결과 스냅샷 v14 유지(새 입력 형식만 추가). 합성 테스트 및 실제 브라우저/내보내기 파일 검증 상태는 후속 기록 참조.
+
+- [func] HTML·ZIP 파서 검증 완료: 기존 및 HTML 회귀 650 assertions, ZIP/Worker 15 assertions(압축 해제는 테스트 어댑터) 통과. 공개 Meta HTML 구조와 대조, 실제 사용자 내보내기 파일 및 브라우저의 native deflate-raw 검증은 남음. `node zip.test.js`에 실제 Node zlib 및 지원 환경의 native decompression 검증 코드 추가. HTML은 알려진 현대/구형 구조와 영어·한국어 날짜 표기 지원, 같은 제목의 서로 다른 방은 경로 정보 없이는 구분 보장 불가. UI 마크업/CSS, 인증서 규칙, AI 전송 상태 변경 없음.
