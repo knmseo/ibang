@@ -47,6 +47,16 @@
     return '<svg class="ib-logo" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" ' + (label ? 'role="img" aria-label="' + esc(label) + '"' : 'aria-hidden="true"') + '>' + m + '</svg>';
   };
 
+  /* 기관 로고 정사각형 (캔버스 '발급 기관 25곳' 보드): 기관 대표 마감 색 위에 로고 */
+  var ISSUER_TAG = {"국립칭호수여원": "칭호를 공식 부여합니다", "대화징계위원회": "채팅 위반 기록을 유머로 고발합니다", "채팅질병관리청": "가상 채팅 질환을 분류합니다", "국립채팅언어원": "채팅 언어를 연구합니다", "ㅋㅋ학회": "ㅋ의 학문적 가치를 연구합니다", "대화문화진흥원": "풍부한 대화문화를 장려합니다", "이모티콘표준원": "비언어적 표현을 표준화합니다", "답장속도측정소": "답장의 속도와 안정성을 측정합니다", "읽씹피해자연대": "답장받지 못한 메시지를 대변합니다", "선처요청본부": "늦은 답장의 설명과 수습을 심사합니다", "선톡진흥공사": "먼저 연락하는 사람을 지원합니다", "새벽대화보존회": "새벽 대화의 기록을 보존합니다", "채팅근로감독청": "채팅 근무 실적을 관리합니다", "대화취향조사원": "대화 소재와 관심사를 조사합니다", "다정표창협회": "다정함을 표창합니다", "관계기상청": "대화의 감정 기후를 관측합니다", "감정감정원": "대화에 드러난 감정 표현을 감정합니다", "말빚청산사무소": "말로 발생한 약속의 이행을 관리합니다", "단톡민 청원게시판": "단톡방의 숙원사업을 처리합니다", "단톡금융감독원": "정산과 금융 표현을 감독합니다", "단톡방 인사처": "채팅방의 숨은 공로자를 발굴합니다", "쌍방인증원": "대화의 상호성을 인증합니다", "우정보증보험": "오래 이어진 교류를 기념합니다", "대화자산운용": "누적 대화량을 자산으로 평가합니다", "디지털기록관리청": "디지털 대화 기록을 보존합니다"};
+  IB.issuerTag = function (issuer) { return ISSUER_TAG[issuer] || ''; };
+  IB.issuerBadge = function (issuer, size) {
+    var s = size || 64, F = (window.TD && TD.finishes) || [], fin = window.TD && TD.issuerFinish && TD.issuerFinish[issuer], f = null;
+    for (var i = 0; i < F.length; i++) if (F[i][0] === fin) { f = F[i]; break; }
+    var bg = f ? f[1] : '#111111', ink = f ? f[3] : '#FFFFFF';
+    return '<span class="ib-badge" style="width:' + s + 'px;height:' + s + 'px;border-radius:' + Math.round(s * 0.22) + 'px;background:' + bg + ';color:' + ink + '">' + IB.issuerLogo(issuer, Math.round(s * 0.53)) + '</span>';
+  };
+
   /* ---------- 노이즈 (Noise 컴포넌트 이식) ---------- */
   IB.noise = function (n, color) {
     n = Math.max(1, Math.min(100, Math.round(n || 1)));
@@ -126,15 +136,31 @@
 
   /* ---------- 문서 종류 ---------- */
   var DOCS = {
-    '칭호': { name: '칭 호 수 여 증', sub: 'TITLE · 칭호', stamp: '칭호', kicker: '부여 칭호', rule: '1px solid currentColor', track: '2px', size: 28, award: '칭호 수여 · ' },
-    '표창장': { name: '표 창 장', sub: 'COMMENDATION', stamp: '표창', kicker: '위 사람은 아래 공적으로 표창함', rule: '3px double currentColor', track: '6px', size: 24, award: '표창 대상 · ' },
-    '인증서': { name: '인 증 서', sub: 'CERTIFICATE', stamp: '인증', kicker: '인증 항목', rule: '1px solid currentColor', track: '6px', size: 24, award: '인증 대상 · ' },
-    '고발서': { name: '고 발 장', sub: 'COMPLAINT · 가상', stamp: '고발', kicker: '고발 내용', rule: '2px solid currentColor', track: '6px', size: 22, award: '피고발인 ', red: true, fk: '적용 조항', notice: '※ 오락용 가상 문서이며 실제 법적 효력이나 판정이 없습니다.' },
-    '질병': { name: '진 단 서', sub: 'DIAGNOSIS · 가상', stamp: '진단', kicker: '진단명', rule: '1px dashed currentColor', track: '6px', size: 24, award: '진단 대상 · ', fk: '분류 코드', notice: '※ 오락용 가상 진단이며 실제 의학적 판정이 아닙니다.' }
+    '칭호': { name: '칭 호 수 여 증', sub: 'TITLE · 칭호', reason: '수여 사유', stamp: '칭호', kicker: '부여 칭호', rule: '1px solid currentColor', track: '2px', size: 28, award: '칭호 수여 · ' },
+    '표창장': { name: '표 창 장', sub: 'COMMENDATION', reason: '공적 사항', stamp: '표창', kicker: '위 사람은 아래 공적으로 표창함', rule: '3px double currentColor', track: '6px', size: 24, award: '표창 대상 · ' },
+    '인증서': { name: '인 증 서', sub: 'CERTIFICATE', reason: '인증 내용', stamp: '인증', kicker: '인증 항목', rule: '1px solid currentColor', track: '6px', size: 24, award: '인증 대상 · ' },
+    '고발서': { name: '고 발 장', sub: 'COMPLAINT · 가상', reason: '고발 사실', stamp: '고발', kicker: '고발 내용', rule: '2px solid currentColor', track: '6px', size: 22, award: '피고발인 ', red: true, fk: '적용 조항', notice: '※ 오락용 가상 문서이며 실제 법적 효력이나 판정이 없습니다.' },
+    '질병': { name: '진 단 서', sub: 'DIAGNOSIS · 가상', reason: '소견', stamp: '진단', kicker: '진단명', rule: '1px dashed currentColor', track: '6px', size: 24, award: '진단 대상 · ', fk: '분류 코드', notice: '※ 오락용 가상 진단이며 실제 의학적 판정이 아닙니다.' }
   };
   var p2 = function (x) { return String(x).padStart(2, '0'); };
 
-  /* o: { look, type, issuer, title, name, room, rid, stats:[[k,v]...], copy, compact } */
+  /* 상세보기: 티켓 안에서 아래로 펼쳐지는 부분 (캔버스 Ticket의 full 버전) */
+  function full(o, dc, name) {
+    var d = o.detail, sc = Number(d.score), has = isFinite(sc) && d.score != null;
+    var pct = function (v) { return Math.round(v * 100) + '%'; };
+    var notes = (d.stats || o.stats || []).slice();
+    if (d.roomShare != null && isFinite(d.roomShare)) notes.push(['이 방 발급률', pct(d.roomShare)]);
+    if (d.parts) { if (d.parts.margin != null) notes.push(['압도도', d.parts.margin.toFixed(2)]); if (d.parts.rare != null) notes.push(['희귀도', d.parts.rare.toFixed(2)]); }
+    return '<div class="tk-more"><div class="tk-more-in">' +
+      (d.crit ? '<section><div class="tk-mono tk-k">' + (dc.reason || '발급 기준') + ' · 발급 기준</div><p class="tk-reason">' + esc(d.crit) + '</p></section>' : '') +
+      (has ? '<section><div class="tk-mono tk-k tk-row"><span>판정 강도</span><span>' + sc.toFixed(2) + '</span></div><div class="tk-meter"><i style="width:' + Math.max(4, Math.min(100, sc * 100)).toFixed(0) + '%"></i></div><div class="tk-row tk-ends"><span>아슬아슬</span><span>압도적</span></div></section>' : '') +
+      (notes.length ? '<section><div class="tk-mono tk-k">특기사항</div><div class="tk-notes">' + notes.map(function (n) { return '<div><span>' + esc(n[0]) + '</span><i></i><b>' + esc(n[1]) + '</b></div>'; }).join('') + '</div></section>' : '') +
+      (d.est ? '<p class="tk-est">' + esc(d.est) + '</p>' : '') +
+      '<div class="tk-sign"><div><div class="tk-sig">' + esc(o.issuer) + '</div><span>' + esc(o.issuer) + '장 (인)</span></div><div><div class="tk-sig"></div><span>수령인 ' + esc(name) + ' (인)</span></div></div>' +
+      '</div></div><button type="button" class="tk-more-btn" aria-expanded="false">상세보기</button>';
+  }
+
+  /* o: { look, type, issuer, title, name, room, rid, stats:[[k,v]...], copy, compact, detail:{ crit, score, parts, roomShare, stats, est } } */
   IB.ticket = function (o) {
     var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], edge = EDGES[Math.max(1, Math.min(10, look.edge || 1)) - 1];
     var fname = look.finish || '블랙 크롬', fx = finishIndex(fname), paper = !!look.paper, ink = look.ink || '#111111', light = isLight(ink);
@@ -172,6 +198,7 @@
         (stats.length ? '<div class="tk-stats">' + stats.map(function (s) { return '<div><div class="tk-sk">' + esc(s[0]) + '</div><div class="tk-sv">' + esc(s[1]) + '</div></div>'; }).join('') + '</div>' : '') +
         '<div class="tk-micro tk-mono" aria-hidden="true">' + esc(micro) + '</div>' +
         (dc.notice ? '<div class="tk-notice">' + dc.notice + '</div>' : '') +
+        (o.detail ? full(o, dc, name) : '') +
       '</div>' +
       '<div class="tk-perf" style="border-top-color:' + (light ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.35)') + '"></div>' +
       '<div class="tk-stub"><div class="tk-seal">' + (IB.mark ? IB.mark(28) : '') + '</div>' +
@@ -251,3 +278,9 @@
   var pend = false;
   new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; go(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 })();
+/* 상세보기 펼치기/접기 */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.tk-more-btn'); if (!b) return;
+  var t = b.closest('.tk3d'), open = !t.classList.contains('tk-open');
+  t.classList.toggle('tk-open', open); b.setAttribute('aria-expanded', open); b.textContent = open ? '접기' : '상세보기';
+});

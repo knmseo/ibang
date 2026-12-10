@@ -15,6 +15,11 @@
   var josa = function (n, a, b) { var c = String(n).charCodeAt(String(n).length - 1) - 0xAC00; return n + (c >= 0 && c < 11172 && c % 28 ? a : b); };
   var txt = function (r, side) { var k = side ? 'showB' : 'showA', v = side ? r.b : r.a; return r[k] != null ? String(r[k]) : r.show ? String(r.show(v)) : String(v); };
 
+  var pctTxt = function (v) { return (Math.round(v * 10) / 10) + '%'; };
+  function cmpRow(label, ta, tb, a, b) {
+    var sum = (+a || 0) + (+b || 0), fa = sum ? (+a || 0) / sum * 100 : 50;
+    return '<div class="bt-cmprow"><em class="a" data-n="' + esc(ta || '–') + '"></em><div><small>' + esc(label) + '</small><div class="bt-split"><i class="a" style="--w:' + fa.toFixed(1) + '%"></i><i class="b"></i></div></div><em class="b" data-n="' + esc(tb || '–') + '"></em></div>';
+  }
   // "670장", "210.7m", "4.6%" 같은 문자열의 숫자만 0부터 올라가게
   function countUp(el, final, ms, delay) {
     var m = /^(.*?)(-?[\d,]*\.?\d+)(.*)$/.exec(final);
@@ -61,7 +66,9 @@
         var off = (r.rel ? Math.max(20, Math.min(62, r.rel * 120)) : 0) * (aw ? -1 : bw ? 1 : 0);
         body = '<div class="bt-tug" style="--off:' + off.toFixed(0) + 'px"><div class="bt-rope"></div><div class="bt-mid"></div>' +
           '<div class="bt-knot"><i></i><b class="a">' + esc(A) + '</b><b class="b">' + esc(B) + '</b></div></div>' +
-          '<div class="bt-vals"><div class="a"><em data-n="' + esc(ta) + '"></em><small>' + esc(A) + '</small></div><div class="b"><em data-n="' + esc(tb) + '"></em><small>' + esc(B) + '</small></div></div>';
+          '<div class="bt-cmp">' + cmpRow('장문 비율 · 60자 이상', ta, tb, r.a, r.b) +
+          // TODO(func): 단답 비율(5자 이하)도 라운드 데이터에 shortA/shortB(숫자, %)로 넣어 주면 아래 줄이 나타남
+          (r.shortA != null && r.shortB != null ? cmpRow('단답 비율 · 5자 이하', pctTxt(r.shortA), pctTxt(r.shortB), r.shortA, r.shortB) : '') + '</div>';
       } else {
         var mx = Math.max(r.a, r.b) || 1, ha = Math.max(4, r.a / mx * 100), hb = Math.max(4, r.b / mx * 100);
         body = '<div class="bt-race">' +

@@ -31,7 +31,7 @@
 @keyframes btStamp{0%{opacity:0;transform:rotate(-14deg) scale(2.2)}70%{opacity:1;transform:rotate(-14deg) scale(.92)}100%{opacity:1;transform:rotate(-14deg) scale(1)}}
 @keyframes btStampB{0%{opacity:0;transform:rotate(12deg) scale(2.2)}70%{opacity:1;transform:rotate(12deg) scale(.92)}100%{opacity:1;transform:rotate(12deg) scale(1)}}
 /* 줄다리기 */
-.bt-tug{position:relative;height:200px;margin:30px -20px 0;overflow:hidden}
+.bt-tug{position:relative;height:170px;margin:10px -20px 0;overflow:hidden}
 .bt-rope{position:absolute;left:0;right:0;top:96px;height:10px;background:repeating-linear-gradient(90deg,#C9A46A 0 10px,#A9844A 10px 20px);border-top:2px solid #111;border-bottom:2px solid #111}
 .bt-mid{position:absolute;left:50%;top:40px;bottom:40px;border-left:2px dashed #555}
 .bt-knot{position:absolute;left:50%;top:0;height:200px;transform:translateX(0)}
@@ -41,6 +41,14 @@
 .bt-knot b{position:absolute;top:70px;width:64px;height:64px;border-radius:50%;border:2.5px solid #111;display:grid;place-items:center;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:18px;overflow:hidden}
 .bt-knot b.a{left:-122px;background:var(--a)}.bt-knot b.b{left:58px;background:var(--b);color:#111}
 .bt-tug~.bt-stamp{top:0}
+.bt-cmp{margin-top:6px;padding:16px;border-radius:16px;background:#1A1A1A;border:1px solid #2C2C2C;display:flex;flex-direction:column;gap:14px}
+.bt-cmprow{display:grid;grid-template-columns:62px minmax(0,1fr) 62px;align-items:center;gap:10px}
+.bt-cmprow em{font-style:normal;font-family:'Unbounded',sans-serif;font-weight:800;font-size:17px;white-space:nowrap}
+.bt-cmprow em.a{color:var(--al)}.bt-cmprow em.b{color:var(--bl);text-align:right}
+.bt-cmprow small{display:block;text-align:center;font-size:11px;color:#9A9A9A;margin-bottom:5px}
+.bt-split{display:flex;height:10px;border-radius:5px;overflow:hidden;border:1.5px solid #111;background:var(--b)}
+.bt-split i.a{display:block;height:100%;width:50%;background:var(--a);transition:width 1.2s cubic-bezier(.2,.7,.2,1) .3s}
+.go .bt-split i.a{width:var(--w)}
 .bt-vals{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;text-align:center}
 .bt-vals em{display:block;font-style:normal;font-family:'Unbounded',sans-serif;font-weight:800;font-size:26px}
 .bt-vals .a em{color:var(--al)}.bt-vals .b em{color:var(--bl)}.bt-vals small{color:#9A9A9A;font-size:12px}
