@@ -160,6 +160,47 @@
     return {weeks,wins:n,weekday:n?['월','화','수','목','금','토','일'][wins.indexOf(n)]:null};
   }
 
+  // A full calendar month is contained in the observed date span, not proof of export completeness.
+  function monthComparisons(monthly,first,last){
+    const full=[];
+    for(let m=1;m<=12;m++){
+      const a=(Date.UTC(2026,m-1,1)-BASE_DAY)/86400000,b=(Date.UTC(2026,m,1)-BASE_DAY)/86400000-1;
+      if(a>=first&&b<=last)full.push({m,v:monthly[m]||0});
+    }
+    function compare(a,b){
+      const avg=x=>x.reduce((s,v)=>s+v.v,0)/x.length;
+      const before=avg(a),after=avg(b);
+      return {before,after,from:a.map(x=>x.m),to:b.map(x=>x.m),growth:before>0?(after-before)/before*100:null};
+    }
+    let growth=null,year=null,drop=null;
+    for(let i=0;i+6<=full.length;i++){
+      const x=compare(full.slice(i,i+3),full.slice(i+3,i+6));
+      if(x.growth!=null&&(!growth||x.growth>growth.growth))growth=x;
+    }
+    if(full.length>=6){
+      year=compare(full.slice(0,3),full.slice(-3));
+      drop=compare(full.slice(-6,-3),full.slice(-3));
+    }
+    return {full,growth,year,drop};
+  }
+  // Count non-overlapping consecutive same-author groups, 3+ normalized identical messages.
+  // Text with explicit quote markers is excluded; export formats lack reliable quote metadata.
+  function spamCounts(chat){
+    const counts=Array(chat.people.length).fill(0),msgs=chat.msgs;
+    function norm(m){
+      if(m.type!=='text'||/^\s*(?:>|인용[:：]|답장[:：]|quoted:)/imu.test(m.text))return '';
+      return m.text.normalize('NFKC').toLowerCase().replace(/\s+/gu,'').replace(/[.!?,~…]+$/gu,'');
+    }
+    for(let i=0;i<msgs.length;){
+      const key=norm(msgs[i]);if(!key){i++;continue;}
+      let j=i+1;
+      while(j<msgs.length&&msgs[j].a===msgs[i].a&&msgs[j].t-msgs[i].t<=1&&norm(msgs[j])===key)j++;
+      if(j-i>=3)counts[msgs[i].a]++;
+      i=j;
+    }
+    return counts;
+  }
+
   function compute(chat) {
     const ppl = chat.people, msgs = chat.msgs, N = ppl.length;
     const M = ppl.map(() => ({ msgs: 0, text: 0, days: new Set(), kk: 0, kkRun: 0, kkDays: new Set(), kkMulti: 0, kkMonth: {}, q: 0, ex: 0, mix: 0, tilde: 0, ell: 0, gg: 0, cho: 0, punct: 0, emoMsgs: 0, emoSet: new Set(), emoticon: 0, photos: 0, long200: 0, maxLen: 0, sess: 0, dawn: 0, dawnDays: new Set(), h2Days: new Set(), early: 0, earlyDays: new Set(), eve: 0, amFirst: 0, wkFirst: 0, perDay: {}, kw: {}, kwDays: {}, kwSess: {}, settleStart: 0, typo: 0, checked: 0, spacingChecked:0, spacingCorrect:0, replies: [], wkReplies: 0, oneSylR: 0, kSingleR: 0, first: null, last: null, maxGap: 0, lastDay: null, weekSet: new Set(), dawnLongSess: 0 }));
@@ -222,7 +263,9 @@
     let streak = 0, run = 0, lastD = -9; allDays.forEach((d) => { run = d === lastD + 1 ? run + 1 : 1; lastD = d; if (run > streak) streak = run; });
     let gap = 0, gapAfter = null; for (let i = 1; i < msgs.length; i++) { const g = msgs[i].t - msgs[i - 1].t; if (g > gap) { gap = g; gapAfter = msgs[i]; } }
     const monthly = {}; msgs.forEach((m) => { const x = dayInfo(Math.floor(m.t / 1440)); const k = x.mo; monthly[k] = (monthly[k] || 0) + 1; });
-    const room = { total: msgs.length, days: allDays.length, streak: streak, maxGapDays: gap / 1440, gapBreaker: gapAfter ? gapAfter.a : null, gapBreakDay: gapAfter ? Math.floor(gapAfter.t / 1440) : null, first: msgs[0], monthly: monthly, sessions: sessions.length, wkDays: wkDays };
+    const comparisons=monthComparisons(monthly,firstDay,lastDay),spam=spamCounts(chat);
+    M.forEach((p,i)=>{p.spamGroups=spam[i];p.silenceBreak=gapAfter?.a===i?gap/1440:0;});
+    const room = { comparisons, total: msgs.length, days: allDays.length, streak: streak, maxGapDays: gap / 1440, gapBreaker: gapAfter ? gapAfter.a : null, gapBreakDay: gapAfter ? Math.floor(gapAfter.t / 1440) : null, first: msgs[0], monthly: monthly, sessions: sessions.length, wkDays: wkDays };
     // 쌍 (1:1)
     let pair = null;
     if (N === 2) {
@@ -446,10 +489,18 @@
   add({ id: 'R094', scope: 'room', key: 'first', kind: 'thr', val: (r) => 1, ok: () => true, thr: 1, unit: '', fixed: 0.35, stats: (r) => [['첫 말풍선', dateLabel(Math.floor(r.first.t / 1440))]] });
   add({ id: 'R095', scope: 'room', key: 'total', kind: 'thr', val: (r) => r.total, ok: () => true, thr: 10000, unit: '개', stats: (r) => [['누적 메시지', r.total]] });
   add({ id: 'R064', scope: 'room', key: 'streak', kind: 'thr', val: (r) => r.streak, ok: () => true, thr: 7, unit: '일', stats: (r) => [['최장 연속 대화일', r.streak + '일']] });
+  // Final formerly DATA-dependent rules.
+  const comparisonStats=x=>x?[['비교 기간',x.from.join('·')+'월 → '+x.to.join('·')+'월'],['초기 월평균',r1(x.before)],['후기 월평균',r1(x.after)],['증감률',x.growth==null?'비교 불가':r1(x.growth)+'%']]:[['비교 기간','관측 월 부족']];
+  add({id:'R065',scope:'room',key:'growth',kind:'thr',val:r=>r.comparisons.growth?.growth??null,ok:r=>r.comparisons.growth?.growth!=null,thr:20,unit:'%',est:'관측 범위에 포함된 연속 6개월 중 최대 성장',stats:r=>comparisonStats(r.comparisons.growth)});
+  add({id:'R096',scope:'room',key:'total40k',kind:'thr',val:r=>r.total,ok:()=>true,thr:40001,unit:'개',stats:r=>[['관측 메시지',r.total]]});
+  add({id:'R097',scope:'room',key:'yearGrowth',kind:'thr',val:r=>r.comparisons.year?.growth??null,ok:r=>r.comparisons.year?.growth!=null,thr:20,unit:'%',est:'최초 및 최종 완전 관측 3개월 비교',stats:r=>comparisonStats(r.comparisons.year)});
+  add({id:'R101',key:'spam',kind:'thr',val:p=>p.spamGroups,ok:()=>true,thr:5,unit:'회',est:'분 단위·정규화 동일 본문 기준',stats:p=>[['반복 전송 묶음',p.spamGroups+'회']]});
+  add({id:'R112',scope:'room',key:'decline',kind:'thr',val:r=>r.comparisons.drop?.growth==null?null:-r.comparisons.drop.growth,ok:r=>r.comparisons.drop?.growth!=null&&r.comparisons.drop.before>=100,thr:50,unit:'%',est:'최종 완전 관측 6개월 비교',stats:r=>comparisonStats(r.comparisons.drop)});
+  add({id:'R023',key:'silenceBreak',kind:'thr',val:p=>p.silenceBreak,ok:()=>true,thr:7,unit:'일',stats:p=>[['종료한 최장 공백',r1(p.silenceBreak)+'일']]});
   // 미구현 (AI 단계 · 데이터 없음)
   const PENDING = {
     AI: ['R012', 'R009', 'R017', 'R018', 'R019', 'R028', 'R029', 'R030', 'R031', 'R032', 'R033', 'R046', 'R047', 'R048', 'R053', 'R054', 'R055', 'R058', 'R059', 'R060', 'R061', 'R070', 'R073', 'R074', 'R077', 'R086', 'R087', 'R090', 'R100', 'R104', 'R105', 'R107', 'R109', 'R110', 'R111', 'R036'],
-    DATA: ['R065', 'R076', 'R096', 'R097', 'R101', 'R112', 'R023']
+    DATA: []
   };
 
   // ---------- 발급 ----------
@@ -482,7 +533,7 @@
     const {chat,c,fp,people,shared,battle,evals,pending,isDuo}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
-      version:2,cards,result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
+      version:4,cards,result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
       c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo}
     }));
   }
@@ -512,8 +563,8 @@
         continue;
       }
       if (it.scope === 'room') {
-        const v = it.val(c.room, ctx), pass = v >= it.thr;
-        evals.push({ it, s, target: 'room', v, pass, reason: pass ? '' : '기준 ' + fmt(it.thr) + it.unit + ' 미달', margin: it.fixed != null ? it.fixed : pass ? clamp01(Math.log(v / it.thr) / Math.log(10)) : 0, stats: it.stats(c.room, ctx) });
+        const v = it.val(c.room, ctx), ok = it.ok(c.room,ctx)&&v!=null, pass = ok&&v >= it.thr;
+        evals.push({ it, s, target: 'room', v, pass, reason: pass ? '' : !ok ? '최소 표본 미달' : '기준 ' + fmt(it.thr) + it.unit + ' 미달', margin: it.fixed != null ? it.fixed : pass ? clamp01(Math.log(v / it.thr) / Math.log(10)) : 0, stats: it.stats(c.room, ctx) });
         continue;
       }
       const vals = M.map((p, i) => (eligible[i] ? it.val(p, ctx) : null));
@@ -630,6 +681,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, run, snapshot, issue, I, fmt, dateLabel, W };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, I, fmt, dateLabel, W };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

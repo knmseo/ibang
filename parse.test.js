@@ -70,3 +70,21 @@ const sr=E.run(splitChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{a
 assert.equal(sr.evals.find(x=>x.it.id==='R012'&&x.target===0).v,5);assert.equal(sr.evals.find(x=>x.it.id==='R012'&&x.target===0).pass,true);assert.equal(sr.pending.AI.includes('R012'),false);
 assert.equal(E.run(splitChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).pending.AI.includes('R012'),true);
 console.log('spacing, weekday and AI split fixtures passed');
+
+const complete=E.monthComparisons({1:100,2:100,3:100,4:150,5:150,6:150,7:50,8:50,9:50},0,272);
+assert.equal(complete.full.length,9);assert.equal(complete.growth.growth,50);assert.equal(complete.year.growth,-50);assert.equal(Math.round(complete.drop.growth),-67);
+assert.equal(E.monthComparisons({1:100},1,30).full.length,0);
+assert.equal(E.monthComparisons({4:100,5:100,6:100},0,180).growth,null);
+const annualMsgs=[];for(let m=0;m<9;m++){const days=[31,28,31,30,31,30,31,31,30];const start=days.slice(0,m).reduce((a,b)=>a+b,0);const count=m<3?100:m<6?150:50;for(let i=0;i<count;i++)annualMsgs.push({a:i%2,t:start*1440+Math.floor(i/count*(days[m]-1))*1440+i%60,type:'text',text:'안녕'});}
+annualMsgs.push({a:1,t:272*1440+100,type:'text',text:'마지막'});annualMsgs.sort((a,b)=>a.t-b.t);
+const annual={room:{name:'연간'},people:['가','나'],msgs:annualMsgs};
+const ar=E.run(annual,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}),find=id=>ar.evals.find(x=>x.it.id===id);
+assert.equal(find('R065').pass,true);assert.equal(find('R097').pass,false);assert.equal(find('R112').pass,true);assert.equal(find('R096').pass,false);assert.equal(ar.pending.DATA.length,0);
+assert.equal(ctx.window.SPEC.R076,undefined);assert.equal(Object.keys(ctx.window.SPEC).length,120);
+const repeat=[];for(let d=0;d<8;d++){for(let j=0;j<15;j++)repeat.push({a:0,t:d*1440+Math.floor(j/3)*3,type:'text',text:j%3===0?'안녕!':'안녕'});repeat.push({a:1,t:d*1440+60,type:'text',text:'> 인용'});}
+repeat.push({a:0,t:16*1440,type:'text',text:'돌아옴'});
+const rc={room:{name:'반복'},people:['가','나'],msgs:repeat};const rr=E.run(rc,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+assert.equal(E.spamCounts(rc)[0],40);assert.equal(rr.evals.find(x=>x.it.id==='R101'&&x.target===0).pass,true);assert.equal(rr.evals.find(x=>x.it.id==='R023'&&x.target===0).pass,true);
+const large={room:{name:'많음'},people:['가','나'],msgs:Array.from({length:40001},(_,i)=>({a:i%2,t:i,type:'text',text:'안녕'}))};
+assert.equal(E.run(large,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).evals.find(x=>x.it.id==='R096').pass,true);
+console.log('remaining DATA fixtures passed');
