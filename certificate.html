@@ -50,11 +50,14 @@ main{max-width:760px;margin:0 auto;padding:10px 20px 60px;display:flex;flex-dire
 <script src="data.js?v=20261211-7b"></script>
 <script src="common.js?v=20261211-17a"></script>
 <script src="ticket.js?v=20261211-17a"></script>
-<script src="capture.js?v=20261211-16a"></script>
+<script src="capture.js?v=20261211-short1"></script>
+<script src="cert-links.js?v=1"></script>
 <script>
-(function () {
+(async function () {
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
-  var o = IB.readCertLink();
+  var o = location.hash.startsWith('#t=')
+    ? await IB.resolveShortLink(location.hash).then(IB.readCertLink, () => null)
+    : IB.readCertLink();
   var main = document.getElementById('main');
   if (!o) {
     main.innerHTML = '<div class="empty">인증서 링크가 올바르지 않아요.<br><br><a href="./">이방뭐야에서 내 인증서 받기 →</a></div>';
