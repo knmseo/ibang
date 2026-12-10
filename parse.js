@@ -97,6 +97,121 @@ function lines(s,format,order){
   return rows;
 }
 function decodeMeta(s){s=String(s??'');if(!/[\u0080-\u00ff]/.test(s)||/[\u0100-\uffff]/.test(s))return s;try{return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(s,c=>c.charCodeAt(0)));}catch(e){return s;}}
+
+// Meta HTML exports are data, never DOM: parse a limited inert tree in Worker.
+// No navigation, script execution, image loading, or browser HTML rendering.
+const HTML_ENTITIES={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',lsquo:'‘',rsquo:'’',ldquo:'“',rdquo:'”',ndash:'–',mdash:'—',hellip:'…',copy:'©',reg:'®',lrm:'',rlm:''};
+function htmlDecode(s){
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi,(all,k)=>{
+    if(k[0]!=='#')return HTML_ENTITIES[k.toLowerCase()]??all;
+    const n=k[1]?.toLowerCase()==='x'?parseInt(k.slice(2),16):parseInt(k.slice(1),10);
+    return n>0&&n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):'\ufffd';
+  });
+}
+function htmlTree(source){
+  const root={tag:'root',attrs:{},children:[]},stack=[root],voids=new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+  const skip=new Set(['script','style','template','noscript','iframe','object','svg','head']);
+  const tokens=/<!--[\s\S]*?-->|<![^>]*>|<\/?[a-z][\w:-]*(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+|</gi;
+  let tok,ignored=null,depth=0;
+  while((tok=tokens.exec(source))){
+    const raw=tok[0];
+    if(raw.startsWith('<!'))continue;
+    const match=raw.match(/^<(\/?)([a-z][\w:-]*)/i);
+    if(ignored){
+      if(match&&match[2].toLowerCase()===ignored){
+        if(match[1]){if(--depth===0)ignored=null;}else if(!/\/>$/.test(raw))depth++;
+      }
+      continue;
+    }
+    if(!match){stack[stack.length-1].children.push(htmlDecode(raw));continue;}
+    const tag=match[2].toLowerCase();
+    if(match[1]){
+      for(let i=stack.length-1;i>0;i--)if(stack[i].tag===tag){stack.length=i;break;}
+      continue;
+    }
+    if(skip.has(tag)){if(!/\/>$/.test(raw)){ignored=tag;depth=1;}continue;}
+    const attrs=Object.create(null),rest=raw.slice(match[0].length,-1),re=/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+    let a;while((a=re.exec(rest)))attrs[a[1].toLowerCase()]=htmlDecode(a[2]??a[3]??a[4]??'');
+    const node={tag,attrs,children:[]};stack[stack.length-1].children.push(node);
+    if(!voids.has(tag)&&!/\/>$/.test(raw)){if(stack.length>=128)throw Error('Instagram HTML 구조가 너무 깊습니다.');stack.push(node);}
+  }
+  return root;
+}
+const isNode=n=>typeof n==='object'&&n!==null;
+const hasClass=(n,k)=>isNode(n)&&(n.attrs.class||'').split(/\s+/).includes(k);
+function htmlWalk(n,fn){
+  if(!isNode(n))return;
+  fn(n);for(const child of n.children)if(isNode(child))htmlWalk(child,fn);
+}
+function htmlFind(n,test){let out=null;htmlWalk(n,x=>{if(!out&&test(x))out=x;});return out;}
+const htmlBlocks=new Set(['div','p','li','section','article','blockquote','h1','h2','h3']);
+function htmlText(n){
+  if(!isNode(n))return n;
+  if(n.tag==='br')return '\n';
+  if(['img','video','audio','source','hr'].includes(n.tag)||hasClass(n,'_a6-q')||hasClass(n,'_a6-r'))return '';
+  const parts=[];
+  for(const child of n.children){
+    const v=htmlText(child);
+    if(!v||/^\s*$/.test(v)&&v.includes('\n'))continue;
+    if(isNode(child)&&htmlBlocks.has(child.tag)){
+      if(parts.length&&!parts[parts.length-1].endsWith('\n'))parts.push('\n');
+      parts.push(v);if(!v.endsWith('\n'))parts.push('\n');
+    }else parts.push(v);
+  }
+  return parts.join('').replace(/\n{3,}/g,'\n\n');
+}
+function metaDate(s){
+  s=clean(s).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();
+  let m=s.match(/^(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})(?:일|\.)?,?\s+(.+)$/);
+  if(m)return combine([+m[1],+m[2],+m[3]],time(m[4]));
+  const names=['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const month=x=>names.findIndex(n=>n===x.toLowerCase()||n.slice(0,3)===x.toLowerCase().replace(/\.$/,''))+1;
+  m=s.match(/^([a-z]{3,9}\.?)\s+(\d{1,2}),?\s+(\d{4}),?\s+(.*)$/i);
+  if(m)return combine([+m[3],month(m[1]),+m[2]],time(m[4]));
+  m=s.match(/^(\d{1,2})\s+([a-z]{3,9}\.?),?\s+(\d{4}),?\s+(.*)$/i);
+  if(m)return combine([+m[3],month(m[2]),+m[1]],time(m[4]));
+  return null;
+}
+function instagramHTML(files){
+  const rows=[];let name='',folder=null;
+  for(const f of files){
+    const root=htmlTree(clean(f.text)),title=htmlFind(root,n=>n.tag==='h1'||hasClass(n,'_a6-h')&&n.tag==='header');
+    const current=title?clean(htmlText(title)).trim():'';
+    const path=String(f.path||'').replace(/\\/g,'/'),parent=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
+    if(parent){if(folder!==null&&folder!==parent)throw Error('같은 Instagram 대화방의 파일만 선택하세요.');folder=parent;}
+    if(current&&name&&current!==name)throw Error('같은 Instagram 대화방의 파일만 선택하세요.');
+    if(current)name=current;
+    let found=0,invalid=0;
+    htmlWalk(root,n=>{
+      const modern=hasClass(n,'_a6-g'),legacy=hasClass(n,'pam')&&hasClass(n,'_2lej');
+      if(!modern&&!legacy)return;
+      const sender=htmlFind(n,x=>modern?hasClass(x,'_a6-h'):hasClass(x,'_2lel')&&hasClass(x,'_2lek'));
+      const dateNode=htmlFind(n,x=>modern?hasClass(x,'_a72d'):hasClass(x,'_2lem'));
+      const body=htmlFind(n,x=>modern?hasClass(x,'_a6-p'):hasClass(x,'_2let'));
+      if(!sender||!dateNode||!body){invalid++;return;}
+      const person=clean(htmlText(sender)).trim(),t=metaDate(htmlText(dateNode));
+      if(t===null||!person){invalid++;return;}
+      found++;
+      let photoCount=0,media=false,sticker=false;const photos=new Set();
+      htmlWalk(body,x=>{
+        const src=String(x.attrs.src||x.attrs.href||'').split(/[?#]/)[0].replace(/\\/g,'/');
+        if(!src||/^(?:data:|javascript:)/i.test(src))return;
+        if(/(?:^|\/)stickers?\//i.test(src)){sticker=true;return;}
+        if(/(?:^|\/)(?:photos?|images?)\//i.test(src)){
+          if(x.tag==='img'||x.tag==='a'){photos.add(src);media=true;}
+        }else if(/(?:^|\/)(?:videos?|audio|audio_files|files|gifs?)\//i.test(src)||['video','audio','source'].includes(x.tag))media=true;
+      });
+      photoCount=photos.size;
+      const value=clean(htmlText(body)).trim();
+      if(!value&&!media&&!sticker)return;
+      // A genuine media message is counted once; explicit photo assets are counted separately.
+      const type=media?'photo':sticker?'emoticon':classification(value);
+      if(type)rows.push({t,name:person,text:value,type,photoCount});
+    });
+    if(!found||invalid)throw Error('Instagram HTML 메시지 구조 또는 날짜를 읽을 수 없습니다. 같은 대화방의 message_*.html 파일을 확인하거나 JSON 형식으로 다시 내보내 주세요.');
+  }
+  return {rows,name};
+}
 function instagram(files){
   const rows=[];let name='',signature=null;
   for(const f of files){const j=JSON.parse(clean(f.text));if(!Array.isArray(j.messages))throw Error('Instagram message_*.json 파일을 선택하세요.');
@@ -116,15 +231,21 @@ function parse(files,format='auto',order='dmy'){
   if(!Array.isArray(files)||!files.length)throw Error('파일을 선택해 주세요.');
   const first=files[0],s=clean(first.text);let name='',rows;
   if(format==='auto'){
-    if(/\.json$/i.test(first.name))format='instagram';
+    if(/\.(json|html?)$/i.test(first.name))format='instagram';
     else if(/\.csv$/i.test(first.name))format='kakao';
     else if(/^\[.+?\]\s*\[(?:오전|오후|\d)/m.test(s)||/\d{4}년\s*\d+월\s*\d+일.*(?:오전|오후)/m.test(s))format='kakao';
     else if(/^\d{1,2}:\d{2}\t/m.test(s))format='line';
     else format='whatsapp';
   }
-  if(format==='instagram'){const r=instagram(files);rows=r.rows;name=r.name;}
+  if(format==='instagram'){
+    const html=files.every(f=>/\.html?$/i.test(f.name)),json=files.every(f=>/\.json$/i.test(f.name));
+    if(!html&&!json)throw Error('Instagram JSON 또는 HTML 파일 중 한 형식만 선택하세요.');
+    if(new Set(files.map(f=>f.name.toLowerCase())).size!==files.length)throw Error('중복된 Instagram 메시지 파일이 있습니다. 같은 방의 각 message 파일을 한 번씩 선택하세요.');
+    const r=html?instagramHTML(files):instagram(files);rows=r.rows;name=r.name;
+  }
   else{
     if(files.length!==1)throw Error('텍스트/CSV는 대화방 파일 하나만 선택하세요.');
+    if(format==='kakao'&&!/\.(txt|csv)$/i.test(first.name)||['line','whatsapp'].includes(format)&&!/\.txt$/i.test(first.name))throw Error('선택한 앱과 파일 형식이 맞지 않습니다.');
     if(format==='kakao'){rows=/\.csv$/i.test(first.name)?kakaoCSV(s):lines(s,'kakao',order);name=(s.match(/^(.+?)(?: 님과 카카오톡 대화| 카카오톡 대화)/m)||[])[1];}
     else if(format==='line'||format==='whatsapp')rows=lines(s,format,order);
     else throw Error('지원하지 않는 형식입니다.');
