@@ -38,7 +38,7 @@
 <script src="engine.js?v=20261211-14a"></script>
 <script src="storage.js?v=20261211-private1"></script>
 <script src="common.js"></script>
-<script src="ai-test.js?v=20261211-private5"></script>
+<script src="ai-test.js?v=20261211-private6"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
@@ -68,7 +68,8 @@ function display(coverage,r=null){
 async function setChat(c,privateFile){
  clear();chat=c;isPrivate=privateFile;
  status('36개 규칙의 후보를 생성하는 중…');await new Promise(resolve=>setTimeout(resolve,0));
- plan=PrivateAI.makePlan(Engine,chat,isPrivate);
+ const version=hasKey?await PrivateAI.supportedVersion(key,isPrivate):4;
+ plan=PrivateAI.makePlan(Engine,chat,isPrivate,version);
  const total=Object.values(plan.coverage).reduce((s,row)=>s+row.selected,0);
  $('coverage').textContent=c.msgs.length+'개 메시지 · '+c.people.length+'명 · 36개 규칙 · 전송 후보 '+total+'개 · 최대 '+plan.batches.length+'회 요청';
  display(plan.coverage);status('심사 준비 완료');

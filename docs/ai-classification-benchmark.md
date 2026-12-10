@@ -1,0 +1,14 @@
+# Private AI classification benchmark
+
+Run `node ai-shared.test.js --benchmark` with Node 24. The baseline is the existing v3 page planner and mixed-batch client. v4 prepares common local conversation metadata once, sends each evidence block once, and shares direct-reply and question/answer decisions. Rule-specific checks share the same input where possible. Thresholds and local eligibility remain the same.
+
+| Fixture | Protocol | Median plan (5 runs) | Mock processing | Requests | Wire input | Model checks | Selected / available candidates | Rules with selected evidence |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 240-message synthetic duo | v3 | 78 ms | 537 ms | 56 | 600,505 B | 2,643 | 2,643 / 3,953 | 23 |
+| 240-message synthetic duo | v4 | 33 ms | 263 ms | 25 | 259,003 B | 2,283 | 2,643 / 3,953 | 23 |
+| 15,101-message generated group | v3 | 234 ms | 359 ms | 39 | 475,075 B | 1,866 | 1,866 / 31,561 | 22 |
+| 15,101-message generated group | v4 | 186 ms | 232 ms | 22 | 261,043 B | 1,729 | 1,866 / 31,561 | 22 |
+
+The mock applies a fixed 25 ms per request and produces a valid label for each check. Request count fell 55% and 44%. Wire input fell 57% and 45%, and model checks fell 14% and 7%. These are workload-based cost proxies. Provider invoices depend on model, tokenization, schema and prompt overhead, and caching. A live estimate requires actual input, cached input and output usage multiplied by the configured model's prices. This benchmark made zero provider calls and incurred zero provider charges.
+
+The engine defines 36 AI rules. The benchmark preserves the selected coverage of 23 and 22 rules on the two fixtures. The unselected candidates include overlong or incomplete evidence and rule sampling caps. A complete transport response does not measure semantic accuracy. Existing engine fixtures cover all 36 rule aggregators, including incomplete evidence. A private, labeled pilot should measure per-rule agreement, false positives, abstentions, p50/p95 elapsed time and billed tokens before drawing production conclusions.
