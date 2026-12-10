@@ -47,14 +47,19 @@ For additional pages, use `aiPage.nextOffset` and accumulate earlier `aiPage.dec
 
 All 36 local evaluator paths have synthetic positive and missing-evidence fixtures. Live v2 model output, Deno deployment and classification accuracy are not yet verified.
 
-## Private operator test page
 
-After deploying the current `ai-pilot/index.ts`, open https://knmseo.github.io/ibang/ai-test.html. The page is unlinked, not a security boundary. The operator page uses a server-verified secret link instead of email/password login. The existing authenticated test-account API is still supported.
+## Automatic private-link test page (v3)
 
-1. Keep `AI_PILOT_ENABLED=true` and the existing `AI_PILOT_USER_ID` during testing. Open the page without a fragment, enter the legacy public anon JWT (not the newer publishable key or any service-role key), and generate a link locally. Save the displayed SHA-256 digest as Edge Function secret `AI_TEST_LINK_SHA256`. Open and privately retain the generated link; the page removes its fragment from the address bar after reading it. No login is needed. To revoke access, delete or rotate the digest. Each valid link request uses the existing test-account quota; the anon JWT alone never grants access.
-2. Load "AI 규칙 검증 샘플", select R029, and preview a candidate page (30 groups by default). Approve the exact displayed payload and send it. This is a synthetic fixture designed to provide sufficient positive evidence for R029 if the classifier agrees.
-3. Open the existing certificate result page with the derived snapshot. The debug list also shows the AI evaluation, even when normal issuance quotas exclude that document.
-4. For file testing only, set `AI_PRIVATE_UPLOAD_ENABLED=true` in Edge Function secrets. All participants must explicitly consent to the selected message snippets being transmitted to Supabase and OpenAI. Preview every request. Local replacement of names, phone numbers, emails and URLs is best-effort, not anonymization. Leave the flag unset/false for synthetic-only testing.
-5. The server still permits two calls per test user per UTC day. The page caps attempts at two per load; the server enforces the actual daily limit. Additional pages can be accumulated for the selected rule in memory, but incomplete ratios and rankings remain pending.
+The page is unlisted, NOT access-controlled merely by its URL. A random secret capability in the URL fragment replaces login. Do not commit or share the capability publicly.
 
-No new SQL migration is needed. The private file mode changes the previously synthetic-only data boundary solely for explicitly consented operator tests. Public upload and normal analysis are unchanged. No credentials, candidate payloads or AI decision lists are saved by the test page. Disable both flags and remove the link digest when finished. Provider retention is governed by the applicable service configuration; `store:false` is not a zero-retention guarantee.
+One-time setup in the Supabase project:
+
+1. In SQL Editor, run `supabase/migrations/20261211000200_private_ai_quota.sql` (requires the existing foundation migration).
+2. Open https://knmseo.github.io/ibang/ai-test.html without a fragment. Enter the legacy public anon JWT and generate a link locally. Save the displayed SHA-256 digest as Edge Function secret `AI_TEST_LINK_SHA256`. Retain the generated link privately. If you already created a link, it remains valid; no need to regenerate. Keep `AI_PILOT_ENABLED=true`, existing `AI_PILOT_USER_ID` and OpenAI secrets. Set `AI_PRIVATE_UPLOAD_ENABLED=true` only for consented test files.
+3. Redeploy the current `supabase/functions/ai-pilot/index.ts`. Keep the existing gateway JWT verification setting enabled. The legacy anon JWT admits the request at the gateway; the independent secret token hash authorizes the private test.
+4. Open the generated link. No email/password login is needed. Its fragment is removed after reading; reopen the original private link after reload.
+5. Select any supported export file, confirm all participants' consent, read locally, and run the automatic 36-rule test. Optional expandable preview contains the exact mixed-rule batches. Use the existing certificate results button afterward. The public upload flow is unchanged.
+
+All 36 rule plans are attempted, but only applicable rules with usable candidate evidence can be sent. At most 120 evenly spaced candidates per rule, 60 candidate groups per batch, 20KB per client request, 60 requests per run, 3 concurrent requests, and 120 server-reserved requests per UTC day across private-link tests. Actual coverage and errors are shown per rule; unknown and unsent candidates are not negative evidence. R074 still requires independent dictionary/manual verification. Large exports, group questions and long contexts can remain pending. Native browser and live v3 deployment remain unverified.
+
+The quota is reserved before OpenAI requests; cancellation stops future batches after currently running requests complete. The private capability is kept in memory only, not saved in the result. Participant names/phone numbers/emails/URLs are minimized where possible, but this is not full anonymization. No original conversation or AI decisions are saved in the result snapshot. Disable test flags and rotate/remove the digest when finished. `store:false` does not guarantee zero provider retention.

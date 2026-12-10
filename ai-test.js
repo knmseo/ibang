@@ -33,31 +33,85 @@ function redact(s,names){
   .replace(/(?:\+82[- .]?)?0?1[016789][- .]?\d{3,4}[- .]?\d{4}/gu,'[전화번호]')
   .replace(/\b\d{6}[- ]?[1-4]\d{6}\b/gu,'[식별번호]');
 }
-function prepare(Engine,chat,rule,offset,limit,privateTest){
- const p=Engine.aiRulePage(chat,rule,offset,limit);
- const body={version:2,rule,consent:true,synthetic:!privateTest,...(privateTest?{privateTest:true,participantConsent:true}:{}),groups:[]};
- for(const group of p.groups){
-   const g={...group,messages:group.messages.map(s=>privateTest?redact(s,chat.people):s)};
-   if(new TextEncoder().encode(JSON.stringify({...body,groups:[...body.groups,g]})).length>20000)break;
-   body.groups.push(g);
- }
- return {body,nextOffset:offset+body.groups.length,total:p.total,available:p.available,complete:p.complete,applicable:p.applicable};
+const MAX_CALLS=60,MAX_PER_RULE=120,MAX_GROUPS=60,MAX_BYTES=20000;
+const validKey=s=>!!s&&legacyAnon(s.apikey)&&/^[0-9a-f]{64}$/.test(s.linkToken||'');
+function sampleEvenly(items,n){
+ if(items.length<=n)return items;
+ return Array.from({length:n},(_,i)=>items[Math.floor(i*(items.length-1)/(n-1))]);
 }
-async function submit(preview,session,request=fetch){
- if(!session||!legacyAnon(session.apikey)||!(/^[0-9a-f]{64}$/.test(session.linkToken||'')))throw Error('비밀 테스트 링크로 접속하세요.');
- const b=preview.body;
- if(!b.groups.length)throw Error('보낼 후보가 없습니다.');
- const response=await request(origin+'/functions/v1/ai-pilot',{method:'POST',headers:{apikey:session.apikey,Authorization:'Bearer '+session.apikey,'x-ai-test-token':session.linkToken,'Content-Type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout(35000)});
+function makePlan(Engine,chat,privateTest){
+ const coverage={},queues=[],encoder=new TextEncoder();
+ const common={version:3,consent:true,synthetic:!privateTest,...(privateTest?{privateTest:true,participantConsent:true}:{})};
+ for(const rule of Engine.AI_V2_RULES){
+   const p=Engine.aiRulePlan(chat,rule);
+   const available=p.cases.filter(c=>c.available);
+   const chosen=sampleEvenly(available,MAX_PER_RULE);
+   const row=coverage[rule]={total:p.total,available:available.length,applicable:p.applicable,complete:p.complete,selected:0,sent:0,received:0,yes:0,no:0,na:0,unknown:0};
+   const groups=[];
+   for(const {id,kind,person,messages} of chosen){
+     const g={id,rule,kind,person,messages:messages.map(s=>privateTest?redact(s,chat.people):s)};
+     // Redaction can increase length. Never truncate context or create false evidence.
+     if(g.messages.some(s=>s.length<1||s.length>180))continue;
+     groups.push(g);
+   }
+   queues.push({groups,index:0,row});
+ }
+ const batches=[];let body={...common,groups:[]};
+ let more=true;
+ outer:while(more){
+   more=false;
+   for(const q of queues){
+     if(q.index>=q.groups.length)continue;
+     more=true;const g=q.groups[q.index++];
+     const candidate={...common,groups:[...body.groups,g]};
+     if(body.groups.length>=MAX_GROUPS||encoder.encode(JSON.stringify(candidate)).length>MAX_BYTES){
+       if(body.groups.length)batches.push(body);
+       if(batches.length>=MAX_CALLS)break outer;
+       body={...common,groups:[]};
+     }
+     if(encoder.encode(JSON.stringify({...common,groups:[g]})).length>MAX_BYTES)continue;
+     body.groups.push(g);q.row.selected++;
+   }
+ }
+ if(batches.length<MAX_CALLS&&body.groups.length)batches.push(body);
+ return {batches,coverage};
+}
+async function submit(body,key,request=fetch){
+ if(!validKey(key))throw Error('비공개 테스트 링크가 필요합니다.');
+ if(!body.groups.length)throw Error('보낼 후보가 없습니다.');
+ const response=await request(origin+'/functions/v1/ai-pilot',{method:'POST',headers:{apikey:key.apikey,Authorization:'Bearer '+key.apikey,'x-ai-test-token':key.linkToken,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});
  let data;try{data=await response.json();}catch{throw Error('AI 응답 오류 ('+response.status+')');}
  if(!response.ok)throw Error('AI 요청 실패 ('+response.status+'): '+String(data.error||'unknown').slice(0,80));
- const ids=new Set(b.groups.map(g=>g.id)),seen=new Set();
- if(data.rule!==b.rule||!Array.isArray(data.decisions)||data.decisions.length!==ids.size)throw Error('불완전한 AI 응답. v2 함수 배포 여부를 확인하세요.');
- const decisions=data.decisions.map(d=>{
+ const ids=new Set(body.groups.map(g=>g.id)),seen=new Set();
+ if(data.version!==3||!Array.isArray(data.decisions)||data.decisions.length!==ids.size)throw Error('불완전한 AI 응답. v3 함수 배포 여부를 확인하세요.');
+ return data.decisions.map(d=>{
    if(!d||!ids.has(d.id)||seen.has(d.id)||!['yes','no','na','unknown'].includes(d.label))throw Error('잘못된 AI 판정');
    seen.add(d.id);return {id:d.id,label:d.label};
  });
- return decisions;
 }
-const api={publicKey,legacyAnon,readLink,createLink,redact,prepare,submit};
+async function runPlan(plan,key,{request=fetch,onProgress=()=>{},shouldStop=()=>false}={}){
+ if(!validKey(key))throw Error('비공개 테스트 링크가 필요합니다.');
+ const coverage=Object.fromEntries(Object.entries(plan.coverage).map(([rule,row])=>[rule,{...row}]));
+ const decisions=Object.fromEntries(Object.entries(coverage).filter(([,row])=>row.applicable).map(([rule])=>[rule,[]]));
+ let cursor=0,finished=0,attempted=0,error=null;
+ async function worker(){
+   while(!error&&!shouldStop()&&cursor<plan.batches.length){
+     const body=plan.batches[cursor++];attempted++;
+     for(const g of body.groups)coverage[g.rule].sent++;
+     try{
+       const ds=await submit(body,key,request);
+       for(const d of ds){
+         const rule=d.id.split(':')[0],row=coverage[rule];
+         decisions[rule].push(d);row.received++;row[d.label]++;
+       }
+       finished++;
+       onProgress({finished,attempted,total:plan.batches.length,coverage});
+     }catch(e){if(!error)error=e.message||'AI 요청 오류';}
+   }
+ }
+ await Promise.all(Array.from({length:Math.min(3,plan.batches.length)},worker));
+ return {decisions,coverage,finished,attempted,total:plan.batches.length,error,stopped:shouldStop()};
+}
+const api={validKey,readLink,createLink,redact,makePlan,submit,runPlan,MAX_CALLS,MAX_PER_RULE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrivateAI=api;
 })(typeof self!=='undefined'?self:globalThis);
