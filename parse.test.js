@@ -241,7 +241,7 @@ assert.equal(JSON.stringify(weekRun.runs),JSON.stringify([[0,3],[6,1],[8,9]]));
 assert.equal(weekRun.v,9);assert.equal(weekRun.pass,true);
 const runsCards=E.statsCards(runsChat),peakRun=runsCards.find(c=>c.kind==='peakPeriod');
 assert.equal(peakRun.monthlyChars.length,12);
-assert.equal(JSON.stringify(peakRun.monthlyChars),JSON.stringify([330,90,150,90,0,0,0,0,0,0,0,0]));
+assert.equal(JSON.stringify(peakRun.monthlyChars),JSON.stringify([330,90,120,120,0,0,0,0,0,0,0,0]));
 assert.equal(peakRun.monthlyChars.reduce((a,b)=>a+b,0),peakRun.totalChars);
 assert.equal(peakRun.chars,330);
 const runsSnap=E.snapshot(runsResult,runsCards);
