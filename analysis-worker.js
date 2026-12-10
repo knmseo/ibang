@@ -1,4 +1,4 @@
-self.window=self;importScripts('storage.js?v=20261211-9a','data.js?v=20261211-11a','engine.js?v=20261211-13a','ai-pilot.js?v=20261211-11a');
+self.window=self;importScripts('storage.js?v=20261211-9a','data.js?v=20261211-11a','engine.js?v=20261211-14a','ai-pilot.js?v=20261211-14a');
 self.onmessage=async({data})=>{
   try{
     let chat;
@@ -13,8 +13,17 @@ self.onmessage=async({data})=>{
     const computed=Engine.compute(chat),cards=Engine.statsCards(chat,computed);
     self.postMessage({cards,version:Engine.SNAPSHOT_VERSION});
     let ai=null;
-    if(data.key!=='upload'&&data.aiPilot){try{ai=await AIPilot.evaluateSynthetic(Engine,data.key,data.aiPilot);self.postMessage({aiStatus:ai?'confirmed':'skipped'});}catch{self.postMessage({aiStatus:'unavailable'});}}
+    if(data.key!=='upload'&&data.aiPilot){try{
+      if(data.aiPilot.rule){
+        const page=await AIPilot.evaluateRulePage(Engine,data.key,data.aiPilot);
+        if(page){
+          ai={decisions:{[page.rule]:[...(Array.isArray(data.aiPilot.priorDecisions)?data.aiPilot.priorDecisions:[]),...page.decisions]}};
+          self.postMessage({aiStatus:'classified',aiPage:page});
+        }
+      }else ai=await AIPilot.evaluateSynthetic(Engine,data.key,data.aiPilot);
+      if(!data.aiPilot.rule||!ai)self.postMessage({aiStatus:ai?'confirmed':'skipped'});
+    }catch{self.postMessage({aiStatus:'unavailable'});}}
     const result=Engine.run(chat,SPEC,TD,data.db,{computed,ai,stage:n=>{if(n>1)self.postMessage({stage:n});}});
-    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'?{snapshot:Engine.snapshot(result,cards)}:{})});
+    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'||ai?{snapshot:Engine.snapshot(result,cards)}:{})});
   }catch(e){self.postMessage({error:e.message||'심사 오류'});}
 };

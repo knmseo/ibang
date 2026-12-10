@@ -194,6 +194,281 @@
     }
     return out;
   }
+  // Rule-specific evidence plans. No model-produced counts or rankings.
+  // Bounded plans fail closed on incomplete coverage; only positive event rules
+  // can use a conservative minimum. All message payloads stay transient.
+  const AI_V2_RULES=Object.freeze(['R009','R012','R017','R018','R019','R028','R029','R030','R031','R032','R033','R036','R046','R047','R048','R053','R054','R055','R058','R059','R060','R061','R070','R073','R074','R077','R086','R087','R090','R100','R104','R105','R107','R109','R110','R111']);
+  const AI_LABELS=new Set(['yes','no','na','unknown']);
+  const AI_PLAN_CAP=5000;
+  const aiNormalize=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+  const aiWords=s=>[...new Set(aiNormalize(s).match(/[가-힣]{2,}|[a-z]{3,}/gu)||[])];
+  const aiPair=(a,b)=>'pair:'+Math.min(a,b)+':'+Math.max(a,b);
+  function aiRulePlan(chat,rule){
+    if(!AI_V2_RULES.includes(rule))throw Error('지원하지 않는 AI 규칙');
+    const msgs=chat.msgs,n=chat.people.length,duo=n===2,cases=[],seen=new Set();
+    const last=msgs[msgs.length-1]?.t??0,first=msgs[0]?.t??0;
+    const fullMonths=monthComparisons({},Math.floor(first/1440),Math.floor(last/1440)).full.map(x=>x.m);
+    const active=chat.people.map(()=>({n:0,d:new Set()}));
+    for(const m of msgs){active[m.a].n++;active[m.a].d.add(Math.floor(m.t/1440));}
+    const eligible=active.map(p=>p.n>=ELIGIBILITY.messages&&p.d.size>=ELIGIBILITY.days);
+    let complete=true,applicable=true,total=0;
+    const textAt=i=>msgs[i]?.type==='text'&&typeof msgs[i].text==='string'&&msgs[i].text.trim();
+    const line=(i,t)=>'P'+msgs[i].a+' @+'+(msgs[i].t-t)+'m: '+(textAt(i)?msgs[i].text:'[media]');
+    // Context is bounded and untruncated; overlong cases are recorded as
+    // unavailable instead of silently changing the meaning of the evidence.
+    function add(subject,kind,indices,meta={},key=''){
+      if(typeof subject==='number'&&!eligible[subject])return;
+      if(key&&seen.has(key))return;if(key)seen.add(key);
+      total++;
+      if(cases.length>=AI_PLAN_CAP){complete=false;return;}
+      indices=[...new Set(indices)].filter(i=>i>=0&&i<msgs.length).sort((a,b)=>a-b);
+      const base=indices.length?msgs[indices[0]].t:0;
+      const lines=indices.map(i=>(i===meta.anchor?'[anchor] ':i===meta.reply?'[reply] ':'')+line(i,base));
+      if(meta.token&&lines.length)lines[0]='[focus: '+meta.token+'] '+lines[0];
+      const available=lines.length>0&&lines.length<=12&&lines.every(x=>x.length<=180);
+      cases.push({id:rule+':'+(total-1),rule,subject,kind,person:typeof subject==='number'?subject:0,messages:available?lines:[],available,...meta});
+    }
+    const sessions=[],sessionAt=Array(msgs.length);
+    for(let i=0;i<msgs.length;i++){
+      if(!i||msgs[i].t-msgs[i-1].t>=SESSION_GAP)sessions.push({start:i,end:i,members:new Set()});
+      const s=sessions[sessions.length-1];s.end=i;s.members.add(msgs[i].a);sessionAt[i]=sessions.length-1;
+    }
+    const span=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,j)=>a+j);
+    // Mark full-context requirements unavailable if the observed context is too long.
+    const whole=(a,b)=>b-a+1<=12?span(a,b):[];
+    const context=(i,j)=>whole(Math.max(0,i-1),Math.min(msgs.length-1,j+1));
+    const atSession=i=>sessions[sessionAt[i]];
+    const inDuo=['R017','R018','R019','R046','R047','R048','R053','R077','R104','R086','R111'];
+    if(inDuo.includes(rule)&&!duo)applicable=false;
+    if(rule==='R111'&&duo&&!eligible.every(Boolean))applicable=false;
+    if(rule==='R036'&&n<3||rule==='R090'&&n<4||rule==='R061'&&n<3||rule==='R073'&&n<3)applicable=false;
+    if(!applicable)return {rule,cases,total,complete:false,applicable,eligible,sessions:0};
+    if(rule==='R012'){
+      for(const g of splitCandidates(chat)){
+        const m=g.id.match(/^R012:(\d+):(\d+)$/);if(!m)continue;
+        add(g.person,'split',whole(+m[1],+m[2]-1),{day:Math.floor(g.start/1440)});
+      }
+    }else if(['R028','R029','R031','R033','R055'].includes(rule)){
+      // One event per participant/session and normalized anchor. The model must
+      // exclude repeat reports of the same incident in the supplied context.
+      const def=AI_EVENT_RULES[rule];
+      for(let i=0;i<msgs.length;i++)if(textAt(i)&&def.pattern.test(msgs[i].text)){
+        const m=msgs[i],s=atSession(i);
+        add(m.a,'event',whole(Math.max(s.start,i-2),Math.min(s.end,i+2)),{day:Math.floor(m.t/1440),session:sessionAt[i],anchor:i},m.a+'|'+sessionAt[i]+'|'+aiNormalize(m.text));
+      }
+    }else if(['R009','R070','R058','R090','R100','R036'].includes(rule)){
+      // Sender changes are *possible* direct replies, not platform reply metadata.
+      // AI decides directness; all observed candidates are needed for a rank/rate.
+      for(let i=1;i<msgs.length;i++){
+        const p=msgs[i-1],m=msgs[i];
+        if(p.a===m.a||m.t-p.t>=SESSION_GAP||!textAt(i-1)||!textAt(i))continue;
+        const subject=rule==='R036'?aiPair(p.a,m.a):['R058','R100'].includes(rule)?m.a:p.a;
+        if(rule==='R036'&&(!eligible[p.a]||!eligible[m.a]))continue;
+        add(subject,'reply',context(i-1,i),{anchor:i-1,reply:i,responder:m.a,laugh:/ㅋ/u.test(m.text),laughOnly:/^\s*ㅋ+\s*$/u.test(m.text),from:p.a,to:m.a});
+      }
+    }else if(['R017','R018','R046','R047','R053'].includes(rule)){
+      // All possible text anchors, including questions without a question mark.
+      // A right-censored 24h (or 7d) observation cannot prove nonresponse.
+      let end=0,restartEnd=0;
+      for(let i=0;i<msgs.length;i++){
+        if(!textAt(i))continue;
+        const m=msgs[i],recipient=1-m.a,subject=['R018','R047'].includes(rule)?m.a:recipient;
+        const horizon=rule==='R047'?7*1440:1440;
+        if(last<m.t+horizon)continue;
+        end=Math.max(i,end);while(end+1<msgs.length&&msgs[end+1].t<=m.t+1440)end++;
+        let indices=whole(i,end);
+        if(rule==='R047'){
+          restartEnd=Math.max(end,restartEnd);while(restartEnd+1<msgs.length&&msgs[restartEnd+1].t<=m.t+7*1440)restartEnd++;
+          indices=whole(i,restartEnd);
+        }
+        add(subject,rule==='R053'?'support':rule==='R047'?'restart':'question',indices,{anchor:i,from:m.a,to:recipient,day:Math.floor(m.t/1440),hasResponse:indices.some(j=>j>i&&msgs[j].a===recipient&&msgs[j].t-m.t<=1440),hasRestart:rule==='R047'&&indices.some(j=>j>i&&msgs[j].a===m.a&&msgs[j].t-m.t>1440&&atSession(j).start===j)});
+      }
+    }else if(['R019','R048','R077','R104'].includes(rule)){
+      const delays=[];
+      for(let i=1;i<msgs.length;i++){
+        const p=msgs[i-1],m=msgs[i];
+        if(p.a===m.a||m.t-p.t<SESSION_GAP||!textAt(i-1)||!textAt(i))continue;
+        const indices=whole(Math.max(0,i-2),Math.min(msgs.length-1,i+2));
+        add(m.a,'delay',indices,{anchor:i,day:Math.floor(m.t/1440),gap:m.t-p.t});
+        delays.push({i,subject:m.a,normalized:aiNormalize(m.text)});
+      }
+      if(rule==='R104'){
+        const same=new Map();
+        for(const d of delays){const k=d.subject+'|'+d.normalized;if(!same.has(k))same.set(k,[]);same.get(k).push(d);}
+        for(const ds of same.values())if(ds.length>=3){
+          // Exact same reply text is only a candidate for a repeated excuse;
+          // three independent delayed episodes must be confirmed by AI.
+          const chosen=ds.slice(0,3),indices=chosen.flatMap(d=>[d.i-1,d.i]);
+          add(chosen[0].subject,'repeat',indices,{anchors:chosen.map(d=>d.i)});
+        }
+      }
+    }else if(['R030','R032','R054','R061','R086','R105','R109','R110'].includes(rule)){
+      for(let k=0;k<sessions.length;k++){
+        const s=sessions[k],indices=whole(s.start,s.end),day=Math.floor(msgs[s.start].t/1440),month=dayInfo(day).mo;
+        if(rule==='R105'&&k===sessions.length-1)continue;
+        if(rule==='R086'){if(fullMonths.includes(month)&&s.members.size===2)add('pair','session',indices,{session:k,day,month});continue;}
+        for(const a of s.members){
+          if(rule==='R061'&&s.members.size<3)continue;
+          add(a,'session',indices,{session:k,day,month});
+        }
+      }
+    }else if(rule==='R107'){
+      for(let i=1;i<msgs.length;i++){
+        const p=msgs[i-1],m=msgs[i];if(p.a===m.a||m.t-p.t>10||!textAt(i-1)||!textAt(i))continue;
+        if(!/잘\s*자|자러|자야|자겠|잘게|잠\s*잘|취침|굿나잇/u.test(p.text))continue;
+        add(m.a,'sleep',context(i-1,i),{session:sessionAt[i],anchor:i});
+      }
+    }else if(rule==='R073'||rule==='R074'){
+      const words=new Map();
+      for(let i=0;i<msgs.length;i++)if(textAt(i)){
+        for(const token of aiWords(msgs[i].text)){
+          let w=words.get(token);if(!w){w={first:i,people:new Map()};words.set(token,w);}
+          if(!w.people.has(msgs[i].a))w.people.set(msgs[i].a,i);
+        }
+      }
+      for(const [token,w] of words){
+        if(rule==='R073'&&w.people.size>=3){
+          const owner=msgs[w.first].a;
+          add(owner,'phrase',[w.first,...[...w.people].filter(([a])=>a!==owner).slice(0,2).map(([,i])=>i)],{token,day:Math.floor(msgs[w.first].t/1440),reusers:w.people.size-1},owner+'|'+token);
+        }else if(rule==='R074'){
+          for(const [a,i] of w.people)add(a,'dictionary',[i],{token},a+'|'+token);
+        }
+      }
+    }else if(rule==='R111'){
+      for(let i=0;i<msgs.length;i++)if(textAt(i))add(msgs[i].a,'meeting',whole(Math.max(atSession(i).start,i-1),Math.min(atSession(i).end,i+1)),{anchor:i,session:sessionAt[i]});
+    }else if(['R059','R060','R087'].includes(rule)){
+      // Longitudinal candidate retrieval by repeated lexical anchors; exact
+      // token overlap is only a retrieval aid. Semantic outcome is confirmed
+      // from dated messages. Unmatched topics are not evidence of nonfulfillment.
+      const topics=new Map(),ignore=new Set(['그래','진짜','그냥','우리','오늘','내일','있어','하는','이거','저거','그거','같아','ㅋㅋ','아니','근데','하고','이제','정말','다시','거기','여기','보낼게','보냈어','해줄게','할게','갈게','올게','약속']);
+      for(let i=0;i<msgs.length;i++)if(textAt(i)){
+        for(const token of aiWords(msgs[i].text)){
+          if(ignore.has(token)||token.length<3)continue;
+          let t=topics.get(token);if(!t){t={bySession:new Map(),overflow:false};topics.set(token,t);}
+          const k=sessionAt[i];if(!t.bySession.has(k)){if(t.bySession.size<80)t.bySession.set(k,i);else t.overflow=true;}
+        }
+      }
+      if(rule==='R059'){
+        const promises=new Set();
+        for(let i=0;i<msgs.length;i++)if(textAt(i)&&AI_EVENT_RULES.R031.pattern.test(msgs[i].text)){
+          const m=msgs[i],anchor=m.a+'|'+sessionAt[i]+'|'+aiNormalize(m.text);if(promises.has(anchor))continue;promises.add(anchor);
+          const next=new Set();
+          for(const token of aiWords(m.text)){
+            const topic=topics.get(token);if(!topic)continue;if(topic.overflow)complete=false;
+            for(const j of topic.bySession.values())if(j>i)next.add(j);
+          }
+          const later=[...next].sort((a,b)=>a-b);
+          if(later.length>10){complete=false;continue;}
+          if(later.length)add(m.a,'promise',[i,...later],{anchor:i,day:Math.floor(m.t/1440)});
+        }
+      }else{
+        const unique=new Set();
+        for(const t of topics.values()){
+          if(t.overflow){complete=false;continue;}
+          const indices=[...t.bySession.values()];if(indices.length<(rule==='R060'?2:3))continue;
+          const a=indices[0],b=indices[indices.length-1],days=(msgs[b].t-msgs[a].t)/1440;if(days<14)continue;
+          if(indices.length>12){complete=false;continue;}
+          const k=indices.join(',');if(unique.has(k))continue;unique.add(k);
+          add(rule==='R087'?'room':msgs[b].a,'topic',indices,{anchor:a,end:b,days,discussions:indices.length,session:sessionAt[b]});
+        }
+      }
+    }
+    return {rule,cases,total,complete,applicable,eligible,fullMonths,starts:chat.people.map((_,a)=>sessions.filter(s=>msgs[s.start].a===a).length)};
+  }
+  function aiRulePage(chat,rule,offset=0,limit=60){
+    if(!Number.isInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>60)throw Error('잘못된 AI 페이지');
+    const p=aiRulePlan(chat,rule),page=p.cases.filter(c=>c.available).slice(offset,offset+limit);
+    return {rule,offset,total:p.total,available:p.cases.filter(c=>c.available).length,complete:p.complete,applicable:p.applicable,groups:page.map(({id,kind,person,messages})=>({id,rule,kind,person,messages}))};
+  }
+  function aiRuleEval(chat,SPEC,rule,decisions,dictionaryVerified=[]){
+    const p=aiRulePlan(chat,rule),s=SPEC[rule];
+    if(!s||!p.applicable||!Array.isArray(decisions))return {evals:[],complete:false};
+    const available=new Map(p.cases.filter(c=>c.available).map(c=>[c.id,c])),labels=new Map(),conflicts=new Set();
+    for(const d of decisions){
+      if(!d||!available.has(d.id)||!AI_LABELS.has(d.label))continue;
+      if(labels.has(d.id)&&labels.get(d.id)!==d.label)conflicts.add(d.id);
+      else labels.set(d.id,d.label);
+    }
+    for(const id of conflicts)labels.delete(id);
+    for(const c of p.cases){
+      const l=labels.get(c.id);
+      if((['R017','R018'].includes(rule)&&l==='no'&&!c.hasResponse)||(rule==='R046'&&l==='yes'&&!c.hasResponse)||(rule==='R053'&&l==='yes'&&!c.hasResponse)||(rule==='R047'&&l==='yes'&&!c.hasRestart)||(rule==='R070'&&l==='yes'&&!c.laugh)||(rule==='R100'&&l==='yes'&&!c.laughOnly))labels.delete(c.id);
+    }
+    const known=c=>labels.has(c.id)&&labels.get(c.id)!=='unknown';
+    const label=c=>labels.get(c.id)||'unknown';
+    const full=p.complete&&p.cases.every(known),groups=new Map(),evals=[];
+    for(const c of p.cases){if(!groups.has(c.subject))groups.set(c.subject,[]);groups.get(c.subject).push(c);}
+    const distinct=(xs,key)=>new Set(xs.map(c=>c[key])).size;
+    const rate=(a,b)=>b?100*a/b:0;
+    const evidenceNote='AI 의미 판정·관측 후보 기반 추정; 실제 플랫폼 답장/읽음 메타데이터 아님. 키워드 후보는 전수 의미 판정이 아님';
+    const emit=(target,v,thr,unit,pass,stats,rank=false)=>{
+      if(!Number.isFinite(v))return;
+      const margin=pass?Math.max(0,Math.min(1,Math.log(Math.max(v,thr)/Math.max(1,thr))/Math.log(10))):0;
+      evals.push({it:{id:rule,key:'ai:'+rule,scope:typeof target==='number'?'person':'room',kind:rank?'max':'thr',thr,unit,est:evidenceNote},s,target,v,pass,reason:pass?'':'기준 미달',margin,stats,rank});
+    };
+    const countRules={R012:[5,0],R028:[3,0],R029:[10,5],R031:[5,0],R033:[5,0],R054:[3,0],R055:[10,5],R060:[2,0],R061:[5,0],R107:[3,0]};
+    const ratios={R017:[20,5,25],R018:[20,5,25],R030:[20,10,50],R046:[20,0,95],R048:[5,3,60],R053:[5,3,60],R058:[30,0,90],R059:[5,5,90],R070:[30,0,40],R077:[5,3,60],R100:[20,5,25],R105:[20,5,25],R109:[20,10,50]};
+    const rankings=[];
+    for(const [subject,cs] of groups){
+      const yes=cs.filter(c=>label(c)==='yes'),valid=cs.filter(c=>['yes','no'].includes(label(c))),allKnown=full;
+      if(countRules[rule]){
+        const [min,days]=countRules[rule],bySession=['R028','R029','R031','R033','R054','R055','R061','R107'].includes(rule),count=bySession?distinct(yes,'session'):rule==='R060'?distinct(yes,'session'):yes.length;
+        const d=distinct(yes,'day'),pass=count>=min&&d>=days;
+        if(pass||allKnown)emit(subject,count,min,'건',pass,[['AI 확인 사건',count+'건'],...(days?[['확인 활동일',d+'일']]:[])]);
+      }else if(ratios[rule]){
+        if(!allKnown)continue;
+        const [min,positive,threshold]=ratios[rule];
+        let a=yes.length,b=valid.length;
+        if(rule==='R070')a=valid.filter(c=>label(c)==='yes'&&c.laugh).length;
+        if(rule==='R100')a=yes.filter(c=>c.laughOnly).length;
+        const v=rate(a,b);emit(subject,v,threshold,'%',b>=min&&a>=positive&&v>=threshold,[['유효 기회',b+'건'],['조건 충족',a+'건'],['비율',r1(v)+'%']]);
+      }else if(rule==='R019'||rule==='R032'||rule==='R047'||rule==='R110'){
+        if(!allKnown)continue;
+        const min=rule==='R110'?10:5,a=yes.length,b=valid.length;
+        emit(subject,a,3,'건',b>=min&&a>=3,[['유효 기회',b+'건'],['조건 충족',a+'건']]);
+      }else if(rule==='R009'||rule==='R090'||rule==='R036'){
+        if(!allKnown)continue;
+        const direct=yes.length,laugh=yes.filter(c=>c.laugh).length,responders=distinct(yes,'responder');
+        const v=rule==='R009'?laugh:direct,ok=rule==='R009'?direct>=20&&laugh>=10:rule==='R090'?direct>=20&&responders>=3:direct>=30;
+        rankings.push({subject,v,ok,stats:[['직접 응답',direct+'건'],...(rule==='R009'?[['웃음 응답',laugh+'건']]:rule==='R090'?[['반응한 사람',responders+'명']]:[])]});
+      }else if(rule==='R073'){
+        const a=distinct(yes,'token');if(a>=2||allKnown)emit(subject,a,2,'개',a>=2,[['재사용 확인 표현',a+'개']]);
+      }else if(rule==='R074'){
+        // An AI suggestion alone is not a dictionary check. Manual verification
+        // is explicitly required by the existing catalog.
+        const verified=new Set(Array.isArray(dictionaryVerified)?dictionaryVerified:[]);
+        const a=distinct(yes.filter(c=>verified.has(c.id)),'token');
+        if(a>=10)emit(subject,a,10,'개',true,[['사전·수동 확인 표현',a+'개']]);
+      }else if(rule==='R104'){
+        const delay=valid.filter(c=>c.kind==='delay'),anchors=new Set(delay.map(c=>c.anchor));
+        const repeated=yes.filter(c=>c.kind==='repeat'&&c.anchors.every(i=>anchors.has(i)));
+        if(delay.length>=5&&repeated.length)emit(subject,3,3,'회',true,[['확인 지연 답장',delay.length+'건'],['동일 사유 반복',3+'회']]);
+      }else if(rule==='R086'){
+        if(!allKnown)continue;
+        const months=p.fullMonths,rows=months.map(m=>{const a=yes.filter(c=>c.month===m).length,b=valid.filter(c=>c.month===m).length;return {a,b,v:rate(a,b)};});
+        const v=rows.length?Math.min(...rows.map(x=>x.v)):0;
+        emit(subject,v,70,'%',rows.length>=3&&rows.every(x=>x.b>=5&&x.v>=70),[['완전 관측 월',rows.length+'개월'],['최저 월 긍정률',r1(v)+'%']]);
+      }else if(rule==='R087'){
+        if(!allKnown)continue;
+        const a=yes.length;emit(subject,a,1,'건',a>=1,[['미결 사안 확인',a+'건'],['최장 관측 기간',r1(Math.max(0,...yes.map(c=>c.days)))+'일']]);
+      }
+    }
+    if(full&&rankings.length){
+      const qualified=rankings.filter(r=>r.ok),top=Math.max(0,...qualified.map(r=>r.v));
+      for(const r of rankings){
+        const pass=r.ok&&r.v===top;
+        emit(r.subject,r.v,rule==='R009'?10:rule==='R090'?20:30,'건',pass,r.stats,true);
+        if(pass){const other=rankings.filter(x=>x.subject!==r.subject);const second=Math.max(0,...other.map(x=>x.v));const ev=evals[evals.length-1];ev.margin=top>0?clamp01((top-second)/top):0;ev.tie=qualified.filter(x=>x.v===top).length>1;}
+      }
+    }
+    if(rule==='R111'&&full){
+      const meeting=[0,0],meetingSessions=new Set();for(const c of p.cases)if(label(c)==='yes'){const k=c.subject+'|'+c.session;if(!meetingSessions.has(k)){meetingSessions.add(k);meeting[c.subject]++;}}
+      const starts=p.starts,nt=starts[0]+starts[1],mt=meeting[0]+meeting[1];
+      const v=Math.max(...[0,1].map(i=>Math.min(rate(starts[i],nt),rate(meeting[i],mt))));
+      emit('pair',v,80,'%',nt>=10&&mt>=10&&v>=80,[['선톡',starts.join(' : ')],['만남 제안',meeting.join(' : ')],['같은 한쪽 최소 지분',r1(v)+'%']]);
+    }
+    return {evals,complete:full&&!['R028','R029','R031','R033','R055','R059','R060','R073','R074','R087','R104','R107'].includes(rule)};
+  }
   // Monday through Sunday fully inside the first/last observed date.
   // This assumes the export is continuous between those dates.
   function weekdayPattern(p,first,last){
@@ -659,7 +934,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=13;
+  const SNAPSHOT_VERSION=14;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
@@ -717,6 +992,14 @@
     }
     for(const e of evals){if(e.s.id==='R064'&&e.target==='room')e.runs=c.room.dayRuns;else if(e.s.id==='R062'&&typeof e.target==='number')e.runs=M[e.target].weekRuns;}
     evals.push(...aiPositiveEvals(chat,SPEC,options.ai?.confirmed,eligible));
+    const aiFinished=new Set(Array.isArray(options.ai?.R012)?['R012']:[]);
+    for(const [rule,decisions] of Object.entries(options.ai?.decisions||{})){
+      if(!AI_V2_RULES.includes(rule))continue;
+      const r=aiRuleEval(chat,SPEC,rule,decisions,options.ai?.dictionaryVerified);
+      // A v2 assessment supersedes old partial positive evidence for this rule.
+      for(let i=evals.length-1;i>=0;i--)if(evals[i].s.id===rule)evals.splice(i,1);
+      evals.push(...r.evals);if(r.complete)aiFinished.add(rule);
+    }
     stage(3);
     // Rarity is a configured prior, not a chatroom qualification rate.
     for(const e of evals){
@@ -779,14 +1062,14 @@
     });
     stage(4);
     const sharedEval=awards.filter(e=>typeof e.target!=='number');
-    const sharedPool=passedAll.filter(e=>(e.target==='pair'||e.target==='room')&&e.s.type!=='표창장');
+    const sharedPool=passedAll.filter(e=>(e.target==='pair'||e.target==='room'||(typeof e.target==='string'&&e.target.startsWith('pair:')))&&e.s.type!=='표창장');
     for(let next=select(sharedPool);next;next=select(sharedPool))sharedEval.push(next);
     const shared=sharedEval.sort(sortE).map(card);
     // 1:1 대결
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
     stage(5);
-    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:Array.isArray(options.ai?.R012)?PENDING.AI.filter(id=>id!=='R012'):PENDING.AI,DATA:PENDING.DATA},isDuo};
+    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:PENDING.AI.filter(id=>!aiFinished.has(id)),DATA:PENDING.DATA},isDuo};
     result.applyIssuer=issuer=>applyIssuer(result,TD,db,issuer);
     return result;
   }
@@ -823,6 +1106,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, aiRulePlan, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
