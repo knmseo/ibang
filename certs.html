@@ -188,7 +188,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </section>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261211-13a"></script>
+<script src="engine.js?v=20261211-14a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
 <script src="ticket.js?v=20261211-13a"></script>
@@ -211,8 +211,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     let chat;
     if(st.room==='upload'){
       const row=await IB.readSession();
-      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-13a','통계에서 심사 다시 시작');return false;}
-      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-13a','대화 다시 올리기');return false;}
+      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-14a','통계에서 심사 다시 시작');return false;}
+      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-14a','대화 다시 올리기');return false;}
       R=row.snapshot.result;
       R.applyIssuer=issuer=>E.applyIssuer(R,TD,db,issuer);
     }else{const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);R=E.run(chat,SPEC,TD,db);save();}
@@ -270,7 +270,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     return '<div class="it" data-ib-box>'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'',detail)+'<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
   }
   function emptySlots(actual,limit){return Array.from({length:Math.max(0,limit-actual)},()=>'<div class="it"><p class="m">발급 기준을 충족한 문서 없음</p></div>').join('');}
-  function sharedName(x){return x.main.target==='pair'?R.people.map(p=>p.name).join(' · '):R.chat.room.name;}
+  function sharedName(x){const t=x.main.target;if(typeof t==='string'&&t.startsWith('pair:'))return t.split(':').slice(1).map(i=>R.people[+i]?.name||'').join(' · ');return t==='pair'?R.people.map(p=>p.name).join(' · '):R.chat.room.name;}
   function renderPerson(){
     visibleDocs=[];
     const p=R.people[st.person],applied=E.issuedApplications(R,TD,db);
@@ -302,21 +302,21 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   }
   function renderDebug() {
     const p = R.people[st.person];
-    const rows = R.evals.filter((e) => e.target === st.person || e.target === 'pair' || e.target === 'room' || e.target == null).sort((a, b) => (b.pass - a.pass) || ((b.score || 0) - (a.score || 0)));
+    const rows = R.evals.filter((e) => e.target === st.person || e.target === 'pair' || e.target === 'room' || (typeof e.target==='string'&&e.target.startsWith('pair:')) || e.target == null).sort((a, b) => (b.pass - a.pass) || ((b.score || 0) - (a.score || 0)));
     document.getElementById('dtab').innerHTML = '<thead><tr><th>항목</th><th>유형</th><th>대상</th><th>결과</th><th>수치</th><th>사유 · 기준</th><th>강도</th></tr></thead><tbody>' + rows.map((e) => {
       const v = e.v == null ? '-' : typeof e.v === 'number' ? E.fmt(Math.round(e.v * 10) / 10) : e.v;
-      const tgt = e.target === 'pair' ? '두 사람' : e.target === 'room' ? '방' : e.target == null ? '-' : p.name;
+      const tgt = typeof e.target==='string'&&e.target.startsWith('pair:') ? e.target.split(':').slice(1).map(i=>R.people[+i]?.name||'').join(' · ') : e.target === 'pair' ? '두 사람' : e.target === 'room' ? '방' : e.target == null ? '-' : p.name;
       return '<tr><td>' + e.s.id + ' ' + esc(e.s.name) + '</td><td>' + esc(e.s.type) + '</td><td>' + esc(tgt) + '</td><td class="' + (e.pass ? 'pass">자격 충족' : 'fail">미발급') + '</td><td class="n">' + esc(v) + ' ' + esc(e.it.unit || '') + '</td><td>' + esc(e.reason || e.s.crit) + (e.it.est ? ' · ' + esc(e.it.est) + '' : '') + '</td><td class="n">' + (e.score != null ? e.score.toFixed(3) : '') + '</td></tr>';
     }).join('') + '</tbody>';
     const ai = R.pending.AI, dt = R.pending.DATA;
     document.getElementById('pendNote').textContent = '문맥 판단이 필요한 ' + ai.length + '개는 1월 AI 단계에서, 데이터가 부족한 ' + dt.length + '개는 규칙을 바꾼 뒤 판정해요.';
     document.getElementById('pend').innerHTML = '<div class="lbl">AI 단계</div><div class="pend">' + ai.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div><div class="lbl" style="margin-top:14px">데이터 · 규칙 보완 필요</div><div class="pend">' + dt.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div>';
   }
-  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261211-13a'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
+  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261211-14a'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
   function renderAll() { document.querySelector('header h1 + p').textContent='채팅방 공통 표창장과 개인 인증서·진단서를 확인하고 기관별로 신청하세요.'; syncUrl(); renderTop(); renderPerson(); renderShared(); renderDebug(); }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
-  function showRecovery(msg,url='index.html?v=20261211-13a',label='대화 다시 올리기'){
+  function showRecovery(msg,url='index.html?v=20261211-14a',label='대화 다시 올리기'){
     R=null;toast(msg);
     const t=document.getElementById('toast'),link=document.createElement('a');
     link.href=url;link.textContent=label;link.style.color='inherit';link.style.display='block';t.appendChild(link);
