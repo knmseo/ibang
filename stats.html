@@ -130,11 +130,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261211-12a"></script>
+<script src="engine.js?v=20261211-13a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
 <script src="statviz.js?v=20261211-10a"></script>
-<script src="capture.js?v=20261211-10a"></script>
+<script src="capture.js?v=20261211-13a"></script>
 <script>
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
@@ -145,19 +145,19 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   setAdVisible(bottomAd,false);setAdVisible(inter,false);
   function syncAds(){var privateOpen=false;adSlots.forEach((el,i)=>setAdVisible(el,rendered&&finished&&!privateOpen&&i===cur));setAdVisible(bottomAd,rendered&&finished&&!privateOpen);}
   function openTransition(){if(transitionShown)return false;transitionShown=true;inter.hidden=false;inter.style.display='';inter.classList.add('on');skip.focus();return true;}
-  function closeTransition(){inter.classList.remove('on');setAdVisible(inter,false);location.href='certs.html?room='+key+'&v=20261211-12a';}
+  function closeTransition(){inter.classList.remove('on');setAdVisible(inter,false);location.href='certs.html?room='+key+'&v=20261211-13a';}
   skip.addEventListener('click',closeTransition);
   inter.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeTransition();}else if(e.key==='Tab'){e.preventDefault();skip.focus();}});
   var steps=['대화 정리','기록 측정','기관 배정','대표 인증서 선정','발급 순번 기록'];
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
-  function ready(){if(!rendered||!finished)return;syncAds();bar.style.width='100%';stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=async()=>{if(navigating)return;navigating=true;btn.disabled=true;try{if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}if(!openTransition())location.href='certs.html?room='+key+'&v=20261211-12a';}catch(e){navigating=false;fail(e.message);}};}
+  function ready(){if(!rendered||!finished)return;syncAds();bar.style.width='100%';stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=async()=>{if(navigating)return;navigating=true;btn.disabled=true;try{if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}if(!openTransition())location.href='certs.html?room='+key+'&v=20261211-13a';}catch(e){navigating=false;fail(e.message);}};}
   var session=key==='upload'?IB.sessionId():null;
   var data;
   try{
     data=await new Promise((resolve,reject)=>{
-      worker=new Worker('analysis-worker.js?v=20261211-12a');
+      worker=new Worker('analysis-worker.js?v=20261211-13a');
       worker.onerror=()=>{const e=Error('심사 Worker 오류');reject(e);fail(e.message);};
       worker.onmessage=async ({data:d})=>{
         if(d.error){reject(Error(d.error));fail(d.error);return;}
