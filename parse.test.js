@@ -339,3 +339,29 @@ assert.equal(rulePage.groups.length,60);assert.equal(rulePage.groups.every(g=>Ob
 assert.equal(E.aiRulePage(aiGroup,'R036',60,60).groups.some(g=>rulePage.groups.some(x=>x.id===g.id)),false);
 assert.equal(JSON.stringify(E.snapshot(pairResult,E.statsCards(aiGroup))).includes('"decisions"'),false);
 console.log('AI v2 rule fixtures: '+aiPasses.length+' rules passed');
+
+
+// HTML is inert, chronological and supports both known Meta layout families.
+const metaBlock=(sender,date,body)=>'<div class="_a6-g"><div class="_a6-h _a6-i">'+sender+'</div><div class="_a6-p">'+body+'</div><div class="_a6-o"><div class="_a72d">'+date+'</div></div></div>';
+const metaPage=(title,body)=>'<!DOCTYPE html><html><head><title>'+title+'</title><style>.x{color:red}</style></head><body>'+body+'</body></html>';
+const meta1=metaPage('우리 &amp; 방',metaBlock('나','Jan 2, 2026 9:01:10am','<a href="photos/1.jpg"><img src="photos/1.jpg"></a><img src="photos/2.jpg">')+metaBlock('가','Jan 2, 2026 9:00:55am','<div>안녕 &amp; &#x1f600;<br>두번째 줄</div><script>bad()</script>'));
+const meta2=metaPage('우리 &amp; 방',metaBlock('나','2026년 1월 2일 오전 9:00:05','먼저')+metaBlock('가','Dec 31, 2025 11:59:59pm','과거'));
+const metaChat=P.parse([{name:'message_1.html',text:meta1},{name:'message_2.html',text:meta2}],'auto');
+assert.equal(metaChat.room.name,'우리 & 방');
+assert.equal(metaChat.room.firstMessage.text,'과거');
+assert.equal(metaChat.msgs.length,3);
+assert.equal(metaChat.msgs[0].text,'먼저');
+assert.equal(metaChat.msgs[1].text,'안녕 & 😀\n두번째 줄');
+assert.equal(metaChat.msgs[2].photoCount,2);
+assert.equal(metaChat.msgs[2].type,'photo');
+const legacyBlock=(sender,date,body)=>'<div class="pam _3-95 _2pi0 _2lej uiBoxWhite noborder"><div class="_3-96 _2pio _2lek _2lel">'+sender+'</div><div class="_3-96 _2let">'+body+'</div><div class="_3-94 _2lem">'+date+'</div></div>';
+const legacy=P.parse(mk(metaPage('Legacy',legacyBlock('A','2 January 2026, 9:00 AM','<div>문자</div>')+legacyBlock('B','2 January 2026, 9:01 AM','<img src="stickers/abc.webp">')),'message_1.html'),'instagram');
+assert.equal(legacy.msgs[1].type,'emoticon');
+const asset=P.parse(mk(metaPage('Media',metaBlock('A','Jan 2, 2026 9:00 am','<a href="https://example.org/photos/1">link</a>')+metaBlock('B','Jan 2, 2026 9:01 am','<video src="videos/1.mp4"></video>')),'message_1.html'),'instagram');
+assert.equal(asset.msgs[0].type,'text');assert.equal(asset.msgs[1].photoCount,0);assert.equal(asset.msgs[1].type,'photo');
+assert.throws(()=>P.parse(mk('<html><p>unrelated</p></html>','message_1.html'),'instagram'));
+assert.throws(()=>P.parse([{name:'message_1.html',text:meta1},{name:'message_2.html',text:metaPage('Other room',metaBlock('A','Jan 2, 2026 9:00am','x'))}],'instagram'));
+assert.throws(()=>P.parse([{name:'message_1.html',text:meta1},{name:'message_1.html',text:meta2}],'instagram'));
+assert.throws(()=>P.parse([{name:'message_1.html',text:meta1},{name:'message_2.json',text:'{}'}],'instagram'));
+assert.throws(()=>P.parse(mk(meta1,'message_1.html'),'kakao'));
+console.log('Instagram HTML parser fixtures passed');
