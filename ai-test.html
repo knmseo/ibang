@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>이방뭐야 — 비공개 AI 테스트</title></head>
+<body>
+<!-- TODO(design): operator-only diagnostic page; do not link from public site. -->
+<main>
+<h1>비공개 AI 테스트</h1>
+<p>등록된 테스트 계정 전용. 합성 샘플을 권장합니다. 실제 파일은 모든 참여자가 후보 메시지의 Supabase·OpenAI 전송에 동의한 경우만 사용하세요. 일부 식별자를 치환하더라도 완전한 익명화는 아닙니다.</p>
+<fieldset id="auth"><legend>테스트 계정</legend>
+<p><label>Supabase 공개 anon / publishable key <input id="key" type="password" autocomplete="off"></label></p>
+<p><label>이메일 <input id="email" type="email" autocomplete="username"></label></p>
+<p><label>비밀번호 <input id="password" type="password" autocomplete="current-password"></label></p>
+<button id="login" type="button">로그인</button></fieldset>
+<fieldset id="setup" disabled><legend>테스트 대화</legend>
+<label>샘플 <select id="sample"><option value="duo">1:1</option><option value="group">단톡방</option><option value="fixture">AI 규칙 검증 샘플</option></select></label>
+<button type="button" id="loadSample">샘플 불러오기</button>
+<p><label>대화 파일 <input type="file" id="files" accept=".txt,.csv,.json,.html,.htm,.zip" multiple></label></p>
+<label>형식 <select id="format"><option value="auto">자동</option><option value="kakao">카카오톡</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option><option value="line">LINE</option></select></label>
+<label>날짜 순서 <select id="order"><option value="dmy">일/월/년</option><option value="mdy">월/일/년</option><option value="ymd">년/월/일</option></select></label>
+<p><label><input id="consent" type="checkbox"> 모든 참여자의 명시적 동의를 받았으며, 미리보기의 후보 메시지가 외부 AI 서비스에 전송될 수 있음을 확인합니다.</label></p>
+<button id="loadFile" type="button">파일 읽기 (로컬)</button>
+</fieldset>
+<fieldset id="review" disabled><legend>AI 심사</legend>
+<label>규칙 <select id="rule"></select></label>
+<label>페이지 크기 <input id="limit" type="number" value="30" min="1" max="60"></label>
+<button id="preview" type="button">다음 후보 미리보기</button>
+<p id="coverage"></p>
+<textarea id="payload" rows="14" cols="45" readonly aria-label="전송할 정확한 요청 내용"></textarea>
+<p><label><input id="approve" type="checkbox"> 위 요청의 모든 메시지를 검토했고 전송에 동의합니다.</label></p>
+<button id="send" type="button" disabled>AI 요청 1회 실행</button>
+<p>일일 테스트 계정 한도: 2회 (UTC 기준). 미확인 후보가 있으면 비율·최다 판정은 보류됩니다.</p>
+<pre id="results"></pre>
+<button id="finish" type="button" disabled>인증서 결과 보기</button></fieldset>
+<p id="status" role="status" aria-live="polite"></p>
+</main>
+<script src="data.js?v=20261211-11a"></script>
+<script src="engine.js?v=20261211-14a"></script>
+<script src="storage.js?v=20261211-private1"></script>
+<script src="common.js"></script>
+<script src="ai-test.js?v=20261211-private1"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
+let session=null,chat=null,isPrivate=false,preview=null,decisions={},offsets={},busy=false,requests=0;
+for(const id of Engine.AI_V2_RULES){const o=document.createElement('option');o.value=id;o.textContent=id+' — '+SPEC[id].name;$('rule').append(o);}
+$('rule').value='R029';
+function invalidate(){preview=null;$('approve').checked=false;$('payload').value='';$('send').disabled=true;$('coverage').textContent='';}
+function setBusy(b){busy=b;$('auth').disabled=b||!!session;$('setup').disabled=b||!session;$('review').disabled=b||!chat;$('send').disabled=b||!preview||!$('approve').checked||requests>=2||isPrivate&&!$('consent').checked;}
+async function action(fn){if(busy)return;setBusy(true);try{await fn();}catch(e){status(e.message||'테스트 오류');}finally{setBusy(false);}}
+function setChat(c,privateFile){chat=c;isPrivate=privateFile;decisions={};offsets={};invalidate();$('results').textContent='';$('finish').disabled=true;status('로컬 대화 '+c.msgs.length+'개 · '+c.people.length+'명');}
+$('login').onclick=()=>action(async()=>{const password=$('password').value;$('password').value='';session=await PrivateAI.login($('key').value.trim(),$('email').value,password);$('key').value='';status('로그인 완료. 서버는 지정 테스트 계정만 허용합니다.');});
+$('loadSample').onclick=()=>action(async()=>{
+ const k=$('sample').value;
+ if(k==='fixture'){
+   const c={room:{name:'합성 AI 테스트'},people:['테스트 A','테스트 B'],msgs:[]};
+   for(let d=0;d<120;d++){c.msgs.push({a:0,t:d*1440+600,type:'text',text:'오늘도 고생 많았어. 푹 쉬어.'},{a:1,t:d*1440+601,type:'text',text:'고마워'});}
+   // Vary the candidate anchors so each session is a distinct observation.
+   c.msgs.forEach((m,i)=>{if(m.a===0)m.text=(i/2+1)+'번째 연습일, 오늘도 고생 많았어. 푹 쉬어.';});
+   setChat(c,false);
+ }else setChat(Engine.gen(Engine.ROOMS[k]),false);
+});
+$('loadFile').onclick=()=>action(async()=>{
+ if(!$('consent').checked)throw Error('참여자 동의를 확인하세요.');
+ const files=Array.from($('files').files);if(!files.length)throw Error('파일을 선택하세요.');
+ const c=await new Promise((resolve,reject)=>{const w=new Worker('parse-worker.js?v=20261211-15a');w.onmessage=({data})=>{w.terminate();data.error?reject(Error(data.error)):resolve(data.chat);};w.onerror=()=>{w.terminate();reject(Error('파서 오류'));};w.postMessage({files,format:$('format').value,order:$('order').value});});
+ $('files').value='';setChat(c,true);
+});
+$('consent').onchange=()=>{invalidate();if(isPrivate&&!$('consent').checked){chat=null;decisions={};offsets={};$('results').textContent='';$('finish').disabled=true;}setBusy(false);};
+$('rule').onchange=$('limit').onchange=invalidate;
+$('preview').onclick=()=>action(async()=>{
+ if(!chat||isPrivate&&!$('consent').checked)throw Error('테스트 대화와 동의를 확인하세요.');
+ const rule=$('rule').value,limit=Number($('limit').value);invalidate();
+ preview=PrivateAI.prepare(Engine,chat,rule,offsets[rule]||0,limit,isPrivate);
+ $('payload').value=JSON.stringify(preview.body,null,2);
+ $('coverage').textContent='전송 '+preview.body.groups.length+'개 · 다음 위치 '+preview.nextOffset+' / 전송 가능 '+preview.available+'개 · 전체 후보 '+preview.total+'개';
+ if(!preview.body.groups.length){preview=null;status('전송 가능한 후보 없음');}else status('전송 내용을 검토한 뒤 확인하세요.');
+});
+$('approve').onchange=()=>setBusy(false);
+$('send').onclick=()=>action(async()=>{
+ if(!preview||!$('approve').checked||requests>=2||isPrivate&&!$('consent').checked)throw Error('전송 확인 또는 테스트 한도를 확인하세요.');
+ const p=preview,rule=p.body.rule;invalidate();
+ requests++;
+ const ds=await PrivateAI.submit(p,session);
+ decisions[rule]=[...(decisions[rule]||[]),...ds];offsets[rule]=p.nextOffset;
+ const r=Engine.run(chat,SPEC,TD,{serials:{},counter:0},{ai:{decisions}});
+ const evaluated=r.evals.filter(e=>Engine.AI_V2_RULES.includes(e.s.id));
+ $('results').textContent=evaluated.map(e=>e.s.name+' · '+(e.pass?'통과':'미달')+' · '+Engine.fmt(e.v)+' '+(e.it.unit||'')).join('\n')+'\n보류 AI 규칙: '+r.pending.AI.length+'개\n요청 시도: '+requests+'/2';
+ $('finish').disabled=false;status('AI 응답 '+ds.length+'건 수신');
+});
+$('finish').onclick=()=>action(async()=>{
+ if(!chat||!Object.keys(decisions).length)throw Error('AI 심사 후 결과를 확인하세요.');
+ const db=IB.loadDB(),r=Engine.run(chat,SPEC,TD,db,{ai:{decisions}});
+ await ChatStorage.storeSnapshot(Engine.snapshot(r,Engine.statsCards(chat,r.c)));
+ IB.saveDB(db);session=null;chat=null;decisions={};preview=null;
+ location.href='certs.html?room=upload&v=20261211-14a';
+});
+})();
+</script>
+</body></html>

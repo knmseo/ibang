@@ -46,3 +46,15 @@ For additional pages, use `aiPage.nextOffset` and accumulate earlier `aiPage.dec
 - Default website analysis still runs locally. No private chat text is sent to OpenAI. This update does not add public AI, short sharing links or global issuance.
 
 All 36 local evaluator paths have synthetic positive and missing-evidence fixtures. Live v2 model output, Deno deployment and classification accuracy are not yet verified.
+
+## Private operator test page
+
+After deploying the current `ai-pilot/index.ts`, open https://knmseo.github.io/ibang/ai-test.html. The page is unlinked, not a security boundary: the function enforces the existing authenticated test-account allowlist.
+
+1. Keep `AI_PILOT_ENABLED=true` during testing, and use the existing test user and public anon/publishable key. Never enter a service-role key.
+2. Load "AI 규칙 검증 샘플", select R029, and preview a candidate page (30 groups by default). Approve the exact displayed payload and send it. This is a synthetic fixture designed to provide sufficient positive evidence for R029 if the classifier agrees.
+3. Open the existing certificate result page with the derived snapshot. The debug list also shows the AI evaluation, even when normal issuance quotas exclude that document.
+4. For file testing only, set `AI_PRIVATE_UPLOAD_ENABLED=true` in Edge Function secrets. All participants must explicitly consent to the selected message snippets being transmitted to Supabase and OpenAI. Preview every request. Local replacement of names, phone numbers, emails and URLs is best-effort, not anonymization. Leave the flag unset/false for synthetic-only testing.
+5. The server still permits two calls per test user per UTC day. The page caps attempts at two per load; the server enforces the actual daily limit. Additional pages can be accumulated for the selected rule in memory, but incomplete ratios and rankings remain pending.
+
+No new SQL migration is needed. The private file mode changes the previously synthetic-only data boundary solely for explicitly consented operator tests. Public upload and normal analysis are unchanged. No credentials, candidate payloads or AI decision lists are saved by the test page. Disable both flags when finished. Provider retention is governed by the applicable service configuration; `store:false` is not a zero-retention guarantee.

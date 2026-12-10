@@ -31,15 +31,17 @@
     if(!r||r.expiresAt<=Date.now()){if(r)await remove(session);throw Error('분석 세션이 만료되었습니다. 다시 올려 주세요.');}
     return r;
   }
-  async function storeChat(chat){
+  async function storeRecord(record){
     await prune();
     const prev=id(),session=root.crypto.randomUUID?root.crypto.randomUUID():Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
-    await tx('readwrite',s=>{s.put({id:session,expiresAt:Date.now()+TTL,raw:chat});});
+    await tx('readwrite',s=>{s.put({id:session,expiresAt:Date.now()+TTL,...record});});
     try{root.sessionStorage.setItem(KEY,session);}catch(e){await remove(session);throw e;}
     root.sessionStorage.removeItem('ibang-upload');
     if(prev&&prev!==session)await remove(prev);
     return session;
   }
+  const storeChat=chat=>storeRecord({raw:chat});
+  const storeSnapshot=snapshot=>storeRecord({snapshot});
   function complete(session,snapshot){
     return tx('readwrite',(s,done)=>{
       const r=s.get(session);
@@ -55,5 +57,5 @@
     const session=id();if(session)await remove(session);
     root.sessionStorage.removeItem(KEY);root.sessionStorage.removeItem('ibang-upload');root.sessionStorage.removeItem('ibang-certificate');
   }
-  root.ChatStorage={id,read,storeChat,complete,prune,clear};
+  root.ChatStorage={id,read,storeChat,storeSnapshot,complete,prune,clear};
 })(typeof self!=='undefined'?self:this);
