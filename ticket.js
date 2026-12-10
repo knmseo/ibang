@@ -189,13 +189,29 @@
     if (el._tilt) return; var inner = el.querySelector('.tkx'); if (!inner) return;
     var c = el._tilt = { el: el, inner: inner, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, drag: null, vis: true, seed: Math.random() * 6.28 };
     cards.push(c);
-    if (!fine) {
+    if (!fine && inHScroll(el)) {
+      // 가로로 넘기는 줄 안: 짧게 누르고 있다가 끌면 기울임, 바로 밀면 스크롤
+      el.classList.add('tk-hold');
+      var t0 = null, timer = 0;
+      el.addEventListener('touchstart', function (e) { var p = e.touches[0]; t0 = { x: p.clientX, y: p.clientY }; clearTimeout(timer); timer = setTimeout(function () { c.drag = { x: t0.x, y: t0.y }; kick(); }, 170); }, { passive: true });
+      el.addEventListener('touchmove', function (e) {
+        var p = e.touches[0];
+        if (!c.drag) { if (t0 && Math.hypot(p.clientX - t0.x, p.clientY - t0.y) > 8) { clearTimeout(timer); t0 = null; } return; }
+        e.preventDefault(); var r = el.getBoundingClientRect();
+        c.ty = clamp((p.clientX - c.drag.x) / r.width * 70, -MAX * 1.6, MAX * 1.6); c.tx = clamp(-(p.clientY - c.drag.y) / r.height * 70, -MAX * 1.6, MAX * 1.6);
+        c.gx = (p.clientX - r.left) / r.width; c.gy = (p.clientY - r.top) / r.height; kick();
+      }, { passive: false });
+      var end = function () { clearTimeout(timer); t0 = null; if (!c.drag) return; c.drag = null; c.tx = 0; c.ty = 0; c.gx = null; kick(); };
+      el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+      el.addEventListener('contextmenu', function (e) { if (c.drag) e.preventDefault(); });
+    } else if (!fine) {
       el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; c.drag = { x: e.clientX, y: e.clientY, bx: c.tx, by: c.ty }; try { el.setPointerCapture(e.pointerId); } catch (_) {} kick(); });
       el.addEventListener('pointermove', function (e) { if (!c.drag) return; var r = el.getBoundingClientRect(); c.ty = clamp((e.clientX - c.drag.x) / r.width * 70, -MAX * 1.6, MAX * 1.6); c.tx = clamp(-(e.clientY - c.drag.y) / r.height * 70, -MAX * 1.6, MAX * 1.6); c.gx = (e.clientX - r.left) / r.width; c.gy = (e.clientY - r.top) / r.height; kick(); });
       var up = function () { if (!c.drag) return; c.drag = null; c.tx = 0; c.ty = 0; c.gx = null; kick(); };
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     }
   }
+  function inHScroll(el) { for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) { var o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function kick() { if (!running && !reduce) { running = true; requestAnimationFrame(step); } }
   function step(t) {
