@@ -64,7 +64,7 @@
 ```
 
 - `a`: `people` 배열의 인덱스
-- `t`: **2026-01-01 00:00(현지 시각)부터 흐른 분**. 엔진은 이 값을 UTC처럼 읽어 날짜와 요일을 셉니다. 그러니 파서는 현지 시각 그대로 넣으세요(시간대 변환 금지).
+- `t`: **2026-01-01 00:00(현지 시각)부터 흐른 분**. 실제 업로드는 2026년 기록만 포함합니다. 엔진은 이 값을 UTC처럼 읽어 날짜와 요일을 셉니다. 그러니 파서는 현지 시각 그대로 넣으세요(시간대 변환 금지).
 - `type`: `'text' | 'photo' | 'emoticon'`. 동영상과 파일은 일단 `'photo'`로 묶어도 됩니다. 시스템 메시지(입장, 퇴장, 삭제된 메시지)는 버립니다.
 - `text`: `type === 'text'`일 때만. **브라우저 밖으로 나가지 않습니다.**
 
@@ -92,7 +92,7 @@
 - `Card`: `{ main: Eval, versions: [{ e: Eval, issuer }], issuer }`
 - `Look`: `{ finish, bg, holo, ink, paper, noise(1–100), edge(1–10), serial, fresh, article }`
 
-### 3-3. 통계 카드 (만들어야 함: `Engine.statsCards(chat, c)`)
+### 3-3. 통계 카드 (`Engine.statsCards(chat, c)`)
 
 지금 `stats.html` 안에 있는 계산을 엔진으로 옮기고, 아래 배열을 돌려주세요. Claude는 `kind`별로 그리기만 합니다.
 
@@ -105,7 +105,7 @@
   { kind: 'starter', top: [{ name, v }, ...3], share },
   { kind: 'photo',   name, v, ratioTo2nd },
   { kind: 'dawn',    name, hh, mm, dateLabel },
-  { kind: 'silence', name, days, hours, dateLabel }
+  { kind: 'silence', name, days, hours, minutes, dateLabel }
 ]
 ```
 
@@ -113,7 +113,7 @@
 
 ### 3-4. 발급 기록 (`db`)
 
-`{ serials: { [fp|사람|항목]: 번호 }, counter }`. 지금은 `localStorage['ibang-sim-db']`에 저장합니다. 같은 파일을 다시 올리면 같은 번호가 나와야 합니다(`node test.js`의 re-upload 확인).
+`{ serials: { [fp|사람|항목|선택기관(기본기관 제외)]: 번호 }, counter }`. 지금은 `localStorage['ibang-sim-db']`에 저장합니다. 같은 파일을 다시 올리면 같은 번호가 나와야 합니다(`node test.js`의 re-upload 확인).
 
 ---
 
@@ -185,3 +185,5 @@
 
 - [design] 메인 → 통계 → 인증서 흐름으로 사이트 구성, 시뮬레이터를 `certs.html`로 이동
 - [design] 이 인계서 작성
+
+- [func] 통계 카드 엔진, 4종 파서/Worker, 2026년 파일 업로드(sessionStorage), 실제 심사 Worker, R103 추정, 추가 발급 및 로컬 단독 문서 저장/공유 구현. 실제 내보내기 파일과 모바일 렌더링 검증 필요. R103은 기존 5건·25% 최소 기준 유지, 수면 시간과 겹치는 공백 제외. 새벽/R062 및 강도 점수는 승인 전 변경하지 않음. 공유 서버·실제 광고·AI 판정은 미연동. sessionStorage 용량 초과 시 오류 안내. 

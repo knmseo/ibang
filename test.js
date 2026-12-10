@@ -12,3 +12,5 @@ for (const k of ['group','duo']){
 }
 // dedupe check
 const before=db.counter; const r2=E.run(E.gen(E.ROOMS.group),SPEC,TD,db); console.log('\nre-upload counter',before,'->',db.counter);
+
+require('node:assert/strict').equal(db.counter,before,'same chat must not issue new serials');

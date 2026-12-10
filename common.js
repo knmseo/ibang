@@ -12,8 +12,16 @@ window.IB = {
       '<div class="d">' + e(o.doc) + '</div><div class="n">' + e(o.room) + '</div><div class="t">' + e(o.title) + '</div>' +
       '<div class="s"><span>이방뭐야 발급</span><b>#' + o.serial.toLocaleString('ko-KR') + '</b></div></div>';
   },
+  chat: function(key) {
+    if(key!=='upload')return Engine.gen(Engine.ROOMS[key]);
+    const raw=sessionStorage.getItem('ibang-upload');
+    if(!raw){location.replace('index.html');throw Error('대화 파일을 다시 올려 주세요.');}
+    return JSON.parse(raw);
+  },
+  loadDB: function(){try{const d=JSON.parse(localStorage.getItem('ibang-sim-db'));if(d&&d.serials&&Number.isSafeInteger(d.counter))return d;}catch(e){}return {serials:{},counter:38411};},
+  saveDB: function(db){try{localStorage.setItem('ibang-sim-db',JSON.stringify(db));return true;}catch(e){return false;}},
   room: function () {
     var r = new URLSearchParams(location.search).get('room');
-    return r === 'duo' ? 'duo' : 'group';
+    return r === 'upload' ? 'upload' : r === 'duo' ? 'duo' : 'group';
   }
 };
