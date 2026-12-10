@@ -29,9 +29,9 @@ console.log('empty-card and R103 fixtures passed');
 const ctx= {window:{}};require('vm').runInNewContext(require('fs').readFileSync(__dirname+'/data.js','utf8'),ctx);
 const ledger={serials:{},counter:0},original=E.gen(E.ROOMS.duo),result=E.run(original,ctx.window.SPEC,ctx.window.TD,ledger),snap=E.snapshot(result,E.statsCards(original));
 assert.equal(snap.result.chat.msgs.length,2);assert.equal(Object.hasOwn(snap.result.chat.msgs[0],'text'),false);assert.equal(Object.hasOwn(snap.result.c,'M'),false);assert.equal(typeof snap.result.battle.rounds[0].showA,'string');
-const person=snap.result.people.find(p=>p.list.length),card=person.list[0];
-const issued=E.issue(snap.result,ctx.window.TD,ledger,person.i,card.main.s.id,card.issuer),again=E.issue(snap.result,ctx.window.TD,ledger,person.i,card.main.s.id,card.issuer);
-assert.equal(issued.look.serial,again.look.serial);
+const option=E.issuerOptions(snap.result,ledger)[0];
+const issued=E.applyIssuer(snap.result,ctx.window.TD,ledger,option.issuer),again=E.applyIssuer(snap.result,ctx.window.TD,ledger,option.issuer);
+assert.equal(issued.map(x=>x.look.serial).join(','),again.map(x=>x.look.serial).join(','));
 console.log('raw-free snapshot and issuance fixtures passed');
 
 const adaptiveMsgs=[];
@@ -120,3 +120,20 @@ assert.equal(echo.excerpt,'축하해');assert.equal(echo.count,4);
 const onlyEmoji={...echoes,msgs:echoes.msgs.slice(0,-4)};
 assert.equal(E.statCandidates(onlyEmoji).pool.some(x=>x.kind==='echo'),false);
 console.log('invitation and emoticon exclusion fixtures passed');
+
+const issuanceDB={serials:{},counter:0};
+const issuance=E.run(E.gen(E.ROOMS.group),ctx.window.SPEC,ctx.window.TD,issuanceDB);
+assert.equal(issuance.people.flatMap(p=>p.automatic).concat(issuance.shared).filter(x=>x.main.s.type==='표창장').length<=2,true);
+for(const p of issuance.people){assert.equal(p.automatic.filter(x=>x.main.s.type==='인증서').length<=3,true);assert.equal(p.automatic.filter(x=>x.main.s.type==='질병').length<=1,true);}
+const issuer=E.issuerOptions(issuance,issuanceDB)[0];assert.equal(!!issuer,true);
+const batch=E.applyIssuer(issuance,ctx.window.TD,issuanceDB,issuer.issuer);
+assert.equal(batch.length<=2,true);assert.equal(new Set(batch.map(x=>x.person)).size,batch.length);
+assert.equal(batch.every(x=>x.main.pass&&x.main.s.issuers.split(',').map(z=>z.trim()).includes(issuer.issuer)),true);
+assert.equal(batch.every(x=>!issuance.people[x.person].automatic.some(y=>y.main.s.id===x.main.s.id)),true);
+const beforeIssuer=issuanceDB.counter;
+const reissued=E.applyIssuer(issuance,ctx.window.TD,issuanceDB,issuer.issuer);
+assert.equal(reissued.map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));assert.equal(issuanceDB.counter,beforeIssuer);
+const saved=E.snapshot(issuance,E.statsCards(issuance.chat));assert.equal(saved.version,7);
+assert.equal(E.applyIssuer(saved.result,ctx.window.TD,JSON.parse(JSON.stringify(issuanceDB)),issuer.issuer).map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));
+assert.throws(()=>E.issue(issuance,ctx.window.TD,issuanceDB,0,'R001',issuer.issuer));
+console.log('issuer application and automatic quota fixtures passed');
