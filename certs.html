@@ -153,10 +153,10 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   <div id="pend"></div>
 </section>
 
-<script src="data.js"></script>
-<script src="engine.js"></script>
-<script src="storage.js"></script>
-<script src="common.js"></script>
+<script src="data.js?v=20261211-6a"></script>
+<script src="engine.js?v=20261211-6a"></script>
+<script src="storage.js?v=20261211-6a"></script>
+<script src="common.js?v=20261211-6a"></script>
 <script>
 (async function(){
   const E = window.Engine, SPEC = window.SPEC, TD = window.TD;
@@ -174,8 +174,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     let chat;
     if(st.room==='upload'){
       const row=await IB.readSession();
-      if(!row.snapshot){location.replace('stats.html?room=upload');return false;}
-      if(row.snapshot.version!==E.SNAPSHOT_VERSION){location.replace('stats.html?room=upload');return false;}
+      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-6a','통계에서 심사 다시 시작');return false;}
+      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-6a','대화 다시 올리기');return false;}
       R=row.snapshot.result;
       R.issue=(person,id,issuer)=>E.issue(R,TD,db,person,id,issuer);
     }else{const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);R=E.run(chat,SPEC,TD,db);save();}
@@ -266,7 +266,17 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   function syncUrl() { history.replaceState(null, '', '?room=' + st.room); document.getElementById('back').href = 'stats.html?room=' + st.room; }
   function renderAll() { syncUrl(); renderTop(); renderPerson(); renderShared(); renderDebug(); }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
-  document.getElementById('r-group').addEventListener('click', async () => { st.room = 'group'; st.person = 0; await exec(); renderAll(); });
+  // Explicit recovery: never bounce back to stats without user action.
+  function showRecovery(msg,url='index.html?v=20261211-6a',label='대화 다시 올리기'){
+    R=null;toast(msg);
+    const t=document.getElementById('toast'),link=document.createElement('a');
+    link.href=url;link.textContent=label;link.style.color='inherit';link.style.display='block';t.appendChild(link);
+    document.querySelector('header h1').textContent='인증서를 불러올 수 없어요';
+    document.querySelector('header h1 + p').textContent=msg;
+    document.querySelector('main').hidden=true;document.getElementById('battle').hidden=true;
+    ['again','other','dbg','r-group','r-duo'].forEach(id=>{document.getElementById(id).disabled=true;});
+  }
+  document.getElementById('r-group').addEventListener('click', async () => { st.room = 'group'; st.person = 0; if(!await exec())return; renderAll(); });
   document.getElementById('r-duo').addEventListener('click', async () => { st.room = 'duo'; st.person = 0; await exec(); renderAll(); });
   document.getElementById('again').addEventListener('click', async () => { const before = db.counter; await exec(); renderAll(); toast(db.counter === before ? '같은 방으로 인식했어요. 새 번호 없이 기존 발급 순번을 그대로 돌려줘요.' : '새로 발급된 번호가 ' + (db.counter - before) + '개 생겼어요.'); });
   document.getElementById('other').addEventListener('click', async () => { const before = db.counter; st.seedAdd[st.room]++; await exec(); renderAll(); toast('다른 방이라 지문이 달라요. 새 발급 순번 ' + (db.counter - before) + '개를 받았어요.'); });
@@ -274,7 +284,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   document.getElementById('people').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; st.person = +b.dataset.i; renderTop(); renderPerson(); renderDebug(); });
   // TODO(design): 대표/추가 발급 문서 단독 보기 및 공유 버튼의 외관
   function viewDoc(doc){
-    try{sessionStorage.setItem('ibang-certificate',JSON.stringify(doc));location.href='certificate.html?room='+st.room;}catch(e){toast('문서를 저장할 수 없어요.');}
+    try{sessionStorage.setItem('ibang-certificate',JSON.stringify(doc));location.href='certificate.html?room='+st.room+'&v=20261211-6a';}catch(e){toast('문서를 저장할 수 없어요.');}
   }
   function docFrom(x,name){const e=x.main;return {name,title:e.s.name,type:e.s.type,issuer:x.issuer,stats:e.stats,copy:e.s.copy,serial:x.look.serial};}
   document.getElementById('list').addEventListener('click',ev=>{
@@ -283,7 +293,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   });
   const open=document.createElement('button');open.type='button';open.textContent='대표 인증서 보기 / 저장';document.getElementById('rep').after(open);
   open.addEventListener('click',()=>{const p=R.people[st.person];if(p.fallback){const f=p.fallback;viewDoc({name:p.name,title:f.title,type:f.type,issuer:f.issuer,stats:f.stats,copy:f.copy,serial:f.look.serial});}else viewDoc(docFrom(p.rep,p.name));});
-  try{if(await exec())renderAll();}catch(e){toast(e.message);}
+  try{if(await exec())renderAll();}catch(e){showRecovery(e.message||'분석 결과를 불러올 수 없습니다.');}
 })();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>

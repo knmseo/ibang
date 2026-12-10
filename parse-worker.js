@@ -1,4 +1,4 @@
-importScripts('parse.js');
+importScripts('parse.js?v=20261211-6a');
 self.onmessage=async ({data})=>{
   try{
     const files=await Promise.all(data.files.map(async f=>{
