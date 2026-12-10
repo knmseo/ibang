@@ -227,3 +227,27 @@ const absent=E.run(eventChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0
 assert.equal(absent.evals.some(x=>x.s.id==='R029'),false);
 assert.equal(absent.pending.AI.includes('R029'),true);
 console.log('diversity, scoring and bounded AI evidence fixtures passed');
+
+const runsChat={room:{name:'연속 기록'},people:['가','나','다'],msgs:[]};
+const observed=[0,1,2,5,6,7,8,9,10,11,12,40,41,56,63,70,77,84,91,98,105,112];
+for(const day of observed)for(let j=0;j<10;j++)runsChat.msgs.push({a:0,t:day*1440+600+j,type:'text',text:'가 나 다'});
+runsChat.msgs.push({a:1,t:112*1440+700,type:'photo',photoCount:1});
+const runsResult=E.run(runsChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+const dayRun=runsResult.evals.find(e=>e.s.id==='R064'&&e.target==='room');
+const weekRun=runsResult.evals.find(e=>e.s.id==='R062'&&e.target===0);
+assert.equal(JSON.stringify(dayRun.runs),JSON.stringify([[0,3],[5,8],[40,2],[56,1],[63,1],[70,1],[77,1],[84,1],[91,1],[98,1],[105,1],[112,1]]));
+assert.equal(dayRun.v,8);assert.equal(dayRun.pass,true);
+assert.equal(JSON.stringify(weekRun.runs),JSON.stringify([[0,3],[6,1],[8,9]]));
+assert.equal(weekRun.v,9);assert.equal(weekRun.pass,true);
+const runsCards=E.statsCards(runsChat),peakRun=runsCards.find(c=>c.kind==='peakPeriod');
+assert.equal(peakRun.monthlyChars.length,12);
+assert.equal(JSON.stringify(peakRun.monthlyChars),JSON.stringify([330,90,150,90,0,0,0,0,0,0,0,0]));
+assert.equal(peakRun.monthlyChars.reduce((a,b)=>a+b,0),peakRun.totalChars);
+assert.equal(peakRun.chars,330);
+const runsSnap=E.snapshot(runsResult,runsCards);
+assert.equal(runsSnap.version,12);
+assert.equal(JSON.stringify(runsSnap.result.evals.find(e=>e.s.id==='R064').runs),JSON.stringify(dayRun.runs));
+assert.equal(JSON.stringify(runsSnap.result.evals.find(e=>e.s.id==='R062'&&e.target===0).runs),JSON.stringify(weekRun.runs));
+assert.equal(JSON.stringify(runsSnap.cards.find(c=>c.kind==='peakPeriod').monthlyChars),JSON.stringify(peakRun.monthlyChars));
+assert.equal(runsSnap.result.chat.msgs.length,2);
+console.log('Claude handoff: day/week runs and monthly character aggregates passed');
