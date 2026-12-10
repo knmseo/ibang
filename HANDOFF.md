@@ -290,3 +290,8 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [func] 비밀 링크 클라이언트·요청·서버 가드 17개 모의 검사 통과. 실제 암호화 API·Supabase 재배포 및 브라우저 테스트 미검증. 유효 링크 보유자가 접근 가능하므로 공유 금지, 해시 삭제로 폐기. 기존 공개 업로드와 인증서 규칙 변경 없음.
 
 - [func] 동시 변경 병합: SHA-256 링크 생성기 및 기존 공개 anon JWT 게이트웨이 인증을 유지한 v3 자동 배치로 통합. 링크를 새로 만들거나 JWT 설정을 변경할 필요 없음.
+
+- [design] 내보내기 쉽게(디자인 쪽): 업로드 화면 안내를 기기별(아이폰·안드로이드·PC 자동 선택, 탭으로 전환) 단계 아이콘 목록으로, 인스타그램은 다운로드 페이지 바로가기 버튼(`accountscenter.instagram.com/info_and_permissions/dyi/`), 안드로이드에서 설치 가능하면 '이방뭐야 앱 설치' 버튼(`beforeinstallprompt`). `manifest.webmanifest`와 `icons/` 추가, 네 페이지에 연결. 대화방 고르기 화면 추가.
+  TODO(func) — 화면은 준비됨, 아래만 붙여 주세요:
+  1. 공유 받기(안드로이드): `manifest.webmanifest`에 `share_target`(POST, multipart, files: .txt/.csv/.zip/.json/.html)을 추가하고 서비스 워커에서 받은 파일을 IndexedDB에 넣은 뒤 `index.html?shared=1`로 이동. 첫 화면에서 파일을 꺼내 `IBUpload.setFiles(files, app)`를 부르면 업로드 대화상자가 파일이 들어간 채로 열림. 동작하면 `IBUpload.caps.share=true; IBUpload.refresh()` → 안내 단계가 '공유 목록에서 이방뭐야'로 바뀜.
+  2. 인스타그램 전체 .zip: 받은 다운로드 zip을 그대로 읽어 `messages/inbox/*/` 대화방 목록을 만들고, 두 개 이상이면 `await IBUpload.chooseThread([{id,title,people,messages,last}])`로 고르게 해 주세요(취소 시 null). 동작하면 `IBUpload.caps.instaZip=true; IBUpload.refresh()` → 인스타그램에서 .zip 허용, 안내 마지막 단계가 '받은 .zip 그대로 여기로'로 바뀜.

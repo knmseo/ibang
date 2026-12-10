@@ -1,0 +1,16 @@
+{
+  "name": "이방뭐야",
+  "short_name": "이방뭐야",
+  "description": "올해 우리 대화, 정체가 뭐야??",
+  "lang": "ko",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1F3FFF",
+  "theme_color": "#1F3FFF",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

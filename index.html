@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>이방뭐야 · 올해 우리 대화 정체가 뭐야??</title>
 <meta name="description" content="카카오톡, 인스타 DM, 왓츠앱, 라인 대화를 올리면 통계 카드와 사람별 인증서를 발급해 드려요.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F3FFF">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
@@ -63,6 +67,25 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 .up-how summary{padding:11px 14px;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;box-sizing:border-box;display:flex;align-items:center}
 .up-how ol{margin:0;padding:0 16px 14px 34px;font-size:13px;line-height:1.75}
 .up-how .tip{margin:0;padding:0 16px 14px;font-size:12px;color:#5B574E}
+.os{display:flex;gap:4px;padding:0 14px 10px}
+.os[hidden]{display:none}
+.os button{flex:1;min-height:36px;border:1.5px solid #D8D2C3;background:#F4F1E8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:#5B574E}
+.os button[aria-selected=true]{background:#111;color:#FFE45C;border-color:#111}
+.steps{list-style:none;margin:0;padding:0 14px 14px;display:flex;flex-direction:column;gap:6px;counter-reset:s}
+.steps li{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500}
+.steps i{flex:none;width:28px;height:28px;border-radius:8px;background:#111;color:#FFE45C;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px}
+.steps li:last-child i{background:#FF5722;color:#111}
+.ig-link{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 14px 12px;min-height:46px;background:linear-gradient(45deg,#F9CE34,#EE2A7B 50%,#6228D7);color:#fff;font-weight:900;font-size:14px;text-decoration:none;border:2px solid #111}
+.install{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 14px;background:#1F3FFF;color:#fff;border:2px solid #111;box-shadow:3px 3px 0 #111;font:inherit;text-align:left;cursor:pointer}
+.install[hidden]{display:none}
+.install img{border-radius:7px}
+.install b{display:block;font-size:14px}.install small{font-size:12px;opacity:.85}
+.threads{margin-top:6px;padding:16px;background:#fff;border:2.5px solid #111;box-shadow:4px 4px 0 #111}
+.threads h3{margin:0 0 10px;font-size:16px;font-weight:900}
+.threads ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.threads button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 13px;border:1.5px solid #D8D2C3;background:#F4F1E8;font:inherit;text-align:left;cursor:pointer;color:#111;min-height:44px}
+.threads button:hover{border-color:#111;background:#FFE45C}
+.threads b{font-size:14px}.threads span{font-size:12px;color:#5B574E}
 .drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:18px;border:2.5px dashed #111;background:#fff;text-align:center;cursor:pointer;transition:background .15s,transform .15s}
 .drop svg{width:42px;height:42px;color:#1F3FFF}
 .drop b{font-size:15px}.drop small{font-size:12px;color:#5B574E}
@@ -139,7 +162,11 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
         <button type="button" role="radio" aria-checked="false" data-app="whatsapp" class="app"><span class="ai wa">WA</span>왓츠앱</button>
         <button type="button" role="radio" aria-checked="false" data-app="line" class="app"><span class="ai line">LINE</span>라인</button>
       </div>
-      <details class="up-how" id="how"><summary>대화 파일 내보내는 방법</summary><div id="howBody"></div></details>
+      <details class="up-how" id="how"><summary>대화 파일 내보내는 방법</summary>
+        <div class="os" role="tablist" aria-label="기기"><button type="button" role="tab" data-os="ios">아이폰</button><button type="button" role="tab" data-os="android">안드로이드</button><button type="button" role="tab" data-os="pc">PC</button></div>
+        <div id="howBody"></div>
+      </details>
+      <button type="button" class="install" id="installApp" hidden><img src="icons/icon-192.png" alt="" width="28" height="28"><span><b>이방뭐야 앱 설치</b><small>카톡 공유 목록에서 바로 보내기</small></span></button>
       <select id="uploadFormat" class="vh" aria-hidden="true" tabindex="-1"><option value="auto">자동 감지</option><option value="kakao">카카오톡</option><option value="instagram">인스타그램</option><option value="whatsapp">왓츠앱</option><option value="line">라인</option></select>
     </div></section>
 
@@ -158,6 +185,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
     </div></section>
 
     <!-- 3. 시작 -->
+    <div class="threads" id="threads" hidden><h3>어느 대화방이에요?</h3><ul id="threadList"></ul><button type="button" class="up-clear" id="threadCancel">취소</button></div>
     <div class="up-go">
       <button type="button" id="uploadGo" class="go-btn" disabled>인증서 심사 시작 →</button>
       <p id="uploadStatus" class="up-status" role="status" aria-live="polite"></p>
@@ -223,28 +251,65 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
 /* 대화 올리기 화면 동작 (디자인): 업로드·분석 자체는 아래 기존 스크립트가 그대로 함 */
 (function(){
   const $=id=>document.getElementById(id),fmt=$('uploadFormat'),input=$('uploadFiles'),drop=$('drop'),list=$('fileList'),warn=$('fileWarn'),go=$('uploadGo'),status=$('uploadStatus');
+  /* 기기별 내보내기 단계. 글머리 기호: ≡ 메뉴, ⚙ 설정, ↑ 공유, ▢ 파일 */
+  const IG_LINK='https://accountscenter.instagram.com/info_and_permissions/dyi/';
+  const caps=()=>window.IBUpload&&IBUpload.caps||{};
   const HOW={
-    auto:{ol:[],acc:'.txt,.csv,.json,.html,.htm,.zip',hint:'.txt · .csv · .json · .html · .zip'},
-    kakao:{ol:['채팅방 오른쪽 위 ≡ 메뉴','오른쪽 아래 ⚙ 설정 → 대화 내용 내보내기','텍스트만 보내기 → 파일 저장','PC 카톡은 채팅방 ≡ → 대화 내용 → 저장'],acc:'.txt,.csv',hint:'.txt · .csv'},
-    instagram:{ol:['설정 → 계정 센터 → 내 정보 및 권한','내 정보 다운로드 → 정보 일부 → 메시지','형식을 JSON 또는 HTML로 선택하고 요청','압축을 풀고 같은 방의 message_1.json 또는 message_1.html 등 선택'],acc:'.json,.html,.htm',hint:'.json · .html (같은 방, 같은 형식 여러 개 가능)'},
-    whatsapp:{ol:['채팅방에서 상대(방) 이름 누르기','채팅 내보내기 → 미디어 없이','아이폰은 .zip 파일 그대로 또는 압축을 푼 _chat.txt를 넣어 주세요'],acc:'.txt,.zip',hint:'.txt · .zip (_chat.txt 포함)'},
-    line:{ol:['대화방 오른쪽 위 ≡ 메뉴','설정 → 대화 내용 내보내기','.txt 파일 저장'],acc:'.txt',hint:'.txt'}
+    auto:{acc:'.txt,.csv,.json,.html,.htm,.zip',hint:'.txt · .csv · .json · .html · .zip'},
+    kakao:{acc:'.txt,.csv',hint:'.txt · .csv',steps:{
+      ios:[['≡','채팅방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['↑','텍스트 메시지만 보내기'],['▢','파일에 저장'],['↓','여기서 최근 항목 → 파일']],
+      android:[['≡','채팅방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['↑','텍스트만 보내기'],['share','공유 목록에서 이방뭐야','내 파일에 저장'],['↓','여기서 파일 고르기']],
+      pc:[['≡','채팅방 오른쪽 위 메뉴'],['▢','대화 내용 → 저장'],['↓','저장한 .txt를 여기로']]}},
+    instagram:{link:[IG_LINK,'인스타그램 다운로드 페이지 열기'],tip:'준비까지 몇 시간 걸릴 수 있음',steps:{
+      all:[['1','정보 일부 다운로드 → 메시지만'],['2','형식 JSON · 기간 전체 → 요청'],['3','알림이 오면 .zip 다운로드'],['zip','받은 .zip 그대로 여기로','압축 풀고 대화방 폴더의 message_1.json']]}},
+    whatsapp:{acc:'.txt,.zip',hint:'.txt · .zip',steps:{
+      ios:[['☰','채팅방 위쪽 이름'],['↑','채팅 내보내기 → 미디어 없이'],['▢','파일에 저장'],['↓','여기서 .zip 그대로']],
+      android:[['⋮','채팅방 메뉴 → 더보기'],['↑','채팅 내보내기 → 미디어 없이'],['share','공유 목록에서 이방뭐야','내 파일에 저장'],['↓','여기서 파일 고르기']],
+      pc:[['↓','휴대폰에서 내보낸 .zip이나 .txt를 여기로']]}},
+    line:{acc:'.txt',hint:'.txt',steps:{
+      ios:[['≡','대화방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['▢','파일에 저장'],['↓','여기서 파일 고르기']],
+      android:[['≡','대화방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['share','공유 목록에서 이방뭐야','내 파일에 저장'],['↓','여기서 파일 고르기']],
+      pc:[['≡','대화방 메뉴'],['▢','대화 내용 저장'],['↓','저장한 .txt를 여기로']]}}
   };
+  const ua=navigator.userAgent;
+  let os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';
+  function instaAcc(){return caps().instaZip?'.json,.html,.htm,.zip':'.json,.html,.htm';}
+  function renderHow(k){
+    const h=HOW[k];if(!h.steps){$('howBody').innerHTML='';return;}
+    const list=h.steps.all||h.steps[os]||h.steps.ios;
+    document.querySelector('.os').hidden=!!h.steps.all;
+    document.querySelectorAll('.os button').forEach(b=>b.setAttribute('aria-selected',b.dataset.os===os));
+    const shared=caps().share&&installed;
+    const row=s=>{
+      let icon=s[0],text=s[1];
+      if(icon==='share'){icon='↑';text=shared?s[1]:s[2];}
+      if(icon==='zip'){icon='↓';text=caps().instaZip?s[1]:s[2];}
+      return '<li><i aria-hidden="true">'+IB.esc(icon)+'</i><span>'+IB.esc(text)+'</span></li>';
+    };
+    $('howBody').innerHTML=(h.link?'<a class="ig-link" href="'+h.link[0]+'" target="_blank" rel="noopener">'+IB.esc(h.link[1])+' ↗</a>':'')+'<ol class="steps">'+list.map(row).join('')+'</ol>'+(h.tip?'<p class="tip">'+IB.esc(h.tip)+'</p>':'');
+  }
+  document.querySelectorAll('.os button').forEach(b=>b.addEventListener('click',()=>{os=b.dataset.os;renderHow(fmt.value);}));
   function setApp(k){
     document.querySelectorAll('.app').forEach(b=>b.setAttribute('aria-checked',b.dataset.app===k));
     fmt.value=k;const h=HOW[k];
-    $('howBody').innerHTML='<ol>'+h.ol.map(x=>'<li>'+IB.esc(x)+'</li>').join('')+'</ol>'+(h.tip?'<p class="tip">'+IB.esc(h.tip)+'</p>':'');
-    input.accept=h.acc;$('dropHint').textContent=h.hint;
+    renderHow(k);
+    input.accept=k==='instagram'?instaAcc():h.acc;$('dropHint').textContent=k==='instagram'?(caps().instaZip?'.zip · .json · .html':'.json · .html (같은 방, 같은 형식 여러 개 가능)'):h.hint;
     $('orderRow').hidden=!(k==='whatsapp');
     $('how').hidden=k==='auto';if(k!=='auto')$('how').open=true;
+    $('installApp').hidden=!(deferred&&os==='android'&&(k==='kakao'||k==='whatsapp'||k==='line'));
     check();
   }
+  /* 안드로이드 설치: 설치하면 카톡·왓츠앱·라인 공유 목록에 이방뭐야가 나타남 (공유 받기는 GPT가 붙이는 중) */
+  let deferred=null,installed=matchMedia('(display-mode: standalone)').matches;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;setApp(fmt.value);});
+  addEventListener('appinstalled',()=>{deferred=null;installed=true;setApp(fmt.value);IB.toast&&IB.toast('설치했어요');});
+  $('installApp').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice;}catch(e){}deferred=null;setApp(fmt.value);});
   document.querySelectorAll('.app').forEach(b=>b.addEventListener('click',()=>setApp(b.dataset.app)));
   const size=n=>n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
   function check(){
     const fs=Array.from(input.files||[]);let msg='';
     const app=fmt.value,ext=f=>(f.name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
-    const allowed={auto:['txt','csv','json','html','htm','zip'],kakao:['txt','csv'],instagram:['json','html','htm'],whatsapp:['txt','zip'],line:['txt']}[app];
+    const allowed={auto:['txt','csv','json','html','htm','zip'],kakao:['txt','csv'],instagram:caps().instaZip?['json','html','htm','zip']:['json','html','htm'],whatsapp:['txt','zip'],line:['txt']}[app];
     const exts=fs.map(ext),isInsta=x=>['json','html','htm'].includes(x);
     list.innerHTML=fs.map(f=>{const bad=!allowed.includes(ext(f));return '<li class="'+(bad?'bad':'')+'"><b>'+IB.esc(f.name)+'</b><small>'+size(f.size)+'</small></li>';}).join('');
     if(fs.some(f=>!allowed.includes(ext(f))))msg='선택한 앱에서 지원하지 않는 파일 형식입니다. 위 내보내기 방법을 확인해 주세요.';
@@ -264,6 +329,30 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let busy=false;
   go.addEventListener('click',()=>{busy=true;go.classList.add('busy');go.textContent='심사 준비 중';status.classList.remove('err');},true);
   new MutationObserver(()=>{if(busy&&!go.disabled){busy=false;go.classList.remove('busy');go.textContent='인증서 심사 시작 →';status.classList.toggle('err',!!status.textContent);}}).observe(go,{attributes:true,attributeFilter:['disabled']});
+  /* GPT 연결용 (HANDOFF.md 참고)
+     IBUpload.caps.share = true      공유 받기(share_target) 동작 시
+     IBUpload.caps.instaZip = true   인스타그램 전체 .zip 읽기 동작 시
+     IBUpload.setFiles(files, app)   공유로 받은 파일을 화면에 넣고 대화상자를 엶
+     IBUpload.chooseThread(threads)  [{id,title,people,messages,last}] → 고른 id(취소 시 null) Promise */
+  window.IBUpload=Object.assign(window.IBUpload||{},{
+    caps:Object.assign({share:false,instaZip:false},window.IBUpload&&IBUpload.caps||{}),
+    refresh(){setApp(fmt.value);},
+    setFiles(files,app){
+      const dt=new DataTransfer();Array.from(files).forEach(f=>dt.items.add(f));input.files=dt.files;
+      const d=document.getElementById('pick');if(!d.open)d.showModal();
+      setApp(app||'auto');
+    },
+    chooseThread(threads){
+      return new Promise(res=>{
+        const box=$('threads'),ul=$('threadList'),fmtN=n=>Number(n||0).toLocaleString('ko-KR');
+        ul.innerHTML=threads.map((t,i)=>'<li><button type="button" data-i="'+i+'"><b>'+IB.esc(t.title||'이름 없는 대화')+'</b><span>'+(t.people?fmtN(t.people)+'명 · ':'')+(t.messages!=null?fmtN(t.messages)+'개':'')+(t.last?' · '+IB.esc(t.last):'')+'</span></button></li>').join('');
+        box.hidden=false;box.scrollIntoView({block:'nearest'});
+        const done=v=>{box.hidden=true;ul.onclick=null;$('threadCancel').onclick=null;res(v);};
+        ul.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)done(threads[+b.dataset.i].id);};
+        $('threadCancel').onclick=()=>done(null);
+      });
+    }
+  });
   setApp('auto');
 })();
 </script>
