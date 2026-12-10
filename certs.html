@@ -155,6 +155,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 
 <script src="data.js"></script>
 <script src="engine.js"></script>
+<script src="storage.js"></script>
 <script src="common.js"></script>
 <script>
 (async function(){
@@ -171,11 +172,15 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   const ser = (n) => '제 2026-' + String(n).padStart(7, '0') + '호';
   async function exec() {
     let chat;
-    if(st.room==='upload'){chat=await IB.chat('upload');}
-    else{const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);}
-    R=E.run(chat,SPEC,TD,db);save();
+    if(st.room==='upload'){
+      const row=await IB.readSession();
+      if(!row.snapshot){location.replace('stats.html?room=upload');return false;}
+      R=row.snapshot.result;
+      R.issue=(person,id,issuer)=>E.issue(R,TD,db,person,id,issuer);
+    }else{const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);R=E.run(chat,SPEC,TD,db);save();}
     document.getElementById('other').disabled=st.room==='upload';
     if (st.person >= R.people.length) st.person = 0;
+    return true;
   }
   function ticket(look, type, issuer, title, name, stats, copy) {
     const d = DOC[type] || DOC['인증서'], ink = look.ink, light = /^#[A-F0-9]{6}$/i.test(ink) && parseInt(ink.slice(1, 3), 16) > 160;
@@ -211,7 +216,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       const win = b.winner == null ? '환상의 균형' : n[b.winner] + ' 승';
       document.getElementById('battleIn').innerHTML = '<div class="row"><div><div style="font-size:13px;color:#aaa">1:1 대결 · 8라운드</div><div class="score num"><span class="a">' + b.sa + '</span><span class="c"> : </span><span class="b">' + b.sb + '</span></div><div style="font-weight:900;font-size:20px">' + esc(win) + '</div></div>' +
         '<div class="combo"><small>둘의 조합 유형</small><b>' + esc(b.combo) + '</b><div style="font-size:13px;margin-top:4px">' + esc(n[0]) + ' · ' + esc(b.ra) + '  ×  ' + esc(n[1]) + ' · ' + esc(b.rb) + '</div></div></div>' +
-        '<div class="rounds">' + b.rounds.map((r) => '<div class="rd ' + (r.res === 'A' || r.res === 'B' ? r.res : '') + '"><b>' + esc(r.name) + ' · ' + esc(r.anim) + '</b>' + (r.res === 'skip' ? '건너뜀 (데이터 부족)' : r.res === 'tie' ? '막상막하' : esc(n[0]) + ' ' + (r.res === 'A' ? '<span class="w">' + esc(r.show(r.a)) + ' 승</span>' : esc(r.show(r.a))) + ' · ' + esc(n[1]) + ' ' + (r.res === 'B' ? '<span class="w">' + esc(r.show(r.b)) + ' 승</span>' : esc(r.show(r.b)))) + '</div>').join('') + '</div>';
+        '<div class="rounds">' + b.rounds.map((r) => '<div class="rd ' + (r.res === 'A' || r.res === 'B' ? r.res : '') + '"><b>' + esc(r.name) + ' · ' + esc(r.anim) + '</b>' + (r.res === 'skip' ? '건너뜀 (데이터 부족)' : r.res === 'tie' ? '막상막하' : esc(n[0]) + ' ' + (r.res === 'A' ? '<span class="w">' + esc((r.showA ?? r.show(r.a))) + ' 승</span>' : esc((r.showA ?? r.show(r.a)))) + ' · ' + esc(n[1]) + ' ' + (r.res === 'B' ? '<span class="w">' + esc((r.showB ?? r.show(r.b))) + ' 승</span>' : esc((r.showB ?? r.show(r.b))))) + '</div>').join('') + '</div>';
       B.hidden = false;
     } else B.hidden = true;
     document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + (p.eligible ? p.msgs.toLocaleString('ko-KR') + '개' : '자격 미달') + '</small></button>').join('');
@@ -277,7 +282,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   });
   const open=document.createElement('button');open.type='button';open.textContent='대표 인증서 보기 / 저장';document.getElementById('rep').after(open);
   open.addEventListener('click',()=>{const p=R.people[st.person];if(p.fallback){const f=p.fallback;viewDoc({name:p.name,title:f.title,type:f.type,issuer:f.issuer,stats:f.stats,copy:f.copy,serial:f.look.serial});}else viewDoc(docFrom(p.rep,p.name));});
-  await exec(); renderAll();
+  try{if(await exec())renderAll();}catch(e){toast(e.message);}
 })();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>

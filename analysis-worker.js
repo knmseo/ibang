@@ -1,2 +1,17 @@
-self.window=self;importScripts('data.js','engine.js');
-self.onmessage=({data})=>{try{Engine.run(data.chat,SPEC,TD,data.db,{stage:n=>self.postMessage({stage:n})});self.postMessage({db:data.db});}catch(e){self.postMessage({error:e.message});}};
+self.window=self;importScripts('storage.js','data.js','engine.js');
+self.onmessage=async({data})=>{
+  try{
+    let chat;
+    if(data.key==='upload'){
+      await ChatStorage.prune();
+      const row=await ChatStorage.read(data.session);
+      if(row.snapshot){self.postMessage({cards:row.snapshot.cards});self.postMessage({done:true,cached:true});return;}
+      chat=row.raw;
+    }else chat=Engine.gen(Engine.ROOMS[data.key]);
+    self.postMessage({stage:1});
+    const computed=Engine.compute(chat),cards=Engine.statsCards(chat,computed);
+    self.postMessage({cards});
+    const result=Engine.run(chat,SPEC,TD,data.db,{computed,stage:n=>{if(n>1)self.postMessage({stage:n});}});
+    self.postMessage({done:true,db:data.db,...(data.key==='upload'?{snapshot:Engine.snapshot(result,cards)}:{})});
+  }catch(e){self.postMessage({error:e.message||'심사 오류'});}
+};
