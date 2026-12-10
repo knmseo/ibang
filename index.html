@@ -116,18 +116,18 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 <section class="how">
   <h2>올리고, 넘기고, 받기</h2>
   <div class="steps">
-    <div class="step"><b>01</b><h3>대화 내보내기 파일 올리기</h3><p>앱에서 내보낸 대화 파일을 그대로 올려요. 단톡방도 1:1도 돼요.</p></div>
-    <div class="step"><b>02</b><h3>통계 카드 넘겨 보기</h3><p>심사하는 동안 우리 방 통계를 카드로 넘겨 봐요.</p></div>
-    <div class="step"><b>03</b><h3>사람별 인증서 받기</h3><p>한 명당 대표 인증서 1장이 자동으로 나와요. 더 받고 싶으면 기관을 골라 신청해요.</p></div>
+    <div class="step"><b>01</b><h3>대화 내보내기 파일 올리기</h3></div>
+    <div class="step"><b>02</b><h3>통계 카드 넘겨 보기</h3></div>
+    <div class="step"><b>03</b><h3>사람별 인증서 받기</h3></div>
   </div>
   <div class="apps"><span>카카오톡</span><span>인스타그램 DM</span><span>왓츠앱</span><span>라인</span></div>
 </section>
-<footer class="foot">인증서에는 숫자와 시간만 들어가요. 대화 내용은 인증서에 실리지 않아요. · 대화는 브라우저 안에서만 분석합니다.</footer>
+
 
 <dialog id="pick" aria-labelledby="pickT">
   <div class="up">
     <header class="up-hd"><h2 id="pickT">내 대화 올리기</h2><button class="up-x" type="button" id="pickClose" aria-label="닫기">✕</button></header>
-    <p class="up-lead">대화 파일은 이 기기 안에서만 읽어요. 서버로 보내지 않아요.</p>
+    <p class="up-lead">기기 안에서만 분석</p>
 
     <!-- 1. 앱 고르기 (값은 숨긴 #uploadFormat에 그대로 들어감) -->
     <section class="up-step"><div class="up-n">1</div><div class="up-b">
@@ -154,7 +154,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
       </label>
       <ul class="files" id="fileList" aria-live="polite"></ul>
       <p class="warn" id="fileWarn" role="alert" hidden></p>
-      <label class="order" id="orderRow" hidden>날짜 순서 <select id="dateOrder"><option value="dmy">일/월/년</option><option value="mdy">월/일/년</option><option value="ymd">년/월/일</option></select><small>왓츠앱은 휴대폰 언어 설정에 따라 날짜 순서가 달라요</small></label>
+      <label class="order" id="orderRow" hidden>날짜 순서 <select id="dateOrder"><option value="dmy">일/월/년</option><option value="mdy">월/일/년</option><option value="ymd">년/월/일</option></select></label>
     </div></section>
 
     <!-- 3. 시작 -->
@@ -175,7 +175,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
 <script src="data.js?v=20261211-11a"></script>
-<script src="ticket.js?v=20261211-13a"></script>
+<script src="ticket.js?v=20261211-14a"></script>
 <script>
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const F = (n) => { const f = (TD.finishes.find((x) => x[0] === n) || TD.finishes[0]); return { finish: f[0], bg: f[1], holo: f[2], ink: f[3] }; };
@@ -224,7 +224,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
 (function(){
   const $=id=>document.getElementById(id),fmt=$('uploadFormat'),input=$('uploadFiles'),drop=$('drop'),list=$('fileList'),warn=$('fileWarn'),go=$('uploadGo'),status=$('uploadStatus');
   const HOW={
-    auto:{ol:['아래 앱 중 하나를 골라 내보내는 방법을 확인하세요.','파일을 넣으면 앱을 자동으로 알아봐요.'],acc:'.txt,.csv,.json,.html,.htm,.zip',hint:'.txt · .csv · .json · .html · .zip'},
+    auto:{ol:[],acc:'.txt,.csv,.json,.html,.htm,.zip',hint:'.txt · .csv · .json · .html · .zip'},
     kakao:{ol:['채팅방 오른쪽 위 ≡ 메뉴','오른쪽 아래 ⚙ 설정 → 대화 내용 내보내기','텍스트만 보내기 → 파일 저장','PC 카톡은 채팅방 ≡ → 대화 내용 → 저장'],acc:'.txt,.csv',hint:'.txt · .csv'},
     instagram:{ol:['설정 → 계정 센터 → 내 정보 및 권한','내 정보 다운로드 → 정보 일부 → 메시지','형식을 JSON 또는 HTML로 선택하고 요청','압축을 풀고 같은 방의 message_1.json 또는 message_1.html 등 선택'],acc:'.json,.html,.htm',hint:'.json · .html (같은 방, 같은 형식 여러 개 가능)'},
     whatsapp:{ol:['채팅방에서 상대(방) 이름 누르기','채팅 내보내기 → 미디어 없이','아이폰은 .zip 파일 그대로 또는 압축을 푼 _chat.txt를 넣어 주세요'],acc:'.txt,.zip',hint:'.txt · .zip (_chat.txt 포함)'},
@@ -236,7 +236,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     $('howBody').innerHTML='<ol>'+h.ol.map(x=>'<li>'+IB.esc(x)+'</li>').join('')+'</ol>'+(h.tip?'<p class="tip">'+IB.esc(h.tip)+'</p>':'');
     input.accept=h.acc;$('dropHint').textContent=h.hint;
     $('orderRow').hidden=!(k==='whatsapp');
-    if(k!=='auto')$('how').open=true;
+    $('how').hidden=k==='auto';if(k!=='auto')$('how').open=true;
     check();
   }
   document.querySelectorAll('.app').forEach(b=>b.addEventListener('click',()=>setApp(b.dataset.app)));

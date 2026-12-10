@@ -36,7 +36,7 @@
         var pages = c.pages || 0, stack = Math.min(14, Math.max(3, Math.round(Math.log2(pages + 1) * 1.6))), s = '';
         for (var k = 0; k < stack; k++) s += '<rect x="' + (12 + (k % 2) * 3) + '" y="' + (86 - k * 6) + '" width="84" height="22" rx="2"/>';
         var h = (pages * 0.1 / 10).toFixed(1); // 원고지 1장 0.1mm 가정
-        return wrap('<div class="sv-row"><svg class="sv-pages" viewBox="0 0 110 112">' + s + '<path d="M18 ' + (92 - (stack - 1) * 6) + 'h72M18 ' + (98 - (stack - 1) * 6) + 'h72" class="line"/></svg><div class="sv-note"><b>' + fmt(pages) + '장</b>을 쌓으면<br>약 ' + h + 'cm<br><small>원고지 1장 0.1mm 가정</small></div></div>', '원고지 ' + fmt(pages) + '장');
+        return wrap('<div class="sv-row"><svg class="sv-pages" viewBox="0 0 110 112">' + s + '<path d="M18 ' + (92 - (stack - 1) * 6) + 'h72M18 ' + (98 - (stack - 1) * 6) + 'h72" class="line"/></svg><div class="sv-note"><b>' + fmt(pages) + '장</b>을 쌓으면<br>약 ' + h + 'cm</div></div>', '원고지 ' + fmt(pages) + '장');
       }
       case 'laugh': { // 웃음 줄자 vs 랜드마크
         var m = c.meters || 0, marks = [['버스', 12], ['수영장', 50], ['축구장', 105], ['남산타워', 236], ['63빌딩', 250], ['에펠탑', 330], ['롯데타워', 555]];
@@ -51,7 +51,7 @@
       case 'burst': { // 10분 시계: 1분 1칸, 메시지 점
         var cnt = c.count || 0, per2 = cnt / 10, s3 = '';
         for (var t = 0; t < 10; t++) { var a = (t / 10) * Math.PI * 2 - Math.PI / 2, x1 = 55 + Math.cos(a) * 44, y1 = 55 + Math.sin(a) * 44; s3 += '<circle cx="' + x1.toFixed(1) + '" cy="' + y1.toFixed(1) + '" r="' + (3 + Math.min(8, per2 * 0.9)).toFixed(1) + '"/>'; }
-        return wrap('<div class="sv-row"><svg class="sv-clock" viewBox="0 0 110 110"><circle cx="55" cy="55" r="44" class="ring"/>' + s3 + '<path d="M55 55V22M55 55l16 9" class="hand"/></svg><div class="sv-note">10분 동안<br><b>1분에 ' + per2.toFixed(1) + '개</b><br><small>평균 속도</small></div></div>', '10분 동안 ' + cnt + '개');
+        return wrap('<div class="sv-row"><svg class="sv-clock" viewBox="0 0 110 110"><circle cx="55" cy="55" r="44" class="ring"/>' + s3 + '<path d="M55 55V22M55 55l16 9" class="hand"/></svg><div class="sv-note">10분 동안<br><b>1분에 ' + per2.toFixed(1) + '개</b></div></div>', '10분 동안 ' + cnt + '개');
       }
       case 'drip': { // 반응한 사람 수만큼 웃는 얼굴
         var k2 = Math.min(12, c.count || 0), f = '';

@@ -1,6 +1,6 @@
 /* 이방뭐야 1:1 대결 화면 (디자인 담당) — battle.js와 같이 씁니다 */
 .bt{--a:#1F3FFF;--al:#8FA2FF;--b:#FF5722;--bl:#FF8A5C;max-width:420px;margin:0 auto;color:#fff;font-family:'Noto Sans KR',system-ui,sans-serif}
-.bt-stage{position:relative;min-height:600px;padding:18px 20px 20px;border-radius:22px;overflow:hidden;cursor:pointer;background:radial-gradient(120% 90% at 30% 10%,#252525 0%,#131313 55%,#080808 100%);border:1px solid #2A2A2A;box-shadow:0 22px 34px rgba(0,0,0,.5);outline:none;display:flex;flex-direction:column}
+.bt-stage{position:relative;min-height:520px;padding:18px 20px 20px;border-radius:22px;overflow:hidden;cursor:pointer;background:radial-gradient(120% 90% at 30% 10%,#252525 0%,#131313 55%,#080808 100%);border:1px solid #2A2A2A;box-shadow:0 22px 34px rgba(0,0,0,.5);outline:none;display:flex;flex-direction:column}
 .bt-stage:focus-visible{outline:3px solid #FFE45C;outline-offset:3px}
 .bt-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#BDBDBD}
 .bt-score{font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px}.bt-score i{font-style:normal}.bt-score .a{color:var(--al)}.bt-score .b{color:var(--bl)}
