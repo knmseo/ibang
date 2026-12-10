@@ -98,7 +98,7 @@ main.wrap>section{margin-block:24px}
   <!-- TODO(design): preserve the room awards / selected person / issuer grid hierarchy. -->
   <section aria-label="채팅방 공통 표창장"><h2 id="awardLbl">표창장 · 채팅방 공통</h2><div class="shared" id="awards"></div></section>
   <nav class="people" id="people" aria-label="참여자 선택"></nav>
-  <section aria-label="개인 인증서"><h2 id="repLbl">인증서</h2><div class="shared" id="rep"></div><div class="why" id="repWhy"></div></section>
+  <section aria-label="개인 인증서"><h2 id="repLbl">인증서</h2><div class="shared" id="rep" tabindex="0" role="region" aria-label="인증서 3장, 가로로 스크롤"></div><div class="why" id="repWhy"></div></section>
   <section aria-label="개인 진단서"><h2 id="diagnosisLbl">진단서</h2><div class="shared" id="diagnoses"></div></section>
   <section id="otherPersonal" aria-label="추가 개인 문서" hidden><h2>기타 발급 문서</h2><div class="shared" id="personalExtras"></div></section>
   <section aria-label="기관별 신청"><h2 id="listLbl">기관별 신청</h2><p>기관마다 가장 적합한 최대 두 명에게 각각 한 장을 발급합니다.</p><div id="list" class="issuer-grid"></div><p id="issuerResult" role="status"></p><div class="shared" id="issuerIssued"></div></section>
@@ -136,6 +136,11 @@ main.wrap>section{margin-block:24px}
 body.debug .dbg{display:block}
 /* Uniform 340px ticket width; 374px outer cell includes padding and border. */
 .shared{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,374px),374px));gap:12px;justify-content:start;align-items:start}
+/* Personal certificates stay in one row; only this region scrolls horizontally. */
+#rep{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:374px;justify-content:start;align-items:start;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+#rep>.it{scroll-snap-align:start;min-width:0}
+#rep:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+@media(max-width:410px){#rep{grid-auto-columns:min(374px,100%)}}
 .shared>.it{box-sizing:border-box;width:100%;min-width:0;margin-bottom:0}
 .shared .tk{box-sizing:border-box;width:340px;max-width:100%;min-width:0;overflow-wrap:anywhere}
 .tk .hd>span,.tk .stub>span{min-width:0;overflow-wrap:anywhere}
@@ -179,8 +184,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   <div id="pend"></div>
 </section>
 
-<script src="data.js?v=20261211-7d"></script>
-<script src="engine.js?v=20261211-7d"></script>
+<script src="data.js?v=20261211-7e"></script>
+<script src="engine.js?v=20261211-7e"></script>
 <script src="storage.js?v=20261211-7a"></script>
 <script src="common.js?v=20261211-7a"></script>
 <script>
@@ -300,7 +305,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     document.getElementById('pendNote').textContent = '문맥 판단이 필요한 ' + ai.length + '개는 1월 AI 단계에서, 데이터가 부족한 ' + dt.length + '개는 규칙을 바꾼 뒤 판정해요.';
     document.getElementById('pend').innerHTML = '<div class="lbl">AI 단계</div><div class="pend">' + ai.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div><div class="lbl" style="margin-top:14px">데이터 · 규칙 보완 필요</div><div class="pend">' + dt.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div>';
   }
-  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261211-7d'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
+  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261211-7e'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
   function renderAll() { document.querySelector('header h1 + p').textContent='채팅방 공통 표창장과 개인 인증서·진단서를 확인하고 기관별로 신청하세요.'; syncUrl(); renderTop(); renderPerson(); renderShared(); renderDebug(); }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
