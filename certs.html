@@ -175,6 +175,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     if(st.room==='upload'){
       const row=await IB.readSession();
       if(!row.snapshot){location.replace('stats.html?room=upload');return false;}
+      if(row.snapshot.version!==E.SNAPSHOT_VERSION){location.replace('stats.html?room=upload');return false;}
       R=row.snapshot.result;
       R.issue=(person,id,issuer)=>E.issue(R,TD,db,person,id,issuer);
     }else{const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);R=E.run(chat,SPEC,TD,db);save();}
@@ -219,7 +220,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
         '<div class="rounds">' + b.rounds.map((r) => '<div class="rd ' + (r.res === 'A' || r.res === 'B' ? r.res : '') + '"><b>' + esc(r.name) + ' · ' + esc(r.anim) + '</b>' + (r.res === 'skip' ? '건너뜀 (데이터 부족)' : r.res === 'tie' ? '막상막하' : esc(n[0]) + ' ' + (r.res === 'A' ? '<span class="w">' + esc((r.showA ?? r.show(r.a))) + ' 승</span>' : esc((r.showA ?? r.show(r.a)))) + ' · ' + esc(n[1]) + ' ' + (r.res === 'B' ? '<span class="w">' + esc((r.showB ?? r.show(r.b))) + ' 승</span>' : esc((r.showB ?? r.show(r.b))))) + '</div>').join('') + '</div>';
       B.hidden = false;
     } else B.hidden = true;
-    document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + (p.eligible ? p.msgs.toLocaleString('ko-KR') + '개' : '자격 미달') + '</small></button>').join('');
+    document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + (p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일'+(p.eligible?'':' · 자격 미달')) + '</small></button>').join('');
   }
   function renderPerson() {
     const p = R.people[st.person];
@@ -229,7 +230,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       rep.innerHTML = ticket(f.look, f.type, f.issuer, f.title, p.name, f.stats, f.copy);
       why.textContent = f.reason + '.';
       document.getElementById('listLbl').textContent = '발급 가능 목록 · 0개';
-      list.innerHTML = '<div class="it"><div class="m">' + (f.kind === 'observer' ? '자격 기준 미달이라 판정한 항목이 없어요. 관찰자 인증서 1장만 발급돼요.' : '기준을 넘은 항목이 없어서 방 안 지분이 가장 높은 역할로 기본 인증서를 발급했어요.') + '</div></div>';
+      list.innerHTML = '<div class="it"><div class="m">' + (f.kind === 'observer' ? '공통 자격은 메시지 '+E.ELIGIBILITY.messages+'개 및 활동 '+E.ELIGIBILITY.days+'일 이상이에요. 관찰자 인증서 1장만 발급돼요.' : '기준을 넘은 항목이 없어서 방 안 지분이 가장 높은 역할로 기본 인증서를 발급했어요.') + '</div></div>';
       return;
     }
     const m = p.rep.main;

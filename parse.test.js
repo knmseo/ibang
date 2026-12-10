@@ -88,3 +88,19 @@ assert.equal(E.spamCounts(rc)[0],40);assert.equal(rr.evals.find(x=>x.it.id==='R1
 const large={room:{name:'많음'},people:['가','나'],msgs:Array.from({length:40001},(_,i)=>({a:i%2,t:i,type:'text',text:'안녕'}))};
 assert.equal(E.run(large,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).evals.find(x=>x.it.id==='R096').pass,true);
 console.log('remaining DATA fixtures passed');
+
+const cutoffPeople=['정확히 충족','이틀','메시지 부족','3일 초과'];
+const cutoffMsgs=[];
+for(const [a,count,days] of [[0,100,3],[1,100,2],[2,99,3],[3,100,4]]){
+  for(let i=0;i<count;i++)cutoffMsgs.push({a,t:(i%days)*1440+480+Math.floor(i/days),type:i%3===0?'photo':i%3===1?'emoticon':'text',...(i%3===2?{text:'안녕'}:{})});
+}
+cutoffMsgs.sort((a,b)=>a.t-b.t);
+const cutoffChat={room:{name:'자격'},people:cutoffPeople,msgs:cutoffMsgs};
+const cutoffResult=E.run(cutoffChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+assert.equal(cutoffResult.people.map(p=>p.eligible).join(','),'true,false,false,true');
+assert.equal(cutoffResult.people.map(p=>p.days).join(','),'3,2,3,4');
+assert.equal(cutoffResult.people[1].fallback.kind,'observer');
+assert.equal(cutoffResult.people[1].fallback.reason.includes('활동 2/3일'),true);
+assert.equal(cutoffResult.people[2].fallback.reason.includes('메시지 99/100개'),true);
+assert.equal(E.snapshot(cutoffResult,E.statsCards(cutoffChat)).version,E.SNAPSHOT_VERSION);
+console.log('eligibility boundary fixtures passed');
