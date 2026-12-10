@@ -52,25 +52,35 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .inter button:disabled{opacity:.5;cursor:wait}
 </style>
 <style>
-/* TODO(design): refine the statistics detail dialog while preserving its data and controls. */
-.card .detail-button{position:absolute;right:18px;bottom:16px;min-height:36px;padding:0 12px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.card{padding-bottom:64px}
-/* 상세보기: 통계 카드와 같은 종이 카드에 핀 */
-#statDetail{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:85vh;overflow:visible;border:2px solid #111;border-radius:26px;padding:30px 24px 22px;background:#F4F1E8;color:#111;box-shadow:0 22px 34px rgba(0,0,0,.6);transform:rotate(-1deg)}
-#statDetail[open]{animation:sdIn .35s cubic-bezier(.2,.8,.2,1.2)}
-@keyframes sdIn{from{opacity:0;transform:translateY(30px) rotate(3deg) scale(.96)}to{opacity:1;transform:rotate(-1deg)}}
-#statDetail::before{content:'';position:absolute;top:-12px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.75) 0 14%,#E53935 18% 100%);box-shadow:0 5px 7px rgba(0,0,0,.45)}
-#statDetail::backdrop{background:rgba(0,0,0,.72)}
-#statDetail #detailBody{max-height:calc(85vh - 160px);overflow:auto}
-#statDetail h2{margin:0 0 16px;padding-bottom:10px;border-bottom:2px dashed currentColor;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:30px;line-height:1.1}
-#statDetail dl{display:flex;flex-direction:column;gap:10px;margin:0}
-#statDetail dl>dt{display:flex;align-items:baseline;gap:6px;font-size:13px;color:#5B574E}
-#statDetail dl>dt::after{content:'';flex:1;border-bottom:1.5px dotted #111;opacity:.4;min-width:12px}
-#statDetail dd{margin:-30px 0 0 auto;padding-left:8px;background:#F4F1E8;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-size:18px;text-align:right;overflow-wrap:anywhere;max-width:62%}
-#statDetail h3{margin:20px 0 6px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:#5B574E}
-#statDetail p,#statDetail li{margin:0;overflow-wrap:anywhere;line-height:1.6;font-size:13px}
-#statDetail details{margin-top:12px;font-size:13px}#statDetail summary{cursor:pointer;min-height:32px;font-weight:700}
-#statDetail button{margin-top:18px;min-height:48px;width:100%;cursor:pointer;background:#111;color:#FFE45C;border:0;border-radius:999px;font:inherit;font-weight:900;font-size:15px}
+/* 상세보기: 카드를 뒤집으면 뒷면에 상세 수치 (디자인 담당) */
+.card{--r:0deg;--fy:0deg;transform:rotate(var(--r)) rotateY(var(--fy))!important;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1);padding:0!important}
+.card:nth-child(odd){--r:-1.5deg}.card:nth-child(even){--r:1.3deg}
+.card.flipped{--fy:180deg}
+.card .cf,.card .cb{position:absolute;inset:0;border-radius:24px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.card .cf{display:flex;flex-direction:column;padding:26px 24px 64px}
+.card .cb{transform:rotateY(180deg);background:inherit;padding:26px 24px 20px;display:flex;flex-direction:column;overflow:hidden}
+.card .pin,.card .tape{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.flip-btn{position:absolute;right:18px;bottom:16px;min-height:36px;padding:0 14px;border:1.5px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.flip-btn::after{content:' ↻'}
+.cb .bk{font-family:'JetBrains Mono',monospace;font-size:11px;opacity:.7}
+.cb h3{margin:6px 0 0;padding-bottom:12px;border-bottom:2px dashed currentColor;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:30px;line-height:1.1;word-break:keep-all}
+.cb .rows{margin-top:16px;display:flex;flex-direction:column;gap:11px;overflow:auto;min-height:0;flex:1}
+.cb .row{display:flex;align-items:baseline;gap:6px;font-size:13px}
+.cb .row span{min-width:0;opacity:.75}
+.cb .row i{flex:1;min-width:12px;border-bottom:1.5px dotted currentColor;opacity:.4}
+.cb .row b{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:18px;text-align:right;max-width:60%;overflow-wrap:anywhere}
+.cb .how{margin-top:14px;padding:12px 14px;border:1.5px solid currentColor;border-radius:14px;font-size:12px;line-height:1.6}
+.cb .how small{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;opacity:.7;margin-bottom:4px}
+.cb .flip-btn{position:static;align-self:center;margin-top:14px}
+.cb .flip-btn::after{content:' ↺'}
+/* 앞면 글자 크기 (통계 카드 디자인) */
+.cf .k{margin-right:72px}
+.cf .big{margin-top:24px;font-size:clamp(40px,15vw,64px);line-height:1;letter-spacing:-.5px;overflow-wrap:anywhere}
+.cf>p:not(.lead){margin:16px 0 0;font-size:14px;line-height:1.65}
+.cf>.big+p{margin-top:18px}
+.cf .lead{margin-top:auto;padding-top:14px;font-size:16px}
+.cf .bars,.cf svg{margin-top:18px}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
 </head>
 <body>
@@ -93,11 +103,6 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   <div class="box"><div class="slot">전면 광고 영역<br>페이지 이동 시 표시 · 테스트 자리</div><button type="button" id="skip">닫고 인증서 보기 →</button></div>
 </div>
 
-<dialog id="statDetail" aria-labelledby="detailTitle">
-  <h2 id="detailTitle">상세보기</h2>
-  <div id="detailBody"></div>
-  <form method="dialog"><button type="submit">닫기</button></form>
-</dialog>
 <script src="data.js?v=20261211-9a"></script>
 <script src="engine.js?v=20261211-9b"></script>
 <script src="storage.js?v=20261211-9a"></script>
@@ -107,11 +112,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   var E = window.Engine, esc = IB.esc, key = IB.room();
   // Placeholders only: no third-party ad requests or conversation data sharing.
   var inter=document.getElementById('inter'),skip=document.getElementById('skip'),bottomAd=document.getElementById('bottomAd'),cardAds=document.getElementById('cardAds');
-  var transitionShown=false,adSlots=[],detailDialog=document.getElementById('statDetail');
+  var transitionShown=false,adSlots=[];
   function setAdVisible(el,visible){el.hidden=!visible;el.style.display=visible?'':'none';}
   setAdVisible(bottomAd,false);setAdVisible(inter,false);
-  function syncAds(){var privateOpen=detailDialog.open||!!document.querySelector('details[data-private][open]');adSlots.forEach((el,i)=>setAdVisible(el,rendered&&finished&&!privateOpen&&i===cur));setAdVisible(bottomAd,rendered&&finished&&!privateOpen);}
-  function openTransition(){if(transitionShown||document.querySelector('details[data-private][open]'))return false;transitionShown=true;inter.hidden=false;inter.style.display='';inter.classList.add('on');skip.focus();return true;}
+  function syncAds(){var privateOpen=false;adSlots.forEach((el,i)=>setAdVisible(el,rendered&&finished&&!privateOpen&&i===cur));setAdVisible(bottomAd,rendered&&finished&&!privateOpen);}
+  function openTransition(){if(transitionShown)return false;transitionShown=true;inter.hidden=false;inter.style.display='';inter.classList.add('on');skip.focus();return true;}
   function closeTransition(){inter.classList.remove('on');setAdVisible(inter,false);location.href='certs.html?room='+key+'&v=20261211-9b';}
   skip.addEventListener('click',closeTransition);
   inter.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeTransition();}else if(e.key==='Tab'){e.preventDefault();skip.focus();}});
@@ -158,11 +163,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   function card(i,inner){
     var top=PIN[i]?'<div class="pin" aria-hidden="true" style="background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.75) 0 14%,'+PIN[i]+' 18% 100%)"></div>':'<div class="tape" aria-hidden="true"></div>';
     var save='<button class="save" type="button" style="background:'+INK[i]+';color:'+COL[i]+'">저장</button>';
-    cards.push('<article class="card" style="background:'+COL[i]+';color:'+INK[i]+(i===6?';border-color:#FFE45C':'')+'" aria-roledescription="카드">'+top+save+inner+'<button class="detail-button" type="button" data-detail="'+i+'">상세보기</button></article>');
+    cards.push('<article class="card" style="background:'+COL[i]+';color:'+INK[i]+(i===6?';border-color:#FFE45C':'')+'" aria-roledescription="카드">'+top+'<div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+i+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true"></div></article>');
   }
   var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=v=>'<p class="lead">'+esc(v)+'</p>';
   // Private excerpts only when explicitly revealed. Never included in saved cards.
-  var privateText=(v,label)=>v?'<details data-private><summary>'+esc(label||'대화 내용 보기')+'</summary><p style="overflow-wrap:anywhere">'+esc(v)+'</p></details>':'';
+  var privateText=()=>''; // 대화 내용(문장·단어·사이트)은 카드에 보이지 않음
   function bars(rows){return '<div class="bars">'+rows.map(x=>'<div><div class="l"><span>'+esc(x.name)+'</span><span>'+esc(x.label)+'</span></div><i style="background:currentColor;width:'+Math.max(0,Math.min(100,x.share))+'%"></i></div>').join('')+'</div>';}
   function render(c){
     switch(c.kind){
@@ -222,14 +227,15 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'tagged':heading='가장 많이 태그된 사람';item('참여자',c.name);item('태그 횟수',fmt(c.count)+'회');method='@이후 이름이 참여자명과 정확히 일치하는 멘션만 집계합니다.';break;
       default:heading='통계';method='집계 가능한 기록입니다.';
     }
-    return {heading,html:'<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><h3>집계 기준</h3><p>'+esc(method)+'</p>'+extra};
+    return {heading,rows,method};
   }
-  detailDialog.addEventListener('close',()=>{document.getElementById('detailBody').innerHTML='';syncAds();});
   data.forEach((c,i)=>card(i,render(c)));
   // Ad placeholders are hidden while any private excerpt is open.
   var track = document.getElementById('track');
   track.innerHTML = cards.join('');
-  track.addEventListener('click',function(e){const detail=e.target.closest('[data-detail]');if(detail){const item=data[Number(detail.dataset.detail)];if(!item)return;const d=statDetail(item);document.getElementById('detailTitle').textContent=d.heading;document.getElementById('detailBody').innerHTML=d.html;detailDialog.showModal();syncAds();return;}if(!e.target.closest('.save'))return;var card=e.target.closest('.card').cloneNode(true);card.querySelector('.save').remove();card.querySelector('.detail-button')?.remove();card.querySelectorAll('[data-private]').forEach(x=>x.remove());var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([card.innerText],{type:'text/plain;charset=utf-8'}));a.download='ibang-stat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+  function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3><div class="rows">'+d.rows.map(function(r){return '<div class="row"><span>'+esc(r[0])+'</span><i></i><b>'+esc(r[1])+'</b></div>';}).join('')+'</div>'+(d.method?'<div class="how"><small>집계 기준</small>'+esc(d.method)+'</div>':'')+'<button class="flip-btn" type="button" data-unflip>앞면 보기</button>';}
+  function flip(card,on){var b=card.querySelector('.cb'),f=card.querySelector('.cf');if(on&&!b.dataset.ready){b.innerHTML=back(data[[].indexOf.call(track.children,card)]);b.dataset.ready=1;}card.classList.toggle('flipped',on);b.setAttribute('aria-hidden',!on);f.setAttribute('aria-hidden',on);card.querySelector('[data-flip]').setAttribute('aria-expanded',on);(on?b:f).querySelector('.flip-btn').focus({preventScroll:true});}
+  track.addEventListener('click',function(e){var fb=e.target.closest('[data-flip]'),ub=e.target.closest('[data-unflip]');if(fb||ub){flip(e.target.closest('.card'),!!fb);return;}if(!e.target.closest('.save'))return;var card=e.target.closest('.card').querySelector('.cf').cloneNode(true);card.querySelector('.save').remove();card.querySelector('.flip-btn')?.remove();var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([card.innerText],{type:'text/plain;charset=utf-8'}));a.download='ibang-stat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
   var n = cards.length, cur = 0, dots = document.getElementById('dots');
   adSlots=Array.from({length:n},(_,i)=>{const el=document.createElement('aside');el.className='ad';el.dataset.adSlot='stat-card-'+(i+1);el.setAttribute('aria-label','통계 카드 '+(i+1)+' 광고 영역');el.textContent='광고 영역 · 320 × 100';setAdVisible(el,false);cardAds.appendChild(el);return el;});
   track.addEventListener('toggle',syncAds,true);
