@@ -173,7 +173,7 @@
       out += '<div class="tk-run' + (k === bi ? ' best' : '') + '" style="flex:' + Math.max(0.32, r.n / max).toFixed(3) + '"><i></i><b>' + r.n + u + '</b><small>' + esc(r.a) + (r.b && r.b !== r.a ? '–' + esc(r.b) : '') + '</small></div>';
       prev = k;
     });
-    return '<section><div class="tk-mono tk-k tk-row"><span>연속 기록</span><span>최장 ' + R[bi].n + u + ' · 총 ' + R.length + '번 이어짐</span></div><div class="tk-runs">' + out + '</div></section>';
+    return '<section><div class="tk-mono tk-k tk-row"><span>연속 기록</span><span>최장 ' + R[bi].n + u + ' · 총 ' + (d.runTotal || R.length) + '번 이어짐</span></div><div class="tk-runs">' + out + '</div></section>';
   }
   /* 기준 대비 반원 게이지: 기준을 몇 배로 넘겼나 */
   function gauge(d) {
@@ -377,6 +377,10 @@ document.addEventListener('click', function (e) {
       .then(function () { b.disabled = false; b.textContent = txt; });
   } else {
     if (!IB.certLink) return;
-    IB.shareLink(IB.certLink(o), o.title).then(function (r) { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(function () { IB.toast('링크를 만들 수 없어요'); });
+    // 짧은 주소: IB.shortenLink(긴 주소)가 있으면 1.5초까지 기다렸다가 짧은 주소로, 아니면 긴 주소로
+    var long = IB.certLink(o), wait = IB.shortenLink ? Promise.race([IB.shortenLink(long).catch(function () { return long; }), new Promise(function (r) { setTimeout(function () { r(long); }, 1500); })]) : Promise.resolve(long);
+    wait.then(function (url) { return IB.shareLink(url, o.title); })
+      .then(function (r) { if (r === 'copied') IB.toast('링크를 복사했어요'); })
+      .catch(function () { IB.toast('링크를 만들 수 없어요'); });
   }
 });

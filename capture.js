@@ -87,18 +87,54 @@
   /* ---------- 링크: 주소 # 뒤에 압축 없이 base64url JSON ---------- */
   var b64 = function (s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   var unb64 = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); };
+  /* v2 링크: 다시 찾을 수 있는 글(항목 이름·설명·기준·기관 이름)은 빼고 번호와 숫자만 담음.
+     certificate.html이 data.js(SPEC·TD)와 ticket.js에서 글을 다시 채움. 다른 참여자 이름은 넣지 않음. */
+  var ISS = function () { return window.TD && TD.issuerMark ? Object.keys(TD.issuerMark) : []; };
+  var finIdx = function (name) { var F = (window.TD && TD.finishes) || []; for (var i = 0; i < F.length; i++) if (F[i][0] === name) return i; return -1; };
+  var r2 = function (v) { return v == null || !isFinite(v) ? null : Math.round(v * 100) / 100; };
   IB.certLink = function (o) {
-    var L = o.look || {}, d = o.detail || null;
-    var p = { v: 1, i: o.issuer, t: o.type, ti: o.title, n: o.name, r: o.room || '', id: o.rid || '', c: o.copy || '', s: o.stats || [],
-      l: { f: L.finish, n: L.noise, e: L.edge, s: L.serial, a: L.article, p: L.paper ? 1 : 0 } };
-    if (d) p.d = { c: d.crit || '', sc: d.score, pa: d.parts, s: d.stats, e: d.est || '', u: d.unit || '', th: d.thr, lo: d.lower ? 1 : 0,
-      // 다른 사람 이름은 링크에 넣지 않음: 받는 사람만 이름, 나머지는 순위만
-      ru: d.runs ? d.runs.map(function (r) { return [r.n, r.a, r.b, r.gapBefore]; }) : undefined, ruu: d.runUnit,
-      rk: (d.ranks || []).map(function (x, k) { return [x.me ? o.name : (k + 1) + '위', x.v, x.label, x.me ? 1 : 0]; }), w: d.weights };
+    var L = o.look || {}, d = o.detail, spec = window.SPEC && o.rid && SPEC[o.rid];
+    var ii = ISS().indexOf(o.issuer), fi = finIdx(L.finish), art = /(\d+)조 제(\d+)항/.exec(L.article || '');
+    var p = [2, o.rid || '', ii >= 0 ? ii : o.issuer, o.name, o.room || '', (o.stats || []).map(function (x) { return [x[0], x[1]]; }),
+      [fi >= 0 ? fi : L.finish, L.noise, L.edge, L.serial, art ? [+art[1], +art[2]] : 0, L.paper ? 1 : 0]];
+    // 항목 글을 SPEC에서 못 찾는 문서(관찰자 인증서 등)만 글을 직접 담음
+    p.push(spec ? 0 : [o.type, o.title, o.copy || '', d && d.crit || '']);
+    if (d) {
+      var me = -1, rv = (d.ranks || []).map(function (x, k) { if (x.me) me = k; return r2(x.v); });
+      var runs = null;
+      if (d.runs && d.runs.length) { // 그래프에 보이는 앞·최장·뒤 3구간만
+        var bi = 0; d.runs.forEach(function (r, k) { if (r.n > d.runs[bi].n) bi = k; });
+        runs = [d.runUnit === '주' ? 1 : 0, d.runs.length, [bi - 1, bi, bi + 1].filter(function (k) { return k >= 0 && k < d.runs.length; }).map(function (k) { var r = d.runs[k]; return [r.n, r.start != null ? r.start : null, r.gapBefore, k === bi ? 1 : 0, r.a, r.b]; })];
+      }
+      p.push([r2(d.score), d.parts ? [r2(d.parts.margin), r2(d.parts.rare), r2(d.parts.fun)] : 0, d.thr == null ? null : d.thr, d.unit || '', d.lower ? 1 : 0, rv, me, runs, d.weights ? [d.weights.margin, d.weights.rare, d.weights.fun] : 0]);
+    }
     var base = location.href.replace(/[^/]*([?#].*)?$/, '');
-    return base + 'certificate.html#c=' + b64(JSON.stringify(p));
+    return base + 'certificate.html#' + b64(JSON.stringify(p));
   };
+  function fromV2(p) {
+    var F = (window.TD && TD.finishes) || [], lk = p[6], f = typeof lk[0] === 'number' ? F[lk[0]] : F.filter(function (x) { return x[0] === lk[0]; })[0];
+    f = f || F[0] || ['', '#111', '', '#fff'];
+    var spec = window.SPEC && p[1] && SPEC[p[1]], tx = p[7] || [];
+    var o = { rid: p[1], issuer: typeof p[2] === 'number' ? ISS()[p[2]] : p[2], name: p[3], room: p[4], stats: p[5],
+      type: spec ? spec.type : tx[0], title: spec ? spec.name : tx[1], copy: spec ? spec.copy : tx[2],
+      look: { finish: f[0], bg: f[1], holo: f[2], ink: f[3], noise: lk[1], edge: lk[2], serial: lk[3], article: lk[4] ? '제' + lk[4][0] + '조 제' + lk[4][1] + '항' : '', paper: !!lk[5] } };
+    var d = p[8];
+    if (d) {
+      o.detail = { crit: spec ? spec.crit : tx[3], score: d[0], parts: d[1] ? { margin: d[1][0], rare: d[1][1], fun: d[1][2] } : null, thr: d[2], unit: d[3], lower: !!d[4], stats: p[5],
+        weights: d[8] ? { margin: d[8][0], rare: d[8][1], fun: d[8][2] } : undefined,
+        ranks: (d[5] || []).map(function (v, k) { return { name: k === d[6] ? p[3] : (k + 1) + '위', v: v, me: k === d[6] }; }) };
+      if (d[7]) { o.detail.runUnit = d[7][0] ? '주' : '일'; o.detail.runs = d[7][2].map(function (r) { return { n: r[0], gapBefore: r[2], a: r[4], b: r[5] }; }); o.detail.runTotal = d[7][1]; }
+    }
+    return o;
+  }
   IB.readCertLink = function () {
+    var h = location.hash.slice(1);
+    try {
+      if (h && !/^c=/.test(h)) { var p2 = JSON.parse(unb64(h)); if (p2[0] === 2) return fromV2(p2); }
+    } catch (e) {}
+    return readV1();
+  };
+  function readV1() {
     var m = /[#&]c=([^&]+)/.exec(location.hash); if (!m) return null;
     try {
       var p = JSON.parse(unb64(m[1])), F = (window.TD && TD.finishes) || [], f = F.filter(function (x) { return x[0] === p.l.f; })[0] || F[0] || ['', '#111', '', '#fff'];
@@ -109,7 +145,7 @@
         ranks: (p.d.rk || []).map(function (x) { return { name: x[0], v: x[1], label: x[2], me: !!x[3] }; }) };
       return o;
     } catch (e) { return null; }
-  };
+  }
   IB.shareLink = function (url, title) {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ url: url, title: title || '이방뭐야' }).then(function () { return 'shared'; }, function (e) { if (e && e.name === 'AbortError') return 'cancel'; throw e; });
     if (navigator.clipboard) return navigator.clipboard.writeText(url).then(function () { return 'copied'; });
