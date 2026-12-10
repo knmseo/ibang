@@ -80,7 +80,33 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .cf>.big+p{margin-top:18px}
 .cf .lead{margin-top:auto;padding-top:14px;font-size:16px}
 .cf .bars,.cf svg{margin-top:18px}
-@media (prefers-reduced-motion:reduce){.card{transition:none}}
+/* 통계 인포그래픽 (statviz.js) */
+.sv{margin-top:18px}
+.sv svg{display:block;fill:currentColor;stroke:currentColor}
+.sv-ends{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px;font-weight:700;opacity:.75}
+.sv-meter,.sv-time{position:relative;height:22px;border:2px solid currentColor;border-radius:11px;overflow:hidden}
+.sv-meter i,.sv-time i{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:currentColor;border-radius:0 9px 9px 0}
+.sv-time{height:16px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/7 - 1px),currentColor calc(100%/7 - 1px) calc(100%/7));background-blend-mode:normal}
+.sv-time::after{content:'';position:absolute;inset:0;background:inherit;opacity:.15}
+.sv-dots{width:100%;height:auto;stroke:none!important}.sv-dots .off{opacity:.18}
+.sv-row{display:flex;align-items:center;gap:14px}
+.sv-pages{width:110px;flex:none;stroke:none!important}.sv-pages rect{fill:currentColor;opacity:.9}.sv-pages rect:nth-child(odd){opacity:.65}.sv-pages .line{fill:none;stroke:currentColor;stroke-width:1;opacity:.3}
+.sv-note{font-size:13px;line-height:1.5}.sv-note b{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:20px}.sv-note small{opacity:.7;font-size:10px}
+.sv-ruler{position:relative;height:56px;margin-top:6px}
+.sv-ruler i{position:absolute;left:0;top:0;height:14px;width:var(--w);border-radius:7px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 9px)}
+.sv-ruler span{position:absolute;top:22px;transform:translateX(-50%);font-size:10px;font-weight:700;white-space:nowrap;opacity:.8}
+.sv-ruler span b{display:block;width:2px;height:8px;margin:0 auto 2px;background:currentColor}
+.sv-pol{width:100%;height:110px;stroke:none!important}.sv-pol .pol{fill:#fff;stroke:#111!important;stroke-width:2}.sv-pol .pic{fill:currentColor;opacity:.85}
+.sv-clock{width:110px;flex:none}.sv-clock .ring{fill:none;stroke-width:2;stroke-dasharray:3 4;opacity:.5}.sv-clock circle:not(.ring){stroke:none;opacity:.9}.sv-clock .hand{fill:none;stroke-width:3;stroke-linecap:round}
+.sv-faces{display:flex;flex-wrap:wrap;gap:6px}
+.sv-face{width:34px;height:34px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-size:15px;animation:svPop .4s cubic-bezier(.2,.8,.2,1.4) both}
+@keyframes svPop{from{transform:scale(0)}}
+.sv-bubble{position:relative;height:40px}
+.sv-bubble span{position:absolute;left:0;top:0;bottom:0;width:var(--w);border:2px solid currentColor;border-radius:18px 18px 18px 4px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 7px);background-clip:content-box;padding:8px 10px;box-sizing:border-box}
+.sv-tally{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.sv-tally span{width:22px;height:22px;border-radius:6px;border:1.5px solid currentColor;display:grid;place-items:center;font-size:12px;font-weight:900}
+.sv-tally em{font-style:normal;font-weight:900;font-size:13px;margin-left:4px}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.sv-face{animation:none}}
 </style>
 </head>
 <body>
@@ -107,6 +133,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="engine.js?v=20261211-10a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
+<script src="statviz.js?v=20261211-10a"></script>
+<script src="capture.js?v=20261211-10a"></script>
 <script>
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
@@ -162,8 +190,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   var cards=[];
   function card(i,inner){
     var top=PIN[i]?'<div class="pin" aria-hidden="true" style="background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.75) 0 14%,'+PIN[i]+' 18% 100%)"></div>':'<div class="tape" aria-hidden="true"></div>';
-    var save='<button class="save" type="button" style="background:'+INK[i]+';color:'+COL[i]+'">저장</button>';
-    cards.push('<article class="card" style="background:'+COL[i]+';color:'+INK[i]+(i===6?';border-color:#FFE45C':'')+'" aria-roledescription="카드">'+top+'<div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+i+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true"></div></article>');
+    var save='<button class="save" type="button" style="background:'+INK[i]+';color:'+COL[i]+'">사진 저장</button>';
+    cards.push('<article class="card" style="background:'+COL[i]+';color:'+INK[i]+(i===6?';border-color:#FFE45C':'')+'" aria-roledescription="카드">'+top+'<div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+i+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true" data-snap-hide></div></article>');
   }
   var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=v=>'<p class="lead">'+esc(v)+'</p>';
   // Private excerpts only when explicitly revealed. Never included in saved cards.
@@ -229,13 +257,18 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     }
     return {heading,rows,method};
   }
-  data.forEach((c,i)=>card(i,render(c)));
+  // 인포그래픽은 statviz.js (디자인): 한 줄 설명(lead) 바로 위에 넣음
+  const withViz=(c,html)=>{const v=IB.statViz?IB.statViz(c):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
+  data.forEach((c,i)=>card(i,withViz(c,render(c))));
   // Statistical cards contain aggregate data only.
   var track = document.getElementById('track');
   track.innerHTML = cards.join('');
   function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3><div class="rows">'+d.rows.map(function(r){return '<div class="row"><span>'+esc(r[0])+'</span><i></i><b>'+esc(r[1])+'</b></div>';}).join('')+'</div>'+(d.method?'<div class="how"><small>집계 기준</small>'+esc(d.method)+'</div>':'')+'<button class="flip-btn" type="button" data-unflip>앞면 보기</button>';}
   function flip(card,on){var b=card.querySelector('.cb'),f=card.querySelector('.cf');if(on&&!b.dataset.ready){b.innerHTML=back(data[[].indexOf.call(track.children,card)]);b.dataset.ready=1;}card.classList.toggle('flipped',on);b.setAttribute('aria-hidden',!on);f.setAttribute('aria-hidden',on);card.querySelector('[data-flip]').setAttribute('aria-expanded',on);(on?b:f).querySelector('.flip-btn').focus({preventScroll:true});}
-  track.addEventListener('click',function(e){var fb=e.target.closest('[data-flip]'),ub=e.target.closest('[data-unflip]');if(fb||ub){flip(e.target.closest('.card'),!!fb);return;}if(!e.target.closest('.save'))return;var card=e.target.closest('.card').querySelector('.cf').cloneNode(true);card.querySelector('.save').remove();card.querySelector('.flip-btn')?.remove();var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([card.innerText],{type:'text/plain;charset=utf-8'}));a.download='ibang-stat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+  track.addEventListener('click',function(e){var fb=e.target.closest('[data-flip]'),ub=e.target.closest('[data-unflip]');if(fb||ub){flip(e.target.closest('.card'),!!fb);return;}var sv=e.target.closest('.save');if(!sv)return;var card=e.target.closest('.card');if(card.classList.contains('flipped'))flip(card,false);
+    // 사진 저장: 카드 앞면을 PNG로 (capture.js). 기울기·뒷면은 빼고 저장
+    sv.disabled=true;var t0=sv.textContent;sv.textContent='저장 중…';
+    IB.snap(card,{width:340,pad:30,bg:'#141414',filename:'ibangmwoya-stat-'+([].indexOf.call(track.children,card)+1),title:'이방뭐야 통계'}).then(function(r){if(r==='saved')IB.toast('사진을 저장했어요');}).catch(function(){IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.');}).then(function(){sv.disabled=false;sv.textContent=t0;});});
   var n = cards.length, cur = 0, dots = document.getElementById('dots');
   adSlots=Array.from({length:n},(_,i)=>{const el=document.createElement('aside');el.className='ad';el.dataset.adSlot='stat-card-'+(i+1);el.setAttribute('aria-label','통계 카드 '+(i+1)+' 광고 영역');el.textContent='광고 영역 · 320 × 100';setAdVisible(el,false);cardAds.appendChild(el);return el;});
   track.addEventListener('toggle',syncAds,true);

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
-<link rel="stylesheet" href="ticket.css?v=20261211-9b">
+<link rel="stylesheet" href="ticket.css?v=20261211-10a">
 <link rel="stylesheet" href="battle.css?v=20261211-9b">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
@@ -123,6 +123,7 @@ main.wrap>section{margin-block:24px}
 /* 발급 문서: 사람별로 묶고 티켓을 격자로 */
 .it:has(.tk3d){background:none;border:0;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
 .it:has(.tk3d) .r{width:100%;max-width:360px;justify-content:center;margin-top:14px}
+.it:has(.tk3d) .r button[data-ib-photo]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .it:has(.tk3d) .r button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:700;min-height:40px;border-radius:999px}
 </style>
 
@@ -147,7 +148,8 @@ body.debug .dbg{display:block}
 @media(max-width:410px){#rep{grid-auto-columns:min(374px,100%)}}
 /* 기울어진 티켓이 스크롤 영역 끝에서 잘리지 않도록 여유 공간 */
 #rep{padding:26px 16px 34px;margin:-26px -16px -22px;scroll-padding-inline:16px}
-@media(min-width:900px){#rep{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));overflow:visible;padding:0;margin:0}}
+/* 인증서 3장은 항상 한 줄에 나란히: 640px 이상은 3칸으로 나누고 티켓이 칸에 맞게 줄어듦, 그보다 좁으면 옆으로 넘김 */
+@media(min-width:640px){#rep{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;overflow:visible;padding:0;margin:0}#rep>.it{align-items:stretch}#rep .tk3d{max-width:none}}
 .shared>.it{box-sizing:border-box;width:100%;min-width:0;margin-bottom:0}
 
 </style>
@@ -182,8 +184,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="engine.js?v=20261211-10a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
-<script src="ticket.js?v=20261211-9b"></script>
-<script src="battle.js?v=20261211-10a"></script>
+<script src="ticket.js?v=20261211-10a"></script>
+<script src="battle.js?v=20261211-10b"></script>
+<script src="capture.js?v=20261211-10a"></script>
 <script>
 (async function(){
   const E = window.Engine, SPEC = window.SPEC, TD = window.TD;
@@ -246,7 +249,13 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     const i=visibleDocs.push(doc)-1;
     // 상세보기는 티켓 안에서 펼쳐짐 (ticket.js). 판정 기준 · 전체 수치 · 강도 · 근거 추정 방식
     const detail={crit:m?(m.s.crit||m.s.rule||'발급 기준'):(x.reason||'기본 발급'),score:m&&Number.isFinite(m.score)?m.score:null,parts:m?m.parts:null,roomShare:m?m.roomShare:null,stats:doc.stats.map(([k,v])=>[k,E.fmt(v)]),est:m?.it?.est||''};
-    return '<div class="it">'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'',detail)+'<div class="r"><button type="button" data-save-doc="'+i+'">텍스트 저장</button><button type="button" data-share-doc="'+i+'">공유</button></div></div>';
+    // 상세보기 그래프용: 같은 항목의 방 안 모든 사람 기록, 발급 기준, 단위 (계산 없이 이미 있는 판정 결과만 씀)
+    if(m&&typeof m.target==='number'&&m.it){
+      const lower=m.it.kind==='min',same=(R.evals||[]).filter(e=>e.s&&e.s.id===m.s.id&&typeof e.target==='number'&&Number.isFinite(Number(e.v)));
+      same.sort((a,b)=>lower?a.v-b.v:b.v-a.v);
+      Object.assign(detail,{lower,unit:m.it.unit||'',thr:Number.isFinite(Number(m.it.thr))?Number(m.it.thr):null,weights:E.W,ranks:same.map(e=>({name:R.chat.people[e.target],v:Number(e.v),me:e.target===m.target}))});
+    }
+    return '<div class="it" data-ib-box>'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'',detail)+'<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
   }
   function emptySlots(actual,limit){return Array.from({length:Math.max(0,limit-actual)},()=>'<div class="it"><p class="m">발급 기준을 충족한 문서 없음</p></div>').join('');}
   function sharedName(x){return x.main.target==='pair'?R.people.map(p=>p.name).join(' · '):R.chat.room.name;}

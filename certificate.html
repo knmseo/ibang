@@ -1,14 +1,71 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>인증서 · 이방뭐야</title><link rel="stylesheet" href="common.css"></head><body>
-<!-- TODO(design): 단독 인증서 상세 화면 -->
-<main><a id="back" href="certs.html">← 인증서 목록</a><article id="doc"></article><button id="print">인쇄 / PDF 저장</button><button id="save">텍스트 저장</button><button id="share">공유</button><p id="status" role="status"></p></main>
-<script src="common.js?v=20261211-9a"></script><script>
-(function(){const el=document.getElementById('doc'),status=document.getElementById('status');let d;try{d=JSON.parse(sessionStorage.getItem('ibang-certificate'));}catch(e){}
-document.getElementById('back').href='certs.html?room='+IB.room()+'&v=20261211-10a';
-if(!d){el.textContent='발급된 인증서를 찾을 수 없습니다.';document.querySelectorAll('button').forEach(b=>b.disabled=true);return;}
-const e=IB.esc,disc=d.type==='고발서'||d.type==='질병'?'※ 오락용 가상 문서이며 실제 법적·의학적 판정이 아닙니다.':'';
-el.innerHTML='<p>'+e(d.issuer)+' · '+e(d.type)+'</p><h1>'+e(d.title)+'</h1><h2>'+e(d.name)+'</h2><p>'+e(d.copy)+'</p><dl>'+d.stats.map(s=>'<dt>'+e(s[0])+'</dt><dd>'+e(s[1])+'</dd>').join('')+'</dl><p>'+e(disc)+'</p><p>발급 순번 #'+e(d.serial)+'</p>';
-const summary=()=>el.innerText;
-document.getElementById('print').onclick=()=>window.print();
-document.getElementById('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([summary()],{type:'text/plain;charset=utf-8'}));a.download='ibang-certificate.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
-document.getElementById('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:d.title,text:summary()});else if(navigator.clipboard){await navigator.clipboard.writeText(summary());status.textContent='복사 완료';}else status.textContent='텍스트 저장 버튼을 이용해 주세요.';}catch(e){if(e.name!=='AbortError')status.textContent='공유할 수 없어요.';}};
-})();</script></body></html>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인증서 · 이방뭐야</title>
+<meta name="description" content="이방뭐야에서 발급받은 대화 인증서예요. 내 대화로도 받아 보세요.">
+<meta property="og:title" content="이방뭐야 · 우리 대화 인증서">
+<meta property="og:description" content="올해 우리 대화, 정체가 뭐야?? 내 대화로 인증서를 받아 보세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="ticket.css?v=20261211-10a">
+<style>
+/* 공유 링크로 연 인증서 한 장 (디자인 담당). 대화 내용 없이 숫자만 담긴 링크에서 티켓을 다시 그림 */
+body{min-height:100svh;background:radial-gradient(120% 90% at 30% 10%,#252525 0%,#131313 55%,#080808 100%) fixed;color:#F4F1E8;overflow-x:clip}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto;padding:18px 20px}
+.top .brand{color:#F4F1E8;font-size:20px}
+.top .brand svg{width:30px;height:30px}
+.top a.cta-s{color:#111;background:#FFE45C;border:2px solid #111;box-shadow:3px 3px 0 #000;font-weight:800;font-size:13px;text-decoration:none;padding:10px 14px;white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:10px 20px 60px;display:flex;flex-direction:column;align-items:center}
+.who{text-align:center;margin:6px 0 26px}
+.who small{display:block;font-family:'JetBrains Mono',monospace;font-size:11px;color:#9A9A9A}
+.who h1{margin:6px 0 0;font-weight:900;font-size:clamp(24px,5vw,34px);letter-spacing:-.03em;line-height:1.2;word-break:keep-all}
+.stage{width:100%;max-width:360px}
+.acts{display:flex;gap:10px;width:100%;max-width:360px;margin-top:22px}
+.acts button{flex:1;min-height:50px;border:2px solid #F4F1E8;background:transparent;color:#F4F1E8;font:inherit;font-weight:800;font-size:15px;border-radius:999px;cursor:pointer}
+.acts button:first-child{background:#F4F1E8;color:#111}
+.cta{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:360px;min-height:72px;margin-top:30px;background:#FF5722;color:#2A2A2A;border:2.5px solid #111;box-shadow:6px 6px 0 #000;font-weight:900;font-size:21px;text-decoration:none}
+.cta:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #000}
+.note{margin-top:16px;font-size:12px;color:#8A8A8A;text-align:center;line-height:1.6;max-width:360px}
+.empty{padding:60px 0;text-align:center;color:#BDBDBD}
+.empty a{color:#FFE45C}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="./" id="brand" aria-label="이방뭐야 홈">이방뭐야</a><a class="cta-s" href="./">내 인증서 받기</a></header>
+<main id="main">
+  <div class="who"><small id="kicker"></small><h1 id="headline"></h1></div>
+  <div class="stage" id="stage"></div>
+  <div class="acts" id="acts"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div>
+  <a class="cta" href="./">우리 대화로 발급받기 <span aria-hidden="true">→</span></a>
+  <p class="note">인증서에는 숫자와 시간만 들어가요. 대화 내용은 이 링크에 담기지 않아요.</p>
+</main>
+<script src="data.js?v=20261211-7b"></script>
+<script src="common.js?v=20261211-9a"></script>
+<script src="ticket.js?v=20261211-10a"></script>
+<script src="capture.js?v=20261211-10a"></script>
+<script>
+(function () {
+  document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
+  var o = IB.readCertLink();
+  var main = document.getElementById('main');
+  if (!o) {
+    main.innerHTML = '<div class="empty">인증서 링크가 올바르지 않아요.<br><br><a href="./">이방뭐야에서 내 인증서 받기 →</a></div>';
+    return;
+  }
+  document.title = o.title + ' · ' + o.name + ' · 이방뭐야';
+  document.getElementById('kicker').textContent = o.issuer + ' 발급';
+  document.getElementById('headline').textContent = o.name + '의 ' + o.title;
+  var stage = document.getElementById('stage');
+  stage.setAttribute('data-ib-box', '');
+  stage.innerHTML = IB.ticket(o);
+  stage.appendChild(document.getElementById('acts'));
+  // 링크로 열면 상세보기를 펼친 상태로
+  var t = stage.querySelector('.tk3d'), b = stage.querySelector('.tk-more-btn');
+  if (t && b) { t.classList.add('tk-open'); b.setAttribute('aria-expanded', 'true'); b.textContent = '접기'; }
+})();
+</script>
+</body>
+</html>

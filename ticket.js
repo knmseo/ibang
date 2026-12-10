@@ -150,14 +150,44 @@
     var pct = function (v) { return Math.round(v * 100) + '%'; };
     var notes = (d.stats || o.stats || []).slice();
     if (d.roomShare != null && isFinite(d.roomShare)) notes.push(['이 방 발급률', pct(d.roomShare)]);
-    if (d.parts) { if (d.parts.margin != null) notes.push(['압도도', d.parts.margin.toFixed(2)]); if (d.parts.rare != null) notes.push(['희귀도', d.parts.rare.toFixed(2)]); }
     return '<div class="tk-more"><div class="tk-more-in">' +
       (d.crit ? '<section><div class="tk-mono tk-k">' + (dc.reason || '발급 기준') + ' · 발급 기준</div><p class="tk-reason">' + esc(d.crit) + '</p></section>' : '') +
-      (has ? '<section><div class="tk-mono tk-k tk-row"><span>판정 강도</span><span>' + sc.toFixed(2) + '</span></div><div class="tk-meter"><i style="width:' + Math.max(4, Math.min(100, sc * 100)).toFixed(0) + '%"></i></div><div class="tk-row tk-ends"><span>아슬아슬</span><span>압도적</span></div></section>' : '') +
+      gauge(d) + ranks(d, name) + compose(d, sc, has) +
       (notes.length ? '<section><div class="tk-mono tk-k">특기사항</div><div class="tk-notes">' + notes.map(function (n) { return '<div><span>' + esc(n[0]) + '</span><i></i><b>' + esc(n[1]) + '</b></div>'; }).join('') + '</div></section>' : '') +
       (d.est ? '<p class="tk-est">' + esc(d.est) + '</p>' : '') +
       '<div class="tk-sign"><div><div class="tk-sig">' + esc(o.issuer) + '</div><span>' + esc(o.issuer) + '장 (인)</span></div><div><div class="tk-sig"></div><span>수령인 ' + esc(name) + ' (인)</span></div></div>' +
       '</div></div><button type="button" class="tk-more-btn" aria-expanded="false">상세보기</button>';
+  }
+  var num = function (v) { var n = Number(v); return isFinite(n) ? n : null; };
+  var show = function (v, u) { var n = num(v); if (n == null) return '–'; var r = Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10; return r.toLocaleString('ko-KR') + (u || ''); };
+  /* 기준 대비 반원 게이지: 기준을 몇 배로 넘겼나 */
+  function gauge(d) {
+    var me = (d.ranks || []).filter(function (x) { return x.me; })[0], thr = num(d.thr), v = me ? num(me.v) : null;
+    if (thr == null || v == null || thr === 0) return '';
+    var ratio = d.lower ? (v ? thr / v : 3) : v / thr, t = Math.max(0, Math.min(1, ratio / 3)), ang = Math.PI * (1 - t);
+    var x = 60 + Math.cos(ang) * 44, y = 58 - Math.sin(ang) * 44, x1 = 60 + Math.cos(Math.PI * 2 / 3) * 44, y1 = 58 - Math.sin(Math.PI * 2 / 3) * 44;
+    return '<section class="tk-gauge"><svg viewBox="0 0 120 66" aria-hidden="true"><path d="M16 58A44 44 0 0 1 104 58" class="g0"/><path d="M16 58A44 44 0 0 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + '" class="g1"/>' +
+      '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + (60 + Math.cos(Math.PI * 2 / 3) * 34).toFixed(1) + '" y2="' + (58 - Math.sin(Math.PI * 2 / 3) * 34).toFixed(1) + '" class="g2"/>' +
+      '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5"/></svg><div><div class="tk-mono tk-k">기준 대비</div><b>' + (ratio >= 10 ? '10배+' : (Math.round(ratio * 10) / 10) + '배') + '</b><span>기준 ' + show(thr, d.unit) + (d.lower ? ' 이하' : ' 이상') + ' · 내 기록 ' + show(v, d.unit) + '</span></div></section>';
+  }
+  /* 방 안에서의 위치: 모두의 기록 막대, 받는 사람 강조, 기준선 */
+  function ranks(d, name) {
+    var R = (d.ranks || []).filter(function (x) { return num(x.v) != null; }); if (R.length < 2) return '';
+    var max = Math.max.apply(null, R.map(function (x) { return num(x.v); }).concat([num(d.thr) || 0])) || 1;
+    var thr = num(d.thr), mePos = 0; R.forEach(function (x, k) { if (x.me) mePos = k + 1; });
+    return '<section><div class="tk-mono tk-k tk-row"><span>방 안에서의 위치</span><span>' + R.length + '명 중 ' + mePos + '위</span></div><div class="tk-ranks">' +
+      R.slice(0, 8).map(function (x) { return '<div class="' + (x.me ? 'me' : '') + '"><span>' + esc(x.name) + '</span><i><em style="width:' + Math.max(2, num(x.v) / max * 100).toFixed(1) + '%"></em></i><b>' + esc(x.label || show(x.v, d.unit)) + '</b></div>'; }).join('') +
+      (thr != null && thr <= max ? '<s style="left:calc(64px + (100% - 124px) * ' + (thr / max).toFixed(3) + ')" title="발급 기준"></s>' : '') + '</div>' +
+      (thr != null ? '<div class="tk-row tk-ends"><span>' + (d.lower ? '짧을수록 유리' : '많을수록 유리') + '</span><span>┆ 발급 기준 ' + show(thr, d.unit) + '</span></div>' : '') + '</section>';
+  }
+  /* 판정 강도 구성: 압도도 · 희귀도 · 재미 (가중치를 곱한 몫) */
+  function compose(d, sc, has) {
+    if (!has) return '';
+    var p = d.parts || {}, w = d.weights || { margin: 0.6, rare: 0.25, fun: 0.15 };
+    var seg = [['압도도', (p.margin || 0) * w.margin, 'a'], ['희귀도', (p.rare || 0) * w.rare, 'b'], ['재미', (p.fun || 0) * w.fun, 'c']];
+    return '<section><div class="tk-mono tk-k tk-row"><span>판정 강도</span><span>' + sc.toFixed(2) + ' / 1.00</span></div><div class="tk-stack">' +
+      seg.map(function (x) { return '<i class="' + x[2] + '" style="width:' + (x[1] * 100).toFixed(1) + '%"></i>'; }).join('') + '</div>' +
+      '<div class="tk-legend">' + seg.map(function (x) { return '<span class="' + x[2] + '"><i></i>' + x[0] + ' ' + x[1].toFixed(2) + '</span>'; }).join('') + '</div><div class="tk-row tk-ends"><span>아슬아슬</span><span>압도적</span></div></section>';
   }
 
   /* o: { look, type, issuer, title, name, room, rid, stats:[[k,v]...], copy, compact, detail:{ crit, score, parts, roomShare, stats, est } } */
@@ -182,7 +212,8 @@
     var style = 'border-radius:' + edge.radius + ';background:' + bg + ';color:' + ink + ';' +
       (edge.mask ? '-webkit-mask:' + edge.mask + ';mask:' + edge.mask + ';' + (edge.i ? '-webkit-mask-composite:source-in;mask-composite:intersect;' : '') : '') +
       (edge.clip ? 'clip-path:' + edge.clip + ';' : '');
-    return '<div class="tk3d' + (o.compact ? ' tk-compact' : '') + '"><div class="tkx" role="img" aria-label="' + esc(label) + '" style="' + style + '">' +
+    var tid = 't' + (++uid); (IB._t = IB._t || {})[tid] = o;
+    return '<div class="tk3d' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><div class="tkx" role="img" aria-label="' + esc(label) + '" style="' + style + '">' +
       '<div class="tk-sheen" style="background:' + sheen + '"></div><div class="tk-glare"></div>' +
       '<div class="tk-body">' +
         '<div class="tk-hd"><span class="tk-iss">' + IB.issuerLogo(o.issuer, 16) + esc(o.issuer) + '</span><span class="tk-mono">제 2026-' + no + '호</span></div>' +
@@ -266,7 +297,11 @@
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     }
   }
+  /* 칸이 360px보다 좁으면 티켓 전체를 비율대로 줄임 (3장 나란히) */
+  var ro = 'ResizeObserver' in window ? new ResizeObserver(function (es) { es.forEach(function (e) { var w = e.contentRect.width, x = e.target.querySelector('.tkx'); if (x && w) x.style.zoom = Math.min(1, w / 360).toFixed(4); }); }) : null;
+  IB.fit = function (root) { if (!ro) return; (root || document).querySelectorAll('.tk3d').forEach(function (el) { if (!el._fit) { el._fit = 1; ro.observe(el); } }); };
   IB.tilt = function (root) {
+    IB.fit(root);
     if (reduce) return;
     (root || document).querySelectorAll('.tk3d').forEach(setup);
   };
@@ -283,4 +318,20 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('.tk-more-btn'); if (!b) return;
   var t = b.closest('.tk3d'), open = !t.classList.contains('tk-open');
   t.classList.toggle('tk-open', open); b.setAttribute('aria-expanded', open); b.textContent = open ? '접기' : '상세보기';
+});
+/* 사진 저장 · 링크 공유 버튼 (data-ib-photo / data-ib-link, 가장 가까운 티켓 대상) */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-ib-photo],[data-ib-link]'); if (!b) return;
+  var box = b.closest('[data-ib-box]') || b.parentElement, t = box && box.querySelector('.tk3d'); if (!t) return;
+  var o = IB._t && IB._t[t.dataset.tid]; if (!o) return;
+  if (b.hasAttribute('data-ib-photo')) {
+    if (!IB.snap) return; b.disabled = true; var txt = b.textContent; b.textContent = '저장 중…';
+    IB.snap(t, { width: 360, filename: 'ibangmwoya-' + (o.look && o.look.serial || 'ticket'), title: o.title })
+      .then(function (r) { if (r === 'saved') IB.toast('사진을 저장했어요'); })
+      .catch(function () { IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.'); })
+      .then(function () { b.disabled = false; b.textContent = txt; });
+  } else {
+    if (!IB.certLink) return;
+    IB.shareLink(IB.certLink(o), o.title).then(function (r) { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(function () { IB.toast('링크를 만들 수 없어요'); });
+  }
 });
