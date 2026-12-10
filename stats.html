@@ -63,32 +63,42 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   <div class="track" id="track" tabindex="0" aria-label="통계 카드, 옆으로 넘겨 보세요"></div>
   <div class="dots" id="dots" aria-hidden="true"></div>
   <div class="nav"><button type="button" id="prev" aria-label="이전 카드">←</button><button type="button" id="next" aria-label="다음 카드">→</button></div>
-  <aside class="ad" aria-label="광고">광고 영역 · 320 × 100<br>카드 아래 고정</aside>
+  <!-- TODO(design): style the per-card ad placeholders; only one active slot is visible. -->
+  <div id="cardAds" aria-label="카드 아래 광고 영역"></div>
   <button class="go" id="go" type="button" disabled>심사 중…</button>
+  <aside class="ad" id="bottomAd" aria-label="페이지 하단 광고" style="margin-top:24px" hidden>광고 영역 · 페이지 하단 · 320 × 100</aside>
 </div>
-<aside class="anchor" aria-label="광고">앵커 광고 · 하단 고정 320 × 50</aside>
-<div class="inter" id="inter" role="dialog" aria-modal="true" aria-label="광고">
-  <div class="box"><div class="slot">전면 광고 자리<br>페이지 이동 사이에만 표시<br>(AdSense 비녜트)</div><button type="button" id="skip" disabled>3</button></div>
+<div class="inter" id="inter" role="dialog" aria-modal="true" aria-label="페이지 이동 광고" hidden>
+  <div class="box"><div class="slot">전면 광고 영역<br>페이지 이동 시 표시 · 테스트 자리</div><button type="button" id="skip">닫고 인증서 보기 →</button></div>
 </div>
 
-<script src="data.js?v=20261211-6a"></script>
-<script src="engine.js?v=20261211-6a"></script>
-<script src="storage.js?v=20261211-6a"></script>
-<script src="common.js?v=20261211-6a"></script>
+<script src="data.js?v=20261211-7a"></script>
+<script src="engine.js?v=20261211-7a"></script>
+<script src="storage.js?v=20261211-7a"></script>
+<script src="common.js?v=20261211-7a"></script>
 <script>
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
-  document.querySelectorAll('.ad,.anchor,.inter').forEach(x=>{x.hidden=true;x.style.display='none';});
+  // Placeholders only: no third-party ad requests or conversation data sharing.
+  var inter=document.getElementById('inter'),skip=document.getElementById('skip'),bottomAd=document.getElementById('bottomAd'),cardAds=document.getElementById('cardAds');
+  var transitionShown=false,adSlots=[];
+  function setAdVisible(el,visible){el.hidden=!visible;el.style.display=visible?'':'none';}
+  setAdVisible(bottomAd,false);setAdVisible(inter,false);
+  function syncAds(){var privateOpen=!!document.querySelector('details[data-private][open]');adSlots.forEach((el,i)=>setAdVisible(el,rendered&&finished&&!privateOpen&&i===cur));setAdVisible(bottomAd,rendered&&finished&&!privateOpen);}
+  function openTransition(){if(transitionShown||document.querySelector('details[data-private][open]'))return false;transitionShown=true;inter.hidden=false;inter.style.display='';inter.classList.add('on');skip.focus();return true;}
+  function closeTransition(){inter.classList.remove('on');setAdVisible(inter,false);location.href='certs.html?room='+key+'&v=20261211-7a';}
+  skip.addEventListener('click',closeTransition);
+  inter.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeTransition();}else if(e.key==='Tab'){e.preventDefault();skip.focus();}});
   var steps=['대화 정리','기록 측정','기관 배정','대표 인증서 선정','발급 순번 기록'];
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
-  function ready(){if(!rendered||!finished)return;bar.style.width='100%';stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=async()=>{if(navigating)return;navigating=true;btn.disabled=true;try{if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}location.href='certs.html?room='+key+'&v=20261211-6a';}catch(e){navigating=false;fail(e.message);}};}
+  function ready(){if(!rendered||!finished)return;syncAds();bar.style.width='100%';stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=async()=>{if(navigating)return;navigating=true;btn.disabled=true;try{if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}if(!openTransition())location.href='certs.html?room='+key+'&v=20261211-7a';}catch(e){navigating=false;fail(e.message);}};}
   var session=key==='upload'?IB.sessionId():null;
   var data;
   try{
     data=await new Promise((resolve,reject)=>{
-      worker=new Worker('analysis-worker.js?v=20261211-6a');
+      worker=new Worker('analysis-worker.js?v=20261211-7a');
       worker.onerror=()=>{const e=Error('심사 Worker 오류');reject(e);fail(e.message);};
       worker.onmessage=async ({data:d})=>{
         if(d.error){reject(Error(d.error));fail(d.error);return;}
@@ -157,13 +167,15 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     }
   }
   data.forEach((c,i)=>card(i,render(c)));
-  // Cards can contain private text, so this page is ad-free.
+  // Ad placeholders are hidden while any private excerpt is open.
   var track = document.getElementById('track');
   track.innerHTML = cards.join('');
   track.addEventListener('click',function(e){if(!e.target.closest('.save'))return;var card=e.target.closest('.card').cloneNode(true);card.querySelector('.save').remove();card.querySelectorAll('[data-private]').forEach(x=>x.remove());var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([card.innerText],{type:'text/plain;charset=utf-8'}));a.download='ibang-stat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
   var n = cards.length, cur = 0, dots = document.getElementById('dots');
+  adSlots=Array.from({length:n},(_,i)=>{const el=document.createElement('aside');el.className='ad';el.dataset.adSlot='stat-card-'+(i+1);el.setAttribute('aria-label','통계 카드 '+(i+1)+' 광고 영역');el.textContent='광고 영역 · 320 × 100';setAdVisible(el,false);cardAds.appendChild(el);return el;});
+  track.addEventListener('toggle',syncAds,true);
   dots.innerHTML = cards.map(function () { return '<span></span>'; }).join('');
-  function setCur(i) { cur = i; document.getElementById('count').textContent = (i + 1) + ' / ' + n; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); }
+  function setCur(i) { cur = i; document.getElementById('count').textContent = (i + 1) + ' / ' + n; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); syncAds(); }
   setCur(0);
   var els = track.children;
   track.addEventListener('scroll', function () {

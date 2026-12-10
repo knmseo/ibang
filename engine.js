@@ -519,6 +519,8 @@
   const FUN = { '칭호': 2, '고발서': 3, '질병': 3, '표창장': 1, '인증서': 1 };
   const W = { margin: 0.6, rare: 0.25, fun: 0.15 };
 
+  const QUOTAS=Object.freeze({commendations:2,certificates:3,diagnoses:1,issuerRecipients:2});
+  const sortE=(a,b)=>(b.score||0)-(a.score||0)||DOC_ORDER.indexOf(a.s.type)-DOC_ORDER.indexOf(b.s.type)||a.s.id.localeCompare(b.s.id)||String(a.target).localeCompare(String(b.target));
   function issuersOf(s) { return s.issuers.split(',').map(x=>x.trim()); }
   function makeLook(fp,TD,db) {
     const award = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
@@ -533,13 +535,47 @@
     }
     return look;
   }
-  function issue(result,TD,db,person,id,issuer){
-    const p=result.people[person];
-    if(!p)throw Error('발급 대상이 없습니다.');
-    const e=p.evals.find(e=>e.pass&&e.s.id===id);
-    if(!e||!issuersOf(e.s).includes(issuer))throw Error('발급 자격 또는 기관을 확인해 주세요.');
-    return {main:e,issuer,look:makeLook(result.fp,TD,db)(p.name,e,issuer)};
+  function roomApplications(result,db){return db.applications?.[result.fp]||{};}
+  function appliedCards(result,TD,db,issuer){
+    const prior=roomApplications(result,db)[issuer];
+    if(!Array.isArray(prior))return [];
+    const look=makeLook(result.fp,TD,db);
+    return prior.flatMap(({person,id})=>{
+      const p=result.people[person],e=p?.evals.find(e=>e.pass&&e.s.id===id&&issuersOf(e.s).includes(issuer));
+      return e?[{person,name:p.name,main:e,issuer,look:look(p.name,e,issuer)}]:[];
+    });
   }
+  function issuerOptions(result,db){
+    const ledger=roomApplications(result,db),used=new Set(),map=new Map();
+    for(const p of result.people)for(const c of p.automatic||[])used.add(p.i+'|'+c.main.s.id);
+    for(const rows of Object.values(ledger))if(Array.isArray(rows))for(const r of rows)used.add(r.person+'|'+r.id);
+    for(const p of result.people){
+      if(!p.eligible)continue;
+      for(const e of p.evals.filter(e=>e.pass).sort(sortE)){
+        for(const issuer of issuersOf(e.s)){
+          if(!map.has(issuer))map.set(issuer,new Map());
+          const people=map.get(issuer);
+          if(!used.has(p.i+'|'+e.s.id)&&!people.has(p.i))people.set(p.i,e);
+        }
+      }
+    }
+    for(const issuer of Object.keys(ledger))if(!map.has(issuer))map.set(issuer,new Map());
+    return [...map].map(([issuer,people])=>{
+      const applied=Object.hasOwn(ledger,issuer);
+      const candidates=[...people.values()].sort(sortE).slice(0,QUOTAS.issuerRecipients).map(e=>({person:e.target,id:e.s.id}));
+      return {issuer,applied,count:applied?ledger[issuer].length:candidates.length,candidates:applied?ledger[issuer]:candidates};
+    }).filter(x=>x.applied||x.count>0).sort((a,b)=>a.issuer.localeCompare(b.issuer,'ko'));
+  }
+  function applyIssuer(result,TD,db,issuer){
+    const opt=issuerOptions(result,db).find(x=>x.issuer===issuer);
+    if(!opt)throw Error('해당 기관의 추가 발급 자격자가 없습니다.');
+    if(!opt.applied){
+      db.applications??={};db.applications[result.fp]??={};
+      db.applications[result.fp][issuer]=opt.candidates.map(x=>({...x}));
+    }
+    return appliedCards(result,TD,db,issuer);
+  }
+  function issue(){throw Error('기관별 신청을 이용해 주세요.');}
   function snapshot(result,cards){
     const {chat,c,fp,people,shared,battle,evals,pending,isDuo}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
@@ -550,7 +586,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=6;
+  const SNAPSHOT_VERSION=7;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
@@ -617,48 +653,45 @@
       e.parts = { margin: e.margin, rare: 0.5 * (rare - 1) / 2 + 0.5 * (1 - roomShare), fun: (fun - 1) / 2 };
       e.score = W.margin * e.parts.margin + W.rare * e.parts.rare + W.fun * e.parts.fun;
     });
-    const docRank = (t) => DOC_ORDER.indexOf(t);
-    const sortE = (a, b) => b.score - a.score || docRank(a.s.type) - docRank(b.s.type) || (a.s.id < b.s.id ? -1 : 1);
-    // 카드 모양 + 발급 순번
     const look=makeLook(fp,TD,db);
-    // 사람별 결과
-    const people = chat.people.map((name, i) => {
-      const mine = evals.filter((e) => e.target === i);
-      const passed = mine.filter((e) => e.pass).sort(sortE);
-      const res = { name, i, eligible: eligible[i], msgs: M[i].msgs, days: M[i].days.size, evals: mine, rep: null, list: [], fallback: null };
-      if (!eligible[i]) {
-        res.fallback = { kind: 'observer', title: '관찰자 인증서', issuer: '단톡방 인사처', type: '인증서', copy: '말은 적어도 이 방을 끝까지 지켜본 기록을 인증합니다.', stats: [['메시지', M[i].msgs], ['활동일', M[i].days.size + '일']], reason: '자격 기준 미달 · 메시지 '+M[i].msgs+'/'+ELIGIBILITY.messages+'개 · 활동 '+M[i].days.size+'/'+ELIGIBILITY.days+'일' };
-        res.fallback.look = look(name, { s: { id: 'OBS', type: '인증서' } }); return res;
+    const card=e=>({main:e,issuer:issuersOf(e.s)[0],versions:[],look:look(typeof e.target==='number'?chat.people[e.target]:e.target,e)});
+    const awardSeen=new Set(),awards=[];
+    for(const e of evals.filter(e=>e.pass&&e.s.type==='표창장').sort(sortE)){
+      const k=e.target+'|'+e.it.key;if(awardSeen.has(k))continue;
+      awardSeen.add(k);awards.push(e);if(awards.length===QUOTAS.commendations)break;
+    }
+    function topType(passed,type,n){
+      const keys=new Set(),out=[];
+      for(const e of passed.filter(e=>e.s.type===type)){
+        if(keys.has(e.it.key))continue;keys.add(e.it.key);out.push(e);if(out.length===n)break;
       }
-      if (!passed.length) {
-        const cands = [['msgs', '수다'], ['kk', '웃음'], ['q', '질문'], ['photos', '사진'], ['sess', '먼저 연락'], ['dawn', '새벽'], ['emoticon', '이모티콘']];
-        let best = null; cands.forEach(([k, label]) => { const tot = M.reduce((a, p) => a + (p[k] || 0), 0); const sh = tot ? M[i][k] / tot : 0; if (!best || sh > best.sh) best = { k, label, sh }; });
-        res.fallback = { kind: 'default', title: '이 방의 ' + best.label + ' 담당', issuer: '단톡방 인사처', type: '인증서', copy: '이 방에서 가장 돋보인 역할을 인증합니다.', stats: [['방 안 지분', Math.round(best.sh * 100) + '%']], reason: '통과한 항목이 없어 가장 높은 지분의 역할로 발급' };
-        res.fallback.look = look(name, { s: { id: 'DEF', type: '인증서' } }); return res;
+      return out;
+    }
+    const people=chat.people.map((name,i)=>{
+      const mine=evals.filter(e=>e.target===i),passed=mine.filter(e=>e.pass).sort(sortE);
+      const res={name,i,eligible:eligible[i],msgs:M[i].msgs,days:M[i].days.size,evals:mine,rep:null,list:[],automatic:[],fallback:null};
+      if(!eligible[i]){
+        res.fallback={kind:'observer',title:'관찰자 인증서',issuer:'단톡방 인사처',type:'인증서',copy:'말은 적어도 이 방을 끝까지 지켜본 기록을 인증합니다.',stats:[['메시지',M[i].msgs],['활동일',M[i].days.size+'일']],reason:'자격 기준 미달 · 메시지 '+M[i].msgs+'/'+ELIGIBILITY.messages+'개 · 활동 '+M[i].days.size+'/'+ELIGIBILITY.days+'일'};
+        res.fallback.look=look(name,{s:{id:'OBS',type:'인증서'}});return res;
       }
-      // 같은 기록 묶기
-      const groups = {}; passed.forEach((e) => { (groups[e.it.key] = groups[e.it.key] || []).push(e); });
-      const g = Object.values(groups).map((arr) => arr.sort(sortE)).sort((a, b) => sortE(a[0], b[0]));
-      const cards = g.map((arr) => { const top = arr[0]; const iss = issuersOf(top.s); return { main: top, versions: arr.slice(1).map((e) => ({ e, issuer: issuersOf(e.s)[0] })).concat(iss.slice(1).map((x) => ({ e: top, issuer: x }))), issuer: iss[0] }; });
-      res.cards = cards;
-      return res;
+      const selected=[...awards.filter(e=>e.target===i),...topType(passed,'인증서',QUOTAS.certificates),...topType(passed,'질병',QUOTAS.diagnoses)];
+      if(passed[0]&&['칭호','고발서'].includes(passed[0].s.type))selected.push(passed[0]);
+      if(selected.length){
+        res.automatic=selected.sort(sortE).map(card);res.rep=res.automatic[0];res.list=res.automatic.slice(1);return res;
+      }
+      const cands=[['msgs','수다'],['kk','웃음'],['q','질문'],['photos','사진'],['sess','먼저 연락'],['dawn','새벽'],['emoticon','이모티콘']];
+      let best=null;cands.forEach(([k,label])=>{const tot=M.reduce((a,p)=>a+(p[k]||0),0),sh=tot?M[i][k]/tot:0;if(!best||sh>best.sh)best={k,label,sh};});
+      res.fallback={kind:'default',title:'이 방의 '+best.label+' 담당',issuer:'단톡방 인사처',type:'인증서',copy:'이 방에서 가장 돋보인 역할을 인증합니다.',stats:[['방 안 지분',Math.round(best.sh*100)+'%']],reason:'자동 발급 기준을 충족한 문서가 없어 기본 역할로 발급'};
+      res.fallback.look=look(name,{s:{id:'DEF',type:'인증서'}});return res;
     });
     stage(4);
-    // 대표 1장: 강도가 높은 사람부터 차례로 고르고, 같은 방에서 이미 대표로 나간 기록(같은 묶음)은 피해요
-    const taken = new Set();
-    people.filter((p) => p.cards).sort((a, b) => sortE(a.cards[0].main, b.cards[0].main)).forEach((p) => {
-      let idx = p.cards.findIndex((cd) => !taken.has(cd.main.it.key)); if (idx < 0) idx = 0;
-      const rep = p.cards[idx]; taken.add(rep.main.it.key); rep.skipped = idx;
-      p.rep = rep; p.list = p.cards.filter((cd, j) => j !== idx); p.rep.look = look(p.name, rep.main);
-    });
-    // 쌍 · 방 문서
-    const shared = evals.filter((e) => (e.target === 'pair' || e.target === 'room') && e.pass).sort(sortE).map((e) => ({ main: e, issuer: issuersOf(e.s)[0], look: look(e.target, e) }));
+    const shared=evals.filter(e=>(e.target==='pair'||e.target==='room')&&e.pass&&(e.s.type!=='표창장'||awards.includes(e))).sort(sortE).map(card);
     // 1:1 대결
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
     stage(5);
     const result={chat,c,fp,people,shared,battle,evals,pending:{AI:split?PENDING.AI.filter(id=>id!=='R012'):PENDING.AI,DATA:PENDING.DATA},isDuo};
-    result.issue=(person,id,issuer)=>issue(result,TD,db,person,id,issuer);
+    result.applyIssuer=issuer=>applyIssuer(result,TD,db,issuer);
     return result;
   }
 
@@ -694,6 +727,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, QUOTAS, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
