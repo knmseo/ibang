@@ -7,11 +7,7 @@
   var IB = window.IB = window.IB || {};
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  var SUB = {
-    chars: '누가 더 많이 썼을까? 원고지로 쌓아 봤어요', start: '대화를 먼저 연 횟수', reply: '답장까지 걸린 시간 평균 · 짧을수록 승',
-    kk: 'ㅋ를 한 줄로 이으면 얼마나 길까', dawn: '새벽 0시~5시에 보낸 메시지', long: '장문 비율이 높은 쪽이 끌어당겨요',
-    maxLen: '한 번에 보낸 가장 긴 말풍선', silence: '사흘 넘는 침묵을 먼저 깬 횟수'
-  };
+  var SUB = {};
   var josa = function (n, a, b) { var c = String(n).charCodeAt(String(n).length - 1) - 0xAC00; return n + (c >= 0 && c < 11172 && c % 28 ? a : b); };
   var txt = function (r, side) { var k = side ? 'showB' : 'showA', v = side ? r.b : r.a; return r[k] != null ? String(r[k]) : r.show ? String(r.show(v)) : String(v); };
 
@@ -51,17 +47,16 @@
         '<div class="bt-vs"><div class="bt-half a"></div><div class="bt-half b"></div>' +
         '<div class="bt-p a"><small>PLAYER 1</small><b>' + esc(A) + '</b>' + (extra.msgs ? '<span>말풍선 ' + Number(extra.msgs[0]).toLocaleString('ko-KR') + '개</span>' : '') + '</div>' +
         '<div class="bt-p b"><small>PLAYER 2</small><b>' + esc(B) + '</b>' + (extra.msgs ? '<span>말풍선 ' + Number(extra.msgs[1]).toLocaleString('ko-KR') + '개</span>' : '') + '</div>' +
-        '<div class="bt-vsb">VS</div></div>' +
-        '<p class="bt-hint">라운드마다 숫자가 올라가고, 이긴 쪽에 도장이 찍혀요.</p>';
+        '<div class="bt-vsb">VS</div></div>';
     }
 
     function round(j) {
       var r = rounds[j], sc = score(j - 1), aw = r.res === 'A', bw = r.res === 'B', ta = txt(r, 0), tb = txt(r, 1);
       var head = '<div class="bt-top"><span>ROUND ' + (j + 1) + ' / ' + n + '</span><span class="bt-score"><i class="a">' + sc[0] + '</i> : <i class="b">' + sc[1] + '</i></span></div>' + segs(j) +
-        '<div class="bt-title"><h3>' + esc(r.name) + '</h3><p>' + esc(SUB[r.k] || r.anim || '') + '</p></div>';
+        '<div class="bt-title"><h3>' + esc(r.name) + '</h3></div>';
       var body;
       if (r.res === 'skip') {
-        body = '<div class="bt-skipped">데이터가 부족해서<br>이번 라운드는 건너뛰어요</div>';
+        body = '<div class="bt-skipped">데이터 부족 · 건너뜀</div>';
       } else if (r.k === 'long') {
         var off = (r.rel ? Math.max(20, Math.min(62, r.rel * 120)) : 0) * (aw ? -1 : bw ? 1 : 0);
         body = '<div class="bt-tug" style="--off:' + off.toFixed(0) + 'px"><div class="bt-rope"></div><div class="bt-mid"></div>' +
@@ -76,8 +71,7 @@
           '<div class="bt-col b' + (aw ? ' lose' : '') + '"><em data-n="' + esc(tb) + '"></em><div class="bt-well"><div class="bt-bar" style="--h:' + hb.toFixed(1) + '%"></div></div><b>' + esc(B) + '</b></div></div>';
       }
       var stamp = r.res === 'skip' ? '' : '<div class="bt-stamp ' + (aw ? 'a' : bw ? 'b' : 't') + '">' + (r.res === 'tie' ? '무승부' : 'WIN') + '</div>';
-      var line = r.res === 'skip' ? '' : r.res === 'tie' ? '막상막하! 둘 다 점수 없음' : (aw ? josa(A, '이', '가') : josa(B, '이', '가')) + ' 가져갔어요';
-      stage.innerHTML = head + '<div class="bt-arena">' + body + stamp + '</div><p class="bt-line">' + esc(line) + '</p>';
+      stage.innerHTML = head + '<div class="bt-arena">' + body + stamp + '</div>';
       stage.querySelectorAll('[data-n]').forEach(function (el) { countUp(el, el.dataset.n, 1300, 250); });
       requestAnimationFrame(function () { requestAnimationFrame(function () { stage.classList.add('go'); }); });
     }

@@ -326,7 +326,7 @@
     var o = IB._t && IB._t[tid]; if (!o || focusEl) return;
     focusEl = document.createElement('div'); focusEl.className = 'tk-focus'; focusEl.setAttribute('role', 'dialog'); focusEl.setAttribute('aria-modal', 'true'); focusEl.setAttribute('aria-label', o.title + ' 크게 보기');
     focusEl.innerHTML = '<button type="button" class="tk-focus-x" aria-label="닫기">✕</button><div class="tk-focus-in" data-ib-box data-ib-solo>' + IB.ticket(o) +
-      '<p class="tk-focus-hint">옆으로 밀면 기울어져요</p><div class="tk-focus-acts"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
+      '<div class="tk-focus-acts"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
     document.body.appendChild(focusEl); document.documentElement.classList.add('tk-noscroll');
     var t = focusEl.querySelector('.tk3d'); IB.fit(focusEl); setup(t);
     requestAnimationFrame(function () { focusEl.classList.add('on'); });

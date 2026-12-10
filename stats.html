@@ -133,7 +133,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="engine.js?v=20261211-14a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
-<script src="statviz.js?v=20261211-10a"></script>
+<script src="statviz.js?v=20261211-14a"></script>
 <script src="capture.js?v=20261211-13a"></script>
 <script>
 (async function () {
@@ -193,13 +193,13 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     var save='<button class="save" type="button" style="background:'+INK[i]+';color:'+COL[i]+'">사진 저장</button>';
     cards.push('<article class="card" style="background:'+COL[i]+';color:'+INK[i]+(i===6?';border-color:#FFE45C':'')+'" aria-roledescription="카드">'+top+'<div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+i+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true" data-snap-hide></div></article>');
   }
-  var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=v=>'<p class="lead">'+esc(v)+'</p>';
+  var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=()=>'';
   // Private excerpts only when explicitly revealed. Never included in saved cards.
 
   function bars(rows){return '<div class="bars">'+rows.map(x=>'<div><div class="l"><span>'+esc(x.name)+'</span><span>'+esc(x.label)+'</span></div><i style="background:currentColor;width:'+Math.max(0,Math.min(100,x.share))+'%"></i></div>').join('')+'</div>';}
   function render(c){
     switch(c.kind){
-      case 'opening':return title('우리 방의 시작')+big('D+'+fmt(c.dplus))+p('최초 확인 기록 '+c.day+' · '+c.asOf+' 기준')+p('실제 방 개설일은 알 수 없어 내보내기 파일의 최초 기록으로 계산합니다.')+p('첫 메시지 · '+(c.firstName||'')+(c.firstType==='text'?'':' · '+(c.firstType==='photo'?'미디어':'이모티콘')));
+      case 'opening':return title('우리 방의 시작')+big('D+'+fmt(c.dplus))+p('최초 확인 기록 '+c.day+' · '+c.asOf+' 기준')+p('첫 메시지 · '+(c.firstName||'')+(c.firstType==='text'?'':' · '+(c.firstType==='photo'?'미디어':'이모티콘')));
       case 'peakPeriod':return title('가장 활발했던 '+(c.period==='month'?'달':'날'))+big(c.label)+p(fmt(c.chars)+'자 · 전체 글자 수의 '+pct(c.share))+lead('공백 제외 글자 수 기준');
       case 'total':return title('우리 방의 말풍선')+big(fmt(c.total)+'개')+p(c.people+'명이 보낸 2026년 메시지 전체')+lead('텍스트 및 미디어 메시지 포함');
       case 'chars':return title('우리 방이 쓴 원고')+big(fmt(c.pages)+'장')+p(fmt(c.total)+'자 · 200자 원고지 기준');
