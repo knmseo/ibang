@@ -8,7 +8,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var SUB = {
-    chars: '누가 더 많이 썼을까? 원고지로 쌓아 봤어요', start: '대화를 먼저 연 횟수', reply: '답장까지 걸린 시간 중앙값 · 짧을수록 승',
+    chars: '누가 더 많이 썼을까? 원고지로 쌓아 봤어요', start: '대화를 먼저 연 횟수', reply: '답장까지 걸린 시간 평균 · 짧을수록 승',
     kk: 'ㅋ를 한 줄로 이으면 얼마나 길까', dawn: '새벽 0시~5시에 보낸 메시지', long: '장문 비율이 높은 쪽이 끌어당겨요',
     maxLen: '한 번에 보낸 가장 긴 말풍선', silence: '사흘 넘는 침묵을 먼저 깬 횟수'
   };
