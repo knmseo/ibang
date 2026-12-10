@@ -267,3 +267,5 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [func] AI 36종의 규칙별 후보 및 로컬 집계기 추가 완료(합성 검증 36종). 실제 응답 귀속, 사전 검증 및 장기 사건의 불완전성은 보류 처리; 합성 테스트 전용 v2 프로토콜, 기존 v1 호환. v14 스냅샷. 사용자가 v1 라이브 200 응답 확인, v2 재배포 필요.
 
 - [func] AI v2 로컬 36종 양성/무근거 테스트 및 기존 회귀 634 assertions, API/Worker mock 12 assertions 통과. 기존 v1 라이브 연결 유지, v2는 동일 Edge Function 재배포 필요. 실제 모델 의미 정확도·Deno 배포·브라우저 미검증. 합성 파일럿만 동작하며 실제 대화 전송 금지. R074 독립 사전 검증 서비스/UI 미연동, 비율·최다 판정은 불완전한 후보에서 미발급. 기존 문서 120종, 디자인 및 CSS 유지.
+
+- [design] 대화 올리기 화면 다시 만듦(`index.html` 대화상자): 1) 앱 고르기 타일(자동·카카오톡·인스타 DM·왓츠앱·라인, 값은 숨긴 `#uploadFormat`에 그대로) + 앱별 내보내는 방법, 2) 끌어 놓기 영역과 파일 목록, 형식 경고(HTML·zip·기타), 왓츠앱일 때만 날짜 순서, 3) 심사 시작 버튼(진행 중·오류 모양). 샘플 방은 아래 '파일 없이 먼저 보기'. 기존 id(`uploadFiles`, `uploadGo`, `uploadStatus`, `dateOrder`, `clearAnalysis`, `uploadOpen`, `uploadForm`)와 업로드 스크립트는 그대로. TODO(func): 인스타그램 HTML 내보내기(`messages/inbox/*/message_*.html`) 파서와 왓츠앱 아이폰 `.zip`(_chat.txt 포함) 읽기를 추가해 주세요. 추가되면 `index.html` 화면 스크립트의 `HOW`(허용 확장자·안내)와 `check()`의 경고 문구만 바꾸면 됨.
