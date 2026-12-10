@@ -308,7 +308,7 @@ const aiPasses=[];
 function verifyRule(id,chat,choose,verified){aiCheck(id,chat,choose,verified);aiPasses.push(id);}
 for(const id of ['R009','R036','R058','R061','R090'])verifyRule(id,aiGroup);
 verifyRule('R070',aiGroup,c=>c.laugh?'yes':'no');
-verifyRule('R100',aiGroup,c=>c.laughOnly?'yes':'no');
+verifyRule('R100',{...aiGroup,msgs:aiGroup.msgs.map(m=>({...m,text:m.a===0?'질문에 답해 줄래?':'ㅋㅋㅋ'}))},c=>c.laughOnly?'yes':'no');
 verifyRule('R073',aiGroup);
 verifyRule('R012',aiSplit);
 for(const id of ['R028','R029','R031','R033','R055','R019','R030','R032','R048','R054','R077','R104','R105','R109','R110','R086'])verifyRule(id,aiDuo);
