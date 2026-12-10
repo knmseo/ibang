@@ -8,7 +8,7 @@ This branch prepares deployment, not live deployment or public upload AI.
 4. From the GitHub Pages origin, use a trusted test account's access token and public anon/publishable key. Do not share or persist the token. Example browser console (sample chat only):
 
 ```js
-const worker=new Worker('analysis-worker.js?v=20261211-11a');
+const worker=new Worker('analysis-worker.js?v=20261211-13a');
 worker.onmessage=({data})=>console.log(data.aiStatus||data.stage||data.done||data.error);
 worker.postMessage({key:'group',db:{serials:{},counter:0},aiPilot:{consent:true,synthetic:true,accessToken:'YOUR_TEST_USER_ACCESS_TOKEN',apikey:'YOUR_PUBLIC_ANON_KEY'}});
 ```
