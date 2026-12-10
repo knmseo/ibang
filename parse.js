@@ -33,7 +33,7 @@ function classification(s){
 function finalize(rows,name){
   let firstObserved=null,firstMessage=null;
   const people=[],map=new Map(),msgs=[];
-  for(const r of rows.sort((a,b)=>a.t-b.t)){
+  for(const r of rows.sort((a,b)=>(a.sortTime??a.t*60)-(b.sortTime??b.t*60))){
     if(!Number.isFinite(r.t)||!r.name)continue;
     const type=r.type||classification(r.text);if(!type)continue;
     const n=clean(r.name).trim();if(!n)continue;
@@ -110,7 +110,7 @@ function htmlDecode(s){
 }
 function htmlTree(source){
   const root={tag:'root',attrs:{},children:[]},stack=[root],voids=new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
-  const skip=new Set(['script','style','template','noscript','iframe','object','svg','head']);
+  const skip=new Set(['script','style','template','noscript','iframe','object','svg']);
   const tokens=/<!--[\s\S]*?-->|<![^>]*>|<\/?[a-z][\w:-]*(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+|</gi;
   let tok,ignored=null,depth=0;
   while((tok=tokens.exec(source))){
@@ -152,7 +152,7 @@ function htmlText(n){
   const parts=[];
   for(const child of n.children){
     const v=htmlText(child);
-    if(!v||/^\s*$/.test(v)&&v.includes('\n'))continue;
+    if(!v||!isNode(child)&&/^\s*$/.test(v)&&v.includes('\n'))continue;
     if(isNode(child)&&htmlBlocks.has(child.tag)){
       if(parts.length&&!parts[parts.length-1].endsWith('\n'))parts.push('\n');
       parts.push(v);if(!v.endsWith('\n'))parts.push('\n');
@@ -175,7 +175,7 @@ function metaDate(s){
 function instagramHTML(files){
   const rows=[];let name='',folder=null;
   for(const f of files){
-    const root=htmlTree(clean(f.text)),title=htmlFind(root,n=>n.tag==='h1'||hasClass(n,'_a6-h')&&n.tag==='header');
+    const root=htmlTree(clean(f.text)),title=htmlFind(root,n=>n.tag==='title')||htmlFind(root,n=>n.tag==='h1'||hasClass(n,'_a70e')||hasClass(n,'_a6-h')&&n.tag==='header');
     const current=title?clean(htmlText(title)).trim():'';
     const path=String(f.path||'').replace(/\\/g,'/'),parent=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
     if(parent){if(folder!==null&&folder!==parent)throw Error('같은 Instagram 대화방의 파일만 선택하세요.');folder=parent;}
@@ -195,10 +195,10 @@ function instagramHTML(files){
       let photoCount=0,media=false,sticker=false;const photos=new Set();
       htmlWalk(body,x=>{
         const src=String(x.attrs.src||x.attrs.href||'').split(/[?#]/)[0].replace(/\\/g,'/');
-        if(!src||/^(?:data:|javascript:)/i.test(src))return;
+        if(!src||/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src))return;
         if(/(?:^|\/)stickers?\//i.test(src)){sticker=true;return;}
         if(/(?:^|\/)(?:photos?|images?)\//i.test(src)){
-          if(x.tag==='img'||x.tag==='a'){photos.add(src);media=true;}
+          if(x.tag==='img'||x.tag==='a'){photos.add(src.replace(/^(?:\.\/)+/,''));media=true;}
         }else if(/(?:^|\/)(?:videos?|audio|audio_files|files|gifs?)\//i.test(src)||['video','audio','source'].includes(x.tag))media=true;
       });
       photoCount=photos.size;
@@ -206,7 +206,7 @@ function instagramHTML(files){
       if(!value&&!media&&!sticker)return;
       // A genuine media message is counted once; explicit photo assets are counted separately.
       const type=media?'photo':sticker?'emoticon':classification(value);
-      if(type)rows.push({t,name:person,text:value,type,photoCount});
+      if(type){const sec=+(htmlText(dateNode).match(/\d{1,2}:\d{2}:(\d{2})/)?.[1]||0);rows.push({t,sortTime:t*60+sec,name:person,text:value,type,photoCount});}
     });
     if(!found||invalid)throw Error('Instagram HTML 메시지 구조 또는 날짜를 읽을 수 없습니다. 같은 대화방의 message_*.html 파일을 확인하거나 JSON 형식으로 다시 내보내 주세요.');
   }
@@ -222,7 +222,7 @@ function instagram(files){
       const dt=new Date(m.timestamp_ms),t=stamp(dt.getFullYear(),dt.getMonth()+1,dt.getDate(),dt.getHours(),dt.getMinutes());
       const media=['photos','videos','audio_files','files','gifs'].some(k=>m[k]?.length);
       const type=media?'photo':m.sticker?'emoticon':m.content?'text':null;
-      if(type)rows.push({t,name:decodeMeta(m.sender_name),text:decodeMeta(m.content||''),type,photoCount:Array.isArray(m.photos)?m.photos.length:0});
+      if(type)rows.push({t,sortTime:t*60+dt.getSeconds()+dt.getMilliseconds()/1000,name:decodeMeta(m.sender_name),text:decodeMeta(m.content||''),type,photoCount:Array.isArray(m.photos)?m.photos.length:0});
     }
   }
   return {rows,name};
