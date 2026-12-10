@@ -104,9 +104,65 @@
 
   // ---------- 수치 계산 ----------
   const SESSION_GAP = 360;
+  // Fixed expression sample, not a general Korean spelling checker.
+  // Require Korean word boundaries; inspect occurrences, not whole messages.
+  const SPACING_FORMS=[
+    ['할수 있다','할 수 있다'],['할수있다','할 수 있다'],
+    ['할것 같다','할 것 같다'],['할것같다','할 것 같다'],
+    ['할줄 안다','할 줄 안다'],['할줄안다','할 줄 안다'],
+    ['할때','할 때'],['할 수 밖에 없다','할 수밖에 없다'],
+    ['할수밖에 없다','할 수밖에 없다'],['할수밖에없다','할 수밖에 없다'],
+    ['몇개','몇 개'],['한지가 오래됐다','한 지가 오래됐다'],
+    ['하는중','하는 중']
+  ];
+  const spacingMap=new Map();
+  for(const [bad,good] of SPACING_FORMS){spacingMap.set(bad,false);spacingMap.set(good,true);}
+  const spacingRE=new RegExp('(?<![\\p{L}\\p{N}])(?:'+[...spacingMap.keys()].sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}\\p{N}])','gu');
+  function spacingCounts(text){
+    let checked=0,correct=0;
+    // Ignore URLs; do not judge spelling in links.
+    for(const m of text.replace(/https?:\/\/\S+|www\.\S+/giu,'').matchAll(spacingRE)){checked++;if(spacingMap.get(m[0]))correct++;}
+    return {checked,correct};
+  }
+  // Candidate groups are non-overlapping, with a maximum recorded span of 1 minute.
+  // Same author, consecutive text messages; media / other speakers end a group.
+  function splitCandidates(chat){
+    const out=[],m=chat.msgs;
+    for(let i=0;i<m.length;){
+      if(m[i].type!=='text'||!m[i].text.trim()){i++;continue;}
+      let j=i+1;
+      while(j<m.length&&m[j].a===m[i].a&&m[j].type==='text'&&m[j].text.trim()&&m[j].t-m[i].t<=1)j++;
+      if(j-i>=3)out.push({id:'R012:'+i+':'+j,person:m[i].a,start:m[i].t,end:m[j-1].t,messages:m.slice(i,j).map(x=>x.text)});
+      i=j;
+    }
+    return out;
+  }
+  // A supplied AI result contains only candidate IDs judged to contain one split sentence.
+  // No text or unvalidated model counts enter the certificate result.
+  function splitCounts(chat,confirmed){
+    const counts=Array(chat.people.length).fill(0);
+    if(!Array.isArray(confirmed))return null;
+    const accepted=new Set(confirmed.filter(x=>typeof x==='string'));
+    for(const g of splitCandidates(chat))if(accepted.has(g.id))counts[g.person]++;
+    return counts;
+  }
+  // Monday through Sunday fully inside the first/last observed date.
+  // This assumes the export is continuous between those dates.
+  function weekdayPattern(p,first,last){
+    const start=first+((8-dayInfo(first).wd)%7), wins=Array(7).fill(0);
+    let weeks=0;
+    for(let d=start;d+6<=last;d+=7){
+      const a=Array.from({length:7},(_,i)=>p.perDay[d+i]||0);
+      const max=Math.max(...a);weeks++;
+      if(max>0&&a.filter(x=>x===max).length===1)wins[a.indexOf(max)]++;
+    }
+    const n=Math.max(...wins);
+    return {weeks,wins:n,weekday:n?['월','화','수','목','금','토','일'][wins.indexOf(n)]:null};
+  }
+
   function compute(chat) {
     const ppl = chat.people, msgs = chat.msgs, N = ppl.length;
-    const M = ppl.map(() => ({ msgs: 0, text: 0, days: new Set(), kk: 0, kkRun: 0, kkDays: new Set(), kkMulti: 0, kkMonth: {}, q: 0, ex: 0, mix: 0, tilde: 0, ell: 0, gg: 0, cho: 0, punct: 0, emoMsgs: 0, emoSet: new Set(), emoticon: 0, photos: 0, long200: 0, maxLen: 0, sess: 0, dawn: 0, dawnDays: new Set(), h2Days: new Set(), early: 0, earlyDays: new Set(), eve: 0, amFirst: 0, wkFirst: 0, perDay: {}, kw: {}, kwDays: {}, kwSess: {}, settleStart: 0, typo: 0, checked: 0, replies: [], wkReplies: 0, oneSylR: 0, kSingleR: 0, first: null, last: null, maxGap: 0, lastDay: null, weekSet: new Set(), dawnLongSess: 0 }));
+    const M = ppl.map(() => ({ msgs: 0, text: 0, days: new Set(), kk: 0, kkRun: 0, kkDays: new Set(), kkMulti: 0, kkMonth: {}, q: 0, ex: 0, mix: 0, tilde: 0, ell: 0, gg: 0, cho: 0, punct: 0, emoMsgs: 0, emoSet: new Set(), emoticon: 0, photos: 0, long200: 0, maxLen: 0, sess: 0, dawn: 0, dawnDays: new Set(), h2Days: new Set(), early: 0, earlyDays: new Set(), eve: 0, amFirst: 0, wkFirst: 0, perDay: {}, kw: {}, kwDays: {}, kwSess: {}, settleStart: 0, typo: 0, checked: 0, spacingChecked:0, spacingCorrect:0, replies: [], wkReplies: 0, oneSylR: 0, kSingleR: 0, first: null, last: null, maxGap: 0, lastDay: null, weekSet: new Set(), dawnLongSess: 0 }));
     let sessions = []; let prev = null; let cur = null;
     msgs.forEach((m, idx) => {
       const p = M[m.a]; const d = Math.floor(m.t / 1440), mi = m.t % 1440, h = Math.floor(mi / 60); const di = dayInfo(d);
@@ -118,6 +174,7 @@
       if (m.type === 'photo') p.photos++; else if (m.type === 'emoticon') p.emoticon++;
       if (m.type === 'text') {
         const t = m.text; p.text++;
+        const spacing=spacingCounts(t);p.spacingChecked+=spacing.checked;p.spacingCorrect+=spacing.correct;
         const runs = t.match(/ㅋ+/g) || []; const kc = runs.reduce((a, s) => a + s.length, 0);
         if (kc) { p.kk += kc; p.kkDays.add(d); const key = di.y + '-' + di.mo; p.kkMonth[key] = (p.kkMonth[key] || 0) + 1; }
         runs.forEach((s) => { if (s.length > p.kkRun) p.kkRun = s.length; }); if (runs.length >= 2) p.kkMulti++;
@@ -158,6 +215,8 @@
     sessions.forEach((s) => { if (s.end - s.start >= 60) { const sh = Math.floor((s.start % 1440) / 60), eh = Math.floor((s.end % 1440) / 60); const crossesDawn = eh < 7 || sh < 7 || Math.floor(s.end / 1440) > Math.floor(s.start / 1440); if (crossesDawn) s.members.forEach((a) => M[a].dawnLongSess++); } });
     // 최장 연속 주
     M.forEach((p) => { const w = [...p.weekSet].sort((a, b) => a - b); let best = 0, run = 0, last = -9; w.forEach((x) => { run = x === last + 1 ? run + 1 : 1; last = x; if (run > best) best = run; }); p.weekStreak = best; });
+    const firstDay=Math.floor(msgs[0].t/1440),lastDay=Math.floor(msgs[msgs.length-1].t/1440);
+    M.forEach(p=>{p.weekdayPattern=weekdayPattern(p,firstDay,lastDay);});
     // 방 수치
     const allDays = [...new Set(msgs.map((m) => Math.floor(m.t / 1440)))].sort((a, b) => a - b);
     let streak = 0, run = 0, lastD = -9; allDays.forEach((d) => { run = d === lastD + 1 ? run + 1 : 1; lastD = d; if (run > streak) streak = run; });
@@ -329,6 +388,8 @@
   add({ id: 'R001', key: 'spellGood', kind: 'thr', val: (p) => ratio(p.checked - p.typo, p.checked) * 100, ok: (p) => p.checked >= 50, thr: 98, unit: '%', stats: (p) => [['검사 메시지', p.checked], ['정확도', r1(ratio(p.checked - p.typo, p.checked) * 100) + '%']] });
   add({ id: 'R066', key: 'spellGood', kind: 'thr', val: (p) => ratio(p.checked - p.typo, p.checked) * 100, ok: (p) => p.checked >= 50, thr: 98, unit: '%', stats: (p) => [['검사 메시지', p.checked], ['정확도', r1(ratio(p.checked - p.typo, p.checked) * 100) + '%']] });
   add({ id: 'R098', key: 'spellBad', kind: 'thr', val: (p) => ratio(p.typo, p.checked) * 100, ok: (p) => p.checked >= 50 && p.typo >= 10, thr: 20, unit: '%', stats: (p) => [['틀린 메시지', p.typo], ['오류율', r1(ratio(p.typo, p.checked) * 100) + '%']] });
+  add({id:'R038',key:'spacing',kind:'thr',val:p=>ratio(p.spacingCorrect,p.spacingChecked)*100,ok:p=>p.spacingChecked>=20,thr:95,unit:'%',stats:p=>[['검사 표현',p.spacingChecked],['올바른 표현',p.spacingCorrect],['정확도',r1(ratio(p.spacingCorrect,p.spacingChecked)*100)+'%']]});
+  add({id:'R012',key:'splitSentence',kind:'thr',val:p=>p.splitConfirmed,ok:p=>p.splitConfirmed!=null,thr:5,unit:'회',est:'분 단위 기록 및 AI 문장 연결 판정',stats:p=>[['AI 확인 분할 전송',p.splitConfirmed==null?'미심사':p.splitConfirmed+'회']]});
   // 분량
   add({ id: 'R010', key: 'msgs', kind: 'max', val: (p) => p.msgs, ok: (p) => p.msgs >= 100, thr: 100, unit: '개', stats: (p, c) => [['메시지', p.msgs], ['방 지분', Math.round(ratio(p.msgs, c.total) * 100) + '%']] });
   add({ id: 'R011', key: 'long200', kind: 'thr', val: (p) => ratio(p.long200, p.text) * 100, ok: (p) => p.long200 >= 5, thr: 5, unit: '%', stats: (p) => [['200자 이상', p.long200 + '개']] });
@@ -358,6 +419,7 @@
   add({ id: 'R050', key: 'dawnLong', kind: 'thr', val: (p) => p.dawnLongSess, ok: () => true, thr: 3, unit: '회', stats: (p) => [['새벽까지 이어진 긴 대화', p.dawnLongSess + '회']] });
   add({ id: 'R081', key: 'eve', kind: 'thr', val: (p) => ratio(p.eve, p.msgs) * 100, ok: (p) => p.eve >= 20, thr: 50, unit: '%', stats: (p) => [['저녁 메시지', p.eve], ['비율', Math.round(ratio(p.eve, p.msgs) * 100) + '%']] });
   add({ id: 'R102', key: 'absent', kind: 'thr', mode: 'group', val: (p) => p.maxGap, ok: (p, c) => c.roomDays >= 10, thr: 30, unit: '일', stats: (p) => [['최장 비활동', p.maxGap + '일']] });
+  add({id:'R052',key:'weekdayPattern',kind:'thr',val:p=>ratio(p.weekdayPattern.wins,p.weekdayPattern.weeks)*100,ok:p=>p.weekdayPattern.weeks>=8,thr:60,unit:'%',est:'관측 범위 내 완전한 월~일 주 기준, 기록 연속성 가정',stats:p=>[['최다 요일',p.weekdayPattern.weekday?p.weekdayPattern.weekday+'요일':'없음'],['해당 요일 단독 최다 주',p.weekdayPattern.wins+'주'],['관측 주',p.weekdayPattern.weeks+'주'],['비율',r1(ratio(p.weekdayPattern.wins,p.weekdayPattern.weeks)*100)+'%']]});
   // 답장 (1:1 전용)
   add({ id: 'R043', key: 'replyMed', kind: 'min', mode: 'duo', val: (p) => median(p.replies), ok: (p) => p.replies.length >= 30, thr: null, unit: '분', stats: (p) => [['답장 중앙값', median(p.replies) + '분'], ['답장 수', p.replies.length]] });
   add({ id: 'R044', key: 'reply1', kind: 'thr', mode: 'duo', val: (p) => ratio(p.replies.filter((x) => x <= 1).length, p.replies.length) * 100, ok: (p) => p.replies.length >= 30, thr: 70, unit: '%', est: '분 단위 기록이라 1분 이내로 추정', stats: (p) => [['1분 이내 답장', Math.round(ratio(p.replies.filter((x) => x <= 1).length, p.replies.length) * 100) + '%']] });
@@ -386,8 +448,8 @@
   add({ id: 'R064', scope: 'room', key: 'streak', kind: 'thr', val: (r) => r.streak, ok: () => true, thr: 7, unit: '일', stats: (r) => [['최장 연속 대화일', r.streak + '일']] });
   // 미구현 (AI 단계 · 데이터 없음)
   const PENDING = {
-    AI: ['R009', 'R017', 'R018', 'R019', 'R028', 'R029', 'R030', 'R031', 'R032', 'R033', 'R046', 'R047', 'R048', 'R053', 'R054', 'R055', 'R058', 'R059', 'R060', 'R061', 'R070', 'R073', 'R074', 'R077', 'R086', 'R087', 'R090', 'R100', 'R104', 'R105', 'R107', 'R109', 'R110', 'R111', 'R036'],
-    DATA: ['R012', 'R038', 'R052', 'R065', 'R076', 'R096', 'R097', 'R101', 'R112', 'R023']
+    AI: ['R012', 'R009', 'R017', 'R018', 'R019', 'R028', 'R029', 'R030', 'R031', 'R032', 'R033', 'R046', 'R047', 'R048', 'R053', 'R054', 'R055', 'R058', 'R059', 'R060', 'R061', 'R070', 'R073', 'R074', 'R077', 'R086', 'R087', 'R090', 'R100', 'R104', 'R105', 'R107', 'R109', 'R110', 'R111', 'R036'],
+    DATA: ['R065', 'R076', 'R096', 'R097', 'R101', 'R112', 'R023']
   };
 
   // ---------- 발급 ----------
@@ -429,6 +491,8 @@
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
     const M = c.M;
+    const split=splitCounts(chat,options.ai?.R012);
+    M.forEach((p,i)=>{p.splitConfirmed=split?split[i]:null;});
     M.forEach((p, i) => { p.joined = c.sessions.filter((s) => s.members.has(i)).length; });
     const ctx = { total: c.room.total, kkTotal: M.reduce((a, p) => a + p.kk, 0), sessions: c.sessions.length, roomDays: c.room.days, wkDays: c.room.wkDays };
     const eligible = M.map((p) => p.msgs >= 100 && p.days.size >= 7);
@@ -438,6 +502,7 @@
     const spec = (id) => SPEC[id];
     for (const it of I) {
       const s = spec(it.id); if (!s) continue;
+      if(it.id==='R012'&&!split)continue;
       if (it.mode === 'duo' && !isDuo) { evals.push({ it, s, target: null, pass: false, reason: '1:1 대화 전용 (단톡방은 답장 대상을 알 수 없어요)' }); continue; }
       if (it.mode === 'group' && isDuo) { evals.push({ it, s, target: null, pass: false, reason: '단톡방 전용' }); continue; }
       if (it.scope === 'pair') {
@@ -528,7 +593,7 @@
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
     stage(5);
-    const result={chat,c,fp,people,shared,battle,evals,pending:PENDING,isDuo};
+    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:split?PENDING.AI.filter(id=>id!=='R012'):PENDING.AI,DATA:PENDING.DATA},isDuo};
     result.issue=(person,id,issuer)=>issue(result,TD,db,person,id,issuer);
     return result;
   }
@@ -565,6 +630,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, run, snapshot, issue, I, fmt, dateLabel, W };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, run, snapshot, issue, I, fmt, dateLabel, W };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

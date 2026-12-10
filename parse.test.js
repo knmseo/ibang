@@ -45,3 +45,28 @@ assert.equal(E.statsCards(adaptive).length,8);
 const old=P.parse(mk('2025년 12월 1일 월요일\n[가] [오전 9:00] 최초\n2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:01] 사진 5장'),'kakao');
 assert.equal(old.room.firstObserved.text,'최초');assert.equal(old.msgs[1].photoCount,5);assert.equal(old.msgs.length,2);
 console.log('adaptive statistics fixtures passed');
+
+const spacing=E.spacingCounts('할 수 있다, 할수 있다. 몇 개 몇개 하는 중 하는중. https://example.com/할수있다');
+assert.equal(spacing.checked,6);assert.equal(spacing.correct,3);
+const weeklyMsgs=[];
+for(let w=0;w<8;w++){
+ const monday=4+w*7;
+ for(let j=0;j<15;j++)weeklyMsgs.push({a:0,t:(monday+4)*1440+500+j,type:'text',text:'할 수 있다'});
+ weeklyMsgs.push({a:1,t:monday*1440+480,type:'text',text:'안녕'},{a:1,t:(monday+6)*1440+480,type:'text',text:'안녕'});
+}
+weeklyMsgs.sort((a,b)=>a.t-b.t);
+const weekly={room:{name:'요일'},people:['가','나'],msgs:weeklyMsgs},wm=E.compute(weekly).M[0];
+assert.equal(wm.weekdayPattern.weeks,8);assert.equal(wm.weekdayPattern.wins,8);assert.equal(wm.weekdayPattern.weekday,'금');assert.equal(wm.spacingChecked,120);
+const weeklyResult=E.run(weekly,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+assert.equal(weeklyResult.evals.find(x=>x.it.id==='R038'&&x.target===0).pass,true);
+assert.equal(weeklyResult.evals.find(x=>x.it.id==='R052'&&x.target===0).pass,true);
+const splitMsgs=[];
+for(let day=0;day<8;day++)for(let j=0;j<15;j++)splitMsgs.push({a:0,t:day*1440+Math.floor(j/3)*3,type:'text',text:['오늘','학교에','갈게'][j%3]});
+splitMsgs.push({a:1,t:8*1440,type:'text',text:'안녕'});
+const splitChat={room:{name:'분할'},people:['가','나'],msgs:splitMsgs},groups=E.splitCandidates(splitChat);
+assert.equal(groups.length,40);assert.equal(groups[0].messages.length,3);
+const ids=groups.slice(0,5).map(x=>x.id);
+const sr=E.run(splitChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{ai:{R012:[...ids,ids[0],'fake']}});
+assert.equal(sr.evals.find(x=>x.it.id==='R012'&&x.target===0).v,5);assert.equal(sr.evals.find(x=>x.it.id==='R012'&&x.target===0).pass,true);assert.equal(sr.pending.AI.includes('R012'),false);
+assert.equal(E.run(splitChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).pending.AI.includes('R012'),true);
+console.log('spacing, weekday and AI split fixtures passed');
