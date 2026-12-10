@@ -75,9 +75,9 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="engine.js"></script>
 <script src="common.js"></script>
 <script>
-(function () {
+(async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
-  var chat = IB.chat(key), room = chat.room, data = E.statsCards(chat), audit=data[0], mic=data[1], monthly=data[2], laugh=data[3], starter=data[4], photo=data[5], dawn=data[6], silence=data[7], N=audit.people;
+  var chat = await IB.chat(key), room = chat.room, data = E.statsCards(chat), audit=data[0], mic=data[1], monthly=data[2], laugh=data[3], starter=data[4], photo=data[5], dawn=data[6], silence=data[7], N=audit.people;
   var ga = function (n) { var c = n.charCodeAt(n.length - 1) - 0xAC00; return esc(n) + (c >= 0 && c < 11172 && c % 28 ? '이' : '가'); };
   var fmt = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
   document.getElementById('brand').innerHTML = IB.mark(22) + '이방뭐야';
@@ -110,13 +110,13 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     '<svg aria-hidden="true" viewBox="0 0 272 110" style="margin-top:22px;width:100%;height:110px"><polygon fill="rgba(31,63,255,.18)" points="0,110 ' + pts + ' 272,110"/><polyline fill="none" stroke="#1F3FFF" stroke-width="3" stroke-linejoin="round" points="' + pts + '"/></svg>' +
     '<div style="margin-top:6px;display:flex;justify-content:space-between;font-size:11px"><span>' + monthly.months[0].m + '월</span><span>' + last + '월</span></div>' +
     '<p style="margin:18px 0 0;font-size:14px;line-height:1.6">올해의 대화 주가. 최고점은 ' + hi + '월, ' + fmt(Math.max.apply(null, use)) + '개.</p>' +
-    '<p class="lead">' + hi + '월 최고가 경신, ' + lo + '월엔 폭락. ' + lo + '월에 무슨 일이 있었던 걸까요.</p>');
+    '<p class="lead">' + (hi===lo?'월별 비교 기록이 충분하지 않거나 활동량이 같아요.':hi+'월에 가장 활발했고 '+lo+'월에 가장 조용했어요.') + '</p>');
   // 4 웃음
   var k=laugh.top,kt=laugh.total;
   card(3, '<div style="text-align:center" class="big"><span style="font-size:30px;letter-spacing:2px">ㅋㅋㅋ</span></div><div style="text-align:center;font-weight:700;font-size:12px">웃음 지수</div>' +
     '<div class="big" style="margin-top:16px;font-size:44px">ㅋ×' + (kt >= 10000 ? (kt / 10000).toFixed(1) + '만' : fmt(kt)) + '</div>' +
     '<div class="bars">' + k.slice(0, Math.min(3, N)).map(function (x) { return '<div><div class="l"><span>' + esc(x.name) + '</span><span>' + fmt(x.v) + '</span></div><i style="background:#1F3FFF;width:' + Math.max(4, k[0].v ? x.v / k[0].v * 100 : 0) + '%"></i></div>'; }).join('') + '</div>' +
-    '<p class="lead">웃음 담당은 ' + esc(k[0].name) + '. ' + (N > 2 ? '리액션 담당은 나머지 전원.' : '나머지 한 명은 웃음 수신 담당.') + '</p>');
+    '<p class="lead">' + (kt?'웃음 담당은 '+esc(k[0].name)+'.':'ㅋ 사용 기록이 없어요.') + '</p>');
   // 5 선톡
   var s=starter.top;
   card(4, '<div class="k" style="border:0">대화 시작 버튼</div><div class="big" style="margin-top:10px;font-size:40px">선톡 담당<br>' + esc(s[0].name) + '</div>' +
@@ -125,18 +125,18 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   // 6 사진
   var ph=[{v:photo.v,name:photo.name||'기록 없음'}];
   card(5, '<div class="k">전속 사진 기자</div><div class="big" style="margin-top:26px;font-size:72px;line-height:1">' + ph[0].v + '<span style="font-size:28px">장</span></div>' +
-    '<p style="margin:16px 0 0;font-size:14px;line-height:1.65">' + ga(ph[0].name) + ' 올린 사진 수. 2위보다 ' + (photo.ratioTo2nd ? photo.ratioTo2nd.toFixed(1) + '배' : '비교할 기록 없이') + ' 많습니다.</p>' +
-    '<p class="lead">이 방의 앨범은 사실상 ' + esc(ph[0].name) + ' 개인 갤러리입니다.</p>');
+    '<p style="margin:16px 0 0;font-size:14px;line-height:1.65">' + (photo.v?ga(photo.name)+' 올린 사진 수. '+(photo.ratioTo2nd?'2위의 '+photo.ratioTo2nd.toFixed(1)+'배입니다.':'다른 참여자의 사진 기록은 없어요.'):'사진 기록이 없어요.') + '</p>' +
+    '<p class="lead">' + (photo.v?'이 방의 사진 담당은 '+esc(photo.name)+'.':'내보내기 형식에 따라 사진 기록이 빠질 수 있어요.') + '</p>');
   // 7 새벽
   var hh=dawn.hh,mm=dawn.mm;
   card(6, '<div class="k" style="border:0">새벽 지킴이</div><div class="big" style="margin-top:26px;font-size:84px;line-height:1;color:#FFE45C">' + (hh==null?'—':String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0')) + '</div>' +
     '<p style="margin:20px 0 0;font-size:14px;line-height:1.65">' + (dawn.name ? dawn.dateLabel + ', 가장 늦게까지 깨어 있던 밤. 마지막까지 남은 사람은 ' + esc(dawn.name) + '.' : '새벽 기록이 없어요.') + '</p>' +
-    '<p class="lead">다음 날 1교시가 있었다는 소문이 있습니다.</p>');
+    '<p class="lead">' + (dawn.name?'다음 날 1교시가 있었다는 소문이 있습니다.':'') + '</p>');
   // 8 침묵
   var gtxt=silence.days?silence.days+'일 '+silence.hours+'시간':silence.hours?silence.hours+'시간':silence.minutes+'분';
   card(7, '<div class="k">가장 길었던 침묵</div><div class="big" style="margin-top:26px;font-size:72px;line-height:1">' + gtxt + '</div>' +
-    '<p style="margin:16px 0 0;font-size:14px;line-height:1.65">' + (silence.dateLabel||'같은 시각') + ', 그 침묵을 깬 사람은 ' + esc((silence.name||'기록 없음')) + '.</p>' +
-    '<p class="lead">아무도 안 하길래 ' + ga((silence.name||'기록 없음')) + ' 했습니다. 이 방의 심폐소생 담당.</p>');
+    '<p style="margin:16px 0 0;font-size:14px;line-height:1.65">' + (silence.name?silence.dateLabel+', 그 침묵을 깬 사람은 '+esc(silence.name)+'.':'기록된 시간 간격이 없어요.') + '</p>' +
+    '<p class="lead">' + (silence.name?'아무도 안 하길래 '+ga(silence.name)+' 했습니다. 이 방의 심폐소생 담당.':'') + '</p>');
 
   var track = document.getElementById('track');
   track.innerHTML = cards.join('');

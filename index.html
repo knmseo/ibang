@@ -120,9 +120,9 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;status.textContent=msg;};
   try{
     worker=new Worker('parse-worker.js');
-    worker.onmessage=({data})=>{
+    worker.onmessage=async ({data})=>{
       if(data.error){fail(data.error);return;}
-      try{sessionStorage.setItem('ibang-upload',JSON.stringify(data.chat));}
+      try{await IB.storeChat(data.chat);}
       catch(e){fail('대화가 브라우저 저장 한도를 초과했습니다. 더 작은 내보내기 파일을 선택해 주세요.');return;}
       worker.terminate();location.href='stats.html?room=upload';
     };
