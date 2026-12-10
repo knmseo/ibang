@@ -33,7 +33,7 @@ function redact(s,names){
   .replace(/(?:\+82[- .]?)?0?1[016789][- .]?\d{3,4}[- .]?\d{4}/gu,'[전화번호]')
   .replace(/\b\d{6}[- ]?[1-4]\d{6}\b/gu,'[식별번호]');
 }
-const MAX_CALLS=60,MAX_PER_RULE=120,MAX_GROUPS=60,MAX_BYTES=20000;
+const MAX_CALLS=60,MAX_PER_RULE=120,MAX_GROUPS=48,MAX_BYTES=20000;
 const validKey=s=>!!s&&legacyAnon(s.apikey)&&/^[0-9a-f]{64}$/.test(s.linkToken||'');
 function sampleEvenly(items,n){
  if(items.length<=n)return items;
@@ -90,11 +90,11 @@ async function submit(body,key,request=fetch){
  if(!body.groups.length)throw Error('보낼 후보가 없습니다.');
  const response=await request(origin+'/functions/v1/ai-pilot',{method:'POST',headers:{apikey:key.apikey,Authorization:'Bearer '+key.apikey,'x-ai-test-token':key.linkToken,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});
  let data;try{data=await response.json();}catch{throw Error('AI 응답 오류 ('+response.status+')');}
- if(!response.ok)throw Error('AI 요청 실패 ('+response.status+'): '+String(data.error||'unknown').slice(0,80));
+ if(!response.ok){const e=Error('AI 요청 실패 ('+response.status+'): '+String(data.error||'unknown').slice(0,80));e.status=response.status;e.code=data.error;throw e;}
  const ids=new Set(body.groups.map(g=>g.id)),seen=new Set();
- if(data.version!==3||!Array.isArray(data.decisions)||data.decisions.length!==ids.size)throw Error('불완전한 AI 응답. v3 함수 배포 여부를 확인하세요.');
+ if(data.version!==3||!Array.isArray(data.decisions)||data.decisions.length!==ids.size)throw Object.assign(Error('불완전한 AI 응답'),{status:502,code:'ai_missing_labels'});
  return data.decisions.map(d=>{
-   if(!d||!ids.has(d.id)||seen.has(d.id)||!['yes','no','na','unknown'].includes(d.label))throw Error('잘못된 AI 판정');
+   if(!d||!ids.has(d.id)||seen.has(d.id)||!['yes','no','na','unknown'].includes(d.label))throw Object.assign(Error('잘못된 AI 판정'),{status:502,code:'ai_invalid_result'});
    seen.add(d.id);return {id:d.id,label:d.label};
  });
 }
@@ -102,25 +102,53 @@ async function runPlan(plan,key,{request=fetch,onProgress=()=>{},shouldStop=()=>
  if(!validKey(key))throw Error('비공개 테스트 링크가 필요합니다.');
  const coverage=Object.fromEntries(Object.entries(plan.coverage).map(([rule,row])=>[rule,{...row}]));
  const decisions=Object.fromEntries(Object.entries(coverage).filter(([,row])=>row.applicable).map(([rule])=>[rule,[]]));
- let cursor=0,finished=0,attempted=0,error=null;
- try{await checkAccess(key,plan.batches.some(b=>b.synthetic===false),request);}catch(e){return {decisions,coverage,finished,attempted,total:plan.batches.length,error:e.message,stopped:false};}
+ const total=plan.batches.length,queue=plan.batches.map((body,root)=>({body,root,depth:0}));
+ const remaining=plan.batches.map(()=>1),failed=new Set(),sent=new Set(),received=new Set();
+ let cursor=0,finished=0,attempted=0,error=null,firstFailure=null,retries=0;
+ const stats=()=>({decisions,coverage,finished,attempted,total,error:error||firstFailure,failed:failed.size,retries,stopped:shouldStop(),unresolved:total-finished});
+ try{await checkAccess(key,plan.batches.some(b=>b.synthetic===false),request);}
+ catch(e){error=e.message;return stats();}
+ function settle(root,ok){
+   if(!ok)failed.add(root);
+   remaining[root]--;
+   if(remaining[root]===0&&!failed.has(root))finished++;
+ }
  async function worker(){
-   while(!error&&!shouldStop()&&cursor<plan.batches.length){
-     const body=plan.batches[cursor++];attempted++;
-     for(const g of body.groups)coverage[g.rule].sent++;
+   while(!error&&!shouldStop()&&cursor<queue.length&&attempted<MAX_CALLS){
+     const job=queue[cursor++],{body,root,depth}=job;attempted++;
+     if(depth)retries++;
+     for(const g of body.groups)if(!sent.has(g.id)){sent.add(g.id);coverage[g.rule].sent++;}
      try{
        const ds=await submit(body,key,request);
        for(const d of ds){
+         if(received.has(d.id))continue;received.add(d.id);
          const rule=d.id.split(':')[0],row=coverage[rule];
          decisions[rule].push(d);row.received++;row[d.label]++;
        }
-       finished++;
-       onProgress({finished,attempted,total:plan.batches.length,coverage});
-     }catch(e){if(!error)error=e.message||'AI 요청 오류';}
+       settle(root,true);
+     }catch(e){
+       // Quota, permissions and bad request are fatal. Model failures are local.
+       const transient=e.status===502||e.status===503||e.status===504||!e.status;
+       if(!transient){error=e.message||'AI 요청 오류';settle(root,false);}
+       else {
+         const n=body.groups.length;
+         const split=n>1&&['ai_incomplete','ai_missing_labels','ai_invalid_result','ai_output_limit','ai_content_filter','ai_no_result'].includes(e.code);
+         const children=split?[
+           {...body,groups:body.groups.slice(0,Math.ceil(n/2))},
+           {...body,groups:body.groups.slice(Math.ceil(n/2))}
+         ]:[body];
+         // Reserve capacity for all original queued requests; bounded recovery.
+         if(depth<2&&queue.length+children.length<=MAX_CALLS&&!shouldStop()){
+           remaining[root]+=children.length-1;
+           for(const child of children)queue.push({body:child,root,depth:depth+1});
+         }else{settle(root,false);if(!firstFailure)firstFailure=e.message||'AI 요청 오류';}
+       }
+     }
+     onProgress(stats());
    }
  }
- await Promise.all(Array.from({length:Math.min(3,plan.batches.length)},worker));
- return {decisions,coverage,finished,attempted,total:plan.batches.length,error,stopped:shouldStop()};
+ await Promise.all(Array.from({length:Math.min(3,total)},worker));
+ return stats();
 }
 const api={validKey,readLink,createLink,redact,makePlan,checkAccess,submit,runPlan,MAX_CALLS,MAX_PER_RULE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrivateAI=api;
