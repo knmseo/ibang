@@ -259,3 +259,83 @@ for(const e of noRate.evals.filter(e=>e.pass)){
 }
 assert.equal(JSON.stringify(E.snapshot(noRate,E.statsCards(noRate.chat))).includes('"roomShare"'),false);
 console.log('room qualification rate removal passed');
+
+const aiDuo={room:{name:'AI sparse fixture'},people:['A','B'],msgs:[]};
+for(let d=0;d<330;d+=3){
+  aiDuo.msgs.push({a:0,t:d*1440+600,type:'text',text:'미안했어 고생했어 속상해 어디 뒀어 건의할게 같이 만날까'});
+  aiDuo.msgs.push({a:1,t:d*1440+601,type:'text',text:'잘게'});
+}
+const aiGroup={room:{name:'AI group fixture'},people:['A','B','C','D'],msgs:[]};
+for(let d=0;d<110;d++)for(let a=1;a<4;a++){
+  aiGroup.msgs.push({a:0,t:d*1440+600+a*2,type:'text',text:'우주감자 별빛감자'});
+  aiGroup.msgs.push({a,t:d*1440+601+a*2,type:'text',text:'ㅋㅋㅋ 우주감자 별빛감자'});
+}
+const aiSplit={room:{name:'AI split fixture'},people:['A','B'],msgs:[]};
+for(let d=0;d<40;d++)for(let j=0;j<3;j++)aiSplit.msgs.push({a:0,t:d*1440+600,type:'text',text:['오늘','학교에','갈게'][j]});
+const aiSleep={room:{name:'AI sleep fixture'},people:['A','B'],msgs:[]};
+for(let d=0;d<110;d++){
+  aiSleep.msgs.push({a:0,t:d*1440+600,type:'text',text:'잘게'});
+  aiSleep.msgs.push({a:1,t:d*1440+601,type:'text',text:'내일 뭐 할 거야?'});
+}
+const aiMeet={room:{name:'AI meeting fixture'},people:['A','B'],msgs:[]};
+for(let d=0;d<110;d++){
+  aiMeet.msgs.push({a:0,t:d*1440+600,type:'text',text:'내일 같이 만나자'});
+  aiMeet.msgs.push({a:1,t:d*1440+601,type:'text',text:'그래'});
+}
+const aiTopic={room:{name:'AI longitudinal fixture'},people:['A','B'],msgs:[]};
+for(let d=0;d<110;d++){
+  aiTopic.msgs.push({a:0,t:d*1440+600,type:'text',text:'기록'});
+  aiTopic.msgs.push({a:1,t:d*1440+601,type:'text',text:'응'});
+}
+const topics=['우주감자','별빛감자','무지개감자','은하수감자','초록색감자','보라색감자','노을빛감자','봄바람감자','겨울바다감자','여름하늘감자'];
+for(let j=0;j<topics.length;j++){
+  aiTopic.msgs.push({a:0,t:j*1440+620,type:'text',text:topics[j]+' 보낼게'});
+  aiTopic.msgs.push({a:0,t:(j+16)*1440+620,type:'text',text:topics[j]+' 보냈어'});
+  aiTopic.msgs.push({a:0,t:(j+32)*1440+620,type:'text',text:topics[j]+' 미결 논의'});
+}
+aiTopic.msgs.sort((a,b)=>a.t-b.t);
+const aiCheck=(id,chat,choose=()=> 'yes',verified=false)=>{
+  const plan=E.aiRulePlan(chat,id),cases=plan.cases.filter(c=>c.available);
+  const decisions=cases.map(c=>({id:c.id,label:choose(c)}));
+  const result=E.aiRuleEval(chat,ctx.window.SPEC,id,decisions,verified?cases.map(c=>c.id):[]);
+  assert.equal(plan.applicable,true,id+' applicable');
+  assert.equal(cases.length>0,true,id+' candidate frame');
+  assert.equal(result.evals.some(e=>e.pass),true,id+' positive fixture');
+  assert.equal(E.aiRuleEval(chat,ctx.window.SPEC,id,[]).evals.some(e=>e.pass),false,id+' no evidence');
+  return {plan,result,decisions};
+};
+const aiPasses=[];
+function verifyRule(id,chat,choose,verified){aiCheck(id,chat,choose,verified);aiPasses.push(id);}
+for(const id of ['R009','R036','R058','R061','R090'])verifyRule(id,aiGroup);
+verifyRule('R070',aiGroup,c=>c.laugh?'yes':'no');
+verifyRule('R100',aiGroup,c=>c.laughOnly?'yes':'no');
+verifyRule('R073',aiGroup);
+verifyRule('R012',aiSplit);
+for(const id of ['R028','R029','R031','R033','R055','R019','R030','R032','R048','R054','R077','R104','R105','R109','R110','R086'])verifyRule(id,aiDuo);
+for(const id of ['R017','R018'])verifyRule(id,aiDuo);
+for(const id of ['R046','R053'])verifyRule(id,aiDuo,c=>c.hasResponse?'yes':'na');
+verifyRule('R047',aiDuo,c=>c.hasRestart?'yes':'na');
+verifyRule('R107',aiSleep);
+verifyRule('R111',aiMeet,c=>c.subject===0?'yes':'na');
+verifyRule('R059',aiTopic);
+verifyRule('R060',aiTopic);
+verifyRule('R087',aiTopic);
+verifyRule('R074',aiTopic,()=> 'yes',true);
+assert.equal(new Set(aiPasses).size,E.AI_V2_RULES.length);
+const rankPlan=E.aiRulePlan(aiGroup,'R009');
+const rankDecisions=rankPlan.cases.filter(c=>c.available).map(c=>({id:c.id,label:'yes'}));
+assert.equal(E.aiRuleEval(aiGroup,ctx.window.SPEC,'R009',rankDecisions.slice(1)).evals.some(e=>e.pass),false);
+const ratioPlan=E.aiRulePlan(aiGroup,'R070');
+const ratioDecisions=ratioPlan.cases.filter(c=>c.available).map(c=>({id:c.id,label:c.laugh?'yes':'no'}));
+assert.equal(E.aiRuleEval(aiGroup,ctx.window.SPEC,'R070',ratioDecisions.slice(1)).evals.some(e=>e.pass),false);
+const dictPlan=E.aiRulePlan(aiTopic,'R074');
+assert.equal(E.aiRuleEval(aiTopic,ctx.window.SPEC,'R074',dictPlan.cases.filter(c=>c.available).map(c=>({id:c.id,label:'yes'}))).evals.some(e=>e.pass),false);
+const pairPlan=E.aiRulePlan(aiGroup,'R036'),pairDecisions=pairPlan.cases.filter(c=>c.available).map(c=>({id:c.id,label:'yes'}));
+const pairResult=E.run(aiGroup,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{ai:{decisions:{R036:pairDecisions}}});
+assert.equal(pairResult.shared.some(c=>c.main.s.id==='R036'&&c.main.target.startsWith('pair:')),true);
+assert.equal(pairResult.pending.AI.includes('R036'),false);
+const rulePage=E.aiRulePage(aiGroup,'R036',0,60);
+assert.equal(rulePage.groups.length,60);assert.equal(rulePage.groups.every(g=>Object.keys(g).sort().join(',')==='id,kind,messages,person,rule'),true);
+assert.equal(E.aiRulePage(aiGroup,'R036',60,60).groups.some(g=>rulePage.groups.some(x=>x.id===g.id)),false);
+assert.equal(JSON.stringify(E.snapshot(pairResult,E.statsCards(aiGroup))).includes('"decisions"'),false);
+console.log('AI v2 rule fixtures: '+aiPasses.length+' rules passed');
