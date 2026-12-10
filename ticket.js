@@ -175,7 +175,7 @@
       '</div>' +
       '<div class="tk-perf" style="border-top-color:' + (light ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.35)') + '"></div>' +
       '<div class="tk-stub"><div class="tk-seal">' + (IB.mark ? IB.mark(28) : '') + '</div>' +
-        '<div class="tk-sinfo"><b>이방뭐야 발급</b><div class="tk-mono">발급 순번 #' + Number(serial).toLocaleString('ko-KR') + '</div><div class="tk-mono">' + code + ' · 4,250,000종 중 1장</div></div>' +
+        '<div class="tk-sinfo"><b>이방뭐야 발급</b><div class="tk-mono">발급 순번 #' + Number(serial).toLocaleString('ko-KR') + '</div><div class="tk-mono">' + code + '</div><div class="tk-mono">425만 종 중 1장</div></div>' +
         '<div class="tk-qr" aria-hidden="true" style="background:repeating-conic-gradient(' + ink + ' 0 25%,transparent 0 50%) 0 0/9px 9px"></div></div>' +
     '</div></div>';
   };
