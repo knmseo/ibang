@@ -340,7 +340,7 @@
       // Longitudinal candidate retrieval by repeated lexical anchors; exact
       // token overlap is only a retrieval aid. Semantic outcome is confirmed
       // from dated messages. Unmatched topics are not evidence of nonfulfillment.
-      const topics=new Map(),ignore=new Set(['그래','진짜','그냥','우리','오늘','내일','있어','하는','이거','저거','그거','같아','ㅋㅋ','아니','근데','하고','이제','정말','다시','거기','여기']);
+      const topics=new Map(),ignore=new Set(['그래','진짜','그냥','우리','오늘','내일','있어','하는','이거','저거','그거','같아','ㅋㅋ','아니','근데','하고','이제','정말','다시','거기','여기','보낼게','보냈어','해줄게','할게','갈게','올게','약속']);
       for(let i=0;i<msgs.length;i++)if(textAt(i)){
         for(const token of aiWords(msgs[i].text)){
           if(ignore.has(token)||token.length<3)continue;
