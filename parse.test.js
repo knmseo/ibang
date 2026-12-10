@@ -245,9 +245,17 @@ assert.equal(JSON.stringify(peakRun.monthlyChars),JSON.stringify([330,90,120,120
 assert.equal(peakRun.monthlyChars.reduce((a,b)=>a+b,0),peakRun.totalChars);
 assert.equal(peakRun.chars,330);
 const runsSnap=E.snapshot(runsResult,runsCards);
-assert.equal(runsSnap.version,12);
+assert.equal(runsSnap.version,E.SNAPSHOT_VERSION);
 assert.equal(JSON.stringify(runsSnap.result.evals.find(e=>e.s.id==='R064').runs),JSON.stringify(dayRun.runs));
 assert.equal(JSON.stringify(runsSnap.result.evals.find(e=>e.s.id==='R062'&&e.target===0).runs),JSON.stringify(weekRun.runs));
 assert.equal(JSON.stringify(runsSnap.cards.find(c=>c.kind==='peakPeriod').monthlyChars),JSON.stringify(peakRun.monthlyChars));
 assert.equal(runsSnap.result.chat.msgs.length,2);
 console.log('Claude handoff: day/week runs and monthly character aggregates passed');
+
+const noRate=E.run(E.gen(E.ROOMS.group),ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+for(const e of noRate.evals.filter(e=>e.pass)){
+ assert.equal(Object.hasOwn(e,'roomShare'),false);
+ assert.equal(e.parts.rare,0.5);
+}
+assert.equal(JSON.stringify(E.snapshot(noRate,E.statsCards(noRate.chat))).includes('"roomShare"'),false);
+console.log('room qualification rate removal passed');
