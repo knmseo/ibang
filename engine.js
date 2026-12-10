@@ -279,6 +279,12 @@
   }
 
   // 3 fixed cards + up to 5 high-signal cards. All values derived locally.
+  const isInvitation=s=>/^(?:초대(?:했습니다|하였습니다|되었습니다)?[.!]?|[^\n]+님이\s+[^\n]*초대(?:했습니다|하였습니다|했어요|하셨습니다)[.!]?|[^\n]+님을\s+초대(?:했습니다|하였습니다)[.!]?|(?:you|.+?) (?:invited|added) .+?(?: to (?:the|this) (?:group|chat))?[.!]?)$/iu.test(String(s??'').trim());
+  const isEmoticonText=s=>{
+    const t=String(s??'').trim();
+    if(/^(?:[\[<(（]\s*)?(?:이모티콘|스티커|emoticon|sticker(?: omitted)?|スタンプ)(?:\s*[\])>）])?$/iu.test(t))return true;
+    return /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(t)&&/^[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200d\ufe0e\ufe0f\u20e3\u{e0020}-\u{e007f}0-9#*\s]+$/u.test(t);
+  };
   function statCandidates(chat, c=compute(chat), options={}) {
     const msgs=chat.msgs,P=chat.people,N=P.length, n=msgs.length;
     const names=P.map((name,i)=>({name,i}));
@@ -299,6 +305,8 @@
     for(let i=0;i<N;i++){const k=P[i].normalize('NFC').toLowerCase();if(tagNames.has(k))tagNames.set(k,null);else tagNames.set(k,i);}
     let echoMembers=new Set();
     const first=chat.room.firstObserved||msgs[0];
+    const validOpening=m=>m&&m.type!=='system'&&(m.type!=='text'||(!isInvitation(m.text)&&String(m.text??'').trim()));
+    const firstMessage=[chat.room.firstMessage,first].find(validOpening)||msgs.find(validOpening)||null;
     const today=options.now instanceof Date?options.now:new Date();
     const todayDay=Math.floor((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-BASE_DAY)/86400000);
     const firstDay=Math.floor(first.t/1440);
@@ -339,9 +347,12 @@
       for(const token of lower.match(/[\p{L}]{2,}/gu)||[]){
         if(token.length<=24&&!stop.has(token)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(token))add(words,token);
       }
-      if(i===0||msgs[i-1].type!=='text'||msgs[i-1].text!==s){echoStart=i;echoMembers=new Set();}
-      echoMembers.add(m.a);
-      if(s.trim()&&echoMembers.size>=2&&(!echo||i-echoStart+1>echo.count))echo={count:i-echoStart+1,excerpt:excerpt(s),t:msgs[echoStart].t,members:echoMembers.size};
+      if(isEmoticonText(s)||isInvitation(s)||!s.trim()){echoStart=i+1;echoMembers=new Set();}
+      else{
+        if(i===0||msgs[i-1].type!=='text'||msgs[i-1].text!==s||echoStart>i){echoStart=i;echoMembers=new Set();}
+        echoMembers.add(m.a);
+        if(echoMembers.size>=2&&(!echo||i-echoStart+1>echo.count))echo={count:i-echoStart+1,excerpt:excerpt(s),t:msgs[echoStart].t,members:echoMembers.size};
+      }
       // Consecutive laughter replies within 2 min / 10 messages; no reply metadata => heuristic.
       if(anchor&&(m.t-anchor.t>2||i-anchor.i>10))closeDrip();
       if(/ㅋ{2,}/u.test(s)&&anchor&&m.a!==anchor.a){reactors.add(m.a);}
@@ -351,7 +362,7 @@
     const totalChars=sum(chars),textCount=lengths.length,activeMonths=[...months].filter(x=>x[1]>0).length,period=activeMonths>=2?'month':'day',periodRows=sorted(period==='month'?months:days);
     const winner=periodRows[0],periodLabel=winner?(period==='month'?winner[0]+'월':dateFull(winner[0]*1440)):'기록 없음';
     const fixed=[
-      {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:first.type,firstName:first.name||P[first.a],excerpt:first.type==='text'?excerpt(first.text):null,private:true,estimated:true},
+      {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:firstMessage?.type||'text',firstName:firstMessage?(firstMessage.name||P[firstMessage.a]):null,excerpt:firstMessage?.type==='text'?excerpt(firstMessage.text):null,private:true,estimated:true},
       {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars},
       {kind:'total',total:n,people:N}
     ];
@@ -539,7 +550,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=5;
+  const SNAPSHOT_VERSION=6;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;

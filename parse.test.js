@@ -104,3 +104,19 @@ assert.equal(cutoffResult.people[1].fallback.reason.includes('활동 2/3일'),tr
 assert.equal(cutoffResult.people[2].fallback.reason.includes('메시지 99/100개'),true);
 assert.equal(E.snapshot(cutoffResult,E.statsCards(cutoffChat)).version,E.SNAPSHOT_VERSION);
 console.log('eligibility boundary fixtures passed');
+
+const invited=P.parse(mk('2025년 12월 1일 오전 9:00, 가님이 나님을 초대했습니다.\n2025년 12월 1일 오전 9:01, 나 : 첫 인사\n2026년 1월 2일 오전 9:00, 가 : 안녕\n2026년 1월 2일 오전 9:01, 나 : 반가워'),'kakao');
+assert.equal(E.statsCards(invited)[0].excerpt,'첫 인사');
+assert.equal(E.statsCards(invited)[0].day,'2025. 12. 1.');
+assert.equal(E.statsCards(invited)[0].firstName,'나');
+const invitedCSV=P.parse(mk('Date,User,Message\n2026-01-02 09:00:00,가,가님이 나님을 초대했습니다.\n2026-01-02 09:01:00,나,안녕\n2026-01-02 09:02:00,가,반가워','chat.csv'),'kakao');
+assert.equal(E.statsCards(invitedCSV)[0].excerpt,'안녕');assert.equal(invitedCSV.msgs.length,2);
+const invitedSimple=P.parse(mk('2026년 1월 2일 금요일\n[가] [오전 9:00] 초대\n[나] [오전 9:01] 첫 인사\n[가] [오전 9:02] 안녕'),'kakao');
+assert.equal(E.statsCards(invitedSimple)[0].excerpt,'첫 인사');
+const echoes={room:{name:'echo'},people:['가','나'],msgs:[]};
+for(const [text,count] of [['😀',10],['이모티콘',8],['[스티커]',7],['🇰🇷',6],['축하해',4]])for(let i=0;i<count;i++)echoes.msgs.push({a:i%2,t:echoes.msgs.length,type:'text',text});
+const echo=E.statCandidates(echoes).pool.find(x=>x.kind==='echo');
+assert.equal(echo.excerpt,'축하해');assert.equal(echo.count,4);
+const onlyEmoji={...echoes,msgs:echoes.msgs.slice(0,-4)};
+assert.equal(E.statCandidates(onlyEmoji).pool.some(x=>x.kind==='echo'),false);
+console.log('invitation and emoticon exclusion fixtures passed');
