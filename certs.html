@@ -6,9 +6,10 @@
 <title>인증서 · 이방뭐야</title>
 <meta name="claude:search" content="채팅 대화 분석 서비스의 인증서 발급 규칙을 샘플 단톡방과 1:1 대화에 돌려 보는 시뮬레이터. 사람별 대표 인증서 한 장과 발급 가능 목록, 1:1 대결 판정, 발급 순번을 보여 주고, 디버그 보기로 항목별 판정 근거와 강도 점수를 확인한다. 티켓 모양 카드와 표가 있는 내부 검토용 도구.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
-<link rel="stylesheet" href="ticket.css?v=20261211-8d">
+<link rel="stylesheet" href="ticket.css?v=20261211-9a">
+<link rel="stylesheet" href="battle.css?v=20261211-9a">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
    PICTURE 대표 인증서 티켓 한 장. COLOUR 코발트 띠 + 흰 바탕, 주황은 행동 버튼, 노랑은 강조. TYPE Noto Sans KR 900 제목, Unbounded 숫자.
@@ -72,7 +73,7 @@ main.wrap>section{margin-block:24px}
 </header>
 
 <style>
-.battle{background:#111;color:#fff;padding:22px 0}
+.battle{background:#0B0B0B;color:#fff;padding:34px 0 40px}
 .battle .row{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px}
 .score{font-size:clamp(40px,6vw,60px);line-height:1}
 .score .a{color:#8FA2FF}.score .b{color:#FF8A5C}.score .c{color:#666}
@@ -133,6 +134,9 @@ body.debug .dbg{display:block}
 #rep>.it{scroll-snap-align:start;min-width:0}
 #rep:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 @media(max-width:410px){#rep{grid-auto-columns:min(374px,100%)}}
+/* 기울어진 티켓이 스크롤 영역 끝에서 잘리지 않도록 여유 공간 */
+#rep{padding:26px 16px 34px;margin:-26px -16px -22px;scroll-padding-inline:16px}
+@media(min-width:900px){#rep{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));overflow:visible;padding:0;margin:0}}
 .shared>.it{box-sizing:border-box;width:100%;min-width:0;margin-bottom:0}
 
 </style>
@@ -167,7 +171,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="engine.js?v=20261211-9a"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-9a"></script>
-<script src="ticket.js?v=20261211-8d"></script>
+<script src="ticket.js?v=20261211-9a"></script>
+<script src="battle.js?v=20261211-9a"></script>
 <script>
 (async function(){
   const E = window.Engine, SPEC = window.SPEC, TD = window.TD;
@@ -215,9 +220,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     if (R.battle) {
       const b = R.battle, n = R.chat.people;
       const win = b.winner == null ? '환상의 균형' : n[b.winner] + ' 승';
-      document.getElementById('battleIn').innerHTML = '<div class="row"><div><div style="font-size:13px;color:#aaa">1:1 대결 · 8라운드</div><div class="score num"><span class="a">' + b.sa + '</span><span class="c"> : </span><span class="b">' + b.sb + '</span></div><div style="font-weight:900;font-size:20px">' + esc(win) + '</div></div>' +
-        '<div class="combo"><small>둘의 조합 유형</small><b>' + esc(b.combo) + '</b><div style="font-size:13px;margin-top:4px">' + esc(n[0]) + ' · ' + esc(b.ra) + '  ×  ' + esc(n[1]) + ' · ' + esc(b.rb) + '</div></div></div>' +
-        '<div class="rounds">' + b.rounds.map((r) => '<div class="rd ' + (r.res === 'A' || r.res === 'B' ? r.res : '') + '"><b>' + esc(r.name) + ' · ' + esc(r.anim) + '</b>' + (r.res === 'skip' ? '건너뜀 (데이터 부족)' : r.res === 'tie' ? '막상막하' : esc(n[0]) + ' ' + (r.res === 'A' ? '<span class="w">' + esc((r.showA ?? r.show(r.a))) + ' 승</span>' : esc((r.showA ?? r.show(r.a)))) + ' · ' + esc(n[1]) + ' ' + (r.res === 'B' ? '<span class="w">' + esc((r.showB ?? r.show(r.b))) + ' 승</span>' : esc((r.showB ?? r.show(r.b))))) + '</div>').join('') + '</div>';
+      const bIn = document.getElementById('battleIn'), bKey = [n[0], n[1], b.sa, b.sb, b.combo, R.fp].join('|');
+      if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map((p) => p.msgs) }); }
       B.hidden = false;
     } else B.hidden = true;
     document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + (p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일'+(p.eligible?'':' · 자격 미달')) + '</small></button>').join('');
