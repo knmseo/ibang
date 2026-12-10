@@ -772,7 +772,10 @@
       res.fallback.look=look(name,{s:{id:'DEF',type:'인증서'}});return res;
     });
     stage(4);
-    const shared=evals.filter(e=>(e.target==='pair'||e.target==='room')&&e.pass&&(e.s.type!=='표창장'||awards.includes(e))).sort(sortE).map(card);
+    const sharedEval=awards.filter(e=>typeof e.target!=='number');
+    const sharedPool=passedAll.filter(e=>(e.target==='pair'||e.target==='room')&&e.s.type!=='표창장');
+    for(let next=select(sharedPool);next;next=select(sharedPool))sharedEval.push(next);
+    const shared=sharedEval.sort(sortE).map(card);
     // 1:1 대결
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
