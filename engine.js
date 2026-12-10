@@ -659,7 +659,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=12;
+  const SNAPSHOT_VERSION=13;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
@@ -718,17 +718,11 @@
     for(const e of evals){if(e.s.id==='R064'&&e.target==='room')e.runs=c.room.dayRuns;else if(e.s.id==='R062'&&typeof e.target==='number')e.runs=M[e.target].weekRuns;}
     evals.push(...aiPositiveEvals(chat,SPEC,options.ai?.confirmed,eligible));
     stage(3);
-    // Rarity counts distinct people, not variants of the same trait.
-    const nElig=eligible.filter(Boolean).length,passSets=new Map();
-    for(const e of evals)if(e.pass&&typeof e.target==='number'){
-      const k=trait(e);if(!passSets.has(k))passSets.set(k,new Set());passSets.get(k).add(e.target);
-    }
+    // Rarity is a configured prior, not a chatroom qualification rate.
     for(const e of evals){
       if(!e.pass)continue;
-      const prior=e.it.rare!=null?(e.it.rare-1)/2:e.rank?0.5:0;
-      const roomShare=typeof e.target==='number'?(passSets.get(trait(e))?.size||0)/Math.max(1,nElig):null;
-      e.roomShare=roomShare??0;
-      e.parts={margin:e.margin,rare:roomShare==null?0.5:0.8*(1-roomShare)+0.2*prior,fun:((FUN[e.s.id]??2)-1)/2};
+      const prior=Number.isFinite(e.it.rare)?clamp01((e.it.rare-1)/2):0.5;
+      e.parts={margin:e.margin,rare:prior,fun:((FUN[e.s.id]??2)-1)/2};
       e.score=W.margin*e.parts.margin+W.rare*e.parts.rare+W.fun*e.parts.fun;
     }
     const look=makeLook(fp,TD,db);
