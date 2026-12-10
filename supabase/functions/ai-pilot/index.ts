@@ -63,25 +63,31 @@ Deno.serve(async(req)=>{
       // high-entropy link secret is required for authorization.
       const expected=env("AI_TEST_LINK_SHA256");
       if(!/^[0-9a-f]{64}$/.test(expected))return reply(503,{error:"test_link_disabled"});
-      if(token!==anon||!/^[0-9a-f]{64}$/.test(linkToken))return reply(403,{error:"pilot_access"});
+      // The gateway JWT is public and may differ from the runtime anon value.
+      // The SHA-256 capability check below is the independent access boundary.
+      if(!/^[0-9a-f]{64}$/.test(linkToken))return reply(403,{error:"test_link_format"});
       const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(linkToken)));
       let mismatch=0;
       for(let i=0;i<32;i++)mismatch|=digest[i]^parseInt(expected.slice(i*2,i*2+2),16);
-      if(mismatch!==0)return reply(403,{error:"pilot_access"});
+      if(mismatch!==0)return reply(403,{error:"test_link_mismatch"});
     }else{
       const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
       const {data:{user},error}=await auth.auth.getUser(token);
       if(error||!user)return reply(401,{error:"auth_required"});
-      if(user.is_anonymous||user.id!==testUser)return reply(403,{error:"pilot_access"});
+      if(user.is_anonymous||user.id!==testUser)return reply(403,{error:"test_account_not_allowed"});
     }
     if(!req.body)return reply(400,{error:"body"});
     const reader=req.body.getReader();const chunks:Uint8Array[]=[];let bytes=0;
     try{while(true){const {value,done}=await reader.read();if(done)break;if(value){bytes+=value.byteLength;if(bytes>MAX_BYTES){await reader.cancel();return reply(413,{error:"body_too_large"});}chunks.push(value);}}}finally{reader.releaseLock();}
     const buf=new Uint8Array(bytes);let off=0;for(const chunk of chunks){buf.set(chunk,off);off+=chunk.length;}
     let payload;try{payload=JSON.parse(new TextDecoder().decode(buf));}catch{return reply(400,{error:"invalid_json"});}
+    if(payload?.version===3&&payload.check===true){
+      if(linkToken===null)return reply(403,{error:"test_link_required"});
+      return reply(200,{version:3,ready:true,privateUploads:env("AI_PRIVATE_UPLOAD_ENABLED")==="true"});
+    }
     if(!payload||payload.consent!==true||!Array.isArray(payload.groups)||payload.groups.length<1||payload.groups.length>60)return reply(400,{error:"invalid_test_request"});
     const v3=payload.version===3;
-    if(v3&&linkToken===null)return reply(403,{error:"pilot_access"});
+    if(v3&&linkToken===null)return reply(403,{error:"test_link_required"});
     const v2=payload.version===2||v3;
     const privateTest=v2&&payload.synthetic===false&&payload.privateTest===true&&payload.participantConsent===true;
     if(payload.synthetic!==true&&!privateTest)return reply(400,{error:"consent_required"});
