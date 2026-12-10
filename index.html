@@ -3,264 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>인증서 발급 시뮬레이터</title>
-<meta name="claude:search" content="채팅 대화 분석 서비스의 인증서 발급 규칙을 샘플 단톡방과 1:1 대화에 돌려 보는 시뮬레이터. 사람별 대표 인증서 한 장과 발급 가능 목록, 1:1 대결 판정, 발급 순번을 보여 주고, 디버그 보기로 항목별 판정 근거와 강도 점수를 확인한다. 티켓 모양 카드와 표가 있는 내부 검토용 도구.">
+<title>이방뭐야 · 올해 우리 대화 정체가 뭐야??</title>
+<meta name="description" content="카카오톡, 인스타 DM, 왓츠앱, 라인 대화를 올리면 통계 카드와 사람별 인증서를 발급해 드려요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
 <style>
-/* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
-   PICTURE 대표 인증서 티켓 한 장. COLOUR 코발트 띠 + 흰 바탕, 주황은 행동 버튼, 노랑은 강조. TYPE Noto Sans KR 900 제목, Unbounded 숫자.
-   LAYOUT 위 코발트 띠에 방 선택과 요약, 아래 사람별로 대표 카드 왼쪽 · 발급 가능 목록 오른쪽, 맨 아래 디버그 표. */
-:root{color-scheme:light dark;--bg:light-dark(#F4F2EC,#121212);--card:light-dark(#FFFFFF,#1C1C1C);--ink:light-dark(#111111,#F2F2F2);--sub:light-dark(#5B574E,#A9A9A9);--line:light-dark(#E2DED4,#2E2E2E);--cobalt:#1F3FFF;--orange:#FF5722;--yellow:#FFE45C;--ok:light-dark(#127A43,#5BD68F);--no:light-dark(#9A3412,#FF9A6B)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
-button{font:inherit;cursor:pointer;min-height:44px;border-radius:0}
-button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
-.num{font-family:'Unbounded','Noto Sans KR',sans-serif;font-weight:800}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{background:#1F3FFF;color:#fff;overflow-x:clip}
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px max(4vw,18px)}
+.hd .brand{color:#fff}
+.hd .brand svg{width:46px;height:46px}.hd .brand span{font-size:30px}
+.pill{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;background:#FFE45C;color:#111;border:2px solid #111;font-size:14px;font-weight:800;text-decoration:none;box-shadow:3px 3px 0 #111;cursor:pointer;font-family:inherit}
+.top{position:relative;z-index:6;padding:20px max(4vw,18px) 0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:28px 40px}
+h1{margin:0;font-weight:900;font-size:clamp(52px,10.4vw,150px);line-height:1.08;letter-spacing:-.055em}
+h1 span{display:inline-block;margin-left:1.1em}
+.cta{display:inline-flex;align-items:center;gap:16px;min-height:88px;padding:0 44px;background:#FF5722;color:#3A3A3A;border:2.5px solid #111;font-weight:900;font-size:28px;letter-spacing:-.8px;text-decoration:none;box-shadow:8px 8px 0 #111;white-space:nowrap;cursor:pointer;font-family:inherit;margin-bottom:14px}
+.cta:active{transform:translate(4px,4px);box-shadow:4px 4px 0 #111}
+.fan{position:relative;flex:1;min-height:420px;margin-top:40px}
+.fan .tk{position:absolute;top:0;filter:drop-shadow(12px 16px 0 rgba(17,17,17,.9))}
+.badge{position:absolute;right:-26px;top:-18px;padding:8px 12px;background:#FF5CA8;color:#111;border:2px solid #111;font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px;transform:rotate(-14deg)}
+@media(max-width:700px){.cta{font-size:22px;min-height:72px;padding:0 26px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.fan{min-height:360px;margin-top:28px}}
+.how{background:#111;color:#F4F1E8;padding:64px max(4vw,18px)}
+.how h2{margin:0 0 28px;font-weight:900;font-size:clamp(28px,4vw,44px);letter-spacing:-.03em}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;max-width:1240px}
+.step{border:2px solid #333;border-radius:18px;padding:22px}
+.step b{font-family:'Unbounded',sans-serif;color:#FFE45C;font-size:14px}
+.step h3{margin:10px 0 6px;font-size:20px;font-weight:900}
+.step p{margin:0;color:#BDBDBD;font-size:15px;line-height:1.6}
+.apps{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px}
+.apps span{padding:8px 14px;border-radius:999px;background:#222;font-weight:700;font-size:14px}
+.foot{padding:28px max(4vw,18px);background:#0B0B0B;color:#8A8A8A;font-size:13px}
+/* 방 선택 시트 */
+dialog{border:2.5px solid #111;padding:0;max-width:460px;width:calc(100% - 32px);box-shadow:8px 8px 0 #111;background:#F4F1E8;color:#111}
+dialog::backdrop{background:rgba(10,10,30,.6)}
+.sheet{padding:26px}
+.sheet h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}
+.sheet p{margin:6px 0 18px;color:#5B574E;font-size:14px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:16px 18px;margin-bottom:10px;background:#fff;border:2px solid #111;font:inherit;cursor:pointer;text-decoration:none;color:#111}
+.opt b{font-size:17px}.opt small{color:#5B574E;font-size:13px}
+.opt:hover{background:#FFE45C}
+.opt[aria-disabled=true]{opacity:.5;cursor:not-allowed;background:#fff}
+.close{margin-top:6px;background:none;border:0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:44px;color:#111}
 </style>
 </head>
 <body>
-
-<style>
-.top{background:var(--cobalt);color:#fff;padding:28px 0 26px}
-.top h1{margin:0;font-weight:900;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
-.top p{margin:8px 0 0;color:#D6DDFF;font-size:15px;max-width:68ch}
-.rooms{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.rooms button{background:transparent;color:#fff;border:2px solid #fff;padding:0 18px;font-weight:700}
-.rooms button[aria-pressed=true]{background:#fff;color:var(--cobalt)}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.acts button{background:var(--yellow);color:#111;border:2px solid #111;box-shadow:3px 3px 0 #111;padding:0 14px;font-weight:800;font-size:14px}
-.acts button.ghost{background:transparent;color:#fff;border-color:#fff;box-shadow:none}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin-top:22px;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.25)}
-.sum div{background:var(--cobalt);padding:12px 14px}.sum b{display:block;font-size:20px}.sum span{font-size:13px;color:#D6DDFF}
-.toast{margin-top:14px;padding:10px 14px;background:#111;color:var(--yellow);font-size:14px;font-weight:700;display:none}
-.note{font-size:13px;color:#D6DDFF;margin-top:10px}
-@media(max-width:600px){.sum{grid-template-columns:1fr 1fr}.sum div:last-child{grid-column:1/-1}}
-</style>
-<header class="top">
-  <div class="wrap">
-    <h1>인증서 발급 시뮬레이터</h1>
-    <p>정한 발급 규칙을 샘플 대화에 그대로 돌려 봐요. 사람마다 대표 1장이 자동으로 나오고, 나머지는 발급 가능 목록에 쌓여요.</p>
-    <div class="rooms" role="group" aria-label="샘플 대화 선택">
-      <button id="r-group" aria-pressed="true">단톡방 · 야식 원정대 (6명)</button>
-      <button id="r-duo" aria-pressed="false">1:1 · 우리 둘만의 방</button>
-    </div>
-    <div class="acts">
-      <button id="again">같은 파일 다시 올리기</button>
-      <button id="other" class="ghost">다른 방 올리기</button>
-      <button id="dbg" class="ghost" aria-pressed="false">디버그 보기 켜기</button>
-    </div>
-    <div class="toast" id="toast" role="status"></div>
-    <div class="sum" id="sum"></div>
-    <div class="note">샘플 데이터예요. 실제 사람의 대화가 아니라 규칙을 시험하려고 만든 가상 대화입니다.</div>
+<section class="hero">
+  <header class="hd">
+    <a class="brand" href="./" aria-label="이방뭐야 홈"></a>
+    <button class="pill" type="button" data-open>인증서 발급받기</button>
+  </header>
+  <div class="top">
+    <h1>올해 우리 대화<br><span>정체가 뭐야??</span></h1>
+    <button class="cta" type="button" data-open>내 대화로 발급받기
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#3A3A3A" stroke-width="2.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+    </button>
   </div>
-</header>
-
-<style>
-.battle{background:#111;color:#fff;padding:22px 0}
-.battle .row{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px}
-.score{font-size:clamp(40px,6vw,60px);line-height:1}
-.score .a{color:#8FA2FF}.score .b{color:#FF8A5C}.score .c{color:#666}
-.combo{background:var(--yellow);color:#111;border:2px solid #000;padding:10px 16px}
-.combo small{display:block;font-size:12px;font-weight:700}.combo b{font-weight:900;font-size:24px}
-.rounds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.rd{border:1px solid #333;padding:8px 10px;font-size:13px;min-width:120px}
-.rd b{display:block;font-size:12px;color:#aaa;font-weight:500}.rd.A{border-color:#8FA2FF}.rd.B{border-color:#FF8A5C}
-.rd .w{font-weight:900}
-</style>
-<section class="battle" id="battle" hidden><div class="wrap" id="battleIn"></div></section>
-
-<style>
-.people{display:flex;gap:8px;overflow-x:auto;padding:22px 0 6px}
-.people button{flex:none;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 16px;font-weight:700;border-radius:999px}
-.people button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
-.people small{font-weight:400;opacity:.7;margin-left:6px}
-.main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:32px;padding:18px 0 32px;align-items:start}
-@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
-.lbl{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 10px}
-.why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
-</style>
-<main class="wrap">
-  <nav class="people" id="people" aria-label="참여자"></nav>
-  <div class="main">
-    <section aria-label="대표 인증서"><p class="lbl" id="repLbl">자동 발급 · 대표 1장</p><div id="rep"></div><div class="why" id="repWhy"></div></section>
-    <section aria-label="발급 가능 목록"><p class="lbl" id="listLbl"></p><div id="list"></div></section>
-  </div>
-</main>
-
-<style>
-.tk{position:relative;border-radius:18px;padding:20px 20px 0;overflow:hidden;box-shadow:0 18px 30px rgba(0,0,0,.25)}
-.tk .sheen{position:absolute;inset:0;pointer-events:none;opacity:.55;mix-blend-mode:overlay}
-.tk .hd{position:relative;display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700}
-.tk .doc{position:relative;display:flex;justify-content:space-between;margin-top:10px;padding:6px 0;border-top:1px solid currentColor;border-bottom:1px solid currentColor;font-weight:900;letter-spacing:5px;font-size:15px}
-.tk .doc small{letter-spacing:0;font-weight:500;font-size:11px;opacity:.75}
-.tk .nm{position:relative;margin-top:14px;height:120px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:34px;letter-spacing:-.03em}
-.tk .st{position:absolute;right:10px;top:10px;width:58px;height:58px;border-radius:50%;border:2.5px solid currentColor;display:grid;place-items:center;transform:rotate(-14deg);font-size:14px;font-weight:900;opacity:.85}
-.tk h3{position:relative;margin:14px 0 2px;font-size:24px;line-height:1.2;font-weight:900;letter-spacing:-.03em}
-.tk .cp{position:relative;font-size:13px;line-height:1.55;margin:6px 0 0}
-.tk .stats{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-.tk .stats div{padding:8px 10px;border-radius:10px;font-size:11px}.tk .stats b{display:block;font-size:15px;margin-top:2px}
-.tk .art{position:relative;margin-top:10px;padding:7px 10px;border:1.5px solid #D7263D;color:#D7263D;border-radius:8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.6)}
-.tk .disc{position:relative;font-size:10.5px;opacity:.75;margin-top:10px}
-.tk .stub{position:relative;margin:16px -20px 0;padding:12px 20px 16px;border-top:2px dashed currentColor;display:flex;justify-content:space-between;align-items:center;font-size:11px}
-.tk .stub b{font-size:13px}
-</style>
-
-<style>
-.it{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:10px}
-.it .h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
-.chip{font-size:12px;font-weight:700;padding:2px 8px;border:1.5px solid currentColor;border-radius:999px;white-space:nowrap}
-.it .t{font-weight:900;font-size:17px}
-.it .m{font-size:13px;color:var(--sub);margin-top:4px}
-.it .r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
-.it button{background:var(--orange);color:#3A3A3A;border:2px solid #111;font-weight:900;padding:0 14px;min-height:40px;font-size:14px}
-.it details{margin-top:8px;font-size:13px}.it summary{cursor:pointer;color:var(--sub);min-height:32px}
-.bar{height:8px;background:var(--line);margin-top:6px;display:flex}.bar i{display:block;height:100%}
-.dbg{display:none;font-size:12px;color:var(--sub);margin-top:6px}
-body.debug .dbg{display:block}
-.shared{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-</style>
-<section class="wrap" style="padding-bottom:30px" aria-label="방 · 둘이 함께 받은 문서">
-  <p class="lbl" id="sharedLbl"></p>
-  <div class="shared" id="shared"></div>
+  <div class="fan" id="fan" aria-hidden="true"></div>
 </section>
 
-<style>
-.dsec{display:none;border-top:1px solid var(--line);padding:28px 0 60px}
-body.debug .dsec{display:block}
-.dsec h2{margin:0 0 6px;font-size:24px;font-weight:900}
-.dsec p{color:var(--sub);font-size:14px;margin:0 0 14px;max-width:80ch}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card)}
-th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pass{color:var(--ok);font-weight:700}.fail{color:var(--no)}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
-.pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pend span{font-size:12px;border:1px solid var(--line);padding:3px 8px;background:var(--card)}
-</style>
-<section class="wrap dsec" id="dsec" aria-label="디버그">
-  <h2>판정 근거</h2>
-  <p>강도 = 0.6 × 압도도 + 0.25 × 희귀도 + 0.15 × 재미. 압도도는 1위형이면 (1위−2위)÷1위, 기준형이면 기준의 10배에서 1점(로그). 희귀도는 팀 지정값과 이 방 안 발급률을 반반 섞어요. 대표는 강도가 높은 사람부터 고르고, 같은 방에서 이미 대표로 나간 기록은 피해요.</p>
-  <div class="scroll"><table class="stack" id="dtab"></table></div>
-  <h2 style="margin-top:28px">아직 판정하지 않는 항목</h2>
-  <p id="pendNote"></p>
-  <div id="pend"></div>
+<section class="how">
+  <h2>올리고, 넘기고, 받기</h2>
+  <div class="steps">
+    <div class="step"><b>01</b><h3>대화 내보내기 파일 올리기</h3><p>앱에서 내보낸 대화 파일을 그대로 올려요. 단톡방도 1:1도 돼요.</p></div>
+    <div class="step"><b>02</b><h3>통계 카드 넘겨 보기</h3><p>심사하는 동안 우리 방 통계를 카드로 넘겨 봐요.</p></div>
+    <div class="step"><b>03</b><h3>사람별 인증서 받기</h3><p>한 명당 대표 인증서 1장이 자동으로 나와요. 더 받고 싶으면 기관을 골라 신청해요.</p></div>
+  </div>
+  <div class="apps"><span>카카오톡</span><span>인스타그램 DM</span><span>왓츠앱</span><span>라인</span></div>
 </section>
+<footer class="foot">인증서에는 숫자와 시간만 들어가요. 대화 내용은 인증서에 실리지 않아요. · 지금은 체험용 페이지라 샘플 대화로만 볼 수 있어요.</footer>
 
-<script src="data.js"></script>
-<script src="engine.js"></script>
+<dialog id="pick" aria-labelledby="pickT">
+  <div class="sheet">
+    <h2 id="pickT">어떤 대화로 볼까요?</h2>
+    <p>지금은 체험판이라 샘플 대화로 진행해요. 샘플은 모두 가상 대화예요.</p>
+    <a class="opt" href="stats.html?room=group"><b>단톡방 샘플 · 야식 원정대</b><small>6명 · 약 1만 5천 개 메시지</small></a>
+    <a class="opt" href="stats.html?room=duo"><b>1:1 샘플 · 우리 둘만의 방</b><small>2명 · 1:1 대결 모드 포함</small></a>
+    <span class="opt" aria-disabled="true"><b>내 대화 파일 올리기</b><small>정식 오픈 때 열려요</small></span>
+    <button class="close" type="button" id="pickClose">닫기</button>
+  </div>
+</dialog>
+
+<script src="common.js"></script>
 <script>
-{
-  const E = window.Engine, SPEC = window.SPEC, TD = window.TD;
-  const DOC = { '칭호': ['칭 호 수 여 증', 'TITLE', '칭호'], '표창장': ['표 창 장', 'COMMENDATION', '표창'], '인증서': ['인 증 서', 'CERTIFICATE', '인증'], '고발서': ['고 발 장', 'COMPLAINT', '고발'], '질병': ['진 단 서', 'DIAGNOSIS', '진단'] };
-  const DOCCOL = { '칭호': '#B7791F', '표창장': '#6B7280', '인증서': '#1F3FFF', '고발서': '#D7263D', '질병': '#0F766E' };
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const st = { room: 'group', seedAdd: { group: 0, duo: 0 }, person: 0, debug: false };
-  let db = { serials: {}, counter: 38411 };
-  try { const s = localStorage.getItem('ibang-sim-db'); if (s) db = JSON.parse(s); } catch (e) {}
-  const save = () => { try { localStorage.setItem('ibang-sim-db', JSON.stringify(db)); } catch (e) {} };
-  let R = null;
-  const ser = (n) => '제 2026-' + String(n).padStart(7, '0') + '호';
-  function exec() {
-    const room = Object.assign({}, E.ROOMS[st.room]); room.seed = room.seed + st.seedAdd[st.room] * 101;
-    if (st.seedAdd[st.room]) room.name = room.name + ' ' + (st.seedAdd[st.room] + 1);
-    R = E.run(E.gen(room), SPEC, TD, db); save();
-    if (st.person >= R.people.length) st.person = 0;
-  }
-  function ticket(look, type, issuer, title, name, stats, copy) {
-    const d = DOC[type] || DOC['인증서'], ink = look.ink, light = /^#[A-F0-9]{6}$/i.test(ink) && parseInt(ink.slice(1, 3), 16) > 160;
-    const panel = light ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.07)';
-    const stamp = type === '고발서' ? '#D7263D' : 'currentColor';
-    return '<div class="tk" style="background:' + look.bg + ';color:' + ink + '">' +
-      (look.paper ? '' : '<div class="sheen" style="background:' + (look.holo || 'none') + '"></div>') +
-      '<div class="hd"><span>' + esc(issuer) + '</span><span>' + ser(look.serial) + '</span></div>' +
-      '<div class="doc"><span>' + d[0] + '</span><small>' + d[1] + '</small></div>' +
-      '<div class="nm" style="background:' + panel + '">' + esc(name) + '<div class="st" style="color:' + stamp + '">' + d[2] + '</div></div>' +
-      '<h3>' + esc(title) + '</h3>' + (copy ? '<p class="cp">' + esc(copy) + '</p>' : '') +
-      '<div class="stats">' + stats.slice(0, 4).map((s) => '<div style="background:' + panel + '">' + esc(s[0]) + '<b>' + esc(E.fmt(s[1])) + '</b></div>').join('') + '</div>' +
-      (type === '고발서' ? '<div class="art">적용 조항 · 가상 대화법 ' + look.article + '</div>' : '') +
-      (type === '고발서' || type === '질병' ? '<div class="disc">※ 오락용 가상 문서이며 실제 ' + (type === '질병' ? '의학적' : '법적') + ' 판정이 아닙니다.</div>' : '') +
-      '<div class="stub"><span><b>이방뭐야 발급</b><br>' + esc(look.finish) + ' · 패턴 ' + look.noise + ' · 테두리 ' + look.edge + '</span><span style="text-align:right">발급 순번<br><b class="num">#' + look.serial.toLocaleString('ko-KR') + '</b></span></div></div>';
-  }
-  function strengthBar(e) {
-    if (!e || !e.parts) return '';
-    const p = e.parts, w = E.W;
-    return '<div class="dbg">강도 ' + e.score.toFixed(3) + ' · 압도도 ' + p.margin.toFixed(2) + ' · 희귀도 ' + p.rare.toFixed(2) + ' (방 안 발급률 ' + Math.round((e.roomShare || 0) * 100) + '%) · 재미 ' + p.fun.toFixed(2) +
-      '<div class="bar"><i style="width:' + w.margin * p.margin * 100 + '%;background:#1F3FFF"></i><i style="width:' + w.rare * p.rare * 100 + '%;background:#FF5722"></i><i style="width:' + w.fun * p.fun * 100 + '%;background:#E2B400"></i></div></div>';
-  }
-  function renderTop() {
-    const c = R.c, first = R.chat.msgs[0], last = R.chat.msgs[R.chat.msgs.length - 1];
-    const elig = R.people.filter((p) => p.eligible).length;
-    const items = [[c.room.total.toLocaleString('ko-KR'), '메시지'], [E.dateLabel(Math.floor(first.t / 1440)) + ' ~ ' + E.dateLabel(Math.floor(last.t / 1440)), '기록 기간'], [R.people.length + '명 중 ' + elig + '명', '발급 자격자'], [R.fp, '방 지문'], ['#' + db.counter.toLocaleString('ko-KR'), '지금까지 발급 (전체)']];
-    document.getElementById('sum').innerHTML = items.map((x) => '<div><b class="' + (x[1] === '방 지문' ? '' : 'num') + '">' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
-    document.getElementById('r-group').setAttribute('aria-pressed', st.room === 'group');
-    document.getElementById('r-duo').setAttribute('aria-pressed', st.room === 'duo');
-    const B = document.getElementById('battle');
-    if (R.battle) {
-      const b = R.battle, n = R.chat.people;
-      const win = b.winner == null ? '환상의 균형' : n[b.winner] + ' 승';
-      document.getElementById('battleIn').innerHTML = '<div class="row"><div><div style="font-size:13px;color:#aaa">1:1 대결 · 8라운드</div><div class="score num"><span class="a">' + b.sa + '</span><span class="c"> : </span><span class="b">' + b.sb + '</span></div><div style="font-weight:900;font-size:20px">' + esc(win) + '</div></div>' +
-        '<div class="combo"><small>둘의 조합 유형</small><b>' + esc(b.combo) + '</b><div style="font-size:13px;margin-top:4px">' + esc(n[0]) + ' · ' + esc(b.ra) + '  ×  ' + esc(n[1]) + ' · ' + esc(b.rb) + '</div></div></div>' +
-        '<div class="rounds">' + b.rounds.map((r) => '<div class="rd ' + (r.res === 'A' || r.res === 'B' ? r.res : '') + '"><b>' + esc(r.name) + ' · ' + esc(r.anim) + '</b>' + (r.res === 'skip' ? '건너뜀 (데이터 부족)' : r.res === 'tie' ? '막상막하' : esc(n[0]) + ' ' + (r.res === 'A' ? '<span class="w">' + esc(r.show(r.a)) + ' 승</span>' : esc(r.show(r.a))) + ' · ' + esc(n[1]) + ' ' + (r.res === 'B' ? '<span class="w">' + esc(r.show(r.b)) + ' 승</span>' : esc(r.show(r.b)))) + '</div>').join('') + '</div>';
-      B.hidden = false;
-    } else B.hidden = true;
-    document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + (p.eligible ? p.msgs.toLocaleString('ko-KR') + '개' : '자격 미달') + '</small></button>').join('');
-  }
-  function renderPerson() {
-    const p = R.people[st.person];
-    const rep = document.getElementById('rep'), why = document.getElementById('repWhy'), list = document.getElementById('list');
-    if (p.fallback) {
-      const f = p.fallback;
-      rep.innerHTML = ticket(f.look, f.type, f.issuer, f.title, p.name, f.stats, f.copy);
-      why.textContent = f.reason + '.';
-      document.getElementById('listLbl').textContent = '발급 가능 목록 · 0개';
-      list.innerHTML = '<div class="it"><div class="m">' + (f.kind === 'observer' ? '자격 기준 미달이라 판정한 항목이 없어요. 관찰자 인증서 1장만 발급돼요.' : '기준을 넘은 항목이 없어서 방 안 지분이 가장 높은 역할로 기본 인증서를 발급했어요.') + '</div></div>';
-      return;
-    }
-    const m = p.rep.main;
-    rep.innerHTML = ticket(p.rep.look, m.s.type, p.rep.issuer, m.s.name, p.name, m.stats, m.s.copy);
-    why.innerHTML = esc(m.s.rule) + (m.tie ? ' · 공동 1위' : '') + (p.rep.skipped ? ' · 더 강한 기록이 이미 다른 사람의 대표라서 ' + (p.rep.skipped + 1) + '순위 기록으로 발급' : '') + (p.rep.look.fresh ? '' : ' · 기존 발급 순번 재사용') + strengthBar(m);
-    document.getElementById('listLbl').textContent = '발급 가능 목록 · ' + p.list.length + '개 (강도 순)';
-    list.innerHTML = p.list.map((cd) => {
-      const e = cd.main, col = DOCCOL[e.s.type];
-      const vers = cd.versions.length ? '<details><summary>같은 기록, 다른 기관 버전 ' + cd.versions.length + '개</summary>' + cd.versions.map((v) => '<div style="padding:4px 0">' + esc(v.e.s.name) + ' · ' + esc(v.e.s.type) + ' · ' + esc(v.issuer) + '</div>').join('') + '</details>' : '';
-      return '<div class="it"><div class="h"><span class="chip" style="color:' + col + '">' + esc(e.s.type) + '</span><span class="t">' + esc(e.s.name) + '</span></div>' +
-        '<div class="m">' + esc(cd.issuer) + ' · ' + e.stats.map((s) => esc(s[0]) + ' ' + esc(E.fmt(s[1]))).join(' · ') + (e.tie ? ' · 공동 1위' : '') + '</div>' +
-        strengthBar(e) + vers + '<div class="r"><span class="m" style="margin:0">' + esc(e.s.rule) + '</span><button type="button">신청 → 새 페이지</button></div></div>';
-    }).join('');
-  }
-  function renderShared() {
-    const lab = R.isDuo ? '둘이 함께 받은 문서 · ' : '방 단위 문서 · ';
-    document.getElementById('sharedLbl').textContent = lab + R.shared.length + '개';
-    document.getElementById('shared').innerHTML = R.shared.map((x) => '<div class="it"><div class="h"><span class="chip" style="color:' + DOCCOL[x.main.s.type] + '">' + esc(x.main.s.type) + '</span><span class="t">' + esc(x.main.s.name) + '</span></div><div class="m">' + esc(x.issuer) + ' · ' + x.main.stats.map((s) => esc(s[0]) + ' ' + esc(E.fmt(s[1]))).join(' · ') + '</div><div class="m">' + ser(x.look.serial) + '</div></div>').join('') +
-      (R.battle ? '<div class="it"><div class="h"><span class="chip" style="color:#1F3FFF">인증서</span><span class="t">대결 판정서</span></div><div class="m">쌍방인증원 · ' + R.battle.sa + ' : ' + R.battle.sb + ' · ' + esc(R.battle.combo) + '</div><div class="m">1:1이면 자동 발급</div></div>' : '');
-  }
-  function renderDebug() {
-    const p = R.people[st.person];
-    const rows = R.evals.filter((e) => e.target === st.person || e.target === 'pair' || e.target === 'room' || e.target == null).sort((a, b) => (b.pass - a.pass) || ((b.score || 0) - (a.score || 0)));
-    document.getElementById('dtab').innerHTML = '<thead><tr><th>항목</th><th>유형</th><th>대상</th><th>결과</th><th>수치</th><th>사유 · 기준</th><th>강도</th></tr></thead><tbody>' + rows.map((e) => {
-      const v = e.v == null ? '-' : typeof e.v === 'number' ? E.fmt(Math.round(e.v * 10) / 10) : e.v;
-      const tgt = e.target === 'pair' ? '두 사람' : e.target === 'room' ? '방' : e.target == null ? '-' : p.name;
-      return '<tr><td>' + e.s.id + ' ' + esc(e.s.name) + '</td><td>' + esc(e.s.type) + '</td><td>' + tgt + '</td><td class="' + (e.pass ? 'pass">발급' : 'fail">미발급') + '</td><td class="n">' + esc(v) + ' ' + esc(e.it.unit || '') + '</td><td>' + esc(e.reason || e.s.crit) + (e.it.est ? ' · ' + esc(e.it.est) + '' : '') + (e.pass && e.roomShare >= 0.8 ? ' · 거의 모두 통과 → 기준 재검토' : '') + '</td><td class="n">' + (e.score != null ? e.score.toFixed(3) : '') + '</td></tr>';
-    }).join('') + '</tbody>';
-    const ai = R.pending.AI, dt = R.pending.DATA;
-    document.getElementById('pendNote').textContent = '문맥 판단이 필요한 ' + ai.length + '개는 1월 AI 단계에서, 데이터가 부족한 ' + dt.length + '개는 규칙을 바꾼 뒤 판정해요.';
-    document.getElementById('pend').innerHTML = '<div class="lbl">AI 단계</div><div class="pend">' + ai.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div><div class="lbl" style="margin-top:14px">데이터 · 규칙 보완 필요</div><div class="pend">' + dt.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div>';
-  }
-  function renderAll() { renderTop(); renderPerson(); renderShared(); renderDebug(); }
-  function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
-  document.getElementById('r-group').addEventListener('click', () => { st.room = 'group'; st.person = 0; exec(); renderAll(); });
-  document.getElementById('r-duo').addEventListener('click', () => { st.room = 'duo'; st.person = 0; exec(); renderAll(); });
-  document.getElementById('again').addEventListener('click', () => { const before = db.counter; exec(); renderAll(); toast(db.counter === before ? '같은 방으로 인식했어요. 새 번호 없이 기존 발급 순번을 그대로 돌려줘요.' : '새로 발급된 번호가 ' + (db.counter - before) + '개 생겼어요.'); });
-  document.getElementById('other').addEventListener('click', () => { const before = db.counter; st.seedAdd[st.room]++; exec(); renderAll(); toast('다른 방이라 지문이 달라요. 새 발급 순번 ' + (db.counter - before) + '개를 받았어요.'); });
-  document.getElementById('dbg').addEventListener('click', (ev) => { st.debug = !st.debug; document.body.classList.toggle('debug', st.debug); ev.currentTarget.setAttribute('aria-pressed', st.debug); ev.currentTarget.textContent = st.debug ? '디버그 보기 끄기' : '디버그 보기 켜기'; });
-  document.getElementById('people').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; st.person = +b.dataset.i; renderTop(); renderPerson(); renderDebug(); });
-  exec(); renderAll();
-}
+document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
+const T = [
+  { x: 2, y: 30, r: -7, z: 3, issuer: '대화자산운용', doc: '칭호', title: '수다 최대 주주', bg: 'linear-gradient(135deg,#0E0E0E,#3A3A3A 45%,#0E0E0E 60%,#5A5A5A)', ink: '#F4F4F4', badge: 1 },
+  { x: 21, y: 80, r: 5, z: 1, issuer: '쌍방인증원', doc: '인증서', title: '칼답 인증', bg: 'linear-gradient(120deg,#FFB3E6,#B3F0FF 35%,#E6FFB3 65%,#FFD6B3)', ink: '#111' },
+  { x: 40, y: 10, r: -3, z: 4, issuer: '대화징계위원회', doc: '고발서', title: '읽고 안 읽은 척 혐의', bg: 'linear-gradient(135deg,#D7263D,#8E1424)', ink: '#fff' },
+  { x: 59, y: 70, r: 6, z: 2, issuer: '답장속도측정소', doc: '표창장', title: '선톡 공로상', bg: 'linear-gradient(135deg,#E8C35A,#FFF1B8 40%,#B8892A 70%,#F6DB86)', ink: '#3B2A05' },
+  { x: 78, y: 20, r: -5, z: 5, issuer: '채팅질병관리청', doc: '질병', title: '새벽 각성 증후군', bg: '#F4F1E8', ink: '#0F766E' }
+];
+const DOCT = { '칭호': '칭 호 수 여 증', '인증서': '인 증 서', '고발서': '고 발 장', '표창장': '표 창 장', '질병': '진 단 서' };
+document.getElementById('fan').innerHTML = T.map((t, i) =>
+  '<div class="tk" style="left:' + t.x + '%;top:' + t.y + 'px;z-index:' + t.z + ';transform:translateX(-' + (t.x * 0.6) + '%) rotate(' + t.r + 'deg)">' +
+  IB.miniTicket({ issuer: t.issuer, doc: DOCT[t.doc], title: t.title, room: '야식 원정대', bg: t.bg, ink: t.ink, serial: 38412 + i * 7 }) +
+  (t.badge ? '<div class="badge">NEW 2026</div>' : '') + '</div>').join('');
+const dlg = document.getElementById('pick');
+document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => dlg.showModal()));
+document.getElementById('pickClose').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 </script>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </body>
 </html>

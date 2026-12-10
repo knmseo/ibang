@@ -1,4 +1,4 @@
-const E=require('./engine.js');const SPEC=require('./spec.json');const TD=require('./ticketdata.json');
+const E=require('./engine.js');const vm=require('vm');const ctx={window:{}};vm.runInNewContext(require('fs').readFileSync(__dirname+'/data.js','utf8'),ctx);const SPEC=ctx.window.SPEC,TD=ctx.window.TD;
 const db={serials:{},counter:38411};
 for (const k of ['group','duo']){
   const t0=Date.now(); const chat=E.gen(E.ROOMS[k]); const r=E.run(chat,SPEC,TD,db);

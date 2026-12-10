@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통계 · 이방뭐야</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%,#131313 55%,#080808 100%) fixed;color:#F4F1E8;overflow-x:clip}
+.grain{position:fixed;inset:0;width:100%;height:100%;opacity:.22;mix-blend-mode:overlay;pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;padding-bottom:70px}
+.bar,.room{max-width:560px;margin:0 auto}
+.bar{padding:14px 20px 10px;display:flex;flex-direction:column;gap:8px}
+.bar .row{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.bar .brand{color:#F4F1E8;font-family:'Unbounded','Noto Sans KR',sans-serif;font-size:13px;gap:8px}
+.mono{font-family:'JetBrains Mono',monospace;color:#BDBDBD}
+.prog{height:4px;border-radius:2px;background:#333;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#FF5722;transition:width .4s linear}
+.room{display:flex;justify-content:space-between;align-items:baseline;padding:8px 20px 12px}
+.room b{font-weight:900;font-size:15px}
+.track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px calc(50% - 170px) 22px;scrollbar-width:none;outline:none}
+.track::-webkit-scrollbar{display:none}
+.card{scroll-snap-align:center;flex:none;width:340px;height:540px;padding:26px 24px;border-radius:26px;border:2px solid #111;box-shadow:0 22px 34px rgba(0,0,0,.6),0 3px 6px rgba(0,0,0,.45);display:flex;flex-direction:column;position:relative;color:#111}
+.card:nth-child(odd){transform:rotate(-1.5deg)}.card:nth-child(even){transform:rotate(1.3deg)}
+.pin{position:absolute;top:-12px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;box-shadow:0 5px 7px rgba(0,0,0,.55);z-index:3}
+.tape{position:absolute;top:-12px;left:110px;width:96px;height:24px;background:rgba(240,236,226,.75);transform:rotate(-3deg);box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.k{font-weight:700;font-size:13px;padding-bottom:10px;border-bottom:2px dashed currentColor;margin-right:72px}
+.save{position:absolute;top:18px;right:18px;min-height:36px;padding:0 14px;border:none;border-radius:999px;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
+.big{font-family:'Black Han Sans',sans-serif;line-height:1.05}
+.lead{margin:auto 0 0;font-weight:900;font-size:16px;line-height:1.55}
+.tag{align-self:flex-start;margin-top:auto;padding:5px 10px;border-radius:999px;background:#FFE45C;color:#111;font-size:11px;font-weight:700}
+.tag+.lead{margin-top:12px}
+.bars{display:flex;flex-direction:column;gap:12px;font-size:13px;font-weight:700;margin-top:22px}
+.bars .l{display:flex;justify-content:space-between}.bars i{display:block;margin-top:6px;height:12px;border-radius:6px}
+.lg{margin-top:18px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;font-size:12px;font-weight:500}
+.lg span{display:flex;align-items:center;gap:5px}.lg i{width:9px;height:9px;border-radius:2px}
+.dots{display:flex;justify-content:center;gap:6px;padding:4px 0 14px}
+.dots span{width:6px;height:6px;border-radius:3px;background:#444;transition:width .2s}.dots span.on{width:20px;background:#FFE45C}
+.nav{display:flex;justify-content:center;gap:10px;padding-bottom:14px}
+.nav button{min-height:44px;min-width:44px;border-radius:999px;border:1.5px solid #555;background:transparent;color:#F4F1E8;font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
+.ad{margin:0 auto;width:320px;max-width:calc(100% - 40px);height:100px;border:1.5px dashed #444;border-radius:8px;display:grid;place-items:center;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:#9C9C9C}
+.go{display:block;margin:18px auto 0;width:min(340px,calc(100% - 40px));min-height:64px;background:#FF5722;color:#111;border:2.5px solid #111;box-shadow:6px 6px 0 #111;font:inherit;font-weight:900;font-size:20px;cursor:pointer}
+.go:disabled{background:#2A2A2A;color:#8A8A8A;border-color:#444;box-shadow:none;cursor:wait}
+.anchor{position:fixed;left:0;right:0;bottom:0;height:52px;background:rgba(30,30,30,.92);border-top:1px solid #333;display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:#9C9C9C;z-index:5}
+/* 전면 광고 (페이지 이동 시) */
+.inter{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.86);display:none;place-items:center;padding:20px}
+.inter.on{display:grid}
+.inter .box{width:min(380px,100%);background:#F4F1E8;color:#111;border:2.5px solid #111;box-shadow:8px 8px 0 #111;padding:20px}
+.inter .slot{height:300px;border:1.5px dashed #999;display:grid;place-items:center;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:#666}
+.inter button{margin-top:14px;width:100%;min-height:52px;background:#111;color:#FFE45C;border:0;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
+.inter button:disabled{opacity:.5;cursor:wait}
+</style>
+</head>
+<body>
+<svg class="grain" aria-hidden="true"><filter id="bgn"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#bgn)"/></svg>
+<div class="shell">
+  <div class="bar">
+    <div class="row"><a class="brand" href="./" id="brand"></a><span class="mono" id="stage" role="status">인증서 심사 중 · 0/5</span></div>
+    <div class="prog"><i id="prog"></i></div>
+  </div>
+  <div class="room"><b id="roomName"></b><span class="mono" id="count"></span></div>
+  <div class="track" id="track" tabindex="0" aria-label="통계 카드, 옆으로 넘겨 보세요"></div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div class="nav"><button type="button" id="prev" aria-label="이전 카드">←</button><button type="button" id="next" aria-label="다음 카드">→</button></div>
+  <aside class="ad" aria-label="광고">광고 영역 · 320 × 100<br>카드 아래 고정</aside>
+  <button class="go" id="go" type="button" disabled>심사 중…</button>
+</div>
+<aside class="anchor" aria-label="광고">앵커 광고 · 하단 고정 320 × 50</aside>
+<div class="inter" id="inter" role="dialog" aria-modal="true" aria-label="광고">
+  <div class="box"><div class="slot">전면 광고 자리<br>페이지 이동 사이에만 표시<br>(AdSense 비녜트)</div><button type="button" id="skip" disabled>3</button></div>
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  var E = window.Engine, esc = IB.esc, key = IB.room();
+  var room = E.ROOMS[key], chat = E.gen(room), c = E.compute(chat), M = c.M, P = chat.people, N = P.length;
+  var ga = function (n) { var c = n.charCodeAt(n.length - 1) - 0xAC00; return esc(n) + (c >= 0 && c < 11172 && c % 28 ? '이' : '가'); };
+  var fmt = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
+  document.getElementById('brand').innerHTML = IB.mark(22) + '이방뭐야';
+  document.getElementById('roomName').textContent = room.name;
+  var rank = function (f) { return M.map(function (p, i) { return { i: i, v: f(p) }; }).sort(function (a, b) { return b.v - a.v; }); };
+  var total = c.room.total;
+  var COL = ['#FF5CA8', '#1F3FFF', '#FFE45C', '#B8C4FF', '#FF5722', '#F4F1E8', '#111111', '#1F3FFF'];
+  var INK = ['#111', '#fff', '#111', '#111', '#111', '#111', '#F4F1E8', '#fff'];
+  var PIN = ['#E53935', '#FFE45C', '#1F3FFF', null, null, '#FF5CA8', null, '#F4F1E8'];
+  var cards = [];
+  function card(i, inner) {
+    var top = PIN[i] ? '<div class="pin" aria-hidden="true" style="background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.75) 0 14%,' + PIN[i] + ' 18% 100%)"></div>' : '<div class="tape" aria-hidden="true"></div>';
+    var save = '<button class="save" type="button" style="background:' + INK[i] + ';color:' + COL[i] + '">저장</button>';
+    cards.push('<article class="card" style="background:' + COL[i] + ';color:' + INK[i] + (i === 6 ? ';border-color:#FFE45C' : '') + '" aria-roledescription="카드">' + top + save + inner + '</article>');
+  }
+  // 1 방 감사
+  card(0, '<div class="k" style="border:0">2026 우리 방 감사(監査)</div><div class="big" style="margin-top:10px;font-size:40px">' + esc(room.name) + '</div>' +
+    '<p style="margin:18px 0 0;font-size:14px;line-height:1.65">' + N + '명이 ' + c.room.days + '일 동안 ' + fmt(total) + '개의 메시지를 보냈고, 최장 연속 대화 기록은 ' + c.room.streak + '일입니다.</p>' +
+    '<p class="lead">' + (c.room.days > 300 ? '이 방은 쉬는 날이 거의 없었습니다.' : '꾸준히 살아 있는 방입니다.') + '</p>');
+  // 2 마이크 점유율
+  var r = rank(function (p) { return p.msgs; }), a = r[0], b = r[1];
+  var sa = a.v / total * 100, sb = b.v / total * 100;
+  var donut = N === 2 ? 'conic-gradient(#FFFFFF 0 ' + sa + '%,#B8C4FF ' + sa + '% 100%)' : 'conic-gradient(#FFFFFF 0 ' + sa + '%,#B8C4FF ' + sa + '% ' + (sa + sb) + '%,#6F86FF ' + (sa + sb) + '% 100%)';
+  card(1, '<div class="k">마이크 점유율</div><div style="margin:30px auto 0;width:184px;height:184px;border-radius:50%;background:' + donut + ';display:grid;place-items:center"><div class="big" style="width:110px;height:110px;border-radius:50%;background:#1F3FFF;display:grid;place-items:center;font-size:34px">' + Math.round(sa) + '%</div></div>' +
+    '<div class="lg"><span><i style="background:#fff"></i>' + esc(P[a.i]) + ' ' + Math.round(sa) + '%</span><span><i style="background:#B8C4FF"></i>' + esc(P[b.i]) + ' ' + Math.round(sb) + '%</span>' + (N > 2 ? '<span><i style="background:#6F86FF"></i>나머지 ' + Math.round(100 - sa - sb) + '%</span>' : '') + '</div>' +
+    '<span class="tag">수상 근거 · 수다왕 부문</span><p class="lead">' + (N === 2 ? (Math.abs(sa - 50) < 6 ? '거의 반반. 말하는 만큼 듣는 사이입니다.' : ga(P[a.i]) + ' 조금 더 말하고, ' + ga(P[b.i]) + ' 조금 더 듣습니다.') : esc(P[a.i]) + ' 혼자 방의 ' + Math.round(sa) + '%. ' + N + '명 중 1명이 이 정도면 사실상 방장입니다.') + '</p>');
+  // 3 월별
+  var mo = []; for (var m = 1; m <= 12; m++) mo.push(c.room.monthly[m] || 0);
+  var mx = Math.max.apply(null, mo), last = mo[11] < mx * 0.5 ? 11 : 12, use = mo.slice(0, last);
+  var pts = use.map(function (v, i) { return Math.round(i * 272 / (use.length - 1)) + ',' + Math.round(104 - v / mx * 92); }).join(' ');
+  var hi = use.indexOf(Math.max.apply(null, use)) + 1, lo = use.indexOf(Math.min.apply(null, use)) + 1;
+  card(2, '<div class="k" style="border:0">월별 활동 보고</div><div class="big" style="margin-top:10px;font-size:48px">' + hi + '월</div>' +
+    '<svg aria-hidden="true" viewBox="0 0 272 110" style="margin-top:22px;width:100%;height:110px"><polygon fill="rgba(31,63,255,.18)" points="0,110 ' + pts + ' 272,110"/><polyline fill="none" stroke="#1F3FFF" stroke-width="3" stroke-linejoin="round" points="' + pts + '"/></svg>' +
+    '<div style="margin-top:6px;display:flex;justify-content:space-between;font-size:11px"><span>1월</span><span>' + last + '월</span></div>' +
+    '<p style="margin:18px 0 0;font-size:14px;line-height:1.6">올해의 대화 주가. 최고점은 ' + hi + '월, ' + fmt(Math.max.apply(null, use)) + '개.</p>' +
+    '<p class="lead">' + hi + '월 최고가 경신, ' + lo + '월엔 폭락. ' + lo + '월에 무슨 일이 있었던 걸까요.</p>');
+  // 4 웃음
+  var k = rank(function (p) { return p.kk; }), kt = M.reduce(function (s, p) { return s + p.kk; }, 0);
+  card(3, '<div style="text-align:center" class="big"><span style="font-size:30px;letter-spacing:2px">ㅋㅋㅋ</span></div><div style="text-align:center;font-weight:700;font-size:12px">웃음 지수</div>' +
+    '<div class="big" style="margin-top:16px;font-size:44px">ㅋ×' + (kt >= 10000 ? (kt / 10000).toFixed(1) + '만' : fmt(kt)) + '</div>' +
+    '<div class="bars">' + k.slice(0, Math.min(3, N)).map(function (x) { return '<div><div class="l"><span>' + esc(P[x.i]) + '</span><span>' + fmt(x.v) + '</span></div><i style="background:#1F3FFF;width:' + Math.max(4, x.v / k[0].v * 100) + '%"></i></div>'; }).join('') + '</div>' +
+    '<p class="lead">웃음 담당은 ' + esc(P[k[0].i]) + '. ' + (N > 2 ? '리액션 담당은 나머지 전원.' : '나머지 한 명은 웃음 수신 담당.') + '</p>');
+  // 5 선톡
+  var s = rank(function (p) { return p.sess; });
+  card(4, '<div class="k" style="border:0">대화 시작 버튼</div><div class="big" style="margin-top:10px;font-size:40px">선톡 담당<br>' + esc(P[s[0].i]) + '</div>' +
+    '<div style="margin-top:22px;display:flex;flex-direction:column;gap:12px;font-size:13px">' + s.slice(0, Math.min(3, N)).map(function (x, j) { return '<div style="display:flex;align-items:baseline;gap:6px"><span>' + (j + 1) + '위 ' + esc(P[x.i]) + '</span><span style="flex:1;border-bottom:1.5px dotted #111"></span><b>' + x.v + '회</b></div>'; }).join('') + '</div>' +
+    '<p class="lead">대화의 ' + Math.round(s[0].v / c.room.sessions * 100) + '%는 ' + esc(P[s[0].i]) + '의 한마디로 시작됐습니다.</p>');
+  // 6 사진
+  var ph = rank(function (p) { return p.photos; });
+  card(5, '<div class="k">전속 사진 기자</div><div class="big" style="margin-top:26px;font-size:72px;line-height:1">' + ph[0].v + '<span style="font-size:28px">장</span></div>' +
+    '<p style="margin:16px 0 0;font-size:14px;line-height:1.65">' + ga(P[ph[0].i]) + ' 올린 사진 수. 2위보다 ' + (ph[1].v ? (ph[0].v / ph[1].v).toFixed(1) + '배' : '훨씬') + ' 많습니다.</p>' +
+    '<p class="lead">이 방의 앨범은 사실상 ' + esc(P[ph[0].i]) + ' 개인 갤러리입니다.</p>');
+  // 7 새벽
+  var late = null; chat.msgs.forEach(function (m) { var mi = m.t % 1440; if (mi < 300 && (!late || mi > late.t % 1440)) late = m; });
+  var hh = late ? Math.floor((late.t % 1440) / 60) : 0, mm = late ? late.t % 60 : 0;
+  card(6, '<div class="k" style="border:0">새벽 지킴이</div><div class="big" style="margin-top:26px;font-size:84px;line-height:1;color:#FFE45C">' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + '</div>' +
+    '<p style="margin:20px 0 0;font-size:14px;line-height:1.65">' + (late ? E.dateLabel(Math.floor(late.t / 1440) - 1) + ', 가장 늦게까지 깨어 있던 밤. 마지막까지 남은 사람은 ' + esc(P[late.a]) + '.' : '') + '</p>' +
+    '<p class="lead">다음 날 1교시가 있었다는 소문이 있습니다.</p>');
+  // 8 침묵
+  var gd = c.room.maxGapDays, gtxt = gd >= 1 ? Math.round(gd) + '일' : Math.round(gd * 24) + '시간';
+  card(7, '<div class="k">가장 길었던 침묵</div><div class="big" style="margin-top:26px;font-size:72px;line-height:1">' + gtxt + '</div>' +
+    '<p style="margin:16px 0 0;font-size:14px;line-height:1.65">' + E.dateLabel(c.room.gapBreakDay) + ', 그 침묵을 깬 사람은 ' + esc(P[c.room.gapBreaker]) + '.</p>' +
+    '<p class="lead">아무도 안 하길래 ' + ga(P[c.room.gapBreaker]) + ' 했습니다. 이 방의 심폐소생 담당.</p>');
+
+  var track = document.getElementById('track');
+  track.innerHTML = cards.join('');
+  var n = cards.length, cur = 0, dots = document.getElementById('dots');
+  dots.innerHTML = cards.map(function () { return '<span></span>'; }).join('');
+  function setCur(i) { cur = i; document.getElementById('count').textContent = (i + 1) + ' / ' + n; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); }
+  setCur(0);
+  var els = track.children;
+  track.addEventListener('scroll', function () {
+    var mid = track.scrollLeft + track.clientWidth / 2, best = 0, bd = 1e9;
+    for (var i = 0; i < els.length; i++) { var d = Math.abs(els[i].offsetLeft + els[i].offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } }
+    if (best !== cur) setCur(best);
+  }, { passive: true });
+  function go(i) { i = Math.max(0, Math.min(n - 1, i)); var el = els[i]; track.scrollTo({ left: el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' }); }
+  document.getElementById('prev').addEventListener('click', function () { go(cur - 1); });
+  document.getElementById('next').addEventListener('click', function () { go(cur + 1); });
+  track.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); } });
+
+  // 심사 진행 (실제로는 AI 응답을 기다리는 시간)
+  var steps = ['대화 정리', '기록 측정', '기관 배정', '대표 인증서 선정', '발급 순번 기록'], t0 = Date.now(), DUR = 9000;
+  var bar = document.getElementById('prog'), stage = document.getElementById('stage'), btn = document.getElementById('go');
+  (function tick() {
+    var p = Math.min(1, (Date.now() - t0) / DUR), k = Math.min(5, Math.floor(p * 5) + (p >= 1 ? 0 : 1));
+    bar.style.width = (p * 100) + '%';
+    if (p < 1) { stage.textContent = '인증서 심사 중 · ' + k + '/5 ' + steps[k - 1]; setTimeout(tick, 200); }
+    else { stage.textContent = '심사 완료 · ' + N + '명'; btn.disabled = false; btn.textContent = '인증서 보러 가기 →'; }
+  })();
+  var inter = document.getElementById('inter'), skip = document.getElementById('skip');
+  btn.addEventListener('click', function () {
+    inter.classList.add('on'); var left = 3; skip.disabled = true; skip.textContent = left + '초 후 닫을 수 있어요';
+    var iv = setInterval(function () { left--; if (left > 0) skip.textContent = left + '초 후 닫을 수 있어요'; else { clearInterval(iv); skip.disabled = false; skip.textContent = '닫고 인증서 보기'; skip.focus(); } }, 1000);
+  });
+  skip.addEventListener('click', function () { location.href = 'certs.html?room=' + key; });
+})();
+</script>
+</body>
+</html>
