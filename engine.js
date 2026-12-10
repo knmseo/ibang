@@ -249,6 +249,17 @@
     return counts;
   }
 
+  // Sorted consecutive activity units; use the same units for display and verdict.
+  function consecutiveRuns(values){
+    const runs=[];
+    for(const v of [...new Set(values)].sort((a,b)=>a-b)){
+      const last=runs[runs.length-1];
+      if(last&&v===last[0]+last[1])last[1]++;
+      else runs.push([v,1]);
+    }
+    return runs;
+  }
+  const longestRun=runs=>runs.reduce((max,r)=>Math.max(max,r[1]),0);
   function compute(chat) {
     const ppl = chat.people, msgs = chat.msgs, N = ppl.length;
     const M = ppl.map(() => ({ msgs: 0, text: 0, days: new Set(), kk: 0, kkRun: 0, kkDays: new Set(), kkMulti: 0, kkMonth: {}, q: 0, ex: 0, mix: 0, tilde: 0, ell: 0, gg: 0, cho: 0, punct: 0, emoMsgs: 0, emoSet: new Set(), emoticon: 0, photos: 0, long200: 0, maxLen: 0, sess: 0, dawn: 0, dawnDays: new Set(), h2Days: new Set(), early: 0, earlyDays: new Set(), eve: 0, amFirst: 0, wkFirst: 0, perDay: {}, kw: {}, kwDays: {}, kwSess: {}, settleStart: 0, typo: 0, checked: 0, spacingChecked:0, spacingCorrect:0, replies: [], wkReplies: 0, oneSylR: 0, kSingleR: 0, first: null, last: null, maxGap: 0, lastDay: null, weekSet: new Set(), dawnLongSess: 0 }));
@@ -303,17 +314,17 @@
     roomDays.forEach((d) => { const m = byDay[d]; const h = Math.floor((m.t % 1440) / 60); const wd = dayInfo(d).wd; if (h >= 7 && h < 12) M[m.a].amFirst++; if (wd === 0 || wd === 6) { wkDays++; M[m.a].wkFirst++; } });
     sessions.forEach((s) => { if (s.end - s.start >= 60) { const sh = Math.floor((s.start % 1440) / 60), eh = Math.floor((s.end % 1440) / 60); const crossesDawn = eh < 7 || sh < 7 || Math.floor(s.end / 1440) > Math.floor(s.start / 1440); if (crossesDawn) s.members.forEach((a) => M[a].dawnLongSess++); } });
     // 최장 연속 주
-    M.forEach((p) => { const w = [...p.weekSet].sort((a, b) => a - b); let best = 0, run = 0, last = -9; w.forEach((x) => { run = x === last + 1 ? run + 1 : 1; last = x; if (run > best) best = run; }); p.weekStreak = best; });
+    M.forEach(p=>{p.weekRuns=consecutiveRuns(p.weekSet);p.weekStreak=longestRun(p.weekRuns);});
     const firstDay=Math.floor(msgs[0].t/1440),lastDay=Math.floor(msgs[msgs.length-1].t/1440);
     M.forEach(p=>{p.weekdayPattern=weekdayPattern(p,firstDay,lastDay);});
     // 방 수치
     const allDays = [...new Set(msgs.map((m) => Math.floor(m.t / 1440)))].sort((a, b) => a - b);
-    let streak = 0, run = 0, lastD = -9; allDays.forEach((d) => { run = d === lastD + 1 ? run + 1 : 1; lastD = d; if (run > streak) streak = run; });
+    const dayRuns=consecutiveRuns(allDays),streak=longestRun(dayRuns);
     let gap = 0, gapAfter = null; for (let i = 1; i < msgs.length; i++) { const g = msgs[i].t - msgs[i - 1].t; if (g > gap) { gap = g; gapAfter = msgs[i]; } }
     const monthly = {}; msgs.forEach((m) => { const x = dayInfo(Math.floor(m.t / 1440)); const k = x.mo; monthly[k] = (monthly[k] || 0) + 1; });
     const comparisons=monthComparisons(monthly,firstDay,lastDay),spam=spamCounts(chat);
     M.forEach((p,i)=>{p.spamGroups=spam[i];p.silenceBreak=gapAfter?.a===i?gap/1440:0;});
-    const room = { comparisons, total: msgs.length, days: allDays.length, streak: streak, maxGapDays: gap / 1440, gapBreaker: gapAfter ? gapAfter.a : null, gapBreakDay: gapAfter ? Math.floor(gapAfter.t / 1440) : null, first: msgs[0], monthly: monthly, sessions: sessions.length, wkDays: wkDays };
+    const room = { comparisons, total: msgs.length, days: allDays.length, streak: streak, dayRuns, maxGapDays: gap / 1440, gapBreaker: gapAfter ? gapAfter.a : null, gapBreakDay: gapAfter ? Math.floor(gapAfter.t / 1440) : null, first: msgs[0], monthly: monthly, sessions: sessions.length, wkDays: wkDays };
     // 쌍 (1:1)
     let pair = null;
     if (N === 2) {
@@ -418,7 +429,7 @@
     const winner=periodRows[0],periodLabel=winner?(period==='month'?winner[0]+'월':dateFull(winner[0]*1440)):'기록 없음';
     const fixed=[
       {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:firstMessage?.type||'text',firstName:firstMessage?(firstMessage.name||P[firstMessage.a]):null,estimated:true},
-      {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars},
+      {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars,monthlyChars:Array.from({length:12},(_,i)=>months.get(i+1)||0)},
       {kind:'total',total:n,people:N}
     ];
     const pool=[];
@@ -648,7 +659,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=11;
+  const SNAPSHOT_VERSION=12;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
@@ -704,6 +715,7 @@
         });
       }
     }
+    for(const e of evals){if(e.s.id==='R064'&&e.target==='room')e.runs=c.room.dayRuns;else if(e.s.id==='R062'&&typeof e.target==='number')e.runs=M[e.target].weekRuns;}
     evals.push(...aiPositiveEvals(chat,SPEC,options.ai?.confirmed,eligible));
     stage(3);
     // Rarity counts distinct people, not variants of the same trait.
