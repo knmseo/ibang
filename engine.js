@@ -545,6 +545,9 @@
       return e?[{person,name:p.name,main:e,issuer,look:look(p.name,e,issuer)}]:[];
     });
   }
+  function issuedApplications(result,TD,db){
+    return Object.keys(roomApplications(result,db)).flatMap(issuer=>appliedCards(result,TD,db,issuer));
+  }
   function issuerOptions(result,db){
     const ledger=roomApplications(result,db),used=new Set(),map=new Map();
     for(const p of result.people)for(const c of p.automatic||[])used.add(p.i+'|'+c.main.s.id);
@@ -727,6 +730,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, QUOTAS, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
