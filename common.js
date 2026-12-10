@@ -1,5 +1,5 @@
 /* 이방뭐야 공통: 로고, 미니 티켓, 주소 파라미터 */
-window.IB = {
+window.IB = Object.assign(window.IB || {}, {
   mark: function (size) {
     var s = size ? ' width="' + size + '" height="' + size + '"' : '';
     var id = 'ibm' + Math.random().toString(36).slice(2, 7);
@@ -22,4 +22,4 @@ window.IB = {
     var r = new URLSearchParams(location.search).get('room');
     return r === 'upload' ? 'upload' : r === 'duo' ? 'duo' : 'group';
   }
-};
+});

@@ -7,6 +7,8 @@
   var IB = window.IB = window.IB || {};
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var uid = 0;
+  var T = function (k, v) { if (IB.t) return IB.t(k, v); return k.replace(/\{(\w+)\}/g, function (_, x) { return v[x]; }); };
+  var C = function (s) { return IB.tc ? IB.tc(s) : s; };
 
   /* ---------- 발급 기관 로고 ---------- */
   var MARKS = {
@@ -154,7 +156,7 @@
       streak(d) + gauge(d) + ranks(d, name) + compose(d, sc, has) +
       (notes.length ? '<section><div class="tk-mono tk-k">특기사항</div><div class="tk-notes">' + notes.map(function (n) { return '<div><span>' + esc(n[0]) + '</span><i></i><b>' + esc(n[1]) + '</b></div>'; }).join('') + '</div></section>' : '') +
       (d.est ? '<p class="tk-est">' + esc(d.est) + '</p>' : '') +
-      '<div class="tk-sign"><div><div class="tk-sig">' + esc(o.issuer) + '</div><span>' + esc(o.issuer) + '장 (인)</span></div><div><div class="tk-sig"></div><span>수령인 ' + esc(name) + ' (인)</span></div></div>' +
+      '<div class="tk-sign"><div><div class="tk-sig">' + esc(C(o.issuer)) + '</div><span>' + T('{issuer}장 (인)', { issuer: esc(C(o.issuer)) }) + '</span></div><div><div class="tk-sig"></div><span>' + T('수령인 {name} (인)', { name: esc(name) }) + '</span></div></div>' +
       '</div></div><button type="button" class="tk-more-btn" aria-expanded="false">상세보기</button>';
   }
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : null; };
@@ -221,7 +223,7 @@
     var name = o.name || '', nameSize = name.length > 6 ? 30 : name.length > 4 ? 36 : 44;
     var stampInk = dc.red ? '#D7263D' : 'currentColor', rid = o.rid || '';
     var field = dc.fk ? (o.type === '고발서' ? '가상 대화법 ' + (look.article || '제1조 제1항') : 'K-CHAT-' + (String(rid).replace(/^R/, '') || '000') + ' · 중증도 ' + '●●●●●'.slice(0, 1 + serial % 5) + '○○○○○'.slice(0, 4 - serial % 5)) : '';
-    var micro = (o.issuer + ' · 제 2026-' + no + '호 · 이방뭐야 · ').repeat(6);
+    var micro = (C(o.issuer) + ' · ' + C('제 2026-' + no + '호') + ' · ' + C('이방뭐야') + ' · ').repeat(6);
     var stats = (o.stats || []).slice(0, 4);
     var label = o.issuer + ' 발급 ' + dc.name.replace(/ /g, '') + ' · ' + o.title + ' · ' + name;
     var style = 'border-radius:' + edge.radius + ';background:' + bg + ';color:' + ink + ';' +
@@ -232,11 +234,11 @@
       '<div class="tk-sheen" style="background:' + sheen + '"></div><div class="tk-glare"></div>' +
       '<div class="tk-body">' +
         '<div class="tk-hd"><span class="tk-iss">' + IB.issuerLogo(o.issuer, 16) + esc(o.issuer) + '</span><span class="tk-mono">제 2026-' + no + '호</span></div>' +
-        '<div class="tk-doc" style="border-top:' + dc.rule + ';border-bottom:' + dc.rule + '"><span style="letter-spacing:' + dc.track + '">' + dc.name + '</span><span class="tk-mono tk-sub">' + dc.sub + (rid ? ' · ' + esc(rid) : '') + '</span></div>' +
+        '<div class="tk-doc" style="border-top:' + dc.rule + ';border-bottom:' + dc.rule + '"><span style="letter-spacing:' + dc.track + '">' + dc.name + '</span><span class="tk-mono tk-sub">' + (IB.lang === 'en' ? '' : C(dc.sub) + (rid ? ' · ' : '')) + (rid ? esc(rid) : '') + '</span></div>' +
         '<div class="tk-panel" style="background:' + (light ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.08)') + ';color:' + ink + '">' + IB.noise(look.noise || 1, ink) +
           '<span class="tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</span>' +
-          '<div class="tk-stamp" style="border-color:' + stampInk + ';box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 4.5px ' + stampInk + ';color:' + stampInk + '"><div><b>' + dc.stamp + '</b><i class="tk-mono">' + esc(rid) + '</i></div></div>' +
-          (o.room ? '<span class="tk-room">' + esc(o.room) + '에서</span>' : '') +
+          '<div class="tk-stamp" style="border-color:' + stampInk + ';box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 4.5px ' + stampInk + ';color:' + stampInk + '"><div><b data-no-i18n>' + (IB.lang && IB.lang !== 'ko' ? T('도장 ' + dc.stamp) : dc.stamp) + '</b><i class="tk-mono">' + esc(rid) + '</i></div></div>' +
+          (o.room ? '<span class="tk-room">' + T('{room}에서', { room: esc(o.room) }) + '</span>' : '') +
         '</div>' +
         '<div><div class="tk-mono tk-k">' + dc.kicker + '</div><div class="tk-title" style="font-size:' + dc.size + 'px">' + esc(o.title) + '</div><div class="tk-award">' + dc.award + esc(name) + '</div>' +
           (field ? '<div class="tk-field" style="border-color:' + stampInk + ';color:' + stampInk + '"><span>' + dc.fk + '</span><span>' + esc(field) + '</span></div>' : '') +

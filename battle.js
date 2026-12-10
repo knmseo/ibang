@@ -77,7 +77,7 @@
     }
 
     function final() {
-      var w = b.winner == null ? '환상의 균형' : (b.winner === 0 ? A : B) + ' 승';
+      var w = b.winner == null ? '환상의 균형' : (IB.t ? IB.t('{name} 승', { name: b.winner === 0 ? A : B }) : (b.winner === 0 ? A : B) + ' 승');
       stage.innerHTML = '<div class="bt-top"><span>최종 판정</span></div>' +
         '<div class="bt-final"><div class="bt-big"><i class="a" data-n="' + b.sa + '"></i><span> : </span><i class="b" data-n="' + b.sb + '"></i></div><div class="bt-who">' + esc(w) + '</div></div>' +
         '<div class="bt-chips">' + rounds.map(function (r) { var c = r.res === 'A' ? 'a' : r.res === 'B' ? 'b' : 't', ch = r.res === 'A' ? A[0] : r.res === 'B' ? B[0] : r.res === 'tie' ? '=' : '–'; return '<div><span class="' + c + '">' + esc(ch) + '</span><small>' + esc(r.name) + '</small></div>'; }).join('') + '</div>' +
