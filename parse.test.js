@@ -202,3 +202,28 @@ const privacySnap=E.snapshot(shortResult,[{kind:'opening',excerpt:'PRIVATE_EXCER
 assert.equal(JSON.stringify(privacySnap.cards).includes('PRIVATE_'),false);
 assert.equal(privacySnap.cards[1].count,12);
 console.log('Claude handoff: short ratios and aggregate-only statistics passed');
+
+const diverseDB={serials:{},counter:0},diverse=E.run(E.gen(E.ROOMS.group),ctx.window.SPEC,ctx.window.TD,diverseDB);
+const auto=diverse.people.flatMap(p=>p.automatic).concat(diverse.shared);
+assert.equal(new Set(auto.map(x=>x.main.s.id)).size,auto.length);
+for(const p of diverse.people)assert.equal(new Set(p.automatic.map(x=>E.trait(x.main))).size,p.automatic.length);
+assert.equal(auto.filter(x=>x.main.s.id==='R080').length<=1,true);
+assert.equal(E.W.margin,.3);assert.equal(E.W.rare,.4);assert.equal(E.W.fun,.3);
+for(const e of diverse.evals.filter(e=>e.pass))assert.equal(Math.abs(e.score-(.3*e.parts.margin+.4*e.parts.rare+.3*e.parts.fun))<1e-9,true);
+for(const opt of E.issuerOptions(diverse,diverseDB)){
+  for(const {person,id} of opt.candidates){
+    const p=diverse.people[person],e=p.evals.find(x=>x.s.id===id);
+    assert.equal(p.automatic.some(x=>E.trait(x.main)===E.trait(e)),false);
+  }
+}
+const eventChat={room:{name:'AI fixture'},people:['가','나'],msgs:[]};
+for(let day=0;day<6;day++)for(let i=0;i<20;i++)eventChat.msgs.push({a:0,t:day*1440+500+i,type:'text',text:i<2?'오늘도 고생 많았어 '+day+'-'+i:'기록 '+i});
+const evidence=E.aiCandidates(eventChat).filter(g=>g.rule==='R029');
+assert.equal(evidence.length,12);
+const aiResult=E.run(eventChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{ai:{confirmed:evidence.map(x=>x.id).concat(['R029:999999',evidence[0].id])}});
+const positive=aiResult.evals.find(x=>x.s.id==='R029'&&x.target===0);
+assert.equal(positive.pass,true);assert.equal(positive.v,12);assert.equal(aiResult.pending.AI.includes('R029'),true);
+const absent=E.run(eventChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{ai:{confirmed:[]}});
+assert.equal(absent.evals.some(x=>x.s.id==='R029'),false);
+assert.equal(absent.pending.AI.includes('R029'),true);
+console.log('diversity, scoring and bounded AI evidence fixtures passed');
