@@ -138,6 +138,19 @@
       }
       prev = m;
     });
+    // 읽음 여부는 알 수 없으므로 긴 답장 공백만 추정한다 (1:1).
+    M.forEach(p=>{p.longReply=0;p.replyTurns=0;});
+    if(N===2){
+      const overlapsSleep=(a,b)=>{for(let d=Math.floor(a/1440);d<=Math.floor(b/1440);d++){if(a<d*1440+480&&b>d*1440+60)return true;}return false;};
+      const baselines=M.map(p=>median(p.replies));
+      for(let i=1;i<msgs.length;i++){
+        const a=msgs[i-1],b=msgs[i];if(a.a===b.a)continue;
+        const p=M[b.a],base=baselines[b.a],gap=b.t-a.t;
+        if(overlapsSleep(a.t,b.t))continue;
+        p.replyTurns++;
+        if(base!=null&&gap>=360&&gap>=5*base)p.longReply++;
+      }
+    }
     // 하루 첫 메시지
     const byDay = {}; msgs.forEach((m) => { const d = Math.floor(m.t / 1440); if (!(d in byDay)) byDay[d] = m; });
     const roomDays = Object.keys(byDay).map(Number); let wkDays = 0;
@@ -161,6 +174,28 @@
       pair = { both: both, overlap: union ? both / union : 0, relay: best, share0: M[0].msgs / (M[0].msgs + M[1].msgs), restarts: restarts, span: allDays.length ? allDays[allDays.length - 1] - allDays[0] : 0, months: months.size, maxGap: gap / 1440 };
     }
     return { M: M, room: room, pair: pair, sessions: sessions };
+  }
+
+  function statsCards(chat, c = compute(chat)) {
+    const M=c.M,P=chat.people,N=P.length,r=c.room;
+    const rank=k=>M.map((p,i)=>({name:P[i],v:p[k]})).sort((a,b)=>b.v-a.v);
+    const shares=rank('msgs').slice(0,2).map(x=>({name:x.name,share:ratio(x.v,r.total)*100}));
+    const first=dayInfo(Math.floor(chat.msgs[0].t/1440)).mo,last=dayInfo(Math.floor(chat.msgs[chat.msgs.length-1].t/1440)).mo;
+    const months=Array.from({length:last-first+1},(_,i)=>({m:first+i,v:r.monthly[first+i]||0}));
+    const hi=months.reduce((a,b)=>b.v>a.v?b:a).m,lo=months.reduce((a,b)=>b.v<a.v?b:a).m;
+    const laugh=rank('kk'),starter=rank('sess'),photo=rank('photos');
+    let late=null;for(const m of chat.msgs){const mi=m.t%1440;if(mi<300&&(!late||mi>late.t%1440))late=m;}
+    const gap=Math.round(r.maxGapDays*1440);
+    return [
+      {kind:'audit',room:chat.room.name,people:N,days:r.days,total:r.total,streak:r.streak},
+      {kind:'mic',top:shares,restShare:Math.max(0,100-shares.reduce((a,b)=>a+b.share,0))},
+      {kind:'monthly',months,hi,lo},
+      {kind:'laugh',total:laugh.reduce((a,b)=>a+b.v,0),top:laugh.slice(0,3)},
+      {kind:'starter',top:starter.slice(0,3),share:ratio(starter[0].v,r.sessions)*100},
+      {kind:'photo',name:photo[0].v?photo[0].name:null,v:photo[0].v,ratioTo2nd:photo[1]?.v?photo[0].v/photo[1].v:null},
+      {kind:'dawn',name:late?P[late.a]:null,hh:late?Math.floor(late.t%1440/60):null,mm:late?late.t%60:null,dateLabel:late?dateLabel(Math.floor(late.t/1440)):null},
+      {kind:'silence',name:r.gapBreaker==null?null:P[r.gapBreaker],days:Math.floor(gap/1440),hours:Math.floor(gap%1440/60),minutes:gap%60,dateLabel:r.gapBreakDay==null?null:dateLabel(r.gapBreakDay)}
+    ];
   }
 
   // ---------- 항목 규칙 ----------
@@ -232,6 +267,7 @@
   add({ id: 'R051', key: 'wkReply', kind: 'thr', mode: 'duo', val: (p) => ratio(p.wkReplies, p.replies.length) * 100, ok: (p) => p.replies.length >= 30, thr: 50, unit: '%', stats: (p) => [['주말 답장 비율', Math.round(ratio(p.wkReplies, p.replies.length) * 100) + '%']] });
   add({ id: 'R114', key: 'oneSyl', kind: 'thr', mode: 'duo', val: (p) => ratio(p.oneSylR, p.replies.length) * 100, ok: (p) => p.replies.length >= 30, thr: 30, unit: '%', stats: (p) => [['한 음절 답장', p.oneSylR], ['비율', r1(ratio(p.oneSylR, p.replies.length) * 100) + '%']] });
   add({ id: 'R120', key: 'kSingle', kind: 'thr', mode: 'duo', val: (p) => ratio(p.kSingleR, p.replies.length) * 100, ok: (p) => p.replies.length >= 30 && p.kSingleR >= 10, thr: 20, unit: '%', stats: (p) => [['ㅋ 한 글자 답장', p.kSingleR]] });
+  add({ id:'R103', key:'longReply', kind:'thr', mode:'duo', val:p=>ratio(p.longReply,p.replyTurns)*100, ok:p=>p.replies.length>=20&&p.replyTurns>=20&&p.longReply>=5, thr:25, unit:'%', est:'읽음 여부를 알 수 없는 답장 공백 추정', stats:p=>[['긴 답장 공백',p.longReply],['비율',r1(ratio(p.longReply,p.replyTurns)*100)+'%']] });
   // 키워드 (A+)
   const kwItem = (id, k, thr, label, minDays) => add({ id: id, key: 'kw_' + k, kind: 'thr', val: (p) => p.kw[k] || 0, ok: (p) => (p.kwDays[k] ? p.kwDays[k].size : 0) >= (minDays || 0), thr: thr, unit: '개', stats: (p) => [[label, (p.kw[k] || 0) + '개'], ['언급일', (p.kwDays[k] ? p.kwDays[k].size : 0) + '일']] });
   kwItem('R027', 'animal', 10, '동물 이야기', 5); kwItem('R082', 'alcohol', 10, '술 이야기', 5); kwItem('R083', 'music', 10, '음악 이야기', 5);
@@ -253,7 +289,7 @@
   // 미구현 (AI 단계 · 데이터 없음)
   const PENDING = {
     AI: ['R009', 'R017', 'R018', 'R019', 'R028', 'R029', 'R030', 'R031', 'R032', 'R033', 'R046', 'R047', 'R048', 'R053', 'R054', 'R055', 'R058', 'R059', 'R060', 'R061', 'R070', 'R073', 'R074', 'R077', 'R086', 'R087', 'R090', 'R100', 'R104', 'R105', 'R107', 'R109', 'R110', 'R111', 'R036'],
-    DATA: ['R012', 'R038', 'R052', 'R065', 'R076', 'R096', 'R097', 'R101', 'R103', 'R112', 'R023']
+    DATA: ['R012', 'R038', 'R052', 'R065', 'R076', 'R096', 'R097', 'R101', 'R112', 'R023']
   };
 
   // ---------- 발급 ----------
@@ -261,8 +297,9 @@
   const FUN = { '칭호': 2, '고발서': 3, '질병': 3, '표창장': 1, '인증서': 1 };
   const W = { margin: 0.6, rare: 0.25, fun: 0.15 };
 
-  function run(chat, SPEC, TD, db) {
-    const c = compute(chat); const N = chat.people.length; const isDuo = N === 2;
+  function run(chat, SPEC, TD, db, options = {}) {
+    const stage=options.stage||(()=>{}); stage(1);
+    const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
     const M = c.M;
     M.forEach((p, i) => { p.joined = c.sessions.filter((s) => s.members.has(i)).length; });
     const ctx = { total: c.room.total, kkTotal: M.reduce((a, p) => a + p.kk, 0), sessions: c.sessions.length, roomDays: c.room.days, wkDays: c.room.wkDays };
@@ -309,6 +346,7 @@
         });
       }
     }
+    stage(3);
     // 항목별 방 안 발급률 (자격자 중 통과한 비율)
     const nElig = eligible.filter(Boolean).length; const passShare = {};
     evals.forEach((e) => { if (typeof e.target === 'number' && e.pass) passShare[e.it.id] = (passShare[e.it.id] || 0) + 1 / Math.max(1, nElig); });
@@ -327,10 +365,10 @@
     // 카드 모양 + 발급 순번
     const award = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
     const fins = TD.finishes; const main = fins.slice(0, 50).map((f) => f[0]); const paper = fins.slice(57).map((f) => f[0]);
-    function look(who, e) {
+    function look(who, e, issuer) {
       const h = fnv(fp + '|' + who + '|' + e.s.id); const pool = e.s.type === '표창장' ? award : e.s.type === '질병' ? paper : main;
       const fname = pool[h % pool.length]; const f = fins.find((x) => x[0] === fname);
-      const key = fp + '|' + who + '|' + e.s.id; let fresh = false;
+      const key = fp + '|' + who + '|' + e.s.id + (issuer && issuer !== issuersOf(e.s)[0] ? '|' + issuer : ''); let fresh = false;
       if (!(key in db.serials)) { db.serials[key] = ++db.counter; fresh = true; }
       const art = 1 + (fnv(key + 'n') % 99), par = 1 + (fnv(key + 'm') % 20);
       return { finish: fname, bg: f[1], holo: f[2], ink: f[3], paper: e.s.type === '질병', noise: 1 + ((h >>> 7) % 100), edge: 1 + ((h >>> 14) % 10), serial: db.serials[key], fresh: fresh, article: '제' + art + '조 제' + par + '항' };
@@ -358,6 +396,7 @@
       res.cards = cards;
       return res;
     });
+    stage(4);
     // 대표 1장: 강도가 높은 사람부터 차례로 고르고, 같은 방에서 이미 대표로 나간 기록(같은 묶음)은 피해요
     const taken = new Set();
     people.filter((p) => p.cards).sort((a, b) => sortE(a.cards[0].main, b.cards[0].main)).forEach((p) => {
@@ -370,7 +409,15 @@
     // 1:1 대결
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
-    return { chat, c, fp, people, shared, battle, evals, pending: PENDING, isDuo };
+    stage(5);
+    function issue(person,id,issuer){
+      const p=people[person];
+      if(!p)throw Error('발급 대상이 없습니다.');
+      const e=p.evals.find(e=>e.pass&&e.s.id===id);
+      if(!e||!issuersOf(e.s).includes(issuer))throw Error('발급 자격 또는 기관을 확인해 주세요.');
+      return {main:e,issuer,look:look(p.name,e,issuer)};
+    }
+    return { chat, c, fp, people, shared, battle, evals, pending: PENDING, isDuo, issue };
   }
 
   // ---------- 1:1 대결 ----------
@@ -405,6 +452,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, run, I, fmt, dateLabel, W };
+  const api = { ROOMS, gen, compute, statsCards, run, I, fmt, dateLabel, W };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

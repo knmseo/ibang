@@ -71,15 +71,23 @@ dialog::backdrop{background:rgba(10,10,30,.6)}
   </div>
   <div class="apps"><span>카카오톡</span><span>인스타그램 DM</span><span>왓츠앱</span><span>라인</span></div>
 </section>
-<footer class="foot">인증서에는 숫자와 시간만 들어가요. 대화 내용은 인증서에 실리지 않아요. · 지금은 체험용 페이지라 샘플 대화로만 볼 수 있어요.</footer>
+<footer class="foot">인증서에는 숫자와 시간만 들어가요. 대화 내용은 인증서에 실리지 않아요. · 대화는 브라우저 안에서만 분석합니다.</footer>
 
 <dialog id="pick" aria-labelledby="pickT">
   <div class="sheet">
     <h2 id="pickT">어떤 대화로 볼까요?</h2>
-    <p>지금은 체험판이라 샘플 대화로 진행해요. 샘플은 모두 가상 대화예요.</p>
+    <p>실제 대화 파일을 올리거나 가상 샘플로 체험할 수 있어요.</p>
     <a class="opt" href="stats.html?room=group"><b>단톡방 샘플 · 야식 원정대</b><small>6명 · 약 1만 5천 개 메시지</small></a>
     <a class="opt" href="stats.html?room=duo"><b>1:1 샘플 · 우리 둘만의 방</b><small>2명 · 1:1 대결 모드 포함</small></a>
-    <span class="opt" aria-disabled="true"><b>내 대화 파일 올리기</b><small>정식 오픈 때 열려요</small></span>
+    <!-- TODO(design): 파일 형식, 날짜 순서, 업로드 및 오류 상태 -->
+    <button class="opt" id="uploadOpen" type="button"><b>내 대화 파일 올리기</b><small>2026년 대화 · TXT / CSV / JSON</small></button>
+    <div id="uploadForm" hidden>
+      <label>앱 <select id="uploadFormat"><option value="auto">자동 감지</option><option value="kakao">카카오톡</option><option value="instagram">인스타그램</option><option value="whatsapp">왓츠앱</option><option value="line">라인</option></select></label>
+      <label>왓츠앱 날짜 순서 <select id="dateOrder"><option value="dmy">일/월/년</option><option value="mdy">월/일/년</option><option value="ymd">년/월/일</option></select></label>
+      <input id="uploadFiles" type="file" accept=".txt,.csv,.json" multiple>
+      <button type="button" id="uploadGo">분석하기</button>
+      <p id="uploadStatus" role="status" aria-live="polite"></p>
+    </div>
     <button class="close" type="button" id="pickClose">닫기</button>
   </div>
 </dialog>
@@ -103,6 +111,25 @@ const dlg = document.getElementById('pick');
 document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => dlg.showModal()));
 document.getElementById('pickClose').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+document.getElementById('uploadOpen').addEventListener('click',()=>{document.getElementById('uploadForm').hidden=false;});
+document.getElementById('uploadGo').addEventListener('click',()=>{
+  const files=Array.from(document.getElementById('uploadFiles').files),status=document.getElementById('uploadStatus'),btn=document.getElementById('uploadGo');
+  if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
+  btn.disabled=true;status.textContent='대화 정리 중…';
+  let worker;
+  const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;status.textContent=msg;};
+  try{
+    worker=new Worker('parse-worker.js');
+    worker.onmessage=async ({data})=>{
+      if(data.error){fail(data.error);return;}
+      try{await IB.storeChat(data.chat);}
+      catch(e){fail('대화가 브라우저 저장 한도를 초과했습니다. 더 작은 내보내기 파일을 선택해 주세요.');return;}
+      worker.terminate();location.href='stats.html?room=upload';
+    };
+    worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
+    worker.postMessage({files,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
+  }catch(e){fail('이 브라우저에서는 파일 분석을 시작할 수 없습니다.');}
+});
 </script>
 </body>
 </html>

@@ -12,8 +12,29 @@ window.IB = {
       '<div class="d">' + e(o.doc) + '</div><div class="n">' + e(o.room) + '</div><div class="t">' + e(o.title) + '</div>' +
       '<div class="s"><span>이방뭐야 발급</span><b>#' + o.serial.toLocaleString('ko-KR') + '</b></div></div>';
   },
+  storeChat: async function(chat) {
+    const json=JSON.stringify(chat);
+    try{sessionStorage.setItem('ibang-upload',json);return;}catch(e){}
+    if(typeof CompressionStream==='undefined')throw Error('브라우저 저장 공간 부족');
+    const buffer=await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    const bytes=new Uint8Array(buffer);let binary='';
+    for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+    sessionStorage.setItem('ibang-upload','gz:'+btoa(binary));
+  },
+  chat: async function(key) {
+    if(key!=='upload')return Engine.gen(Engine.ROOMS[key]);
+    const raw=sessionStorage.getItem('ibang-upload');
+    if(!raw){location.replace('index.html');throw Error('대화 파일을 다시 올려 주세요.');}
+    if(raw.startsWith('gz:')){
+      const bytes=Uint8Array.from(atob(raw.slice(3)),c=>c.charCodeAt(0));
+      return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+    }
+    return JSON.parse(raw);
+  },
+  loadDB: function(){try{const d=JSON.parse(localStorage.getItem('ibang-sim-db'));if(d&&d.serials&&Number.isSafeInteger(d.counter))return d;}catch(e){}return {serials:{},counter:38411};},
+  saveDB: function(db){try{localStorage.setItem('ibang-sim-db',JSON.stringify(db));return true;}catch(e){return false;}},
   room: function () {
     var r = new URLSearchParams(location.search).get('room');
-    return r === 'duo' ? 'duo' : 'group';
+    return r === 'upload' ? 'upload' : r === 'duo' ? 'duo' : 'group';
   }
 };
