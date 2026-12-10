@@ -180,78 +180,69 @@
     '</div></div>';
   };
 
-  /* ---------- 3D 기울임 + 흔들림 ---------- */
-  var cards = [], running = false, mouse = null, reduce = false;
+  /* ---------- 3D 기울임 + 흔들림 ----------
+     PC: 마우스를 올린 티켓만 움직임 (마우스 쪽을 바라봄). 마우스가 나가면 흔들리며 제자리.
+     모바일: 끌면 기울고 놓으면 흔들리며 제자리. 가로 스크롤 줄 안에서는 짧게 눌렀다 끌기.
+     멈춰 있을 때는 아무 계산도 하지 않음. 빛·반사는 transform만 바꿔 다시 그리지 않음. */
+  var live = [], running = false, reduce = false, fine = false;
   try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  var fine = false; try { fine = matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
-  var MAX = 18, K = 0.09, D = 0.82;   // 최대 각도, 스프링 세기, 감쇠 (감쇠가 작을수록 더 흔들림)
+  try { fine = matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
+  var MAX = 11, K = 0.12, D = 0.78;
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function inHScroll(el) { for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) { var o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; }
+  function wake(c) { if (live.indexOf(c) < 0) { live.push(c); c.el.classList.add('tk-live'); } if (!running) { running = true; requestAnimationFrame(step); } }
+  function aim(c, px, py) {
+    var r = c.el.getBoundingClientRect(), u = clamp((px - r.left) / r.width, 0, 1), v = clamp((py - r.top) / r.height, 0, 1);
+    c.ty = (u - 0.5) * 2 * MAX; c.tx = -(v - 0.5) * 2 * MAX; c.u = u; c.v = v;
+  }
+  function release(c) { c.tx = 0; c.ty = 0; c.u = 0.5; c.v = 0.5; c.on = false; wake(c); }
+  function step() {
+    for (var i = 0; i < live.length; i++) {
+      var c = live[i];
+      c.vx = (c.vx + (c.tx - c.x) * K) * D; c.vy = (c.vy + (c.ty - c.y) * K) * D; c.x += c.vx; c.y += c.vy;
+      var rest = !c.on && Math.abs(c.x) < 0.05 && Math.abs(c.y) < 0.05 && Math.abs(c.vx) < 0.02 && Math.abs(c.vy) < 0.02;
+      if (rest || !c.el.isConnected) {
+        c.x = c.y = c.vx = c.vy = 0; c.inner.style.transform = ''; c.glare.style.opacity = ''; c.el.classList.remove('tk-live'); live.splice(i--, 1); continue;
+      }
+      c.inner.style.transform = 'rotateX(' + c.x.toFixed(2) + 'deg) rotateY(' + c.y.toFixed(2) + 'deg)' + (c.on ? ' scale(1.02)' : '');
+      var amt = Math.min(1, Math.hypot(c.x, c.y) / MAX);
+      if (c.glare) { c.glare.style.transform = 'translate(' + ((c.u - 0.5) * 60).toFixed(1) + '%,' + ((c.v - 0.5) * 60).toFixed(1) + '%)'; c.glare.style.opacity = (0.15 + amt * 0.6).toFixed(2); }
+      if (c.sheen) c.sheen.style.transform = 'translateX(' + (c.y * -1.2).toFixed(1) + '%)';
+    }
+    if (live.length) requestAnimationFrame(step); else running = false;
+  }
   function setup(el) {
     if (el._tilt) return; var inner = el.querySelector('.tkx'); if (!inner) return;
-    var c = el._tilt = { el: el, inner: inner, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, drag: null, vis: true, seed: Math.random() * 6.28 };
-    cards.push(c);
-    if (!fine && inHScroll(el)) {
-      // 가로로 넘기는 줄 안: 짧게 누르고 있다가 끌면 기울임, 바로 밀면 스크롤
+    var c = el._tilt = { el: el, inner: inner, glare: inner.querySelector('.tk-glare'), sheen: inner.querySelector('.tk-sheen'), x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, u: 0.5, v: 0.5, on: false };
+    if (fine) {
+      el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse') return; c.on = true; aim(c, e.clientX, e.clientY); wake(c); });
+      el.addEventListener('pointermove', function (e) { if (!c.on) return; aim(c, e.clientX, e.clientY); });
+      el.addEventListener('pointerleave', function () { release(c); });
+      return;
+    }
+    if (inHScroll(el)) {
       el.classList.add('tk-hold');
       var t0 = null, timer = 0;
-      el.addEventListener('touchstart', function (e) { var p = e.touches[0]; t0 = { x: p.clientX, y: p.clientY }; clearTimeout(timer); timer = setTimeout(function () { c.drag = { x: t0.x, y: t0.y }; kick(); }, 170); }, { passive: true });
+      el.addEventListener('touchstart', function (e) { var p = e.touches[0]; t0 = { x: p.clientX, y: p.clientY }; clearTimeout(timer); timer = setTimeout(function () { c.on = true; aim(c, t0.x, t0.y); wake(c); }, 170); }, { passive: true });
       el.addEventListener('touchmove', function (e) {
         var p = e.touches[0];
-        if (!c.drag) { if (t0 && Math.hypot(p.clientX - t0.x, p.clientY - t0.y) > 8) { clearTimeout(timer); t0 = null; } return; }
-        e.preventDefault(); var r = el.getBoundingClientRect();
-        c.ty = clamp((p.clientX - c.drag.x) / r.width * 70, -MAX * 1.6, MAX * 1.6); c.tx = clamp(-(p.clientY - c.drag.y) / r.height * 70, -MAX * 1.6, MAX * 1.6);
-        c.gx = (p.clientX - r.left) / r.width; c.gy = (p.clientY - r.top) / r.height; kick();
+        if (!c.on) { if (t0 && Math.hypot(p.clientX - t0.x, p.clientY - t0.y) > 8) { clearTimeout(timer); t0 = null; } return; }
+        e.preventDefault(); aim(c, p.clientX, p.clientY);
       }, { passive: false });
-      var end = function () { clearTimeout(timer); t0 = null; if (!c.drag) return; c.drag = null; c.tx = 0; c.ty = 0; c.gx = null; kick(); };
+      var end = function () { clearTimeout(timer); t0 = null; if (c.on) release(c); };
       el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
-      el.addEventListener('contextmenu', function (e) { if (c.drag) e.preventDefault(); });
-    } else if (!fine) {
-      el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; c.drag = { x: e.clientX, y: e.clientY, bx: c.tx, by: c.ty }; try { el.setPointerCapture(e.pointerId); } catch (_) {} kick(); });
-      el.addEventListener('pointermove', function (e) { if (!c.drag) return; var r = el.getBoundingClientRect(); c.ty = clamp((e.clientX - c.drag.x) / r.width * 70, -MAX * 1.6, MAX * 1.6); c.tx = clamp(-(e.clientY - c.drag.y) / r.height * 70, -MAX * 1.6, MAX * 1.6); c.gx = (e.clientX - r.left) / r.width; c.gy = (e.clientY - r.top) / r.height; kick(); });
-      var up = function () { if (!c.drag) return; c.drag = null; c.tx = 0; c.ty = 0; c.gx = null; kick(); };
+      el.addEventListener('contextmenu', function (e) { if (c.on) e.preventDefault(); });
+    } else {
+      el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; c.on = true; aim(c, e.clientX, e.clientY); try { el.setPointerCapture(e.pointerId); } catch (_) {} wake(c); });
+      el.addEventListener('pointermove', function (e) { if (c.on && e.pointerType !== 'mouse') aim(c, e.clientX, e.clientY); });
+      var up = function () { if (c.on) release(c); };
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     }
   }
-  function inHScroll(el) { for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) { var o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; }
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function kick() { if (!running && !reduce) { running = true; requestAnimationFrame(step); } }
-  function step(t) {
-    var moving = false, W = innerWidth, H = innerHeight;
-    for (var i = 0; i < cards.length; i++) {
-      var c = cards[i]; if (!c.el.isConnected) { cards.splice(i--, 1); continue; } if (!c.vis) continue;
-      if (fine && !c.drag) {
-        if (mouse) {
-          var r = c.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-          var dx = (mouse.x - cx) / Math.max(r.width, 280), dy = (mouse.y - cy) / Math.max(r.height, 280);
-          var fall = 1 / (1 + Math.hypot(dx, dy) * 0.35);
-          c.ty = clamp(dx * MAX * 1.3, -MAX, MAX) * fall; c.tx = clamp(-dy * MAX * 1.3, -MAX, MAX) * fall;
-          c.gx = (mouse.x - r.left) / r.width; c.gy = (mouse.y - r.top) / r.height;
-        } else { c.tx = 0; c.ty = 0; c.gx = null; }
-      }
-      // 살짝 숨 쉬는 흔들림
-      var idle = Math.sin(t / 900 + c.seed) * 1.6, idle2 = Math.cos(t / 1300 + c.seed) * 1.2;
-      var ax = (c.tx + (c.drag ? 0 : idle2) - c.x) * K, ay = (c.ty + (c.drag ? 0 : idle) - c.y) * K;
-      c.vx = (c.vx + ax) * D; c.vy = (c.vy + ay) * D; c.x += c.vx; c.y += c.vy;
-      var gx = c.gx == null ? 0.5 - c.y / 60 : c.gx, gy = c.gy == null ? 0.5 + c.x / 60 : c.gy;
-      c.inner.style.transform = 'rotateX(' + c.x.toFixed(2) + 'deg) rotateY(' + c.y.toFixed(2) + 'deg)' + (c.drag ? ' scale(1.03)' : '');
-      c.inner.style.setProperty('--gx', (gx * 100).toFixed(1) + '%'); c.inner.style.setProperty('--gy', (gy * 100).toFixed(1) + '%');
-      c.inner.style.setProperty('--sx', (c.y * 2).toFixed(1) + '%'); c.inner.style.setProperty('--ga', Math.min(1, 0.35 + Math.hypot(c.x, c.y) / 22).toFixed(2));
-      moving = true;
-    }
-    if (moving) requestAnimationFrame(step); else running = false;
-  }
-  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.target._tilt) e.target._tilt.vis = e.isIntersecting; }); kick(); }, { rootMargin: '100px' }) : null;
   IB.tilt = function (root) {
     if (reduce) return;
-    (root || document).querySelectorAll('.tk3d, .tilt3d').forEach(function (el) {
-      if (el.classList.contains('tilt3d') && !el.querySelector('.tkx')) { var w = el.firstElementChild; if (w) w.classList.add('tkx'); }
-      setup(el); if (io) io.observe(el);
-    });
-    kick();
+    (root || document).querySelectorAll('.tk3d').forEach(setup);
   };
-  if (fine) {
-    addEventListener('pointermove', function (e) { mouse = { x: e.clientX, y: e.clientY }; kick(); }, { passive: true });
-    document.addEventListener('pointerleave', function () { mouse = null; kick(); });
-  }
 })();
 /* 새로 그려진 티켓에 자동으로 기울임 연결 (화면 스크립트를 건드리지 않도록) */
 (function () {
