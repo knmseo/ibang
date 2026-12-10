@@ -653,7 +653,9 @@
     const stage=options.stage||(()=>{}); stage(1);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
     const M = c.M;
-    const split=splitCounts(chat,options.ai?.R012);
+    const pilotIds=Array.isArray(options.ai?.confirmed)?new Set(options.ai.confirmed):null;
+    const pilotSplit=pilotIds?aiCandidates(chat).filter(g=>g.rule==='R012'&&pilotIds.has(g.id)).map(g=>g.id):null;
+    const split=splitCounts(chat,options.ai?.R012??pilotSplit);
     M.forEach((p,i)=>{p.splitConfirmed=split?split[i]:null;});
     M.forEach((p, i) => { p.joined = c.sessions.filter((s) => s.members.has(i)).length; });
     const ctx = { total: c.room.total, kkTotal: M.reduce((a, p) => a + p.kk, 0), sessions: c.sessions.length, roomDays: c.room.days, wkDays: c.room.wkDays };
@@ -685,6 +687,7 @@
           if (!eligible[i]) return; const v = vals[i];
           const pass = oks[i] && (it.dir === 'low' ? v <= it.thr : v >= it.thr);
           const margin = !pass ? 0 : it.dir === 'low' ? clamp01((it.thr - v) / it.thr) : clamp01(Math.log(Math.max(v, 1e-9) / it.thr) / Math.log(10));
+          if(it.id==='R012'&&pilotIds&&!Array.isArray(options.ai?.R012)&&!pass)return;
           evals.push({ it, s, target: i, v, pass, reason: pass ? '' : !oks[i] ? '최소 표본 미달' : '기준 ' + it.thr + it.unit + ' ' + (it.dir === 'low' ? '초과' : '미달'), margin, stats: it.stats(p, ctx) });
         });
       } else {
@@ -774,7 +777,7 @@
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
     stage(5);
-    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:split?PENDING.AI.filter(id=>id!=='R012'):PENDING.AI,DATA:PENDING.DATA},isDuo};
+    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:Array.isArray(options.ai?.R012)?PENDING.AI.filter(id=>id!=='R012'):PENDING.AI,DATA:PENDING.DATA},isDuo};
     result.applyIssuer=issuer=>applyIssuer(result,TD,db,issuer);
     return result;
   }
