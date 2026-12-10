@@ -21,6 +21,7 @@
     '이방뭐야': ['Ibangmwoya', 'イバンムォヤ'],
     '이방뭐야 홈': ['Ibangmwoya home', 'イバンムォヤ ホーム'],
     '올해 우리 대화': ['Our chats this year,', '今年のわたしたちの会話'],
+    '통계': ['Stats', '統計'],
     '정체가 뭐야??': ['what are we??', 'いったい何者??'],
     '이방뭐야 · 올해 우리 대화 정체가 뭐야??': ['Ibangmwoya · Our chats this year, what are we??', 'イバンムォヤ · 今年のわたしたちの会話、いったい何者??'],
     '인증서 발급받기': ['Get certified', '証明書をもらう'],
@@ -248,7 +249,7 @@
   function start() {
     switcher();
     if (lang === 'ko') return;
-    if (document.title && HANGUL.test(document.title)) document.title = document.title.split(' · ').map(tr).join(' · ');
+    if (document.title && HANGUL.test(document.title)) document.title = lookup(document.title) || document.title.split(' · ').map(tr).join(' · ');
     el(document.body);
     var pend = [], sched = false;
     new MutationObserver(function (ms) {
