@@ -300,3 +300,5 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
   TODO(func) 2단계 — 진짜 짧은 주소(`…/certificate.html#t=x7Kq2`): Supabase에 `ibang_links(code text primary key, payload text not null, created_at timestamptz default now())`와 저장/조회 함수(익명 쓰기는 크기 2KB·속도 제한, 대화 내용 없음)를 만들고, 페이지에서 `IB.shortenLink = async (longUrl) => shortUrl`을 정의해 주세요(`#` 뒤 payload를 저장하고 코드 반환). `certificate.html`은 `#t=코드`일 때 payload를 받아 `location.hash`를 바꾸거나 `IB.readCertLink`가 읽게 해 주세요. 정의만 하면 '링크 공유' 버튼이 자동으로 짧은 주소를 씀(1.5초 넘으면 긴 주소).
 
 - [func] 반복 403 pilot_access 진단 개선: 게이트웨이 공개 JWT와 런타임 anon 문자열의 일치 조건 제거(기존 JWT 게이트웨이와 SHA-256 비밀 링크 검증 유지). 해시 불일치/형식/계정 오류 구분. 실제 후보 전송 전 인증·버전·파일 허용 플래그 사전 점검, API 쿼터 사용 없음. 6개 모의 검사 통과. Supabase 함수 재배포 필요; 실제 403 원인은 아직 미확정.
+
+- [func] 라이브 v3 테스트 19/35 배치 성공 및 AI 통과 항목 확인, 502 ai_incomplete로 중단된 사례 대응. v3 출력 스키마를 후보 ID별 필수 속성으로 변경(응답 API 형식 유지), 출력 한도 4096, 기본 배치 최대 48개. 실패 배치는 분할/재시도(최대 깊이 2), 다른 배치 진행 및 기존 응답 보존, 재전송 후보 중복 집계 금지. 전체 60회 한도(복구 포함), 인증/쿼터 오류는 즉시 중단. 11개 모의 검사 통과. 실제 모델 누락/출력 중단 원인 미확정, Supabase 재배포 필요. 공개 서비스 및 발급 규칙 변경 없음.
