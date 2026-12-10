@@ -12,14 +12,14 @@ const examples=[
 for(const [format,files] of examples){
  const chat=P.parse(files,format,'dmy');assert.equal(chat.people.length,2);assert.equal(chat.msgs.length,2);
  assert.equal(chat.msgs[1].type,'photo');assert.equal(chat.msgs[1].t-chat.msgs[0].t,1);
- assert.equal(E.statsCards(chat).length,8);
+ assert.equal(E.statsCards(chat).length,3);
 }
-for(const k of ['group','duo']){const c=E.gen(E.ROOMS[k]);const cards=E.statsCards(c);assert.equal(cards.length,8);assert.equal(cards[0].total,c.msgs.length);}
+for(const k of ['group','duo']){const c=E.gen(E.ROOMS[k]);const cards=E.statsCards(c);assert.equal(cards.length,8);assert.equal(cards[2].total,c.msgs.length);}
 assert.throws(()=>P.parse(mk('garbage'),'kakao'));
 console.log('parser/statistics fixtures passed');
 
 const empty=P.parse(mk('2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:00] 안녕'),'auto');
-const emptyCards=E.statsCards(empty);assert.equal(emptyCards[5].name,null);assert.equal(emptyCards[6].name,null);assert.equal(emptyCards[7].name,null);
+const emptyCards=E.statsCards(empty);assert.equal(emptyCards.length,3);assert.equal(emptyCards[0].kind,'opening');assert.equal(emptyCards[2].total,2);
 const m=[];for(let i=0;i<24;i++){const t=i*1440+480;m.push({a:0,t,type:'text',text:'안녕'},{a:1,t:t+1,type:'text',text:'안녕'},{a:0,t:t+20,type:'text',text:'안녕'},{a:1,t:t+380,type:'text',text:'안녕'});}
 const metrics=E.compute({room:{name:'test'},people:['A','B'],msgs:m}).M;
 assert.equal(metrics[1].longReply,24);
@@ -33,3 +33,15 @@ const person=snap.result.people.find(p=>p.list.length),card=person.list[0];
 const issued=E.issue(snap.result,ctx.window.TD,ledger,person.i,card.main.s.id,card.issuer),again=E.issue(snap.result,ctx.window.TD,ledger,person.i,card.main.s.id,card.issuer);
 assert.equal(issued.look.serial,again.look.serial);
 console.log('raw-free snapshot and issuance fixtures passed');
+
+const adaptiveMsgs=[];
+for(let i=0;i<120;i++)adaptiveMsgs.push({a:i%3,t:600+i,type:'text',text:i<6?'축하해':'ㅋㅋㅋㅋ 테스트 https://example.org @나 hello'});
+const adaptive={room:{name:'테스트'},people:['가','나','다'],msgs:adaptiveMsgs};
+const candidates=E.statCandidates(adaptive),kinds=candidates.pool.map(c=>c.kind);
+assert.equal(candidates.fixed.map(c=>c.kind).join(','),'opening,peakPeriod,total');
+assert.equal(kinds.includes('photos'),false);assert.equal(kinds.includes('percentile'),false);
+assert.equal(kinds.includes('echo'),true);assert.equal(kinds.includes('domain'),true);assert.equal(kinds.includes('tagged'),true);
+assert.equal(E.statsCards(adaptive).length,8);
+const old=P.parse(mk('2025년 12월 1일 월요일\n[가] [오전 9:00] 최초\n2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:01] 사진 5장'),'kakao');
+assert.equal(old.room.firstObserved.text,'최초');assert.equal(old.msgs[1].photoCount,5);assert.equal(old.msgs.length,2);
+console.log('adaptive statistics fixtures passed');
