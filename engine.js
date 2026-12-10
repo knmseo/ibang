@@ -1,0 +1,410 @@
+/* 이방뭐야 인증서 발급 엔진 (목업용). 브라우저와 node 둘 다에서 동작. */
+(function (root) {
+  'use strict';
+
+  // ---------- 공통 유틸 ----------
+  function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  function rng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+  const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const pct = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const fmt = (n) => (typeof n === 'number' ? (Number.isInteger(n) ? n.toLocaleString('ko-KR') : n.toLocaleString('ko-KR', { maximumFractionDigits: 1 })) : n);
+  const BASE_DAY = Date.UTC(2026, 0, 1);
+  function dayInfo(d) { const dt = new Date(BASE_DAY + d * 86400000); return { y: dt.getUTCFullYear(), mo: dt.getUTCMonth() + 1, da: dt.getUTCDate(), wd: dt.getUTCDay() }; }
+  const dateLabel = (d) => { const x = dayInfo(d); return x.mo + '월 ' + x.da + '일'; };
+
+  // ---------- 사전 ----------
+  const TYPOS = [['됬', '됐'], ['몇일', '며칠'], ['할께', '할게'], ['어의없', '어이없'], ['금새', '금세'], ['왠만', '웬만'], ['오랫만', '오랜만'], ['희안', '희한'], ['역활', '역할'], ['어떻해', '어떡해'], ['설겆이', '설거지'], ['않되', '안 돼']];
+  const KW = {
+    dog: ['강아지', '댕댕이', '멍멍', '산책'], animal: ['강아지', '고양이', '냥이', '댕댕이', '햄스터', '동물원'],
+    alcohol: ['소주', '맥주', '한잔', '술', '와인'], music: ['노래', '음악', '플리', '콘서트', '가수'], battery: ['배터리', '충전기', '폰 꺼질'],
+    thanks: ['고마워', '감사', '땡큐', '고맙'], cheer: ['화이팅', '파이팅', '힘내', '응원'], hello: ['잘 지내', '밥은', '괜찮아?', '컨디션'],
+    settle: ['인당', '각자', 'n빵', 'N빵', '정산'], account: ['계좌', '송금', '입금'], amount: ['원씩', '만원', '천원']
+  };
+  const hasAny = (t, list) => list.some((w) => t.indexOf(w) >= 0);
+  const EMOJI_RE = /\p{Extended_Pictographic}/gu;
+  const CHO_ONLY = /^[ㄱ-ㅎ]+$/;
+  const ONE_SYL = ['응', '웅', '넵', '넹', 'ㅇㅇ', '네', '엉', 'ㅇㅋ'];
+
+  // ---------- 샘플 대화 생성 ----------
+  const P = (o) => Object.assign({ w: 1, start: 1, peak: 21, delay: 4, kk: 0.3, run: [2, 6], q: 0.12, ex: 0.08, mix: 0.01, tilde: 0.03, ell: 0.03, gg: 0.005, cho: 0.03, emoji: 0.01, emoticon: 0.04, photo: 0.006, long: 0.01, spread: 2, oneSyl: 0.06, typo: 0.02, kw: {}, gapFrom: null, gapLen: 0 }, o);
+  const ROOMS = {
+    group: {
+      id: 'group', name: '야식 원정대', kind: 'group', seed: 7, days: 339, activity: 0.86, sessions: [1, 3], len: [6, 46],
+      people: [
+        P({ name: '지우', w: 1.5, start: 1.1, peak: 21, delay: 3, kk: 0.55, run: [3, 18], q: 0.1, emoji: 0.03, kw: { alcohol: 0.02 } }),
+        P({ name: '서연', w: 1.1, start: 1.5, peak: 0, spread: 2, delay: 5, kk: 0.25, q: 0.22, ex: 0.06, kw: { hello: 0.03, thanks: 0.02 } }),
+        P({ name: '민준', w: 1.0, start: 0.8, peak: 20, delay: 8, kk: 0.2, photo: 0.07, long: 0.03, kw: { music: 0.05, dog: 0.03 } }),
+        P({ name: '하린', w: 1.0, start: 0.7, peak: 19, delay: 6, emoji: 0.22, emoticon: 0.2, ex: 0.22, mix: 0.04, kw: { thanks: 0.05, cheer: 0.05 } }),
+        P({ name: '도윤', w: 0.9, start: 0.5, peak: 20, delay: 10, kk: 0.15, cho: 0.18, gg: 0.04, oneSyl: 0.2, typo: 0.12, ell: 0.12, kw: { settle: 0.05, account: 0.02, amount: 0.03, battery: 0.02 } }),
+        P({ name: '유나', w: 0.015, start: 0.05, peak: 18, delay: 30, kk: 0.2, gapFrom: 140, gapLen: 45 })
+      ]
+    },
+    duo: {
+      id: 'duo', name: '우리 둘만의 방', kind: 'duo', seed: 11, days: 339, activity: 0.95, sessions: [1, 3], len: [8, 50], breaks: [[60, 4], [151, 5], [230, 3], [301, 6]],
+      people: [
+        P({ name: '지우', w: 1.25, start: 0.7, peak: 20, delay: 1, kk: 0.5, run: [3, 22], long: 0.06, oneSyl: 0.03, typo: 0.01, kw: { dog: 0.02 } }),
+        P({ name: '서연', w: 1.0, start: 1.6, peak: 0, spread: 2, delay: 6, kk: 0.22, q: 0.2, long: 0.05, oneSyl: 0.14, emoji: 0.12, kw: { hello: 0.03, thanks: 0.03, music: 0.03 } })
+      ]
+    }
+  };
+  const BASE = ['오늘 뭐해', '나 지금 집 가는 중', '이거 봤어', '배고프다', '내일 시간 돼', '아 진짜 웃기다', '그거 어디서 샀어', '나도 그 생각 했는데', '잠깐만', '이따 연락할게', '헐 대박', '그래서 어떻게 됐어', '오늘 너무 피곤해', '주말에 뭐 할까', '그거 완전 내 스타일', '진짜로', '아 맞다', '나중에 얘기해 줄게', '야식 먹을 사람', '며칠 남았지', '할게 그럼', '어이없네', '금세 끝나', '웬만하면 가자', '오랜만이다', '희한하네', '역할 나누자', '어떡해', '설거지 해야 돼', '안 돼'];
+  const LONGS = ['오늘 있었던 일 들어봐 아침에 버스를 놓쳐서 택시를 탔는데 기사님이 갑자기 라디오 사연을 읽어 주시는 거야 근데 그게 완전 우리 얘기 같아서 혼자 웃다가 내릴 곳을 지나쳤어 결국 걸어서 다시 돌아왔는데 그 길에서 우연히 예전 동아리 선배를 만나서 커피까지 마시고 왔다니까 하루가 이렇게 길 수가 있나 싶었어 진짜로 다음에 만나면 자세히 얘기해 줄게 기대해 그리고 그 선배가 너 안부도 물어봤어', '이번 주 일정 정리해 볼게 월요일은 과제 마감이고 화요일은 알바 끝나고 바로 스터디 수요일은 비어 있어서 그날 보면 좋을 것 같고 목요일은 가족 모임 금요일은 아직 모르겠어 혹시 수요일 안 되면 토요일 오후도 괜찮아 장소는 지난번 거기 말고 새로 생긴 데 가 보자 리뷰 보니까 디저트가 맛있대 시간은 일곱 시 어때'];
+  const KWTEXT = { dog: ['강아지 산책 시켰어', '댕댕이 너무 귀여워'], animal: ['고양이 봤어'], alcohol: ['오늘 한잔 할까', '맥주 땡긴다'], music: ['이 노래 들어봐', '플리 공유해 줄게', '콘서트 예매했어'], battery: ['배터리 3퍼야', '충전기 있어?'], thanks: ['고마워 진짜', '감사합니다 ㅎㅎ'], cheer: ['화이팅!!', '힘내 내일 잘 될 거야'], hello: ['잘 지내지?', '밥은 먹었어?', '컨디션 괜찮아?'], settle: ['인당 얼마야', 'n빵 하자', '정산 해야지'], account: ['계좌 보내 줄게', '송금했어'], amount: ['1인 23,500원씩', '만원씩 내자'] };
+  const EMOJIS = ['😂', '😭', '🥹', '❤️', '👍', '🔥', '✨', '🙏', '😎', '🤔', '🥲', '💀', '🎉', '😴', '🍜', '🍺', '🐶', '🎧', '📸', '🤣', '😡', '😳', '🫠', '🙌', '💯'];
+
+  function makeText(r, p) {
+    if (r() < p.photo) return { type: 'photo', text: '' };
+    if (r() < p.emoticon) return { type: 'emoticon', text: '' };
+    if (r() < p.oneSyl) return { type: 'text', text: pick(r, ONE_SYL) };
+    if (r() < p.cho) return { type: 'text', text: pick(r, ['ㅇㅋ', 'ㄱㄱ', 'ㅎㅇ', 'ㄴㄴ', 'ㅇㅈ', 'ㄹㅇ', 'ㅂㅂ']) };
+    if (r() < p.gg) return { type: 'text', text: 'ㄱㄱ' };
+    let t = r() < p.long ? pick(r, LONGS) : pick(r, BASE);
+    for (const k in p.kw) if (r() < p.kw[k]) t = pick(r, KWTEXT[k]);
+    if (r() < p.typo) for (const [bad, good] of TYPOS) if (t.indexOf(good) >= 0) { t = t.replace(good, bad); break; }
+    if (r() < p.kk) { const n = p.run[0] + Math.floor(r() * (p.run[1] - p.run[0] + 1)); t = (r() < 0.25 ? '' : t + ' ') + 'ㅋ'.repeat(n); if (r() < 0.05) t += ' 아 ' + 'ㅋ'.repeat(2 + Math.floor(r() * 4)); }
+    if (r() < p.q) t += '?'; else if (r() < p.ex) t += '!'.repeat(1 + Math.floor(r() * 2)); else if (r() < p.mix) t += '?!'; else if (r() < p.tilde) t += '~'; else if (r() < p.ell) t += '...';
+    if (r() < p.emoji) t += ' ' + pick(r, EMOJIS) + (r() < 0.3 ? pick(r, EMOJIS) : '');
+    return { type: 'text', text: t.trim() };
+  }
+  function hourFrom(r, peak, spread) { const off = Math.round((r() + r() + r() - 1.5) * (spread || 2)); return ((peak + off) % 24 + 24) % 24; }
+  function gen(room) {
+    const r = rng(room.seed); const ppl = room.people; const msgs = [];
+    const away = (p, d) => p.gapFrom != null && d >= p.gapFrom && d < p.gapFrom + p.gapLen;
+    for (let d = 0; d < room.days; d++) {
+      if (r() > room.activity) continue;
+      if (room.breaks && room.breaks.some((b) => d >= b[0] && d < b[0] + b[1])) continue;
+      const ns = room.sessions[0] + Math.floor(r() * (room.sessions[1] - room.sessions[0] + 1));
+      const used = [];
+      for (let s = 0; s < ns; s++) {
+        const pool = ppl.filter((p) => !away(p, d)); if (!pool.length) continue;
+        let tw = pool.reduce((a, p) => a + p.start, 0), x = r() * tw, starter = pool[0];
+        for (const p of pool) { x -= p.start; if (x <= 0) { starter = p; break; } }
+        let h = hourFrom(r, starter.peak, starter.spread); let guard = 0; while (used.some((u) => Math.abs(u - h) < 2) && guard++ < 6) h = (h + 21) % 24; used.push(h);
+        let t = d * 1440 + h * 60 + Math.floor(r() * 50);
+        const len = room.len[0] + Math.floor(r() * (room.len[1] - room.len[0]));
+        let cur = starter;
+        for (let i = 0; i < len; i++) {
+          const m = makeText(r, cur); msgs.push({ a: ppl.indexOf(cur), t: t, type: m.type, text: m.text });
+          let next = cur;
+          if (r() < (ppl.length === 2 ? 0.55 : 0.65)) {
+            const others = pool.filter((p) => p !== cur); let w2 = others.reduce((a, p) => a + p.w, 0), y = r() * w2; next = others[0];
+            for (const p of others) { y -= p.w; if (y <= 0) { next = p; break; } }
+            const dl = Math.max(0, Math.round(-Math.log(1 - r() * 0.98) * next.delay));
+            t += dl;
+          } else t += r() < 0.7 ? 0 : 1;
+          cur = next;
+        }
+      }
+    }
+    msgs.sort((a, b) => a.t - b.t || 0);
+    return { room: room, people: ppl.map((p) => p.name), msgs: msgs };
+  }
+
+  // ---------- 수치 계산 ----------
+  const SESSION_GAP = 360;
+  function compute(chat) {
+    const ppl = chat.people, msgs = chat.msgs, N = ppl.length;
+    const M = ppl.map(() => ({ msgs: 0, text: 0, days: new Set(), kk: 0, kkRun: 0, kkDays: new Set(), kkMulti: 0, kkMonth: {}, q: 0, ex: 0, mix: 0, tilde: 0, ell: 0, gg: 0, cho: 0, punct: 0, emoMsgs: 0, emoSet: new Set(), emoticon: 0, photos: 0, long200: 0, maxLen: 0, sess: 0, dawn: 0, dawnDays: new Set(), h2Days: new Set(), early: 0, earlyDays: new Set(), eve: 0, amFirst: 0, wkFirst: 0, perDay: {}, kw: {}, kwDays: {}, kwSess: {}, settleStart: 0, typo: 0, checked: 0, replies: [], wkReplies: 0, oneSylR: 0, kSingleR: 0, first: null, last: null, maxGap: 0, lastDay: null, weekSet: new Set(), dawnLongSess: 0 }));
+    let sessions = []; let prev = null; let cur = null;
+    msgs.forEach((m, idx) => {
+      const p = M[m.a]; const d = Math.floor(m.t / 1440), mi = m.t % 1440, h = Math.floor(mi / 60); const di = dayInfo(d);
+      if (!prev || m.t - prev.t >= SESSION_GAP) { cur = { start: m.t, end: m.t, starter: m.a, members: new Set(), n: 0, kw: {} }; sessions.push(cur); p.sess++; }
+      cur.end = m.t; cur.members.add(m.a); cur.n++;
+      p.msgs++; p.days.add(d); p.weekSet.add(Math.floor((d + 4) / 7)); p.perDay[d] = (p.perDay[d] || 0) + 1;
+      if (p.first == null) p.first = d; if (p.lastDay != null && d - p.lastDay > p.maxGap) p.maxGap = d - p.lastDay; p.lastDay = d; p.last = d;
+      if (h < 7) { p.dawn++; p.dawnDays.add(d); } if (h === 2) p.h2Days.add(d); if (h === 5 || h === 6) { p.early++; p.earlyDays.add(d); } if (h >= 18) p.eve++;
+      if (m.type === 'photo') p.photos++; else if (m.type === 'emoticon') p.emoticon++;
+      if (m.type === 'text') {
+        const t = m.text; p.text++;
+        const runs = t.match(/ㅋ+/g) || []; const kc = runs.reduce((a, s) => a + s.length, 0);
+        if (kc) { p.kk += kc; p.kkDays.add(d); const key = di.y + '-' + di.mo; p.kkMonth[key] = (p.kkMonth[key] || 0) + 1; }
+        runs.forEach((s) => { if (s.length > p.kkRun) p.kkRun = s.length; }); if (runs.length >= 2) p.kkMulti++;
+        p.q += (t.match(/\?/g) || []).length; p.ex += (t.match(/!/g) || []).length;
+        if (/\?!|!\?/.test(t)) p.mix++; if (/~$/.test(t)) p.tilde++; if (/(\.\.\.|…)$/.test(t)) p.ell++;
+        if (t === 'ㄱㄱ') p.gg++; if (CHO_ONLY.test(t.replace(/\s/g, ''))) p.cho++; if (/[?!~]|\.\.\./.test(t)) p.punct++;
+        const em = t.match(EMOJI_RE) || []; if (em.length) { p.emoMsgs++; em.forEach((e) => p.emoSet.add(e)); }
+        const len = t.replace(/\s/g, '').length; if (len >= 200) p.long200++; if (len > p.maxLen) p.maxLen = len;
+        for (const k in KW) if (hasAny(t, KW[k])) { p.kw[k] = (p.kw[k] || 0) + 1; (p.kwDays[k] = p.kwDays[k] || new Set()).add(d); (p.kwSess[k] = p.kwSess[k] || new Set()).add(sessions.length); if (k === 'settle' && !cur.kw.settle) { cur.kw.settle = 1; p.settleStart++; } }
+        if (hasAny(t, KW.settle) && hasAny(t, KW.amount)) { p.kw.amountSettle = (p.kw.amountSettle || 0) + 1; (p.kwSess.amountSettle = p.kwSess.amountSettle || new Set()).add(sessions.length); }
+        let checkable = false, bad = false; for (const [b, g] of TYPOS) { if (t.indexOf(b) >= 0) { checkable = true; bad = true; } else if (t.indexOf(g) >= 0) checkable = true; }
+        if (checkable) { p.checked++; if (bad) p.typo++; }
+      }
+      // 직접 응답: 1:1에서만 귀속
+      if (N === 2 && prev && prev.a !== m.a && m.t - prev.t < SESSION_GAP) {
+        const dl = m.t - prev.t; p.replies.push(dl); if (di.wd === 0 || di.wd === 6) p.wkReplies++;
+        if (m.type === 'text') { if (ONE_SYL.indexOf(m.text) >= 0) p.oneSylR++; if (m.text === 'ㅋ') p.kSingleR++; }
+      }
+      prev = m;
+    });
+    // 하루 첫 메시지
+    const byDay = {}; msgs.forEach((m) => { const d = Math.floor(m.t / 1440); if (!(d in byDay)) byDay[d] = m; });
+    const roomDays = Object.keys(byDay).map(Number); let wkDays = 0;
+    roomDays.forEach((d) => { const m = byDay[d]; const h = Math.floor((m.t % 1440) / 60); const wd = dayInfo(d).wd; if (h >= 7 && h < 12) M[m.a].amFirst++; if (wd === 0 || wd === 6) { wkDays++; M[m.a].wkFirst++; } });
+    sessions.forEach((s) => { if (s.end - s.start >= 60) { const sh = Math.floor((s.start % 1440) / 60), eh = Math.floor((s.end % 1440) / 60); const crossesDawn = eh < 7 || sh < 7 || Math.floor(s.end / 1440) > Math.floor(s.start / 1440); if (crossesDawn) s.members.forEach((a) => M[a].dawnLongSess++); } });
+    // 최장 연속 주
+    M.forEach((p) => { const w = [...p.weekSet].sort((a, b) => a - b); let best = 0, run = 0, last = -9; w.forEach((x) => { run = x === last + 1 ? run + 1 : 1; last = x; if (run > best) best = run; }); p.weekStreak = best; });
+    // 방 수치
+    const allDays = [...new Set(msgs.map((m) => Math.floor(m.t / 1440)))].sort((a, b) => a - b);
+    let streak = 0, run = 0, lastD = -9; allDays.forEach((d) => { run = d === lastD + 1 ? run + 1 : 1; lastD = d; if (run > streak) streak = run; });
+    let gap = 0, gapAfter = null; for (let i = 1; i < msgs.length; i++) { const g = msgs[i].t - msgs[i - 1].t; if (g > gap) { gap = g; gapAfter = msgs[i]; } }
+    const monthly = {}; msgs.forEach((m) => { const x = dayInfo(Math.floor(m.t / 1440)); const k = x.mo; monthly[k] = (monthly[k] || 0) + 1; });
+    const room = { total: msgs.length, days: allDays.length, streak: streak, maxGapDays: gap / 1440, gapBreaker: gapAfter ? gapAfter.a : null, gapBreakDay: gapAfter ? Math.floor(gapAfter.t / 1440) : null, first: msgs[0], monthly: monthly, sessions: sessions.length, wkDays: wkDays };
+    // 쌍 (1:1)
+    let pair = null;
+    if (N === 2) {
+      const d0 = M[0].days, d1 = M[1].days; let both = 0; d0.forEach((d) => { if (d1.has(d)) both++; }); const union = new Set([...d0, ...d1]).size;
+      let relay = 0, best = 0, lastA = -1; msgs.forEach((m) => { const lo = m.type === 'text' && /^ㅋ+$/.test(m.text); if (lo && m.a !== lastA) { relay++; lastA = m.a; } else if (lo) { relay = 1; lastA = m.a; } else { relay = 0; lastA = -1; } if (relay > best) best = relay; });
+      let restarts = 0; for (let i = 1; i < msgs.length; i++) if (msgs[i].t - msgs[i - 1].t >= 30 * 1440) restarts++;
+      const months = new Set(msgs.map((m) => { const x = dayInfo(Math.floor(m.t / 1440)); return x.mo; }));
+      pair = { both: both, overlap: union ? both / union : 0, relay: best, share0: M[0].msgs / (M[0].msgs + M[1].msgs), restarts: restarts, span: allDays.length ? allDays[allDays.length - 1] - allDays[0] : 0, months: months.size, maxGap: gap / 1440 };
+    }
+    return { M: M, room: room, pair: pair, sessions: sessions };
+  }
+
+  // ---------- 항목 규칙 ----------
+  // kind: max(1위) · min(최단) · thr(기준 이상). val: 판정 수치. ok: 최소 표본. thr: 강도 계산 기준값. key: 같은 기록 묶음.
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const ratio = (a, b) => (b ? a / b : 0);
+  const I = [];
+  const add = (o) => I.push(Object.assign({ scope: 'person', mode: 'all', rare: null, fun: null }, o));
+  // 웃음
+  add({ id: 'R007', key: 'kk', kind: 'max', val: (p) => p.kk, ok: (p) => p.kk >= 50, thr: 50, unit: '개', stats: (p, c) => [['ㅋ 총개수', p.kk], ['방 전체 ㅋ 지분', Math.round(ratio(p.kk, c.kkTotal) * 100) + '%']] });
+  add({ id: 'R008', key: 'kk', kind: 'max', val: (p) => p.kk, ok: (p) => p.kk >= 50, thr: 50, unit: '개', stats: (p, c) => [['ㅋ 총개수', p.kk], ['방 전체 ㅋ 지분', Math.round(ratio(p.kk, c.kkTotal) * 100) + '%']] });
+  add({ id: 'R069', key: 'kkRun', kind: 'max', val: (p) => p.kkRun, ok: (p) => p.kkRun >= 10, thr: 10, unit: '연속', stats: (p) => [['최장 ㅋ', p.kkRun + '연속']] });
+  add({ id: 'R039', key: 'kkDays', kind: 'max', val: (p) => p.kkDays.size, ok: (p) => p.kkDays.size >= 10, thr: 10, unit: '일', stats: (p) => [['웃음 활동일', p.kkDays.size + '일']] });
+  add({ id: 'R040', key: 'kkMonth', kind: 'max', val: (p) => Math.max(0, ...Object.values(p.kkMonth)), ok: (p) => Math.max(0, ...Object.values(p.kkMonth)) >= 30, thr: 30, unit: '개', stats: (p) => { const e = Object.entries(p.kkMonth).sort((a, b) => b[1] - a[1])[0] || ['-', 0]; return [['최고의 달', e[0].split('-')[1] + '월'], ['그 달 웃음 메시지', e[1]]]; } });
+  add({ id: 'R072', key: 'kkMulti', kind: 'thr', val: (p) => p.kkMulti, ok: () => true, thr: 5, unit: '건', stats: (p) => [['ㅋ 덩어리 2개 이상', p.kkMulti + '건']] });
+  add({ id: 'R071', scope: 'pair', key: 'relay', kind: 'thr', val: (q) => q.relay, ok: () => true, thr: 6, unit: '회', stats: (q) => [['웃음 릴레이 최장', q.relay + '회']] });
+  // 문장부호
+  add({ id: 'R004', key: 'q', kind: 'max', val: (p) => p.q, ok: (p) => p.q >= 20, thr: 20, unit: '개', stats: (p) => [['물음표', p.q]] });
+  add({ id: 'R116', key: 'q', kind: 'max', val: (p) => p.q, ok: (p) => p.q >= 20, thr: 20, unit: '개', stats: (p) => [['물음표', p.q]] });
+  add({ id: 'R005', key: 'ex', kind: 'max', val: (p) => p.ex, ok: (p) => p.ex >= 20, thr: 20, unit: '개', stats: (p) => [['느낌표', p.ex]] });
+  add({ id: 'R099', key: 'ex', kind: 'max', val: (p) => p.ex, ok: (p) => p.ex >= 20, thr: 20, unit: '개', stats: (p) => [['느낌표', p.ex]] });
+  add({ id: 'R117', key: 'ex', kind: 'max', val: (p) => p.ex, ok: (p) => p.ex >= 20, thr: 20, unit: '개', stats: (p) => [['느낌표', p.ex]] });
+  add({ id: 'R006', key: 'mix', kind: 'thr', val: (p) => ratio(p.mix, p.text) * 100, ok: (p) => p.mix >= 5, thr: 2, unit: '%', stats: (p) => [['?! 메시지', p.mix], ['비율', r1(ratio(p.mix, p.text) * 100) + '%']] });
+  add({ id: 'R119', key: 'mix', kind: 'thr', val: (p) => ratio(p.mix, p.text) * 100, ok: (p) => p.mix >= 5, thr: 2, unit: '%', stats: (p) => [['?! 메시지', p.mix], ['비율', r1(ratio(p.mix, p.text) * 100) + '%']] });
+  add({ id: 'R003', key: 'tilde', kind: 'thr', val: (p) => ratio(p.tilde, p.text) * 100, ok: (p) => p.tilde >= 10, thr: 10, unit: '%', stats: (p) => [['물결 끝맺음', p.tilde], ['비율', r1(ratio(p.tilde, p.text) * 100) + '%']] });
+  add({ id: 'R118', key: 'ell', kind: 'thr', val: (p) => ratio(p.ell, p.text) * 100, ok: (p) => p.ell >= 10, thr: 15, unit: '%', stats: (p) => [['말줄임 끝맺음', p.ell], ['비율', r1(ratio(p.ell, p.text) * 100) + '%']] });
+  add({ id: 'R068', key: 'punct', kind: 'thr', val: (p) => ratio(p.punct, p.text) * 100, ok: (p) => p.punct >= 20, thr: 40, unit: '%', stats: (p) => [['문장부호 메시지', p.punct], ['비율', r1(ratio(p.punct, p.text) * 100) + '%']] });
+  add({ id: 'R115', key: 'punct', kind: 'thr', val: (p) => ratio(p.punct, p.text) * 100, ok: (p) => p.punct >= 20, thr: 40, unit: '%', stats: (p) => [['문장부호 메시지', p.punct], ['비율', r1(ratio(p.punct, p.text) * 100) + '%']] });
+  // 언어
+  add({ id: 'R002', key: 'gg', kind: 'thr', val: (p) => ratio(p.gg, p.text) * 100, ok: (p) => p.gg >= 10, thr: 2, unit: '%', stats: (p) => [['ㄱㄱ 단독', p.gg]] });
+  add({ id: 'R067', key: 'cho', kind: 'thr', val: (p) => ratio(p.cho, p.text) * 100, ok: (p) => p.cho >= 10, thr: 10, unit: '%', stats: (p) => [['초성 메시지', p.cho], ['비율', r1(ratio(p.cho, p.text) * 100) + '%']] });
+  add({ id: 'R113', key: 'cho', kind: 'thr', val: (p) => ratio(p.cho, p.text) * 100, ok: (p) => p.cho >= 10, thr: 10, unit: '%', stats: (p) => [['초성 메시지', p.cho], ['비율', r1(ratio(p.cho, p.text) * 100) + '%']] });
+  add({ id: 'R001', key: 'spellGood', kind: 'thr', val: (p) => ratio(p.checked - p.typo, p.checked) * 100, ok: (p) => p.checked >= 50, thr: 98, unit: '%', stats: (p) => [['검사 메시지', p.checked], ['정확도', r1(ratio(p.checked - p.typo, p.checked) * 100) + '%']] });
+  add({ id: 'R066', key: 'spellGood', kind: 'thr', val: (p) => ratio(p.checked - p.typo, p.checked) * 100, ok: (p) => p.checked >= 50, thr: 98, unit: '%', stats: (p) => [['검사 메시지', p.checked], ['정확도', r1(ratio(p.checked - p.typo, p.checked) * 100) + '%']] });
+  add({ id: 'R098', key: 'spellBad', kind: 'thr', val: (p) => ratio(p.typo, p.checked) * 100, ok: (p) => p.checked >= 50 && p.typo >= 10, thr: 20, unit: '%', stats: (p) => [['틀린 메시지', p.typo], ['오류율', r1(ratio(p.typo, p.checked) * 100) + '%']] });
+  // 분량
+  add({ id: 'R010', key: 'msgs', kind: 'max', val: (p) => p.msgs, ok: (p) => p.msgs >= 100, thr: 100, unit: '개', stats: (p, c) => [['메시지', p.msgs], ['방 지분', Math.round(ratio(p.msgs, c.total) * 100) + '%']] });
+  add({ id: 'R011', key: 'long200', kind: 'thr', val: (p) => ratio(p.long200, p.text) * 100, ok: (p) => p.long200 >= 5, thr: 5, unit: '%', stats: (p) => [['200자 이상', p.long200 + '개']] });
+  add({ id: 'R075', key: 'maxLen', kind: 'max', val: (p) => p.maxLen, ok: (p) => p.maxLen >= 300, thr: 300, unit: '자', stats: (p) => [['가장 긴 말풍선', p.maxLen + '자']] });
+  add({ id: 'R042', key: 'dayMax', kind: 'max', val: (p) => Math.max(0, ...Object.values(p.perDay)), ok: (p) => Math.max(0, ...Object.values(p.perDay)) >= 100, thr: 100, unit: '개', stats: (p) => { const e = Object.entries(p.perDay).sort((a, b) => b[1] - a[1])[0]; return [['폭주한 날', dateLabel(+e[0])], ['그날 메시지', e[1]]]; } });
+  add({ id: 'R091', key: 'days', kind: 'max', val: (p) => p.days.size, ok: (p) => p.days.size >= 10, thr: 10, unit: '일', stats: (p, c) => [['활동일', p.days.size + '일'], ['참여율', Math.round(ratio(p.days.size, c.roomDays) * 100) + '%']] });
+  add({ id: 'R062', key: 'weeks', kind: 'thr', mode: 'group', val: (p) => p.weekStreak, ok: () => true, thr: 8, unit: '주', stats: (p) => [['연속 참여', p.weekStreak + '주']] });
+  // 이모지 · 사진
+  add({ id: 'R041', key: 'emoTypes', kind: 'thr', val: (p) => p.emoSet.size, ok: () => true, thr: 20, unit: '종', stats: (p) => [['고유 이모지', p.emoSet.size + '종']] });
+  add({ id: 'R013', key: 'emoticon', kind: 'thr', val: (p) => ratio(p.emoticon, p.msgs) * 100, ok: (p) => p.emoticon >= 10, thr: 15, unit: '%', stats: (p) => [['이모티콘', p.emoticon], ['비율', r1(ratio(p.emoticon, p.msgs) * 100) + '%']] });
+  add({ id: 'R121', key: 'emoticon', kind: 'thr', val: (p) => ratio(p.emoticon, p.msgs) * 100, ok: (p) => p.emoticon >= 10, thr: 15, unit: '%', stats: (p) => [['이모티콘', p.emoticon], ['비율', r1(ratio(p.emoticon, p.msgs) * 100) + '%']] });
+  add({ id: 'R014', key: 'photos', kind: 'max', val: (p) => p.photos, ok: (p) => p.photos >= 10, thr: 10, unit: '장', stats: (p) => [['사진', p.photos + '장']] });
+  add({ id: 'R015', key: 'photos', kind: 'max', val: (p) => p.photos, ok: (p) => p.photos >= 10, thr: 10, unit: '장', stats: (p) => [['사진', p.photos + '장']] });
+  add({ id: 'R016', key: 'photoMB', kind: 'thr', val: (p) => p.photos * 2, ok: (p) => p.photos >= 20, thr: 50, unit: 'MB', stats: (p) => [['사진', p.photos + '장'], ['추정 용량', p.photos * 2 + 'MB (1장 2MB 가정)']] });
+  // 세션 · 시간
+  add({ id: 'R020', key: 'sess', kind: 'max', val: (p) => p.sess, ok: (p) => p.sess >= 10, thr: 10, unit: '회', stats: (p, c) => [['선톡', p.sess + '회'], ['지분', Math.round(ratio(p.sess, c.sessions) * 100) + '%']] });
+  add({ id: 'R021', key: 'sess', kind: 'max', val: (p) => p.sess, ok: (p) => p.sess >= 10, thr: 10, unit: '회', stats: (p, c) => [['선톡', p.sess + '회'], ['지분', Math.round(ratio(p.sess, c.sessions) * 100) + '%']] });
+  add({ id: 'R022', key: 'sess', kind: 'max', val: (p) => p.sess, ok: (p) => p.sess >= 10, thr: 10, unit: '회', stats: (p, c) => [['선톡', p.sess + '회'], ['새벽 메시지', p.dawn]] });
+  add({ id: 'R078', key: 'sessShare', kind: 'thr', val: (p, c) => ratio(p.sess, c.sessions) * 100, ok: (p) => p.sess >= 10, thr: 50, unit: '%', stats: (p, c) => [['선톡', p.sess + '회'], ['점유율', Math.round(ratio(p.sess, c.sessions) * 100) + '%']] });
+  add({ id: 'R106', key: 'sessLow', kind: 'thr', mode: 'group', dir: 'low', val: (p, c) => ratio(p.sess, c.sessions) * 100, ok: (p) => p.joined >= 20, thr: 5, unit: '%', stats: (p, c) => [['참여 세션', p.joined], ['선톡 지분', r1(ratio(p.sess, c.sessions) * 100) + '%']] });
+  add({ id: 'R024', key: 'amFirst', kind: 'thr', val: (p) => ratio(p.amFirst, p.days.size) * 100, ok: (p) => p.amFirst >= 7, thr: 20, unit: '%', stats: (p) => [['오전 첫 메시지', p.amFirst + '일']] });
+  add({ id: 'R025', key: 'wkFirst', kind: 'thr', val: (p, c) => ratio(p.wkFirst, c.wkDays) * 100, ok: (p) => p.wkFirst >= 4, thr: 30, unit: '%', stats: (p, c) => [['주말 첫 메시지', p.wkFirst + '일'], ['비율', Math.round(ratio(p.wkFirst, c.wkDays) * 100) + '%']] });
+  add({ id: 'R026', key: 'dawnDays', kind: 'thr', val: (p) => p.dawnDays.size, ok: () => true, thr: 10, unit: '일', stats: (p) => [['새벽 활동일', p.dawnDays.size + '일']] });
+  add({ id: 'R079', key: 'dawnShare', kind: 'thr', val: (p) => ratio(p.dawn, p.msgs) * 100, ok: (p) => p.dawn >= 20, thr: 30, unit: '%', stats: (p) => [['새벽 메시지', p.dawn], ['비율', Math.round(ratio(p.dawn, p.msgs) * 100) + '%']] });
+  add({ id: 'R080', key: 'h2', kind: 'thr', val: (p) => p.h2Days.size, ok: () => true, thr: 5, unit: '일', stats: (p) => [['02시 활동일', p.h2Days.size + '일']] });
+  add({ id: 'R049', key: 'early', kind: 'thr', val: (p) => p.early, ok: (p) => p.earlyDays.size >= 5, thr: 10, unit: '개', stats: (p) => [['05~06시 메시지', p.early], ['일수', p.earlyDays.size + '일']] });
+  add({ id: 'R050', key: 'dawnLong', kind: 'thr', val: (p) => p.dawnLongSess, ok: () => true, thr: 3, unit: '회', stats: (p) => [['새벽까지 이어진 긴 대화', p.dawnLongSess + '회']] });
+  add({ id: 'R081', key: 'eve', kind: 'thr', val: (p) => ratio(p.eve, p.msgs) * 100, ok: (p) => p.eve >= 20, thr: 50, unit: '%', stats: (p) => [['저녁 메시지', p.eve], ['비율', Math.round(ratio(p.eve, p.msgs) * 100) + '%']] });
+  add({ id: 'R102', key: 'absent', kind: 'thr', mode: 'group', val: (p) => p.maxGap, ok: (p, c) => c.roomDays >= 10, thr: 30, unit: '일', stats: (p) => [['최장 비활동', p.maxGap + '일']] });
+  // 답장 (1:1 전용)
+  add({ id: 'R043', key: 'replyMed', kind: 'min', mode: 'duo', val: (p) => median(p.replies), ok: (p) => p.replies.length >= 30, thr: null, unit: '분', stats: (p) => [['답장 중앙값', median(p.replies) + '분'], ['답장 수', p.replies.length]] });
+  add({ id: 'R044', key: 'reply1', kind: 'thr', mode: 'duo', val: (p) => ratio(p.replies.filter((x) => x <= 1).length, p.replies.length) * 100, ok: (p) => p.replies.length >= 30, thr: 70, unit: '%', est: '분 단위 기록이라 1분 이내로 추정', stats: (p) => [['1분 이내 답장', Math.round(ratio(p.replies.filter((x) => x <= 1).length, p.replies.length) * 100) + '%']] });
+  add({ id: 'R045', key: 'replySteady', kind: 'thr', mode: 'duo', val: (p) => (median(p.replies) <= 1 && pct(p.replies, 0.9) <= 5 ? 100 : 0), ok: (p) => p.replies.length >= 30, thr: 100, unit: '', stats: (p) => [['중앙값', median(p.replies) + '분'], ['90% 구간', pct(p.replies, 0.9) + '분 이내']] });
+  add({ id: 'R051', key: 'wkReply', kind: 'thr', mode: 'duo', val: (p) => ratio(p.wkReplies, p.replies.length) * 100, ok: (p) => p.replies.length >= 30, thr: 50, unit: '%', stats: (p) => [['주말 답장 비율', Math.round(ratio(p.wkReplies, p.replies.length) * 100) + '%']] });
+  add({ id: 'R114', key: 'oneSyl', kind: 'thr', mode: 'duo', val: (p) => ratio(p.oneSylR, p.replies.length) * 100, ok: (p) => p.replies.length >= 30, thr: 30, unit: '%', stats: (p) => [['한 음절 답장', p.oneSylR], ['비율', r1(ratio(p.oneSylR, p.replies.length) * 100) + '%']] });
+  add({ id: 'R120', key: 'kSingle', kind: 'thr', mode: 'duo', val: (p) => ratio(p.kSingleR, p.replies.length) * 100, ok: (p) => p.replies.length >= 30 && p.kSingleR >= 10, thr: 20, unit: '%', stats: (p) => [['ㅋ 한 글자 답장', p.kSingleR]] });
+  // 키워드 (A+)
+  const kwItem = (id, k, thr, label, minDays) => add({ id: id, key: 'kw_' + k, kind: 'thr', val: (p) => p.kw[k] || 0, ok: (p) => (p.kwDays[k] ? p.kwDays[k].size : 0) >= (minDays || 0), thr: thr, unit: '개', stats: (p) => [[label, (p.kw[k] || 0) + '개'], ['언급일', (p.kwDays[k] ? p.kwDays[k].size : 0) + '일']] });
+  kwItem('R027', 'animal', 10, '동물 이야기', 5); kwItem('R082', 'alcohol', 10, '술 이야기', 5); kwItem('R083', 'music', 10, '음악 이야기', 5);
+  kwItem('R056', 'thanks', 10, '감사 표현', 5); kwItem('R057', 'cheer', 10, '응원 표현', 5); kwItem('R085', 'hello', 10, '안부 질문', 5); kwItem('R108', 'battery', 5, '배터리 언급', 3);
+  add({ id: 'R084', key: 'kw_dogDays', kind: 'thr', val: (p) => (p.kwDays.dog ? p.kwDays.dog.size : 0), ok: () => true, thr: 5, unit: '일', stats: (p) => [['강아지 언급일', (p.kwDays.dog ? p.kwDays.dog.size : 0) + '일'], ['언급 수', p.kw.dog || 0]] });
+  add({ id: 'R034', key: 'kw_settle', kind: 'thr', val: (p) => p.kw.settle || 0, ok: (p) => (p.kwSess.settle ? p.kwSess.settle.size : 0) >= 3, thr: 10, unit: '개', stats: (p) => [['정산 메시지', p.kw.settle || 0]] });
+  add({ id: 'R035', key: 'kw_account', kind: 'thr', val: (p) => p.kw.account || 0, ok: (p) => (p.kwSess.account ? p.kwSess.account.size : 0) >= 3, thr: 5, unit: '개', stats: (p) => [['계좌 · 송금 안내', p.kw.account || 0]] });
+  add({ id: 'R088', key: 'kw_amountSettle', kind: 'thr', val: (p) => p.kw.amountSettle || 0, ok: (p) => (p.kwSess.amountSettle ? p.kwSess.amountSettle.size : 0) >= 3, thr: 5, unit: '개', stats: (p) => [['금액 + 정산', p.kw.amountSettle || 0]] });
+  add({ id: 'R089', key: 'settleStart', kind: 'max', val: (p) => p.settleStart, ok: (p) => p.settleStart >= 3, thr: 3, unit: '회', stats: (p) => [['정산 시작', p.settleStart + '회']] });
+  // 쌍 (1:1)
+  add({ id: 'R092', scope: 'pair', key: 'balance', kind: 'thr', val: (q) => (q.share0 >= 0.4 && q.share0 <= 0.6 ? 100 - Math.abs(q.share0 - 0.5) * 200 : 0), ok: () => true, thr: 80, unit: '', stats: (q, c) => [['지분', Math.round(q.share0 * 100) + ' : ' + (100 - Math.round(q.share0 * 100))]] });
+  add({ id: 'R093', scope: 'pair', key: 'overlap', kind: 'thr', val: (q) => q.overlap * 100, ok: (q) => q.both >= 20, thr: 70, unit: '%', stats: (q) => [['공동 활동일', q.both + '일'], ['중첩률', Math.round(q.overlap * 100) + '%']] });
+  add({ id: 'R037', scope: 'pair', key: 'longterm', kind: 'thr', val: (q) => q.span, ok: (q) => q.months >= 6 && q.maxGap <= 60, thr: 180, unit: '일', stats: (q) => [['관측 기간', q.span + '일'], ['활동 월', q.months + '개월']] });
+  add({ id: 'R063', scope: 'pair', key: 'restart', kind: 'thr', val: (q) => q.restarts, ok: () => true, thr: 2, unit: '회', stats: (q) => [['30일 공백 후 재개', q.restarts + '회']] });
+  // 방
+  add({ id: 'R094', scope: 'room', key: 'first', kind: 'thr', val: (r) => 1, ok: () => true, thr: 1, unit: '', fixed: 0.35, stats: (r) => [['첫 말풍선', dateLabel(Math.floor(r.first.t / 1440))]] });
+  add({ id: 'R095', scope: 'room', key: 'total', kind: 'thr', val: (r) => r.total, ok: () => true, thr: 10000, unit: '개', stats: (r) => [['누적 메시지', r.total]] });
+  add({ id: 'R064', scope: 'room', key: 'streak', kind: 'thr', val: (r) => r.streak, ok: () => true, thr: 7, unit: '일', stats: (r) => [['최장 연속 대화일', r.streak + '일']] });
+  // 미구현 (AI 단계 · 데이터 없음)
+  const PENDING = {
+    AI: ['R009', 'R017', 'R018', 'R019', 'R028', 'R029', 'R030', 'R031', 'R032', 'R033', 'R046', 'R047', 'R048', 'R053', 'R054', 'R055', 'R058', 'R059', 'R060', 'R061', 'R070', 'R073', 'R074', 'R077', 'R086', 'R087', 'R090', 'R100', 'R104', 'R105', 'R107', 'R109', 'R110', 'R111', 'R036'],
+    DATA: ['R012', 'R038', 'R052', 'R065', 'R076', 'R096', 'R097', 'R101', 'R103', 'R112', 'R023']
+  };
+
+  // ---------- 발급 ----------
+  const DOC_ORDER = ['칭호', '고발서', '질병', '표창장', '인증서'];
+  const FUN = { '칭호': 2, '고발서': 3, '질병': 3, '표창장': 1, '인증서': 1 };
+  const W = { margin: 0.6, rare: 0.25, fun: 0.15 };
+
+  function run(chat, SPEC, TD, db) {
+    const c = compute(chat); const N = chat.people.length; const isDuo = N === 2;
+    const M = c.M;
+    M.forEach((p, i) => { p.joined = c.sessions.filter((s) => s.members.has(i)).length; });
+    const ctx = { total: c.room.total, kkTotal: M.reduce((a, p) => a + p.kk, 0), sessions: c.sessions.length, roomDays: c.room.days, wkDays: c.room.wkDays };
+    const eligible = M.map((p) => p.msgs >= 100 && p.days.size >= 7);
+    // 방 지문: 처음 50개 메시지의 작성자 순서 + 시각, 비밀값 섞어서
+    const fp = fnv('ibang-salt|' + chat.msgs.slice(0, 50).map((m) => m.a + '@' + m.t).join(',')).toString(16);
+    const evals = [];
+    const spec = (id) => SPEC[id];
+    for (const it of I) {
+      const s = spec(it.id); if (!s) continue;
+      if (it.mode === 'duo' && !isDuo) { evals.push({ it, s, target: null, pass: false, reason: '1:1 대화 전용 (단톡방은 답장 대상을 알 수 없어요)' }); continue; }
+      if (it.mode === 'group' && isDuo) { evals.push({ it, s, target: null, pass: false, reason: '단톡방 전용' }); continue; }
+      if (it.scope === 'pair') {
+        if (!isDuo) { evals.push({ it, s, target: null, pass: false, reason: '1:1 대화 전용' }); continue; }
+        const v = it.val(c.pair, ctx), ok = it.ok(c.pair, ctx), pass = ok && v >= it.thr;
+        evals.push({ it, s, target: 'pair', v, pass, reason: pass ? '' : !ok ? '최소 표본 미달' : '기준 ' + it.thr + it.unit + ' 미달', margin: pass ? clamp01(Math.log(v / it.thr) / Math.log(10)) : 0, stats: it.stats(c.pair, ctx) });
+        continue;
+      }
+      if (it.scope === 'room') {
+        const v = it.val(c.room, ctx), pass = v >= it.thr;
+        evals.push({ it, s, target: 'room', v, pass, reason: pass ? '' : '기준 ' + fmt(it.thr) + it.unit + ' 미달', margin: it.fixed != null ? it.fixed : pass ? clamp01(Math.log(v / it.thr) / Math.log(10)) : 0, stats: it.stats(c.room, ctx) });
+        continue;
+      }
+      const vals = M.map((p, i) => (eligible[i] ? it.val(p, ctx) : null));
+      const oks = M.map((p, i) => eligible[i] && vals[i] != null && it.ok(p, ctx));
+      if (it.kind === 'thr') {
+        M.forEach((p, i) => {
+          if (!eligible[i]) return; const v = vals[i];
+          const pass = oks[i] && (it.dir === 'low' ? v <= it.thr : v >= it.thr);
+          const margin = !pass ? 0 : it.dir === 'low' ? clamp01((it.thr - v) / it.thr) : clamp01(Math.log(Math.max(v, 1e-9) / it.thr) / Math.log(10));
+          evals.push({ it, s, target: i, v, pass, reason: pass ? '' : !oks[i] ? '최소 표본 미달' : '기준 ' + it.thr + it.unit + ' ' + (it.dir === 'low' ? '초과' : '미달'), margin, stats: it.stats(p, ctx) });
+        });
+      } else {
+        const cand = M.map((p, i) => i).filter((i) => oks[i]);
+        if (cand.length < 1 || M.filter((p, i) => eligible[i]).length < 2) { M.forEach((p, i) => { if (eligible[i]) evals.push({ it, s, target: i, v: vals[i], pass: false, reason: cand.length ? '비교할 자격자가 2명 미만' : '최소 표본 미달', margin: 0, stats: it.stats(p, ctx) }); }); continue; }
+        const better = (a, b) => (it.kind === 'max' ? a > b : a < b);
+        let best = null; cand.forEach((i) => { if (best == null || better(vals[i], best)) best = vals[i]; });
+        const others = M.map((p, i) => i).filter((i) => eligible[i] && vals[i] !== best && vals[i] != null).map((i) => vals[i]);
+        const second = others.length ? others.reduce((a, b) => (better(a, b) ? a : b)) : null;
+        const margin = second == null ? 0.5 : it.kind === 'max' ? clamp01((best - second) / best) : clamp01((second - best) / second);
+        M.forEach((p, i) => {
+          if (!eligible[i]) return; const win = oks[i] && vals[i] === best; const tie = win && cand.filter((j) => vals[j] === best).length > 1;
+          evals.push({ it, s, target: i, v: vals[i], pass: win, tie: tie, reason: win ? (tie ? '공동 1위' : '') : !oks[i] ? '최소 표본 미달' : '1위 아님 (1위 ' + fmt(r1(best)) + it.unit + ')', margin: win ? margin : 0, stats: it.stats(p, ctx), rank: true });
+        });
+      }
+    }
+    // 항목별 방 안 발급률 (자격자 중 통과한 비율)
+    const nElig = eligible.filter(Boolean).length; const passShare = {};
+    evals.forEach((e) => { if (typeof e.target === 'number' && e.pass) passShare[e.it.id] = (passShare[e.it.id] || 0) + 1 / Math.max(1, nElig); });
+    // 강도 점수
+    evals.forEach((e) => {
+      if (!e.pass) return;
+      const rare = e.it.rare != null ? e.it.rare : e.rank ? 2 : 1; const fun = e.it.fun != null ? e.it.fun : FUN[e.s.type] || 1;
+      // 희귀도: 팀 지정값(1~3)과 이 방 안 발급률을 반반. 사용자가 쌓이면 방 안 발급률 대신 전체 발급률을 써요
+      const roomShare = typeof e.target === 'number' ? passShare[e.it.id] || 0 : 0;
+      e.roomShare = roomShare;
+      e.parts = { margin: e.margin, rare: 0.5 * (rare - 1) / 2 + 0.5 * (1 - roomShare), fun: (fun - 1) / 2 };
+      e.score = W.margin * e.parts.margin + W.rare * e.parts.rare + W.fun * e.parts.fun;
+    });
+    const docRank = (t) => DOC_ORDER.indexOf(t);
+    const sortE = (a, b) => b.score - a.score || docRank(a.s.type) - docRank(b.s.type) || (a.s.id < b.s.id ? -1 : 1);
+    // 카드 모양 + 발급 순번
+    const award = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
+    const fins = TD.finishes; const main = fins.slice(0, 50).map((f) => f[0]); const paper = fins.slice(57).map((f) => f[0]);
+    function look(who, e) {
+      const h = fnv(fp + '|' + who + '|' + e.s.id); const pool = e.s.type === '표창장' ? award : e.s.type === '질병' ? paper : main;
+      const fname = pool[h % pool.length]; const f = fins.find((x) => x[0] === fname);
+      const key = fp + '|' + who + '|' + e.s.id; let fresh = false;
+      if (!(key in db.serials)) { db.serials[key] = ++db.counter; fresh = true; }
+      const art = 1 + (fnv(key + 'n') % 99), par = 1 + (fnv(key + 'm') % 20);
+      return { finish: fname, bg: f[1], holo: f[2], ink: f[3], paper: e.s.type === '질병', noise: 1 + ((h >>> 7) % 100), edge: 1 + ((h >>> 14) % 10), serial: db.serials[key], fresh: fresh, article: '제' + art + '조 제' + par + '항' };
+    }
+    function issuersOf(s) { return s.issuers.split(',').map((x) => x.trim()); }
+    // 사람별 결과
+    const people = chat.people.map((name, i) => {
+      const mine = evals.filter((e) => e.target === i);
+      const passed = mine.filter((e) => e.pass).sort(sortE);
+      const res = { name, i, eligible: eligible[i], msgs: M[i].msgs, days: M[i].days.size, evals: mine, rep: null, list: [], fallback: null };
+      if (!eligible[i]) {
+        res.fallback = { kind: 'observer', title: '관찰자 인증서', issuer: '단톡방 인사처', type: '인증서', copy: '말은 적어도 이 방을 끝까지 지켜본 기록을 인증합니다.', stats: [['메시지', M[i].msgs], ['활동일', M[i].days.size + '일']], reason: '자격 기준(메시지 100개 · 활동 7일) 미달' };
+        res.fallback.look = look(name, { s: { id: 'OBS', type: '인증서' } }); return res;
+      }
+      if (!passed.length) {
+        const cands = [['msgs', '수다'], ['kk', '웃음'], ['q', '질문'], ['photos', '사진'], ['sess', '먼저 연락'], ['dawn', '새벽'], ['emoticon', '이모티콘']];
+        let best = null; cands.forEach(([k, label]) => { const tot = M.reduce((a, p) => a + (p[k] || 0), 0); const sh = tot ? M[i][k] / tot : 0; if (!best || sh > best.sh) best = { k, label, sh }; });
+        res.fallback = { kind: 'default', title: '이 방의 ' + best.label + ' 담당', issuer: '단톡방 인사처', type: '인증서', copy: '이 방에서 가장 돋보인 역할을 인증합니다.', stats: [['방 안 지분', Math.round(best.sh * 100) + '%']], reason: '통과한 항목이 없어 가장 높은 지분의 역할로 발급' };
+        res.fallback.look = look(name, { s: { id: 'DEF', type: '인증서' } }); return res;
+      }
+      // 같은 기록 묶기
+      const groups = {}; passed.forEach((e) => { (groups[e.it.key] = groups[e.it.key] || []).push(e); });
+      const g = Object.values(groups).map((arr) => arr.sort(sortE)).sort((a, b) => sortE(a[0], b[0]));
+      const cards = g.map((arr) => { const top = arr[0]; const iss = issuersOf(top.s); return { main: top, versions: arr.slice(1).map((e) => ({ e, issuer: issuersOf(e.s)[0] })).concat(iss.slice(1).map((x) => ({ e: top, issuer: x }))), issuer: iss[0] }; });
+      res.cards = cards;
+      return res;
+    });
+    // 대표 1장: 강도가 높은 사람부터 차례로 고르고, 같은 방에서 이미 대표로 나간 기록(같은 묶음)은 피해요
+    const taken = new Set();
+    people.filter((p) => p.cards).sort((a, b) => sortE(a.cards[0].main, b.cards[0].main)).forEach((p) => {
+      let idx = p.cards.findIndex((cd) => !taken.has(cd.main.it.key)); if (idx < 0) idx = 0;
+      const rep = p.cards[idx]; taken.add(rep.main.it.key); rep.skipped = idx;
+      p.rep = rep; p.list = p.cards.filter((cd, j) => j !== idx); p.rep.look = look(p.name, rep.main);
+    });
+    // 쌍 · 방 문서
+    const shared = evals.filter((e) => (e.target === 'pair' || e.target === 'room') && e.pass).sort(sortE).map((e) => ({ main: e, issuer: issuersOf(e.s)[0], look: look(e.target, e) }));
+    // 1:1 대결
+    let battle = null;
+    if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
+    return { chat, c, fp, people, shared, battle, evals, pending: PENDING, isDuo };
+  }
+
+  // ---------- 1:1 대결 ----------
+  const ROLES = { chars: ['수다 담당', '경청 담당'], start: ['먼저 연락 담당', '기다려 주는 담당'], reply: ['칼답 담당', '숙성 답장 담당'], kk: ['웃음 담당', '웃기는 담당'], dawn: ['새벽 담당', '아침 담당'], long: ['장문 담당', '요약 담당'], maxLen: ['편지 담당', '짧고 굵게 담당'], silence: ['침묵 깨기 담당', '돌아올 자리 담당'] };
+  const COMBOS = { '먼저 연락 담당|칼답 담당': '핑퐁 콤비', '수다 담당|경청 담당': '라디오와 청취자', '새벽 담당|아침 담당': '시차 있는 사이', '장문 담당|요약 담당': '편지와 답장', '침묵 깨기 담당|돌아올 자리 담당': '언제 와도 그 자리', '웃음 담당|웃기는 담당': '개그맨과 관객', '편지 담당|짧고 굵게 담당': '소설가와 편집자', '칼답 담당|수다 담당': '쉴 틈 없는 수다방', '먼저 연락 담당|웃음 담당': '부르면 웃는 사이', '새벽 담당|칼답 담당': '야간 당직 콤비', '웃음 담당|장문 담당': '웃음과 진지함', '웃음 담당|먼저 연락 담당': '부르면 웃는 사이', '칼답 담당|새벽 담당': '야간 당직 콤비', '웃음 담당|침묵 깨기 담당': '다시 불러 주는 사이', '수다 담당|먼저 연락 담당': '말 많은 쪽, 먼저 거는 쪽' };
+  function verdict(M, c, chat) {
+    const chars = M.map((p) => 0); chat.msgs.forEach((m) => { if (m.type === 'text') chars[m.a] += m.text.replace(/\s/g, '').length; });
+    const longR = M.map((p) => 0), shortR = M.map((p) => 0); chat.msgs.forEach((m) => { if (m.type !== 'text') return; const l = m.text.replace(/\s/g, '').length; if (l >= 60) longR[m.a]++; if (l <= 5) shortR[m.a]++; });
+    const breaks = [0, 0]; for (let i = 1; i < chat.msgs.length; i++) if (chat.msgs[i].t - chat.msgs[i - 1].t >= 3 * 1440) breaks[chat.msgs[i].a]++;
+    const med = M.map((p) => median(p.replies));
+    const R = [
+      { k: 'chars', name: '글자 수', a: chars[0], b: chars[1], hi: true, show: (v) => Math.round(v / 200) + '장', anim: '숫자 경쟁 · 원고지' },
+      { k: 'start', name: '선톡', a: M[0].sess, b: M[1].sess, hi: true, show: (v) => v + '회', anim: '숫자 경쟁' },
+      { k: 'reply', name: '답장 속도', a: med[0], b: med[1], hi: false, show: (v) => v + '분', anim: '스톱워치', skip: M[0].replies.length < 20 || M[1].replies.length < 20 },
+      { k: 'kk', name: 'ㅋ 개수', a: M[0].kk, b: M[1].kk, hi: true, show: (v) => r1(v * 0.0045) + 'm', anim: '숫자 경쟁 · 이어 붙인 길이' },
+      { k: 'dawn', name: '새벽', a: M[0].dawn, b: M[1].dawn, hi: true, show: (v) => v + '개', anim: '숫자 경쟁 · 밤 배경' },
+      { k: 'long', name: '단답 vs 장문', a: ratio(longR[0], M[0].text) * 100, b: ratio(longR[1], M[1].text) * 100, hi: true, show: (v) => r1(v) + '%', anim: '줄다리기' },
+      { k: 'maxLen', name: '가장 긴 말풍선', a: M[0].maxLen, b: M[1].maxLen, hi: true, show: (v) => v + '자', anim: '말풍선 늘어나기' },
+      { k: 'silence', name: '침묵 깬 사람', a: breaks[0], b: breaks[1], hi: true, show: (v) => v + '회', anim: '타임라인', skip: breaks[0] + breaks[1] === 0 }
+    ];
+    let sa = 0, sb = 0; const best = [{ gap: -1 }, { gap: -1 }], worst = [{ gap: -1 }, { gap: -1 }];
+    R.forEach((r) => {
+      if (r.skip || r.a == null || r.b == null) { r.res = 'skip'; return; }
+      const big = Math.max(r.a, r.b), small = Math.min(r.a, r.b); const rel = big ? (big - small) / big : 0;
+      if (rel <= 0.02) { r.res = 'tie'; return; }
+      const aWins = r.hi ? r.a > r.b : r.a < r.b; r.res = aWins ? 'A' : 'B'; r.rel = rel; if (aWins) sa++; else sb++;
+      const w = aWins ? 0 : 1, l = 1 - w; if (rel > best[w].gap) best[w] = { gap: rel, k: r.k }; if (rel > worst[l].gap) worst[l] = { gap: rel, k: r.k };
+    });
+    const role = (who) => (best[who].k ? ROLES[best[who].k][0] : worst[who].k ? ROLES[worst[who].k][1] : '균형 담당');
+    const ra = role(0), rb = role(1);
+    const combo = COMBOS[ra + '|' + rb] || COMBOS[rb + '|' + ra] || ra + ' × ' + rb;
+    return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
+  }
+
+  const api = { ROOMS, gen, compute, run, I, fmt, dateLabel, W };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
+})(typeof self !== 'undefined' ? self : this);

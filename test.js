@@ -1,0 +1,14 @@
+const E=require('./engine.js');const SPEC=require('./spec.json');const TD=require('./ticketdata.json');
+const db={serials:{},counter:38411};
+for (const k of ['group','duo']){
+  const t0=Date.now(); const chat=E.gen(E.ROOMS[k]); const r=E.run(chat,SPEC,TD,db);
+  console.log('\n==',chat.room.name,'msgs',chat.msgs.length,'ms',Date.now()-t0,'fp',r.fp,'sessions',r.c.sessions.length);
+  r.people.forEach(p=>{
+    if(p.fallback){console.log(p.name,p.msgs,'FALLBACK',p.fallback.title,p.fallback.look.serial);return;}
+    console.log(p.name,p.msgs,'REP',p.rep.main.s.id,p.rep.main.s.name,p.rep.main.score.toFixed(3),p.rep.look.finish,'#'+p.rep.look.serial,'| list',p.list.map(c=>c.main.s.id+(c.versions.length?'+'+c.versions.length:'')).join(' '));
+  });
+  console.log('shared',r.shared.map(s=>s.main.s.id).join(' '));
+  if(r.battle) console.log('battle',r.battle.sa,':',r.battle.sb,r.battle.combo,r.battle.ra,r.battle.rb,r.battle.rounds.map(x=>x.name+'='+x.res+'('+x.a+'/'+x.b+')').join(', '));
+}
+// dedupe check
+const before=db.counter; const r2=E.run(E.gen(E.ROOMS.group),SPEC,TD,db); console.log('\nre-upload counter',before,'->',db.counter);
