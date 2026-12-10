@@ -1,6 +1,6 @@
 /* 이방뭐야 티켓 (디자인 담당) — ticket.js와 같이 씁니다 */
 .tk3d{position:relative;width:100%;max-width:360px;perspective:1100px;filter:drop-shadow(0 18px 22px rgba(0,0,0,.28)) drop-shadow(0 3px 4px rgba(0,0,0,.18));touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none}
-.tkx{position:relative;width:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;transform-origin:50% 50%}
+.tkx{position:relative;width:360px;overflow:hidden;font-family:'Noto Sans KR',sans-serif;transform-origin:50% 50%}
 .tk-live .tkx,.tk-live .tk-glare,.tk-live .tk-sheen{will-change:transform}
 .tk-sheen{position:absolute;inset:0 -25%;pointer-events:none}
 .tk-glare{position:absolute;inset:-50%;pointer-events:none;z-index:3;mix-blend-mode:soft-light;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.9),rgba(255,255,255,.22) 18%,transparent 40%)}
@@ -65,3 +65,33 @@
 .tk-more-btn:hover{opacity:1}
 @media (prefers-reduced-motion:reduce){.tk-more,.tk-meter i{transition:none}}
 .ib-badge{display:inline-grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+/* 상세보기 인포그래픽 */
+.tk-gauge{display:flex;align-items:center;gap:12px}
+.tk-gauge svg{width:110px;flex:none;fill:currentColor}
+.tk-gauge .g0{fill:none;stroke:currentColor;stroke-width:10;opacity:.18;stroke-linecap:round}
+.tk-gauge .g1{fill:none;stroke:currentColor;stroke-width:10;stroke-linecap:round}
+.tk-gauge .g2{stroke:currentColor;stroke-width:2;stroke-dasharray:2 2;opacity:.7}
+.tk-gauge b{display:block;font-family:'Unbounded','Noto Sans KR',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.5px;line-height:1.1;margin-top:2px}
+.tk-gauge span{font-size:10.5px;opacity:.75}
+.tk-ranks{position:relative;margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:11px}
+.tk-ranks>div{display:grid;grid-template-columns:56px minmax(0,1fr) 52px;align-items:center;gap:8px;opacity:.5}
+.tk-ranks>div.me{opacity:1;font-weight:800}
+.tk-ranks span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-ranks i{position:relative;height:9px;border-radius:5px;overflow:hidden}
+.tk-ranks i::before{content:'';position:absolute;inset:0;background:currentColor;opacity:.15}
+.tk-ranks em{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:currentColor;transform-origin:left;transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.8,.2,1) .2s}
+.tk-open .tk-ranks em{transform:scaleX(1)}
+.tk-ranks b{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:500;white-space:nowrap}
+.tk-ranks s{position:absolute;top:-4px;bottom:-4px;border-left:1.5px dashed currentColor;opacity:.8}
+.tk-stack{display:flex;height:12px;margin-top:10px;border-radius:6px;overflow:hidden;position:relative}
+.tk-stack::before{content:'';position:absolute;inset:0;background:currentColor;opacity:.15}
+.tk-stack i{position:relative;height:100%;transform-origin:left;transform:scaleX(0);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.tk-open .tk-stack i{transform:scaleX(1)}
+.tk-stack i.b{transition-delay:.15s}.tk-stack i.c{transition-delay:.3s}
+.tk-stack .a,.tk-legend .a i{background:currentColor}
+.tk-stack .b,.tk-legend .b i{background:repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 5px)}
+.tk-stack .c,.tk-legend .c i{background:currentColor;opacity:.45}
+.tk-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:10px}
+.tk-legend span{display:inline-flex;align-items:center;gap:5px}
+.tk-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+@media (prefers-reduced-motion:reduce){.tk-ranks em,.tk-stack i{transition:none;transform:none}}
