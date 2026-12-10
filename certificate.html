@@ -3,7 +3,7 @@
 <main><a id="back" href="certs.html">← 인증서 목록</a><article id="doc"></article><button id="print">인쇄 / PDF 저장</button><button id="save">텍스트 저장</button><button id="share">공유</button><p id="status" role="status"></p></main>
 <script src="common.js?v=20261211-9a"></script><script>
 (function(){const el=document.getElementById('doc'),status=document.getElementById('status');let d;try{d=JSON.parse(sessionStorage.getItem('ibang-certificate'));}catch(e){}
-document.getElementById('back').href='certs.html?room='+IB.room()+'&v=20261211-9b';
+document.getElementById('back').href='certs.html?room='+IB.room()+'&v=20261211-10a';
 if(!d){el.textContent='발급된 인증서를 찾을 수 없습니다.';document.querySelectorAll('button').forEach(b=>b.disabled=true);return;}
 const e=IB.esc,disc=d.type==='고발서'||d.type==='질병'?'※ 오락용 가상 문서이며 실제 법적·의학적 판정이 아닙니다.':'';
 el.innerHTML='<p>'+e(d.issuer)+' · '+e(d.type)+'</p><h1>'+e(d.title)+'</h1><h2>'+e(d.name)+'</h2><p>'+e(d.copy)+'</p><dl>'+d.stats.map(s=>'<dt>'+e(s[0])+'</dt><dd>'+e(s[1])+'</dd>').join('')+'</dl><p>'+e(disc)+'</p><p>발급 순번 #'+e(d.serial)+'</p>';

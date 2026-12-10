@@ -106,17 +106,17 @@ assert.equal(E.snapshot(cutoffResult,E.statsCards(cutoffChat)).version,E.SNAPSHO
 console.log('eligibility boundary fixtures passed');
 
 const invited=P.parse(mk('2025년 12월 1일 오전 9:00, 가님이 나님을 초대했습니다.\n2025년 12월 1일 오전 9:01, 나 : 첫 인사\n2026년 1월 2일 오전 9:00, 가 : 안녕\n2026년 1월 2일 오전 9:01, 나 : 반가워'),'kakao');
-assert.equal(E.statsCards(invited)[0].excerpt,'첫 인사');
+assert.equal(invited.room.firstMessage.text,'첫 인사');assert.equal(Object.hasOwn(E.statsCards(invited)[0],'excerpt'),false);
 assert.equal(E.statsCards(invited)[0].day,'2025. 12. 1.');
 assert.equal(E.statsCards(invited)[0].firstName,'나');
 const invitedCSV=P.parse(mk('Date,User,Message\n2026-01-02 09:00:00,가,가님이 나님을 초대했습니다.\n2026-01-02 09:01:00,나,안녕\n2026-01-02 09:02:00,가,반가워','chat.csv'),'kakao');
-assert.equal(E.statsCards(invitedCSV)[0].excerpt,'안녕');assert.equal(invitedCSV.msgs.length,2);
+assert.equal(invitedCSV.room.firstMessage.text,'안녕');assert.equal(E.statsCards(invitedCSV)[0].firstName,'나');assert.equal(invitedCSV.msgs.length,2);
 const invitedSimple=P.parse(mk('2026년 1월 2일 금요일\n[가] [오전 9:00] 초대\n[나] [오전 9:01] 첫 인사\n[가] [오전 9:02] 안녕'),'kakao');
-assert.equal(E.statsCards(invitedSimple)[0].excerpt,'첫 인사');
+assert.equal(invitedSimple.room.firstMessage.text,'첫 인사');assert.equal(E.statsCards(invitedSimple)[0].firstName,'나');
 const echoes={room:{name:'echo'},people:['가','나'],msgs:[]};
 for(const [text,count] of [['😀',10],['이모티콘',8],['[스티커]',7],['🇰🇷',6],['축하해',4]])for(let i=0;i<count;i++)echoes.msgs.push({a:i%2,t:echoes.msgs.length,type:'text',text});
 const echo=E.statCandidates(echoes).pool.find(x=>x.kind==='echo');
-assert.equal(echo.excerpt,'축하해');assert.equal(echo.count,4);
+assert.equal(echo.t,31);assert.equal(Object.hasOwn(echo,'excerpt'),false);assert.equal(echo.count,4);
 const onlyEmoji={...echoes,msgs:echoes.msgs.slice(0,-4)};
 assert.equal(E.statCandidates(onlyEmoji).pool.some(x=>x.kind==='echo'),false);
 console.log('invitation and emoticon exclusion fixtures passed');
@@ -178,6 +178,27 @@ const averageRound=averageResult.battle.rounds.find(r=>r.k==='reply');
 assert.equal(averageRound.a,219/20);assert.equal(averageRound.b,5);assert.equal(averageRound.res,'B');
 assert.equal(averageRound.show(averageRound.a),'11분');
 const averageSaved=E.snapshot(averageResult,E.statsCards(averageChat));
-assert.equal(averageSaved.version,9);assert.equal(averageSaved.result.battle.rounds.find(r=>r.k==='reply').showA,'11분');
+assert.equal(averageSaved.version,E.SNAPSHOT_VERSION);assert.equal(averageSaved.result.battle.rounds.find(r=>r.k==='reply').showA,'11분');
 assert.equal(E.run(shortReplyChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).battle.rounds.find(r=>r.k==='reply').res,'skip');
 console.log('1:1 arithmetic mean fixtures passed');
+
+const shortFixture={room:{name:'단답 비율'},people:['가','나'],msgs:[]};
+for(let d=0;d<3;d++)for(let a=0;a<2;a++)for(let j=0;j<50;j++){
+ const text=j<(a?10:25)?'가 나 다 라 마':j<(a?30:35)?'가'.repeat(60):'가'.repeat(6);
+ shortFixture.msgs.push({a,t:d*1440+a*60+j,type:'text',text});
+}
+shortFixture.msgs.push({a:0,t:3*1440,type:'photo',photoCount:1},{a:1,t:3*1440+1,type:'emoticon'});
+const shortResult=E.run(shortFixture,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+const shortRound=shortResult.battle.rounds.find(r=>r.k==='long');
+assert.equal(shortRound.shortA,50);assert.equal(shortRound.shortB,20);
+assert.equal(shortRound.a,20);assert.equal(shortRound.b,40);assert.equal(shortRound.res,'B');
+const shortSnap=E.snapshot(shortResult,E.statsCards(shortFixture));
+assert.equal(shortSnap.result.battle.rounds.find(r=>r.k==='long').shortA,50);
+assert.equal(shortSnap.result.battle.rounds.find(r=>r.k==='long').shortB,20);
+const privacyCards=E.statCandidates(adaptive);
+for(const c of privacyCards.fixed.concat(privacyCards.pool))for(const k of ['excerpt','word','domain'])assert.equal(Object.hasOwn(c,k),false);
+for(const k of ['word','domain','echo','drip'])assert.equal(privacyCards.pool.some(c=>c.kind===k),true);
+const privacySnap=E.snapshot(shortResult,[{kind:'opening',excerpt:'PRIVATE_EXCERPT'},{kind:'word',word:'PRIVATE_WORD',count:12},{kind:'domain',domain:'PRIVATE_DOMAIN',count:5}]);
+assert.equal(JSON.stringify(privacySnap.cards).includes('PRIVATE_'),false);
+assert.equal(privacySnap.cards[1].count,12);
+console.log('Claude handoff: short ratios and aggregate-only statistics passed');

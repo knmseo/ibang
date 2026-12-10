@@ -67,7 +67,7 @@
         body = '<div class="bt-tug" style="--off:' + off.toFixed(0) + 'px"><div class="bt-rope"></div><div class="bt-mid"></div>' +
           '<div class="bt-knot"><i></i><b class="a">' + esc(A) + '</b><b class="b">' + esc(B) + '</b></div></div>' +
           '<div class="bt-cmp">' + cmpRow('장문 비율 · 60자 이상', ta, tb, r.a, r.b) +
-          // TODO(func): 단답 비율(5자 이하)도 라운드 데이터에 shortA/shortB(숫자, %)로 넣어 주면 아래 줄이 나타남
+          // shortA/shortB: 엔진에서 전달하는 단답 비율(5자 이하, %).
           (r.shortA != null && r.shortB != null ? cmpRow('단답 비율 · 5자 이하', pctTxt(r.shortA), pctTxt(r.shortB), r.shortA, r.shortB) : '') + '</div>';
       } else {
         var mx = Math.max(r.a, r.b) || 1, ha = Math.max(4, r.a / mx * 100), hb = Math.max(4, r.b / mx * 100);
