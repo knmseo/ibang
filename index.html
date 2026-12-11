@@ -151,7 +151,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 
 <!-- TODO(design): 메인에서 현재 버전 확인과 업데이트 열기 동작을 제공합니다. -->
 <footer class="foot">
-  <span>버전</span> <b id="siteVersionNumber">2026.12.11.2</b>
+  <span>버전</span> <b id="siteVersionNumber">2026.12.11.3</b>
   <button type="button" id="siteVersionCheck" hidden>최신 버전 확인</button>
   <span id="siteVersionStatus" role="status"></span>
   <button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button>
@@ -245,7 +245,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let worker;
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261211-ig2');
+    worker=new Worker('parse-worker.js?v=20261211-ig3');
     worker.onmessage=async ({data})=>{
       if(data.error){fail(data.error);return;}
       if(data.threads){

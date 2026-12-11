@@ -68,12 +68,13 @@ async function instagramArchive(){
  const json=(title,sender,offset)=>Buffer.from(JSON.stringify({title,participants:[{name:'A'},{name:'B'}],
    messages:[{sender_name:sender,timestamp_ms:ts+offset,content:'Fixture '+sender}]}));
  const prefix='your_instagram_activity/messages/inbox/';
- const modern=(sender,time)=>'<div class="_a6-g"><div class="_a6-h">'+sender+'</div><div class="_a6-p">HTML message</div><div class="_a72d">Feb 1, 2026, 9:0'+time+' am</div></div>';
+ const modern=(sender,time)=>'<div class="pam _a6-g"><h2 class="_a6-h _a6-i">'+sender+'</h2><div class="_a6-p">HTML message</div><div class="_a6-o">Feb 1, 2026, 9:0'+time+' am</div></div>';
+ const notice='<div class="pam _a6-g"><h2 class="_a6-h">Synthetic export notice</h2></div>';
  const archive=zip([
   {name:prefix+'same_100/message_2.json',bytes:json('Same','B',0),method:8},
   {name:prefix+'same_100/message_1.json',bytes:json('Same','A',60000)},
   {name:prefix+'same_100/photos/attachment.jpg',bytes:Buffer.from([1]),flags:1},
-  {name:prefix+'same_200/message_1.html',bytes:Buffer.from('<title>Same</title>'+modern('B',0)+modern('A',1)),method:8},
+  {name:prefix+'same_200/message_1.html',bytes:Buffer.from('<title>Same</title>'+notice+modern('B',0)+modern('A',1)),method:8},
   {name:'__MACOSX/'+prefix+'ignored/message_1.json',bytes:Buffer.from('invalid')}
  ]);
  const threads=await Z.instagramThreads(archive);
