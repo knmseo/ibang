@@ -57,6 +57,7 @@
     '6명 · 야식 원정대': ['6 people · Late-night snack crew', '6人 · 夜食遠征隊'], '2명 · 대결 모드': ['2 people · battle mode', '2人 · 対決モード'],
     '이 탭에 남은 대화와 분석 결과 지우기': ['Clear chats and results in this tab', 'このタブのトークと結果を削除'],
     '어느 대화방이에요?': ['Which chat room?', 'どのトークルーム?'],
+    '사용법': ['How to use', '使い方'],
     '이름으로 찾기': ['Search by name', '名前で検索'], '검색 결과 없음': ['No matches', '見つかりません'],
     '올해 대화 없음': ['None this year', '今年の会話なし'], '올해 한 사람만 말함': ['One-sided', '今年は1人だけ'],
     '메시지 없음': ['No messages', 'メッセージなし'], '파일을 읽을 수 없음': ["Can't read file", '読み込めません'],
