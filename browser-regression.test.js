@@ -29,6 +29,11 @@ function instagramFixture(directory,prefix,preferredHTML=false){
   }))
  });
  const data=make('Preferred fixture',6);
+ for(const [i,m] of data.messages.entries()){
+  if(i%40<(i%2?4:6))m.content+=' 맥주';
+ }
+ data.participants.push({name:'Fixture C'});
+ data.messages.splice(7,0,{sender_name:'Fixture C',timestamp_ms:start+7*60000,content:'Synthetic appearance'});
  const notice='<div class="_a6-g"><h2 class="_a6-h">Synthetic export notice</h2></div>';
  const html=data.messages.map(m=>{
   const day=new Date(m.timestamp_ms),minute=String(day.getMinutes()).padStart(2,'0');
@@ -126,20 +131,63 @@ async function verify(browser,base,width,archive){
   const session=await page.evaluate(()=>ChatStorage.read(ChatStorage.id()));
   assert.equal('raw' in session,false);
   assert.equal(session.pool,'test');
+  assert.equal(session.snapshot.result.people.filter(p=>p.automatic.some(c=>c.main.s.id==='R082')).length,1);
   assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
   assert.ok(!JSON.stringify(session).includes('Synthetic private fixture'));
   await page.locator('#go').click();
   await page.locator('#skip').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#people button').first().waitFor();
-  assert.equal(await page.locator('#people button').count(),2);
+  assert.equal(await page.locator('#people button').count(),3);
+  await page.locator('#people button').filter({hasText:'Fixture C'}).click();
+  assert.equal(await page.locator('#rep [data-ib-box]').count(),1);
+  assert.match(await page.locator('#rep').textContent(),/대화 참여 인증서/);
+  assert.doesNotMatch(await page.locator('#people').textContent(),/자격 미달/);
   assert.equal(await fullWidth(),true);
+
+  const ledgerUpdates=await page.evaluate(async()=>{
+   const before=IB.loadDB('test').counter;
+   const update=()=>IB.withIssuanceDB('test',async db=>{
+    await new Promise(resolve=>setTimeout(resolve,10));
+    db.counter++;
+    if(!IB.saveDB(db,'test'))throw Error('Could not persist test issuance');
+    return db.counter-before;
+   });
+   return await Promise.all([update(),update()]);
+  });
+  assert.deepEqual(ledgerUpdates,[1,2]);
+  const criteria=await page.evaluate(async()=>{
+   const {snapshot}=await ChatStorage.read(ChatStorage.id());
+   const winner=snapshot.result.people.flatMap(p=>p.automatic).find(card=>card.main.s.id==='R082');
+   const ticket={rid:'R082',issuer:winner.issuer,name:'Fixture A',look:winner.look};
+   return [winner.main.s.crit,SPEC.R082.crit].map(crit=>{
+    const link=IB.certLink({...ticket,detail:{crit}});
+    return IB.readCertLink(new URL(link).hash).detail.crit;
+   });
+  });
+  assert.match(criteria[0],/방 대표/);
+  assert.doesNotMatch(criteria[1],/방 대표/);
+  await page.evaluate(()=>{
+   IB.shortenLink=async url=>url;
+   IB.shareLink=async url=>{window.lastShared=url;return 'shared';};
+  });
+  const participationShare=page.locator('#rep [data-ib-link]');
+  if(await participationShare.isVisible())await participationShare.click();
+  else{
+   await page.locator('#rep .tk-tap').click();
+   await page.locator('.tk-focus [data-ib-link]').click();
+  }
+  await page.waitForFunction(()=>window.lastShared);
+  await page.goto(await page.evaluate(()=>window.lastShared));
+  await page.locator('#headline').getByText(/Fixture C/).waitFor();
+  assert.match(await page.locator('#headline').textContent(),/대화 참여 인증서/);
 
   const long=await page.evaluate(()=>IB.certLink({
    rid:'R010',issuer:SPEC.R010.issuers,name:'Fixture A',room:'Preferred fixture',
    stats:[['메시지','120개']],look:{finish:TD.finishes[0][0],serial:230}
   }));
   await page.goto(long);
+  await page.reload();
   await page.locator('#headline').getByText(/Fixture A/).waitFor();
   await page.evaluate(()=>{IB.shareLink=async url=>{window.lastShared=url;return 'shared';};});
   await page.locator('#acts [data-ib-link]').click();

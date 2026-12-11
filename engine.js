@@ -621,8 +621,9 @@
       const d0 = M[0].days, d1 = M[1].days; let both = 0; d0.forEach((d) => { if (d1.has(d)) both++; }); const union = new Set([...d0, ...d1]).size;
       let relay = 0, best = 0, lastA = -1; msgs.forEach((m) => { const lo = m.type === 'text' && /^ㅋ+$/.test(m.text); if (lo && m.a !== lastA) { relay++; lastA = m.a; } else if (lo) { relay = 1; lastA = m.a; } else { relay = 0; lastA = -1; } if (relay > best) best = relay; });
       let restarts = 0; for (let i = 1; i < msgs.length; i++) if (msgs[i].t - msgs[i - 1].t >= 30 * 1440) restarts++;
-      const months = new Set(msgs.map((m) => { const x = dayInfo(Math.floor(m.t / 1440)); return x.mo; }));
-      pair = { both: both, overlap: union ? both / union : 0, relay: best, share0: M[0].msgs / (M[0].msgs + M[1].msgs), restarts: restarts, span: allDays.length ? allDays[allDays.length - 1] - allDays[0] : 0, months: months.size, maxGap: gap / 1440 };
+      const activityMonths=M.map(p=>new Set([...p.days].map(d=>dayInfo(d).mo)));
+      const sharedMonths=[...activityMonths[0]].filter(m=>activityMonths[1].has(m)).length;
+      pair = { both: both, overlap: union ? both / union : 0, relay: best, messages: msgs.length, share0: M[0].msgs / msgs.length, restarts: restarts, span: allDays.length ? allDays[allDays.length - 1] - allDays[0] : 0, months: sharedMonths, maxGap: gap / 1440 };
     }
     return { M: M, room: room, pair: pair, sessions: sessions };
   }
@@ -848,9 +849,9 @@
   add({ id: 'R088', key: 'kw_amountSettle', kind: 'thr', val: (p) => p.kw.amountSettle || 0, ok: (p) => (p.kwSess.amountSettle ? p.kwSess.amountSettle.size : 0) >= 3, thr: 5, unit: '개', stats: (p) => [['금액 + 정산', p.kw.amountSettle || 0]] });
   add({ id: 'R089', key: 'settleStart', kind: 'max', val: (p) => p.settleStart, ok: (p) => p.settleStart >= 3, thr: 3, unit: '회', stats: (p) => [['정산 시작', p.settleStart + '회']] });
   // 쌍 (1:1)
-  add({ id: 'R092', scope: 'pair', key: 'balance', kind: 'thr', val: (q) => (q.share0 >= 0.4 && q.share0 <= 0.6 ? 100 - Math.abs(q.share0 - 0.5) * 200 : 0), ok: () => true, thr: 80, unit: '', stats: (q, c) => [['지분', Math.round(q.share0 * 100) + ' : ' + (100 - Math.round(q.share0 * 100))]] });
+  add({ id: 'R092', scope: 'pair', key: 'balance', kind: 'thr', val: (q) => (q.share0 >= 0.4 && q.share0 <= 0.6 ? 100 - Math.abs(q.share0 - 0.5) * 200 : 0), ok: (q) => q.messages >= 100, thr: 80, unit: '', stats: (q) => [['지분', Math.round(q.share0 * 100) + ' : ' + (100 - Math.round(q.share0 * 100))], ['메시지', q.messages]] });
   add({ id: 'R093', scope: 'pair', key: 'overlap', kind: 'thr', val: (q) => q.overlap * 100, ok: (q) => q.both >= 20, thr: 70, unit: '%', stats: (q) => [['공동 활동일', q.both + '일'], ['중첩률', Math.round(q.overlap * 100) + '%']] });
-  add({ id: 'R037', scope: 'pair', key: 'longterm', kind: 'thr', val: (q) => q.span, ok: (q) => q.months >= 6 && q.maxGap <= 60, thr: 180, unit: '일', stats: (q) => [['관측 기간', q.span + '일'], ['활동 월', q.months + '개월']] });
+  add({ id: 'R037', scope: 'pair', key: 'longterm', kind: 'thr', val: (q) => q.span, ok: (q) => q.months >= 6 && q.maxGap <= 60, thr: 180, unit: '일', stats: (q) => [['관측 기간', q.span + '일'], ['공동 활동 월', q.months + '개월']] });
   add({ id: 'R063', scope: 'pair', key: 'restart', kind: 'thr', val: (q) => q.restarts, ok: () => true, thr: 2, unit: '회', stats: (q) => [['30일 공백 후 재개', q.restarts + '회']] });
   // 방
   add({ id: 'R094', scope: 'room', key: 'first', kind: 'thr', val: (r) => 1, ok: () => true, thr: 1, unit: '', fixed: 0.35, stats: (r) => [['첫 말풍선', dateLabel(Math.floor(r.first.t / 1440))]] });
@@ -880,8 +881,63 @@
   const W = { margin:0.30, rare:0.40, fun:0.30 };
 
   const QUOTAS=Object.freeze({commendations:2,certificates:3,diagnoses:1,issuerRecipients:2});
+  const TOP_MENTIONS={tieStat:'언급일',rankText:'관련 메시지 수 최다 1명, 동률이면 언급일 비교'};
+  const ROOM_EXCLUSIVE=Object.freeze({
+    R027:TOP_MENTIONS, R082:TOP_MENTIONS, R083:TOP_MENTIONS,
+    R066:{tieStat:'검사 메시지',rankText:'정확도 최고 1명, 동률이면 검사 수 비교',base:'검사 메시지 50개 이상, 정확도 98% 이상'},
+    R078:{rankText:'선톡 점유율 최고 1명'},
+    R084:{tieStat:'언급 수',rankText:'언급일 최다 1명, 동률이면 메시지 수 비교'}
+  });
   const sortE=(a,b)=>(b.score||0)-(a.score||0)||DOC_ORDER.indexOf(a.s.type)-DOC_ORDER.indexOf(b.s.type)||a.s.id.localeCompare(b.s.id)||String(a.target).localeCompare(String(b.target));
   function issuersOf(s) { return s.issuers.split(',').map(x=>x.trim()); }
+  function roomCriteria(s){
+    const rule=s&&ROOM_EXCLUSIVE[s.id];
+    return rule?{...s,crit:(rule.base||s.crit)+'. 방 대표는 '+rule.rankText+'. 최종 동률이면 미발급.'}:s;
+  }
+  function roomRecipients(result,db){
+    const candidates=new Map(),prior=new Map(),recipients=new Map();
+    const exclusive=id=>Object.hasOwn(ROOM_EXCLUSIVE,id);
+    function record(id,name){
+      if(!exclusive(id)||typeof name!=='string')return;
+      if(!prior.has(id))prior.set(id,new Set());
+      prior.get(id).add(name);
+    }
+    const prefix=result.fp+'|';
+    for(const key of Object.keys(db.serials||{})){
+      if(!key.startsWith(prefix))continue;
+      const parts=key.slice(prefix.length).split('|');
+      const last=parts.length-1,rule=/^(R\d{3}|OBS|DEF)$/.test(parts[last])?last:last-1;
+      record(parts[rule],parts.slice(0,rule).join('|'));
+    }
+    for(const rows of Object.values(roomApplications(result,db)))if(Array.isArray(rows)){
+      for(const {person,id} of rows)record(id,result.people[person]?.name);
+    }
+    for(const p of result.people)for(const c of p.automatic||[])record(c.main.s.id,p.name);
+    for(const e of result.evals){
+      if(!e.pass||typeof e.target!=='number'||!exclusive(e.s.id))continue;
+      if(!candidates.has(e.s.id))candidates.set(e.s.id,[]);
+      candidates.get(e.s.id).push(e);
+    }
+    for(const [id,entries] of candidates){
+      const issued=prior.get(id);
+      if(issued?.size){
+        const owner=issued.size===1?entries.find(e=>issued.has(result.people[e.target]?.name)):null;
+        recipients.set(id,{target:owner?.target,reason:'기존 방 대표 발급 기록이 있어요.'});
+        continue;
+      }
+      const {tieStat}=ROOM_EXCLUSIVE[id];
+      const support=e=>tieStat?Number.parseInt(e.stats.find(([label])=>label===tieStat)?.[1],10)||0:0;
+      const compare=(a,b)=>b.v-a.v||support(b)-support(a);
+      entries.sort(compare);
+      const tied=entries.length>1&&compare(entries[0],entries[1])===0;
+      recipients.set(id,tied?{reason:'공동 1위라 방 대표를 발급하지 않았어요.'}:{target:entries[0].target,reason:'다른 참여자가 방 대표로 선정됐어요.'});
+    }
+    return recipients;
+  }
+  function roomBlock(e,recipients){
+    const choice=recipients.get(e.s.id);
+    return choice&&choice.target!==e.target?choice.reason:'';
+  }
   function makeLook(fp,TD,db) {
     const award = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
     const fins = TD.finishes; const main = fins.slice(0, 50).map((f) => f[0]); const paper = fins.slice(57).map((f) => f[0]);
@@ -909,12 +965,12 @@
     return Object.keys(roomApplications(result,db)).flatMap(issuer=>appliedCards(result,TD,db,issuer));
   }
   function issuerOptions(result,db){
-    const ledger=roomApplications(result,db),used=new Set(),map=new Map();
+    const ledger=roomApplications(result,db),used=new Set(),map=new Map(),recipients=roomRecipients(result,db);
     for(const p of result.people)for(const c of p.automatic||[])used.add(p.i+'|'+trait(c.main));
     for(const rows of Object.values(ledger))if(Array.isArray(rows))for(const r of rows){const e=result.people[r.person]?.evals.find(e=>e.s.id===r.id);if(e)used.add(r.person+'|'+trait(e));}
     for(const p of result.people){
       if(!p.eligible)continue;
-      for(const e of p.evals.filter(e=>e.pass).sort(sortE)){
+      for(const e of p.evals.filter(e=>e.pass&&!roomBlock(e,recipients)).sort(sortE)){
         for(const issuer of issuersOf(e.s)){
           if(!map.has(issuer))map.set(issuer,new Map());
           const people=map.get(issuer);
@@ -966,7 +1022,7 @@
     const evals = [];
     const spec = (id) => SPEC[id];
     for (const it of I) {
-      const s = spec(it.id); if (!s) continue;
+      const s = roomCriteria(spec(it.id)); if (!s) continue;
       if(it.id==='R012'&&!split)continue;
       if (it.mode === 'duo' && !isDuo) { evals.push({ it, s, target: null, pass: false, reason: '1:1 대화 전용 (단톡방은 답장 대상을 알 수 없어요)' }); continue; }
       if (it.mode === 'group' && isDuo) { evals.push({ it, s, target: null, pass: false, reason: '단톡방 전용' }); continue; }
@@ -1043,7 +1099,13 @@
       if(award){awardPeople.add(e.target);awardThemes.add(theme(e));}
       return e;
     }
-    const passedAll=evals.filter(e=>e.pass),awards=[];
+    const recipients=roomRecipients({fp,evals,people:chat.people.map(name=>({name}))},db);
+    const passedAll=evals.filter(e=>{
+      if(!e.pass)return false;
+      const note=roomBlock(e,recipients);
+      if(note)e.roomNote=note;
+      return !note;
+    }),awards=[];
     for(let i=0;i<QUOTAS.commendations;i++){const e=select(passedAll.filter(e=>e.s.type==='표창장'),true);if(e)awards.push(e);}
     // Within each round, compare qualified evidence across the available recipients.
     const personal=passedAll.filter(e=>typeof e.target==='number');
@@ -1062,18 +1124,17 @@
     const people=chat.people.map((name,i)=>{
       const mine=evals.filter(e=>e.target===i);
       const res={name,i,eligible:eligible[i],msgs:M[i].msgs,days:M[i].days.size,evals:mine,rep:null,list:[],automatic:[],fallback:null};
-      if(!eligible[i]){
-        res.fallback={kind:'observer',title:'관찰자 인증서',issuer:'단톡방 인사처',type:'인증서',copy:'말은 적어도 이 방을 끝까지 지켜본 기록을 인증합니다.',stats:[['메시지',M[i].msgs],['활동일',M[i].days.size+'일']],reason:'자격 기준 미달 · 메시지 '+M[i].msgs+'/'+ELIGIBILITY.messages+'개 · 활동 '+M[i].days.size+'/'+ELIGIBILITY.days+'일'};
-        res.fallback.look=look(name,{s:{id:'OBS',type:'인증서'}});return res;
-      }
       const selected=selectedBy.get(i)||[];
       if(selected.length){
-        res.automatic=selected.sort(sortE).map(card);res.rep=res.automatic[0];res.list=res.automatic.slice(1);return res;
+        res.automatic=selected.sort(sortE).map(card);res.rep=res.automatic[0];res.list=res.automatic.slice(1);
       }
-      const cands=[['msgs','수다'],['kk','웃음'],['q','질문'],['photos','사진'],['sess','먼저 연락'],['dawn','새벽'],['emoticon','이모티콘']];
-      let best=null;cands.forEach(([k,label])=>{const tot=M.reduce((a,p)=>a+(p[k]||0),0),sh=tot?M[i][k]/tot:0;if(!best||sh>best.sh)best={k,label,sh};});
-      res.fallback={kind:'default',title:'이 방의 '+best.label+' 담당',issuer:'단톡방 인사처',type:'인증서',copy:'이 방에서 가장 돋보인 역할을 인증합니다.',stats:[['방 안 지분',Math.round(best.sh*100)+'%']],reason:'자동 발급 기준을 충족한 문서가 없어 기본 역할로 발급'};
-      res.fallback.look=look(name,{s:{id:'DEF',type:'인증서'}});return res;
+      if(res.msgs>0&&!res.automatic.some(c=>c.main.s.type==='인증서')){
+        res.fallback={kind:eligible[i]?'default':'observer',title:'대화 참여 인증서',issuer:'단톡방 인사처',type:'인증서',
+          copy:'이 방의 대화에 참여한 기록을 인증합니다.',stats:[['메시지',res.msgs],['활동일',res.days+'일']],
+          reason:'메시지 1개 이상이 기록된 참여자'};
+        res.fallback.look=look(name,{s:{id:eligible[i]?'DEF':'OBS',type:'인증서'}});
+      }
+      return res;
     });
     stage(4);
     const sharedEval=awards.filter(e=>typeof e.target!=='number');
