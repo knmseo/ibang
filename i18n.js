@@ -20,10 +20,10 @@
     // 공통 · 메인
     '이방뭐야': ['Ibangmwoya', 'イバンムォヤ'],
     '이방뭐야 홈': ['Ibangmwoya home', 'イバンムォヤ ホーム'],
-    '올해 우리 대화': ['Our chats this year,', '今年のわたしたちの会話'],
+    '올해 우리 대화': ['Chatrooms 2026 wrapped', '今年のうちらのトーク'],
     '통계': ['Stats', '統計'],
-    '정체가 뭐야??': ['what are we??', 'いったい何者??'],
-    '이방뭐야 · 올해 우리 대화 정체가 뭐야??': ['Ibangmwoya · Our chats this year, what are we??', 'イバンムォヤ · 今年のわたしたちの会話、いったい何者??'],
+    '정체가 뭐야?': ['What are we?', '正体ってなに?'],
+    '이방뭐야 · 올해 우리 대화 정체가 뭐야?': ['Ibangmwoya · Chatrooms 2026 wrapped', 'イバンムォヤ · 今年のうちらのトーク、正体ってなに?'],
     '인증서 발급받기': ['Get certified', '証明書をもらう'],
     '내 대화로 발급받기': ['Certify my chat', '自分のトークで発行'],
     '우리 대화로 발급받기': ['Certify our chat', 'わたしたちのトークで発行'],
@@ -269,8 +269,8 @@
   css.textContent = '.ib-lang{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}' +
     '.ib-lang.float{position:fixed;left:12px;bottom:12px;z-index:40}' +
     '.ib-lang button{min-width:34px;min-height:30px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:#fff;font:700 12px/1 "Noto Sans KR",system-ui,sans-serif;cursor:pointer;opacity:.75}' +
-    '.ib-lang button[aria-pressed=true]{background:#fff;color:#111;opacity:1}' +
-    'html:lang(ja) body{font-family:"Noto Sans JP","Noto Sans KR",system-ui,sans-serif}html:lang(en) .top h1{font-size:clamp(44px,8.4vw,128px);letter-spacing:-.04em}html:lang(ja) .top h1{font-size:clamp(40px,7.6vw,116px);letter-spacing:-.04em}';
+    '.ib-lang button[aria-pressed=true]{background:#fff;color:#272727;opacity:1}' +
+    'html:lang(ja) body{font-family:"Noto Sans JP","Noto Sans KR",system-ui,sans-serif}html:lang(en) .top h1{font-size:clamp(36px,6.6vw,104px);letter-spacing:-.04em}html:lang(ja) .top h1{font-size:clamp(32px,7.4vw,112px);letter-spacing:-.04em}@media(max-width:700px){html:lang(ja) .top h1{font-size:8.6vw}html:lang(en) .top h1{font-size:9.6vw}}';
   document.head.appendChild(css);
   if (lang === 'ja') { var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap'; document.head.appendChild(lk); }
 
