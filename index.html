@@ -238,15 +238,20 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let worker;
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261211-15a');
+    worker=new Worker('parse-worker.js?v=20261211-ig1');
     worker.onmessage=async ({data})=>{
       if(data.error){fail(data.error);return;}
+      if(data.threads){
+        const thread=await IBUpload.chooseThread(data.threads);
+        if(thread===null){fail('');return;}
+        worker.postMessage({thread});return;
+      }
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
       worker.terminate();location.href='stats.html?room=upload&v=20261211-14a';
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
-    worker.postMessage({files,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
+    worker.postMessage({files,chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
   }catch(e){fail('이 브라우저에서는 파일 분석을 시작할 수 없습니다.');}
 });
 </script>
@@ -343,19 +348,22 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     setFiles(files,app){
       const dt=new DataTransfer();Array.from(files).forEach(f=>dt.items.add(f));input.files=dt.files;
       const d=document.getElementById('pick');if(!d.open)d.showModal();
-      setApp(app||'auto');
+      $('uploadForm').hidden=false;setApp(app||'auto');
     },
     chooseThread(threads){
       return new Promise(res=>{
         const box=$('threads'),ul=$('threadList'),fmtN=n=>Number(n||0).toLocaleString('ko-KR');
         ul.innerHTML=threads.map((t,i)=>'<li><button type="button" data-i="'+i+'"><b>'+IB.esc(t.title||'이름 없는 대화')+'</b><span>'+(t.people?fmtN(t.people)+'명 · ':'')+(t.messages!=null?fmtN(t.messages)+'개':'')+(t.last?' · '+IB.esc(t.last):'')+'</span></button></li>').join('');
         box.hidden=false;box.scrollIntoView({block:'nearest'});
-        const done=v=>{box.hidden=true;ul.onclick=null;$('threadCancel').onclick=null;res(v);};
+        const close=()=>done(null);
+        const done=v=>{box.hidden=true;ul.onclick=null;$('threadCancel').onclick=null;dlg.removeEventListener('close',close);res(v);};
+        dlg.addEventListener('close',close,{once:true});
         ul.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)done(threads[+b.dataset.i].id);};
         $('threadCancel').onclick=()=>done(null);
       });
     }
   });
+  IBUpload.caps.instaZip=true;
   setApp('auto');
 })();
 </script>
