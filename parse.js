@@ -162,7 +162,7 @@ function htmlText(n){
 }
 function metaDate(s){
   s=clean(s).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();
-  let m=s.match(/^(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})(?:일|\.)?,?\s+(.+)$/);
+  let m=s.match(/^(\d{4})\s*[년年./-]\s*(\d{1,2})\s*[월月./-]\s*(\d{1,2})(?:일|日|\.)?(?:\s*\([^)]*\))?,?\s+(.+)$/);
   if(m)return combine([+m[1],+m[2],+m[3]],time(m[4]));
   const names=['january','february','march','april','may','june','july','august','september','october','november','december'];
   const month=x=>names.findIndex(n=>n===x.toLowerCase()||n.slice(0,3)===x.toLowerCase().replace(/\.$/,''))+1;
@@ -215,7 +215,8 @@ function instagramHTML(files){
       const type=media?'photo':sticker?'emoticon':classification(value);
       if(type){const sec=+(htmlText(dateNode).match(/\d{1,2}:\d{2}:(\d{2})/)?.[1]||0);rows.push({t,sortTime:t*60+sec,name:person,text:value,type,photoCount});}
     });
-    if(!found||invalid)throw Error('Instagram HTML 메시지 구조 또는 날짜를 읽을 수 없습니다. 같은 대화방의 message_*.html 파일을 확인하거나 JSON 형식으로 다시 내보내 주세요.');
+    // 알 수 없는 상자 몇 개(통화 기록, 새 알림 등)는 건너뛰고, 절반 넘게 못 읽을 때만 멈춥니다.
+    if(!found||invalid>found)throw Error('Instagram HTML 메시지 구조 또는 날짜를 읽을 수 없습니다. 같은 대화방의 message_*.html 파일을 확인하거나 JSON 형식으로 다시 내보내 주세요.');
   }
   return {rows,name};
 }
@@ -290,14 +291,17 @@ function parse(files,format='auto',order='dmy'){
   }
   return finalize(rows,name||first.name.replace(/\.[^.]+$/,'').replace(/^message_\d+$/,'우리 방'));
 }
-function instagramPreview(file){
-  const {rows,name}=/\.json$/i.test(file.name)?instagram([file]):instagramHTML([file]);
-  const people=new Set();let last=null,messages=0;
+function instagramPreview(input){
+  const files=Array.isArray(input)?input:[input];
+  const {rows,name}=files.every(f=>/\.json$/i.test(f.name))?instagram(files):instagramHTML(files);
+  const all=new Set(),year=new Set(),Y=(END-BASE)/60000;let last=null,messages=0,messagesAll=0;
   for(const r of rows){
     if(!Number.isFinite(r.t)||r.type==='text'&&isInvitation(r.text))continue;
-    people.add(r.name);last=Math.max(last??r.t,r.t);messages++;
+    all.add(r.name);messagesAll++;last=Math.max(last??r.t,r.t);
+    if(r.t>=0&&r.t<Y){year.add(r.name);messages++;}
   }
-  return {title:name,people:people.size,messages,last:last===null?'':new Date(BASE+last*60000).toISOString().slice(0,10)};
+  const state=!messagesAll?'empty':!messages?'old':year.size<2||messages<2?'solo':'ok';
+  return {title:name,people:year.size,messages,peopleAll:all.size,messagesAll,state,last:last===null?'':new Date(BASE+last*60000).toISOString().slice(0,10)};
 }
 const api={parse,instagramPreview,kakaoHead,kakaoFileName,kakaoRoomName};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
 })(typeof self!=='undefined'?self:this);
