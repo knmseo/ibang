@@ -209,7 +209,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
       <a class="how-btn" href="how.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M7.6 7.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="10" cy="14.6" r=".4" fill="currentColor"/></svg>사용법</a>
     </div>
   </div>
-  <div class="fan" id="fan" aria-hidden="true"></div>
+  <div class="fan" id="fan" aria-hidden="true" data-ib-tilt="4"></div>
   <nav class="hero-legal" aria-label="약관과 정책" data-no-footer><a href="terms.html">이용약관</a><a href="privacy.html">개인정보처리방침</a><a href="privacy.html#cookies">쿠키</a><a href="mailto:kimanseo@snu.ac.kr">문의</a></nav>
 </section>
 
@@ -276,14 +276,14 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261211-pools1"></script>
 <script src="data.js?v=20261211-11a"></script>
-<script src="ticket.js?v=20261211-legal1"></script>
+<script src="ticket.js?v=20261211-tilt1"></script>
 <script>
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const F = (n) => { const f = (TD.finishes.find((x) => x[0] === n) || TD.finishes[0]); return { finish: f[0], bg: f[1], holo: f[2], ink: f[3] }; };
 const T = [
-  { x: 0, y: 40, r: -7, z: 3, badge: 1, o: { issuer: '대화자산운용', type: '인증서', title: '대화자산 잔고증명서', name: '지우', rid: 'R095', stats: [['누적 메시지', '4,812'], ['활동일', '301일'], ['방 안 지분', '32%'], ['최장 연속', '43일']], look: Object.assign(F('블랙 크롬'), { noise: 23, edge: 3, serial: 38412 }) } },
+  { x: 0, y: 40, r: -7, z: 3, o: { issuer: '대화자산운용', type: '인증서', title: '대화자산 잔고증명서', name: '지우', rid: 'R095', stats: [['누적 메시지', '4,812'], ['활동일', '301일'], ['방 안 지분', '32%'], ['최장 연속', '43일']], look: Object.assign(F('블랙 크롬'), { noise: 23, edge: 3, serial: 38412 }) } },
   { x: 20, y: 110, r: 5, z: 1, o: { issuer: '쌍방인증원', type: '인증서', title: '쌍방 통행 허가증', name: '서연', rid: 'R092', stats: [['보낸 메시지', '2,104'], ['받은 메시지', '2,087'], ['지분', '50 : 50'], ['차이', '17개']], look: Object.assign(F('홀로그램'), { noise: 47, edge: 6, serial: 38419 }) } },
-  { x: 40, y: 0, r: -3, z: 4, o: { issuer: '대화징계위원회', type: '고발서', title: '무의미 웃음 남발 고발장', name: '민준', rid: 'R100', stats: [['해당 건수', '31건'], ['평가 질문', '96건'], ['비율', '32%'], ['최장 연속', 'ㅋ 6회']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 38426, article: '제12조 제3항' }) } },
+  { x: 40, y: 0, r: -3, z: 4, badge: 1, o: { issuer: '대화징계위원회', type: '고발서', title: '무의미 웃음 남발 고발장', name: '민준', rid: 'R100', stats: [['해당 건수', '31건'], ['평가 질문', '96건'], ['비율', '32%'], ['최장 연속', 'ㅋ 6회']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 38426, article: '제12조 제3항' }) } },
   { x: 60, y: 90, r: 6, z: 2, o: { issuer: '답장속도측정소', type: '표창장', title: '칼답 마스터 표창장', name: '하린', rid: 'R043', stats: [['답장 중앙값', '1분'], ['응답 수', '2,140건'], ['5분 내 답장', '81%'], ['순위', '6명 중 1위']], look: Object.assign(F('골드 포일'), { noise: 61, edge: 1, serial: 38433 }) } },
   { x: 80, y: 30, r: -5, z: 5, o: { issuer: '채팅질병관리청', type: '질병', title: '초성 통신 증후군', name: '도윤', rid: 'R113', stats: [['초성 메시지', '1,204개'], ['비율', '18%'], ['활동일', '188일'], ['중증도', '3단계']], look: Object.assign(F('진료 기록지'), { noise: 89, edge: 10, serial: 38440, paper: true }) } }
 ];
