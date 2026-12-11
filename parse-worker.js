@@ -1,4 +1,4 @@
-importScripts('parse.js?v=20261211-ig1','zip.js?v=20261211-ig1');
+importScripts('parse.js?v=20261211-ig1','zip.js?v=20261211-ig2');
 const MAX_TOTAL=128*1024*1024,MAX_PREVIEW=32*1024*1024,MAX_PREVIEW_FILE=2*1024*1024;
 let archive=null;
 function decode(bytes){
@@ -42,9 +42,8 @@ self.onmessage=async ({data})=>{
     const zips=data.files.filter(f=>/\.zip$/i.test(f.name)),format=data.format;
     if(zips.length){
       if(data.files.length!==1||!['auto','whatsapp','instagram'].includes(format))throw Error('Instagram 또는 왓츠앱 ZIP 파일 하나만 선택해 주세요.');
-      const f=zips[0];if(f.size>ChatZip.MAX_ZIP)throw Error('ZIP 파일이 256MB를 초과합니다.');
-      const input=await f.arrayBuffer();
-      const threads=format==='whatsapp'?[]:ChatZip.instagramThreads(input);
+      const f=zips[0];
+      const threads=format==='whatsapp'?[]:await ChatZip.instagramThreads(f);
       if(threads.length===1){self.postMessage({chat:await extract(threads[0])});return;}
       if(threads.length>1){
         if(!data.chooseInstagram)throw Error('Instagram ZIP에 대화방이 여러 개 있습니다. 압축을 풀고 한 대화방의 메시지 파일을 선택해 주세요.');
@@ -52,7 +51,7 @@ self.onmessage=async ({data})=>{
         self.postMessage({threads:await preview(threads)});return;
       }
       if(format==='instagram')throw Error('Instagram ZIP 안에 대화방 메시지 파일이 없습니다.');
-      const bytes=await ChatZip.readChat(input);
+      const bytes=await ChatZip.readChat(f);
       self.postMessage({chat:ChatParser.parse([{name:f.name.replace(/\.zip$/i,'.txt'),text:decode(bytes)}],'whatsapp',data.order)});
       return;
     }

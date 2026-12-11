@@ -86,7 +86,7 @@ $('loadSample').onclick=()=>action(async()=>{
 $('loadFile').onclick=()=>action(async()=>{
  if(!$('consent').checked)throw Error('참여자 동의를 확인하세요.');
  const files=Array.from($('files').files);if(!files.length)throw Error('파일을 선택하세요.');
- const c=await new Promise((resolve,reject)=>{const w=new Worker('parse-worker.js?v=20261211-ig1');w.onmessage=({data})=>{w.terminate();data.error?reject(Error(data.error)):resolve(data.chat);};w.onerror=()=>{w.terminate();reject(Error('파서 오류'));};w.postMessage({files,format:$('format').value,order:$('order').value});});
+ const c=await new Promise((resolve,reject)=>{const w=new Worker('parse-worker.js?v=20261211-ig2');w.onmessage=({data})=>{w.terminate();data.error?reject(Error(data.error)):resolve(data.chat);};w.onerror=()=>{w.terminate();reject(Error('파서 오류'));};w.postMessage({files,format:$('format').value,order:$('order').value});});
  $('files').value='';await setChat(c,true);
 });
 $('consent').onchange=()=>{if(isPrivate&&!$('consent').checked)clear();sync();};

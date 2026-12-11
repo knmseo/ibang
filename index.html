@@ -122,7 +122,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261211-version1"></script>
+<script src="i18n.js?v=20261211-ig2"></script>
 </head>
 <body>
 <section class="hero">
@@ -151,7 +151,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 
 <!-- TODO(design): 메인에서 현재 버전 확인과 업데이트 열기 동작을 제공합니다. -->
 <footer class="foot">
-  <span>버전</span> <b id="siteVersionNumber">2026.12.11.1</b>
+  <span>버전</span> <b id="siteVersionNumber">2026.12.11.2</b>
   <button type="button" id="siteVersionCheck" hidden>최신 버전 확인</button>
   <span id="siteVersionStatus" role="status"></span>
   <button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button>
@@ -245,7 +245,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let worker;
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261211-ig1');
+    worker=new Worker('parse-worker.js?v=20261211-ig2');
     worker.onmessage=async ({data})=>{
       if(data.error){fail(data.error);return;}
       if(data.threads){
@@ -330,7 +330,8 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     list.innerHTML=fs.map(f=>{const bad=!allowed.includes(ext(f));return '<li class="'+(bad?'bad':'')+'"><b>'+IB.esc(f.name)+'</b><small>'+size(f.size)+'</small></li>';}).join('');
     if(fs.some(f=>!allowed.includes(ext(f))))msg='선택한 앱에서 지원하지 않는 파일 형식입니다. 위 내보내기 방법을 확인해 주세요.';
     else if(fs.length>1&&(!exts.every(isInsta)||new Set(exts.map(x=>x==='htm'?'html':x)).size!==1))msg='같은 방의 Instagram 메시지 파일만 여러 개 선택할 수 있어요. JSON과 HTML을 섞지 마세요.';
-    else if(fs.some(f=>f.size>(ext(f)==='zip'?256:64)*1048576))msg='ZIP은 256MB, 텍스트 파일은 각각 64MB까지 읽을 수 있어요.';
+    else if(app==='whatsapp'&&exts[0]==='zip'&&fs[0].size>256*1048576)msg='왓츠앱 ZIP은 256MB까지 읽을 수 있어요.';
+    else if(fs.some(f=>ext(f)!=='zip'&&f.size>64*1048576))msg='텍스트 파일은 각각 64MB까지 읽을 수 있어요.';
     else if(!exts.includes('zip')&&fs.reduce((n,f)=>n+f.size,0)>128*1048576)msg='전체 텍스트 파일은 128MB까지 읽을 수 있어요.';
     $('orderRow').hidden=!(app==='whatsapp'||app==='auto'&&fs.some(f=>ext(f)==='txt'||ext(f)==='zip'));
     warn.hidden=!msg;warn.textContent=msg;

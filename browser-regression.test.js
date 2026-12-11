@@ -2,8 +2,9 @@ const assert=require('node:assert/strict');
 const http=require('node:http');
 const fs=require('node:fs/promises');
 const path=require('node:path');
+const os=require('node:os');
 const {chromium}=require('playwright');
-const {zip}=require('./zip.test');
+const {sparseZIP}=require('./zip.test');
 const {version}=require('./version.json');
 
 function serve(){
@@ -18,7 +19,7 @@ function serve(){
   }catch{res.writeHead(404);res.end();}
  });
 }
-function instagramFixture(){
+function instagramFixture(directory,prefix){
  const start=new Date(2026,1,10,2).getTime();
  const make=(title,days)=>Buffer.from(JSON.stringify({
   title,participants:[{name:'Fixture A'},{name:'Fixture B'}],
@@ -27,12 +28,12 @@ function instagramFixture(){
    timestamp_ms:start+Math.floor(i/40)*86400000+i%40*60000,content:'Synthetic private fixture ㅋㅋ ㅋ'
   }))
  }));
- return {name:'instagram.zip',mimeType:'application/zip',buffer:Buffer.from(zip([
+ return sparseZIP([
   {name:'your_instagram_activity/messages/inbox/chosen_1/message_1.json',bytes:make('Preferred fixture',6),method:8},
   {name:'your_instagram_activity/messages/inbox/other_2/message_1.json',bytes:make('Other fixture',1)}
- ]))};
+ ],directory,prefix);
 }
-async function verify(browser,base,width){
+async function verify(browser,base,width,archive){
  const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'block'});
  const errors=[],sealed=new Map();
  let edgeDown=false,publicAI=0,counter=0;
@@ -102,7 +103,8 @@ async function verify(browser,base,width){
   await page.locator('[data-open]:visible').first().click();
   await page.locator('[data-app="instagram"]').click();
   assert.match(await page.locator('#uploadFiles').getAttribute('accept'),/\.zip/);
-  await page.locator('#uploadFiles').setInputFiles(instagramFixture());
+  await page.locator('#uploadFiles').setInputFiles(archive);
+  assert.ok(await page.locator('#uploadFiles').evaluate(input=>input.files[0].size>256*1024**2));
   await page.locator('#uploadGo').click();
   await page.getByRole('button',{name:/Preferred fixture/}).waitFor();
   await page.locator('#threadCancel').click();
@@ -158,16 +160,18 @@ async function verify(browser,base,width){
 }
 async function main(){
  const server=serve();
+ const fixtures=await fs.mkdtemp(path.join(os.tmpdir(),'ibang-browser-archives-'));
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.IBANG_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
   const base='http://127.0.0.1:'+server.address().port+'/ibang/';
-  await verify(browser,base,1280);
-  await verify(browser,base,390);
+  await verify(browser,base,1280,instagramFixture(fixtures,5*1024**3));
+  await verify(browser,base,390,instagramFixture(fixtures,300*1024**2));
  }finally{
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));
+  await fs.rm(fixtures,{recursive:true,force:true});
  }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
