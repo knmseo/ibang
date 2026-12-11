@@ -319,13 +319,21 @@
       return;
     }
     if (el.closest('[data-ib-solo]')) { touchTilt(el); return; }
+    tapable(el);
+  }
+  /* 작은 카드: 키보드로도 열 수 있게 */
+  function tapable(el) {
     el.classList.add('tk-tap');
+    if (el.hasAttribute('tabindex')) return;
+    var o = IB._t && IB._t[el.dataset.tid];
+    el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', ((o && o.title) || '인증서') + ' 크게 보기');
   }
 
   /* ---------- 모바일 3D 보기: 목록의 작은 티켓을 누르면 크게 ---------- */
-  var focusEl = null;
+  var focusEl = null, opener = null;
   IB.focus = function (tid) {
     var o = IB._t && IB._t[tid]; if (!o || focusEl) return;
+    opener = document.activeElement;
     focusEl = document.createElement('div'); focusEl.className = 'tk-focus'; focusEl.setAttribute('role', 'dialog'); focusEl.setAttribute('aria-modal', 'true'); focusEl.setAttribute('aria-label', o.title + ' 크게 보기');
     focusEl.innerHTML = '<button type="button" class="tk-focus-x" aria-label="닫기">✕</button><div class="tk-focus-in" data-ib-box data-ib-solo>' + IB.ticket(o) +
       '<div class="tk-focus-acts"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
@@ -336,9 +344,21 @@
     try { history.pushState({ ibFocus: 1 }, ''); } catch (e) {}
     focusEl.querySelector('.tk-focus-x').focus({ preventScroll: true });
   };
-  function closeFocus() { if (!focusEl) return; var f = focusEl; focusEl = null; f.classList.remove('on'); document.documentElement.classList.remove('tk-noscroll'); setTimeout(function () { f.remove(); }, 250); }
+  function closeFocus() { if (!focusEl) return; var f = focusEl; focusEl = null; f.classList.remove('on'); document.documentElement.classList.remove('tk-noscroll'); setTimeout(function () { f.remove(); }, 250);
+    if (opener && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch (e) {} } opener = null; }
   addEventListener('popstate', closeFocus);
-  addEventListener('keydown', function (e) { if (e.key === 'Escape' && focusEl) history.back(); });
+  addEventListener('keydown', function (e) {
+    if (focusEl && e.key === 'Escape') { history.back(); return; }
+    /* 크게 보기 안에서만 Tab이 돌게 */
+    if (focusEl && e.key === 'Tab') {
+      var f = [].filter.call(focusEl.querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])'), function (x) { return !x.disabled && x.offsetParent !== null; });
+      if (!f.length) return; var a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === a || !focusEl.contains(document.activeElement))) { z.focus(); e.preventDefault(); }
+      else if (!e.shiftKey && (document.activeElement === z || !focusEl.contains(document.activeElement))) { a.focus(); e.preventDefault(); }
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('tk-tap')) { e.preventDefault(); IB.focus(e.target.dataset.tid); }
+  });
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('.tk-tap'); if (!t || e.target.closest('button,a')) return;
     IB.focus(t.dataset.tid);
@@ -349,7 +369,7 @@
   IB.fit = function (root) { if (!ro) return; (root || document).querySelectorAll('.tk3d').forEach(function (el) { if (!el._fit) { el._fit = 1; ro.observe(el); } }); };
   IB.tilt = function (root) {
     IB.fit(root);
-    if (reduce) { (root || document).querySelectorAll('.tk3d').forEach(function (el) { if (!fine && !el.closest('[data-ib-static],[data-ib-solo]')) el.classList.add('tk-tap'); }); return; }
+    if (reduce) { (root || document).querySelectorAll('.tk3d').forEach(function (el) { if (!fine && !el.closest('[data-ib-static],[data-ib-solo]')) tapable(el); }); return; }
     (root || document).querySelectorAll('.tk3d').forEach(setup);
   };
 })();
