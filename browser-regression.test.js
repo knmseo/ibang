@@ -1,0 +1,134 @@
+const assert=require('node:assert/strict');
+const http=require('node:http');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const {zip}=require('./zip.test');
+
+function serve(){
+ const mime={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'application/manifest+json'};
+ return http.createServer(async(req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  const asset=path.resolve(__dirname,url.pathname.replace(/^\/ibang\//,''));
+  if(!url.pathname.startsWith('/ibang/')||!asset.startsWith(__dirname+'/')){res.writeHead(404);res.end();return;}
+  try{
+   const payload=await fs.readFile(asset);
+   res.writeHead(200,{'content-type':mime[path.extname(asset).slice(1)]||'application/octet-stream'});res.end(payload);
+  }catch{res.writeHead(404);res.end();}
+ });
+}
+function instagramFixture(){
+ const start=new Date(2026,1,10,2).getTime();
+ const make=(title,days)=>Buffer.from(JSON.stringify({
+  title,participants:[{name:'Fixture A'},{name:'Fixture B'}],
+  messages:Array.from({length:days*40},(_,i)=>({
+   sender_name:i%2?'Fixture B':'Fixture A',
+   timestamp_ms:start+Math.floor(i/40)*86400000+i%40*60000,content:'Synthetic private fixture ㅋㅋ ㅋ'
+  }))
+ }));
+ return {name:'instagram.zip',mimeType:'application/zip',buffer:Buffer.from(zip([
+  {name:'your_instagram_activity/messages/inbox/chosen_1/message_1.json',bytes:make('Preferred fixture',6),method:8},
+  {name:'your_instagram_activity/messages/inbox/other_2/message_1.json',bytes:make('Other fixture',1)}
+ ]))};
+}
+async function verify(browser,base,width){
+ const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'block'});
+ const errors=[],sealed=new Map();
+ let edgeDown=false,publicAI=0,counter=0;
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{
+  const nativeFetch=window.fetch;
+  window.fetch=(resource,options)=>{
+   if(typeof resource==='string'&&resource.endsWith('/functions/v1/certificate-links'))resource='/ibang/test-certificate-links';
+   return nativeFetch(resource,options);
+  };
+ });
+ await page.route('https://**',route=>{
+  if(new URL(route.request().url()).pathname.endsWith('/ai-pilot'))publicAI++;
+  return route.abort();
+ });
+ let readCount=0;
+ await page.route('**/test-certificate-links',async route=>{
+  if(edgeDown)return route.fulfill({status:503,json:{error:'Unavailable'}});
+  const payload=route.request().postDataJSON();
+  if(payload.code){readCount++;return route.fulfill({json:{payload:sealed.get(payload.code)}});}
+  const code=String(++counter).padStart(22,'0');
+  sealed.set(code,payload.payload);
+  return route.fulfill({status:201,json:{code}});
+ });
+ const fullWidth=async()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+ try{
+  await page.goto(base+'index.html?lang=ko');
+  assert.equal(await fullWidth(),true);
+  await page.locator('[data-open]:visible').first().click();
+  await page.locator('[data-app="instagram"]').click();
+  assert.match(await page.locator('#uploadFiles').getAttribute('accept'),/\.zip/);
+  await page.locator('#uploadFiles').setInputFiles(instagramFixture());
+  await page.locator('#uploadGo').click();
+  await page.getByRole('button',{name:/Preferred fixture/}).waitFor();
+  await page.locator('#threadCancel').click();
+  await page.waitForFunction(()=>!document.querySelector('#uploadGo').disabled);
+  await page.locator('#uploadGo').click();
+  await page.getByRole('button',{name:/Preferred fixture/}).click();
+  await page.waitForURL('**/stats.html?room=upload*');
+  await page.waitForFunction(()=>document.getElementById('stage').textContent.startsWith('심사 완료'));
+  assert.equal((await page.locator('#roomName').textContent()).trim(),'Preferred fixture');
+  assert.equal(await fullWidth(),true);
+  const session=await page.evaluate(()=>ChatStorage.read(ChatStorage.id()));
+  assert.equal('raw' in session,false);
+  assert.ok(!JSON.stringify(session).includes('Synthetic private fixture'));
+  await page.locator('#go').click();
+  await page.locator('#skip').click();
+  await page.waitForURL('**/certs.html?room=upload*');
+  await page.locator('#people button').first().waitFor();
+  assert.equal(await page.locator('#people button').count(),2);
+  assert.equal(await fullWidth(),true);
+
+  const long=await page.evaluate(()=>IB.certLink({
+   rid:'R010',issuer:SPEC.R010.issuers,name:'Fixture A',room:'Preferred fixture',
+   stats:[['메시지','120개']],look:{finish:TD.finishes[0][0],serial:230}
+  }));
+  await page.goto(long);
+  await page.locator('#headline').getByText(/Fixture A/).waitFor();
+  await page.evaluate(()=>{IB.shareLink=async url=>{window.lastShared=url;return 'shared';};});
+  await page.locator('#acts [data-ib-link]').click();
+  await page.waitForFunction(()=>window.lastShared);
+  const short=await page.evaluate(()=>window.lastShared);
+  assert.match(new URL(short).hash,/^#t=[\w-]{22}\.[\w-]{22}$/);
+  await page.goto(base+'index.html');
+  await page.goto(short);
+  await page.locator('#headline').getByText(/Fixture A/).waitFor();
+  assert.equal(await fullWidth(),true);
+  assert.equal(readCount,1);
+  edgeDown=true;
+  await page.evaluate(()=>{IB.shareLink=async url=>{window.lastShared=url;return 'shared';};});
+  await page.locator('#acts [data-ib-link]').click();
+  await page.waitForFunction(()=>window.lastShared);
+  assert.ok(!(await page.evaluate(()=>window.lastShared)).includes('#t='));
+  const legacy=Buffer.from(JSON.stringify({id:'R010',t:'칭호',i:'기관',ti:'Legacy fixture',n:'Fixture A',r:'Fixture room',
+    s:[['횟수','1']],l:{f:'블랙 크롬',n:1,e:1,s:123}})).toString('base64url');
+  await page.goto(base+'certificate.html#c='+legacy);
+  // Fragment-only navigation of a static shared page is intentionally reloaded
+  // as it would be from a fresh link, tab, or OS share sheet.
+  await page.reload();
+  await page.locator('#headline').getByText(/Legacy fixture/).waitFor();
+  assert.equal(publicAI,0);
+  assert.deepEqual(errors,[]);
+  console.log('Upload, stats, certificate, short/legacy links and public AI isolation passed at '+width+'px');
+ }finally{await page.close();}
+}
+async function main(){
+ const server=serve();
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=await chromium.launch({executablePath:process.env.IBANG_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
+  const base='http://127.0.0.1:'+server.address().port+'/ibang/';
+  await verify(browser,base,1280);
+  await verify(browser,base,390);
+ }finally{
+  await browser?.close();
+  await new Promise(resolve=>server.close(resolve));
+ }
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

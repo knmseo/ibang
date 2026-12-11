@@ -122,7 +122,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261211-17b"></script>
+<script src="i18n.js?v=20261211-upload2"></script>
 </head>
 <body>
 <section class="hero">
@@ -238,18 +238,24 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let worker;
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261211-15a');
+    worker=new Worker('parse-worker.js?v=20261211-ig1');
     worker.onmessage=async ({data})=>{
       if(data.error){fail(data.error);return;}
+      if(data.threads){
+        const thread=await IBUpload.chooseThread(data.threads);
+        if(thread===null){fail('');return;}
+        worker.postMessage({thread});return;
+      }
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
       worker.terminate();location.href='stats.html?room=upload&v=20261211-14a';
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
-    worker.postMessage({files,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
+    worker.postMessage({files,chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
   }catch(e){fail('이 브라우저에서는 파일 분석을 시작할 수 없습니다.');}
 });
 </script>
+<script src="share-inbox.js?v=1"></script>
 <script>
 /* 대화 올리기 화면 동작 (디자인): 업로드·분석 자체는 아래 기존 스크립트가 그대로 함 */
 (function(){
@@ -302,7 +308,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     $('installApp').hidden=!(deferred&&os==='android'&&(k==='kakao'||k==='whatsapp'||k==='line'));
     check();
   }
-  /* 안드로이드 설치: 설치하면 카톡·왓츠앱·라인 공유 목록에 이방뭐야가 나타남 (공유 받기는 GPT가 붙이는 중) */
+  /* 안드로이드 설치 후 지원하는 파일 공유를 받을 수 있습니다. */
   let deferred=null,installed=matchMedia('(display-mode: standalone)').matches;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;setApp(fmt.value);});
   addEventListener('appinstalled',()=>{deferred=null;installed=true;setApp(fmt.value);IB.toast&&IB.toast('설치했어요');});
@@ -343,20 +349,42 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     setFiles(files,app){
       const dt=new DataTransfer();Array.from(files).forEach(f=>dt.items.add(f));input.files=dt.files;
       const d=document.getElementById('pick');if(!d.open)d.showModal();
-      setApp(app||'auto');
+      $('uploadForm').hidden=false;setApp(app||'auto');
     },
     chooseThread(threads){
       return new Promise(res=>{
         const box=$('threads'),ul=$('threadList'),fmtN=n=>Number(n||0).toLocaleString('ko-KR');
         ul.innerHTML=threads.map((t,i)=>'<li><button type="button" data-i="'+i+'"><b>'+IB.esc(t.title||'이름 없는 대화')+'</b><span>'+(t.people?fmtN(t.people)+'명 · ':'')+(t.messages!=null?fmtN(t.messages)+'개':'')+(t.last?' · '+IB.esc(t.last):'')+'</span></button></li>').join('');
         box.hidden=false;box.scrollIntoView({block:'nearest'});
-        const done=v=>{box.hidden=true;ul.onclick=null;$('threadCancel').onclick=null;res(v);};
+        const close=()=>done(null);
+        const done=v=>{box.hidden=true;ul.onclick=null;$('threadCancel').onclick=null;dlg.removeEventListener('close',close);res(v);};
+        dlg.addEventListener('close',close,{once:true});
         ul.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)done(threads[+b.dataset.i].id);};
         $('threadCancel').onclick=()=>done(null);
       });
     }
   });
+  IBUpload.caps.instaZip=true;
   setApp('auto');
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('share-worker.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+      IBUpload.caps.share=true;IBUpload.refresh();
+    }).catch(()=>{});
+  }
+  const current=new URL(location.href),shared=current.searchParams.get('shared');
+  if(shared){
+    const receipt=current.searchParams.get('receipt');
+    current.searchParams.delete('shared');current.searchParams.delete('receipt');
+    history.replaceState(history.state,'',current);
+    Promise.resolve().then(()=>shared==='1'?ShareInbox.take(receipt):null).then(files=>{
+      if(!files?.length)throw Error('Share unavailable');
+      IBUpload.setFiles(files,'auto');
+    }).catch(()=>{
+      if(!dlg.open)dlg.showModal();
+      $('uploadForm').hidden=false;
+      status.textContent='공유 파일을 열 수 없습니다. 파일을 다시 공유하거나 직접 선택해 주세요.';
+    }).finally(()=>ShareInbox.prune().catch(()=>{}));
+  }else ShareInbox.prune().catch(()=>{});
 })();
 </script>
 </body>

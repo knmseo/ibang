@@ -252,5 +252,14 @@ function parse(files,format='auto',order='dmy'){
   }
   return finalize(rows,name||first.name.replace(/\.[^.]+$/,'').replace(/^message_\d+$/,'우리 방'));
 }
-const api={parse};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
+function instagramPreview(file){
+  const {rows,name}=/\.json$/i.test(file.name)?instagram([file]):instagramHTML([file]);
+  const people=new Set();let last=null,messages=0;
+  for(const r of rows){
+    if(!Number.isFinite(r.t)||r.type==='text'&&isInvitation(r.text))continue;
+    people.add(r.name);last=Math.max(last??r.t,r.t);messages++;
+  }
+  return {title:name,people:people.size,messages,last:last===null?'':new Date(BASE+last*60000).toISOString().slice(0,10)};
+}
+const api={parse,instagramPreview};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
 })(typeof self!=='undefined'?self:this);
