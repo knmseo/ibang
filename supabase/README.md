@@ -67,3 +67,9 @@ The quota is reserved before OpenAI requests; cancellation stops future batches 
 ### Batch recovery
 
 The v3 function requires a label for every submitted candidate ID in its structured model output; the API still returns the same decisions array. It reports output-limit and missing-label failures separately. The test page uses batches of up to 48 groups, continues unaffected batches and splits incomplete responses or retries transient failures with bounded recovery (depth 2). The existing 60-request run cap includes recovery requests; the 120/day server quota is unchanged. Successful decisions remain in memory and are never counted twice. A terminal authorization or quota error stops new requests. Incomplete evidence stays pending. Redeploy the updated function to use the new output schema; no SQL or secret changes are needed.
+
+## Certificate short links
+
+On a reviewed staging database, apply `20261211000300_certificate_links.sql` and deploy `certificate-links` with `--no-verify-jwt`. Keep the Edge Function's service role key in Supabase. Set `CERT_LINKS_ORIGIN` if the app uses an origin other than `https://knmseo.github.io`, and turn on `CERT_LINKS_ENABLED=true` after staging verification. Browser fallback uses the existing long link on an unavailable endpoint, time-out, quota or oversized certificate.
+
+The Edge Function accepts ciphertext up to 2 KiB and uses random 128-bit codes. Only the browser has the AES-GCM key. It is part of the shared URL fragment and never submitted to Supabase. Treat the complete link as a private bearer capability. The service-only SQL write quota is global, 30 per minute and 1,000 per UTC day, without collecting requester identifiers. Short links are durable with no automatic expiry in this migration. Confirm retention and deletion policy before enabling production writes. No deployment is performed by the test commands.

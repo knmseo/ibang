@@ -127,15 +127,15 @@
     }
     return o;
   }
-  IB.readCertLink = function () {
-    var h = location.hash.slice(1);
+  IB.readCertLink = function (hash) {
+    var h = (hash === undefined ? location.hash : hash).slice(1);
     try {
       if (h && !/^c=/.test(h)) { var p2 = JSON.parse(unb64(h)); if (p2[0] === 2) return fromV2(p2); }
     } catch (e) {}
-    return readV1();
+    return readV1(h);
   };
-  function readV1() {
-    var m = /[#&]c=([^&]+)/.exec(location.hash); if (!m) return null;
+  function readV1(h) {
+    var m = /(?:^|&)c=([^&]+)/.exec(h); if (!m) return null;
     try {
       var p = JSON.parse(unb64(m[1])), F = (window.TD && TD.finishes) || [], f = F.filter(function (x) { return x[0] === p.l.f; })[0] || F[0] || ['', '#111', '', '#fff'];
       var o = { issuer: p.i, type: p.t, title: p.ti, name: p.n, room: p.r, rid: p.id, copy: p.c, stats: p.s,
