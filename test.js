@@ -21,5 +21,5 @@ require('node:assert/strict').deepEqual(audited,Object.keys(SPEC),'audit must co
 
 const release=require('./version.json').version;
 const homepage=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
-require('node:assert/strict').match(release,/^\d{4}\.\d{2}\.\d{2}\.[1-9]\d{0,3}$/);
+require('node:assert/strict').match(release,/^\d+\.\d+\.\d+$/);
 require('node:assert/strict').equal(homepage.match(/id="siteVersionNumber">([^<]+)</)?.[1],release);
