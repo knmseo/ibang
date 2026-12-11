@@ -60,7 +60,7 @@ async function run(){
  await assert.rejects(()=>Z.readChat(compressed,async()=>Uint8Array.of(0)));
  console.log('WhatsApp ZIP fixtures passed');
 }
-if(require.main===module)run().then(instagramArchive).then(largeInstagramArchives).catch(e=>{console.error(e);process.exitCode=1;});
+if(require.main===module)run().then(instagramArchive).then(instagramStates).then(largeInstagramArchives).catch(e=>{console.error(e);process.exitCode=1;});
 module.exports={run,zip,sparseZIP};
 
 async function instagramArchive(){
@@ -86,7 +86,8 @@ async function instagramArchive(){
  const send=async data=>{await scope.self.onmessage({data});return results.pop();};
  const listed=await send({files:[file],format:'auto',chooseInstagram:true});
  assert.deepEqual(Array.from(listed.threads,t=>t.title),['Same','Same']);
- assert.equal(listed.threads[0].messages,undefined);
+ assert.equal(listed.threads[0].messages,2);
+ assert.equal(listed.threads[0].state,'ok');
  assert.equal(listed.threads[1].messages,2);
  assert.equal(listed.threads[1].last,'2026-02-01');
  const one=await send({thread:threads[0].id});
@@ -145,4 +146,30 @@ async function largeInstagramArchives(){
   await assert.rejects(Z.instagramThreads(instrumentedFile(bad)),/범위/);
   console.log('300 MiB ZIP and 5 GiB ZIP64 imported by bounded reads; malformed ZIP64 offset rejected');
  }finally{fs.rmSync(directory,{recursive:true,force:true});}
+}
+
+async function instagramStates(){
+ const fs=require('node:fs'),vm=require('node:vm');
+ const at=(y,m)=>new Date(y,m-1,3,9,0).getTime();
+ const json=(title,msgs)=>Buffer.from(JSON.stringify({title,participants:[{name:'A'},{name:'B'}],messages:msgs.map(([s,t],i)=>({sender_name:s,timestamp_ms:t+i*60000,content:'x'}))}));
+ const prefix='your_instagram_activity/messages/inbox/';
+ const archive=zip([
+  {name:prefix+'ok_1/message_1.json',bytes:json('Ready',[['A',at(2026,3)],['B',at(2026,3)]])},
+  {name:prefix+'old_2/message_1.json',bytes:json('Old',[['A',at(2024,5)],['B',at(2024,5)]])},
+  {name:prefix+'solo_3/message_1.json',bytes:json('Solo',[['A',at(2026,4)],['B',at(2025,4)]])},
+  {name:prefix+'bad_4/message_1.json',bytes:Buffer.from('{broken')}
+ ]);
+ const results=[],scope={ChatZip:Z,ChatParser:P,TextDecoder,self:{postMessage:r=>results.push(r)},importScripts:()=>{}};
+ vm.runInNewContext(fs.readFileSync(__dirname+'/parse-worker.js','utf8'),scope);
+ const send=async data=>{await scope.self.onmessage({data});return results.pop();};
+ const listed=await send({files:[new File([archive],'Instagram.zip')],format:'auto',chooseInstagram:true});
+ const by=Object.fromEntries(Array.from(listed.threads,t=>[t.title,t]));
+ assert.equal(by.Ready.state,'ok');assert.equal(by.Ready.messages,2);
+ assert.equal(by.Old.state,'old');assert.equal(by.Old.last,'2024-05-03');
+ assert.equal(by.Solo.state,'solo');
+ assert.equal(listed.threads.find(t=>t.id.endsWith('bad_4')).state,'bad');
+ const failed=await send({thread:by.Old.id});
+ assert.equal(failed.failedThread,by.Old.id);assert.match(failed.error,/2026/);
+ assert.equal((await send({thread:by.Ready.id})).chat.msgs.length,2);
+ console.log('Instagram room states and retry after a failed room passed');
 }
