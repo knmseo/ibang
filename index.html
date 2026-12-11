@@ -87,8 +87,7 @@ h1 span{display:inline-block;margin-left:1.1em}
 .hw-1:hover .hw-doc{transform:rotate(-2deg) translateY(-6px)}
 .hw-1:hover .hw-up{transform:translateY(-8px)}
 .hw-apps{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
-.hw-apps .ai{width:30px;height:30px;border-radius:9px;border:1.5px solid #111;font-size:7px}
-.hw-apps .ai.kakao{font-size:6px}.hw-apps .ai.insta{font-size:9px}.hw-apps .ai.wa{font-size:8.5px}
+.hw-apps .ai{width:30px;height:30px;display:block;filter:drop-shadow(1.5px 1.5px 0 #111)}
 /* 02 */
 .hw-card{position:absolute;left:86px;top:30px;width:128px;height:170px;box-sizing:border-box;border:2px solid #111;border-radius:14px;box-shadow:5px 5px 0 #111;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .hw-card.back{background:#111;color:#FFE45C;transform:rotate(9deg) translate(26px,4px);display:grid;place-items:end start;padding:14px}
@@ -109,81 +108,101 @@ h1 span{display:inline-block;margin-left:1.1em}
 @media (prefers-reduced-motion:reduce){.hw-c,.hw-doc,.hw-up,.hw-card,.hw-tk{transition:none}#siteVersionCheck:disabled svg{animation:none}}
 /* 방 선택 시트 */
 /* 대화 올리기 화면 (디자인 담당) */
-dialog#pick{border:2.5px solid #111;padding:0;width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);box-shadow:8px 8px 0 #111;background:#F4F1E8;color:#111;overflow:auto;overscroll-behavior:contain}
+dialog#pick{border:0;padding:0;width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);background:transparent;color:#111;overflow:auto;overscroll-behavior:contain;filter:drop-shadow(7px 7px 0 #111)}
 dialog#pick::backdrop{background:rgba(10,10,30,.62)}
 dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @keyframes upIn{from{opacity:0;transform:translateY(24px)}}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.up{padding:22px 24px 20px}
+/* 업로드 창 = 티켓 (디자인 담당): 둥근 모서리 + 점선마다 양옆 펀칭 */
+.up{position:relative;padding:24px 26px 20px;background:#F4F1E8;border:2.5px solid #111;border-radius:24px;-webkit-mask-composite:source-in;mask-composite:intersect}
+.up-ring{position:absolute;width:29px;height:29px;margin:-14.5px 0 0 -14.5px;border:2.5px solid #111;border-radius:50%;box-sizing:border-box;pointer-events:none}
+.up>.up-step,.up>.up-go,.up>.up-sample{margin-inline:-26px;padding-inline:26px;border-top:2px dashed #BDB6A5}
 .up-hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .up-hd h2{margin:0;font-size:26px;font-weight:900;letter-spacing:-.03em}
-.up-x{width:44px;height:44px;flex:none;border:2px solid #111;background:#fff;font:700 16px/1 sans-serif;cursor:pointer}
+.up-x{width:44px;height:44px;flex:none;display:grid;place-items:center;border:2px solid #111;border-radius:50%;background:#fff;color:#111;cursor:pointer;transition:background .15s,transform .15s}
+.up-x:hover{background:#FFE45C;transform:rotate(90deg)}
 .up-lead{margin:6px 0 18px;font-size:13px;color:#5B574E;display:flex;align-items:center;gap:6px}
-.up-lead::before{content:'🔒';font-size:12px}
-.up-step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:16px 0;border-top:2px dashed #CFC9BA}
+.up-lead::before{content:'';width:14px;height:14px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7.5' rx='2' fill='%235B574E'/%3E%3Cpath d='M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7' fill='none' stroke='%235B574E' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat}
+.up-step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding-top:18px;padding-bottom:18px}
 .up-n{width:30px;height:30px;border-radius:50%;background:#111;color:#FFE45C;display:grid;place-items:center;font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px}
 .up-b h3{margin:3px 0 12px;font-size:17px;font-weight:900}
+/* 앱 = 작은 입장권 */
 .apps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 9px;background:#fff;border:2px solid #D8D2C3;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:#111;min-height:44px}
-.app[aria-checked=true]{border-color:#111;box-shadow:3px 3px 0 #111;transform:translate(-1px,-1px)}
-.ai{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-family:'Unbounded',sans-serif;font-weight:800;font-size:9px;letter-spacing:-.3px}
-.ai.auto{background:#111;color:#FFE45C;font-size:18px}.ai.kakao{background:#FEE500;color:#3A1D1D;font-size:7.5px;letter-spacing:-.5px}.ai.insta{background:linear-gradient(45deg,#F9CE34,#EE2A7B 50%,#6228D7);color:#fff;font-size:12px}
-.ai.wa{background:#25D366;color:#fff;font-size:11px}.ai.line{background:#06C755;color:#fff;font-size:9px}
-.up-how{margin-top:12px;background:#fff;border:1.5px solid #D8D2C3;color:#111;padding:0}
+.app{--y:calc(100% - 36px);position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 4px 0;background:#fff;border:2px solid #D8D2C3;border-radius:14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:#111;min-height:44px;-webkit-mask:radial-gradient(circle 6px at 0 var(--y),#0000 5.5px,#000 6px) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% var(--y),#0000 5.5px,#000 6px) right/51% 100% no-repeat;mask:radial-gradient(circle 6px at 0 var(--y),#0000 5.5px,#000 6px) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% var(--y),#0000 5.5px,#000 6px) right/51% 100% no-repeat;transition:transform .15s,border-color .15s,background .15s}
+.app .ai{width:40px;height:40px;margin-bottom:10px}
+.app .ai img{display:block;width:100%;height:100%}
+.app-l{align-self:stretch;height:36px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 2px;border-top:1.5px dashed #D8D2C3;white-space:nowrap}
+.app::before,.app::after{content:'';position:absolute;top:calc(var(--y) - 2px);width:16px;height:16px;margin-top:-8px;border:2px solid;border-color:inherit;border-radius:50%;box-sizing:border-box;pointer-events:none}
+.app::before{left:-10px}.app::after{right:-10px}
+.app:hover{border-color:#111;transform:translateY(-2px)}
+.app[aria-checked=true]{border-color:#111;background:#FFE45C;transform:translateY(-3px)}
+.app[aria-checked=true] .app-l{border-top-color:#111}
+.app[aria-checked=true] .ai{transform:rotate(-6deg)}
+.app .ai{transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
+.app:focus-visible{outline:none;border-color:#1F3FFF;box-shadow:inset 0 0 0 2px #1F3FFF}
+.up-how{margin-top:12px;background:#fff;border:1.5px solid #D8D2C3;border-radius:14px;color:#111;padding:0;overflow:hidden}
 .up-how summary{padding:11px 14px;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;box-sizing:border-box;display:flex;align-items:center}
 .up-how ol{margin:0;padding:0 16px 14px 34px;font-size:13px;line-height:1.75}
 .up-how .tip{margin:0;padding:0 16px 14px;font-size:12px;color:#5B574E}
 .os{display:flex;gap:4px;padding:0 14px 10px}
 .os[hidden]{display:none}
-.os button{flex:1;min-height:36px;border:1.5px solid #D8D2C3;background:#F4F1E8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:#5B574E}
+.os{background:#F4F1E8;margin:0 14px 10px;padding:4px;border-radius:999px;gap:0}.os button{flex:1;min-height:34px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:#5B574E}
 .os button[aria-selected=true]{background:#111;color:#FFE45C;border-color:#111}
 .steps{list-style:none;margin:0;padding:0 14px 14px;display:flex;flex-direction:column;gap:6px;counter-reset:s}
 .steps li{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500}
 .steps i{flex:none;width:28px;height:28px;border-radius:8px;background:#111;color:#FFE45C;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px}
 .steps li:last-child i{background:#FF5722;color:#111}
-.ig-link{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 14px 12px;min-height:46px;background:linear-gradient(45deg,#F9CE34,#EE2A7B 50%,#6228D7);color:#fff;font-weight:900;font-size:14px;text-decoration:none;border:2px solid #111}
-.install{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 14px;background:#1F3FFF;color:#fff;border:2px solid #111;box-shadow:3px 3px 0 #111;font:inherit;text-align:left;cursor:pointer}
+.ig-link{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 14px 12px;min-height:46px;background:linear-gradient(45deg,#F9CE34,#EE2A7B 50%,#6228D7);color:#fff;font-weight:900;font-size:14px;text-decoration:none;border:2px solid #111;border-radius:12px}
+.install{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 14px;background:#1F3FFF;color:#fff;border:2px solid #111;border-radius:14px;box-shadow:3px 3px 0 #111;font:inherit;text-align:left;cursor:pointer}
 .install[hidden]{display:none}
 .install img{border-radius:7px}
 .install b{display:block;font-size:14px}.install small{font-size:12px;opacity:.85}
-.threads{margin-top:6px;padding:16px;background:#fff;border:2.5px solid #111;box-shadow:4px 4px 0 #111}
+.threads{margin-top:6px;padding:16px;background:#fff;border:2.5px solid #111;border-radius:16px;box-shadow:4px 4px 0 #111}
 .threads h3{margin:0 0 10px;font-size:16px;font-weight:900}
 .threads ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
-.threads button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 13px;border:1.5px solid #D8D2C3;background:#F4F1E8;font:inherit;text-align:left;cursor:pointer;color:#111;min-height:44px}
+.threads button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 13px;border:1.5px solid #D8D2C3;background:#F4F1E8;border-radius:10px;font:inherit;text-align:left;cursor:pointer;color:#111;min-height:44px}
 .threads button:hover{border-color:#111;background:#FFE45C}
 .threads b{font-size:14px}.threads span{font-size:12px;color:#5B574E}
-.drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:18px;border:2.5px dashed #111;background:#fff;text-align:center;cursor:pointer;transition:background .15s,transform .15s}
-.drop svg{width:42px;height:42px;color:#1F3FFF}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:18px;border:2.5px dashed #111;border-radius:18px;background:#fff;text-align:center;cursor:pointer;transition:background .15s,transform .15s}
+.drop svg{width:56px;height:56px;padding:12px;box-sizing:border-box;border-radius:50%;background:#1F3FFF;color:#fff;margin-bottom:4px;transition:transform .2s}
+.drop:hover svg{transform:translateY(-3px)}
 .drop b{font-size:15px}.drop small{font-size:12px;color:#5B574E}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .drop.over{background:#FFE45C;transform:scale(1.01)}
 .drop:focus-within{outline:3px solid #1F3FFF;outline-offset:2px}
 .files{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.files li{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#111;color:#F4F1E8;font-size:13px}
+.files li{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#111;color:#F4F1E8;font-size:13px;border-radius:10px}
 .files li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .files li small{font-family:'JetBrains Mono',monospace;opacity:.7;font-size:11px}
 .files li::before{content:'';width:10px;height:10px;border-radius:2px;background:#5BD68F;flex:none}
 .files li.bad::before{background:#FF5C5C}
-.warn{margin:10px 0 0;padding:11px 13px;background:#FFE1DA;border:1.5px solid #D7263D;color:#8E1424;font-size:13px;line-height:1.55}
+.warn{margin:10px 0 0;padding:11px 13px;border-radius:10px;background:#FFE1DA;border:1.5px solid #D7263D;color:#8E1424;font-size:13px;line-height:1.55}
 .order[hidden]{display:none!important}
 .order{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:12px;font-size:13px;font-weight:700}
-.order select{min-height:40px;border:2px solid #111;background:#fff;font:inherit;padding:0 8px}
+.order select{min-height:40px;border:2px solid #111;border-radius:10px;background:#fff;font:inherit;padding:0 8px}
 .order small{flex-basis:100%;font-weight:400;color:#5B574E;font-size:12px}
-.up-go{padding:16px 0 4px;border-top:2px dashed #CFC9BA}
-.go-btn{width:100%;min-height:64px;background:#FF5722;color:#2A2A2A;border:2.5px solid #111;box-shadow:6px 6px 0 #111;font:inherit;font-weight:900;font-size:20px;cursor:pointer}
-.go-btn:disabled{background:#E2DDD0;color:#8A8578;box-shadow:none;cursor:not-allowed}
+.up-go{padding-top:20px;padding-bottom:4px}
+.go-btn{width:100%;min-height:64px;background:#FF5722;color:#111;border:2.5px solid #111;border-radius:16px;box-shadow:5px 5px 0 #111;font:inherit;font-weight:900;font-size:20px;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.go-btn:not(:disabled):hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 #111}
+.go-btn:not(:disabled):active{transform:translate(3px,3px);box-shadow:2px 2px 0 #111}
+.go-btn:disabled{background:#E2DDD0;color:#8A8578;border-color:#B8B1A1;box-shadow:none;cursor:not-allowed}
 .go-btn.busy{background:#111;color:#FFE45C;cursor:wait;position:relative}
 .go-btn.busy::after{content:'';display:inline-block;width:16px;height:16px;margin-left:10px;vertical-align:-2px;border:3px solid #FFE45C;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .up-status{margin:12px 0 0;font-size:13px;font-weight:700;min-height:1em}
-.up-status.err{padding:11px 13px;background:#FFE1DA;border:1.5px solid #D7263D;color:#8E1424;font-weight:500}
-.up-sample{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px;padding-top:16px;border-top:2px dashed #CFC9BA}
+.up-status.err{padding:11px 13px;border-radius:10px;background:#FFE1DA;border:1.5px solid #D7263D;color:#8E1424;font-weight:500}
+.up-sample{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;padding-top:18px}
 .up-sample span{grid-column:1/-1;font-size:12px;font-weight:700;color:#5B574E}
-.up-sample a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:2px solid #111;background:transparent;color:#111;text-decoration:none;font-weight:900;font-size:14px}
+.up-sample a{position:relative;display:flex;flex-direction:column;gap:2px;padding:13px 56px 13px 16px;border:2px solid #111;border-radius:14px;background:#fff;color:#111;text-decoration:none;font-size:14px;-webkit-mask:radial-gradient(circle 7px at calc(100% - 46px) 0,#0000 6.5px,#000 7px) top/100% 51% no-repeat,radial-gradient(circle 7px at calc(100% - 46px) 100%,#0000 6.5px,#000 7px) bottom/100% 51% no-repeat;mask:radial-gradient(circle 7px at calc(100% - 46px) 0,#0000 6.5px,#000 7px) top/100% 51% no-repeat,radial-gradient(circle 7px at calc(100% - 46px) 100%,#0000 6.5px,#000 7px) bottom/100% 51% no-repeat}
+.up-sample a b{font-weight:900}
+.up-sample a::before,.up-sample a::after{content:'';position:absolute;left:calc(100% - 53px);width:18px;height:18px;border:2px solid #111;border-radius:50%;box-sizing:border-box;pointer-events:none}
+.up-sample a::before{top:-11px}.up-sample a::after{bottom:-11px}
+.up-sample a i{position:absolute;right:0;top:0;bottom:0;width:44px;display:grid;place-items:center;border-left:1.5px dashed #111;font-style:normal;font-weight:900}
 .up-sample a:hover{background:#FFE45C}
+.up-sample a:focus-visible{outline:none;background:#FFE45C}
 .up-sample small{font-weight:400;font-size:12px;color:#5B574E}
 .up-clear{display:block;margin:14px auto 0;min-height:44px;background:none;border:0;color:#5B574E;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
-@media(max-width:600px){dialog#pick{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;box-shadow:none}.up{padding:16px 16px 28px}.apps{gap:6px}.app{font-size:11px;padding:8px 2px}.ai{width:34px;height:34px}}
+@media(max-width:600px){dialog#pick{width:calc(100% - 16px);max-width:none;max-height:calc(100dvh - 16px);margin:auto;filter:drop-shadow(4px 4px 0 #111)}.up{padding:18px 16px 22px;border-radius:20px}.up>.up-step,.up>.up-go,.up>.up-sample{margin-inline:-16px;padding-inline:16px}.up-step{grid-template-columns:1fr;gap:10px}.up-n{display:none}.up-b h3{margin-top:0}.apps{gap:5px}.app{font-size:11px;padding-top:9px;border-radius:12px;--y:calc(100% - 30px)}.app .ai{width:34px;height:34px;margin-bottom:8px}.app-l{height:30px;font-size:10.5px;line-height:1.1;letter-spacing:-.03em;white-space:normal;text-align:center}.up-sample{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
@@ -218,7 +237,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
         <div class="hw-doc"><span class="hw-doc-h">.txt</span><i class="l"></i><i class="r"></i><i class="l s"></i><i class="r s"></i><i class="l"></i></div>
         <div class="hw-up"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></div>
       </div>
-      <div class="hw-apps"><span class="ai kakao" role="img" aria-label="카카오톡">TALK</span><span class="ai insta" role="img" aria-label="인스타그램 DM">IG</span><span class="ai wa" role="img" aria-label="왓츠앱">WA</span><span class="ai line" role="img" aria-label="라인">LINE</span></div></div>
+      <div class="hw-apps"><img class="ai" src="icons/apps/kakaotalk.svg" alt="카카오톡" width="30" height="30"><img class="ai" src="icons/apps/instagram.svg" alt="인스타그램 DM" width="30" height="30"><img class="ai" src="icons/apps/whatsapp.svg" alt="왓츠앱" width="30" height="30"><img class="ai" src="icons/apps/line.svg" alt="라인" width="30" height="30"></div></div>
       <div class="hw-body"><div><b class="hw-n">01</b><h3><button type="button" class="hw-go" data-open>대화 내보내기 파일 올리기</button></h3></div><span class="hw-ar" aria-hidden="true">→</span></div>
     </li>
     <li class="hw-c hw-2">
@@ -239,18 +258,18 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 
 <dialog id="pick" aria-labelledby="pickT">
   <div class="up">
-    <header class="up-hd"><h2 id="pickT">내 대화 올리기</h2><button class="up-x" type="button" id="pickClose" aria-label="닫기">✕</button></header>
+    <header class="up-hd"><h2 id="pickT">내 대화 올리기</h2><button class="up-x" type="button" id="pickClose" aria-label="닫기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></header>
     <p class="up-lead">기기 안에서만 분석</p>
 
     <!-- 1. 앱 고르기 (값은 숨긴 #uploadFormat에 그대로 들어감) -->
     <section class="up-step"><div class="up-n">1</div><div class="up-b">
       <h3>어떤 앱 대화예요?</h3>
       <div class="apps" role="radiogroup" aria-label="앱 선택">
-        <button type="button" role="radio" aria-checked="true" data-app="auto" class="app"><span class="ai auto">?</span>자동</button>
-        <button type="button" role="radio" aria-checked="false" data-app="kakao" class="app"><span class="ai kakao">TALK</span>카카오톡</button>
-        <button type="button" role="radio" aria-checked="false" data-app="instagram" class="app"><span class="ai insta">IG</span>인스타 DM</button>
-        <button type="button" role="radio" aria-checked="false" data-app="whatsapp" class="app"><span class="ai wa">WA</span>왓츠앱</button>
-        <button type="button" role="radio" aria-checked="false" data-app="line" class="app"><span class="ai line">LINE</span>라인</button>
+        <button type="button" role="radio" aria-checked="true" data-app="auto" class="app"><span class="ai"><img src="icons/apps/auto.svg" alt="" width="40" height="40" draggable="false"></span><span class="app-l">자동</span></button>
+        <button type="button" role="radio" aria-checked="false" data-app="kakao" class="app"><span class="ai"><img src="icons/apps/kakaotalk.svg" alt="" width="40" height="40" draggable="false"></span><span class="app-l">카카오톡</span></button>
+        <button type="button" role="radio" aria-checked="false" data-app="instagram" class="app"><span class="ai"><img src="icons/apps/instagram.svg" alt="" width="40" height="40" draggable="false"></span><span class="app-l">인스타 DM</span></button>
+        <button type="button" role="radio" aria-checked="false" data-app="whatsapp" class="app"><span class="ai"><img src="icons/apps/whatsapp.svg" alt="" width="40" height="40" draggable="false"></span><span class="app-l">왓츠앱</span></button>
+        <button type="button" role="radio" aria-checked="false" data-app="line" class="app"><span class="ai"><img src="icons/apps/line.svg" alt="" width="40" height="40" draggable="false"></span><span class="app-l">라인</span></button>
       </div>
       <details class="up-how" id="how"><summary>대화 파일 내보내는 방법</summary>
         <div class="os" role="tablist" aria-label="기기"><button type="button" role="tab" data-os="ios">아이폰</button><button type="button" role="tab" data-os="android">안드로이드</button><button type="button" role="tab" data-os="pc">PC</button></div>
@@ -282,8 +301,8 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
     </div>
 
     <div class="up-sample"><span>파일 없이 먼저 보기</span>
-      <a href="stats.html?room=group">단톡방 샘플<small>6명 · 야식 원정대</small></a>
-      <a href="stats.html?room=duo">1:1 샘플<small>2명 · 대결 모드</small></a>
+      <a href="stats.html?room=group"><b>단톡방 샘플</b><small>6명 · 야식 원정대</small><i aria-hidden="true">→</i></a>
+      <a href="stats.html?room=duo"><b>1:1 샘플</b><small>2명 · 대결 모드</small><i aria-hidden="true">→</i></a>
     </div>
     <button type="button" id="clearAnalysis" class="up-clear">이 탭에 남은 대화와 분석 결과 지우기</button>
     <button class="vh" id="uploadOpen" type="button" tabindex="-1" aria-hidden="true">upload</button><div id="uploadForm"></div>
@@ -316,6 +335,20 @@ document.getElementById('hwTicket').innerHTML = IB.ticket(Object.assign({ room: 
   const sync = () => { ver.classList.toggle('has-new', !upd.hidden); clearTimeout(timer); st.classList.remove('gone'); if (st.textContent && upd.hidden) timer = setTimeout(() => st.classList.add('gone'), 2600); };
   new MutationObserver(sync).observe(st, { childList: true, characterData: true, subtree: true });
   new MutationObserver(sync).observe(upd, { attributes: true, attributeFilter: ['hidden'] });
+})();
+(function () {
+  const up = document.querySelector('#pick .up'), R = 12, rings = [];
+  const draw = () => {
+    const box = up.getBoundingClientRect(); if (!box.height) return;
+    const ys = [...up.querySelectorAll(':scope > .up-step, :scope > .up-go, :scope > .up-sample')].filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().top - box.top + 1));
+    const g = ys.flatMap((y) => ['radial-gradient(circle ' + R + 'px at 0 ' + y + 'px,#0000 ' + (R - .5) + 'px,#000 ' + R + 'px)', 'radial-gradient(circle ' + R + 'px at 100% ' + y + 'px,#0000 ' + (R - .5) + 'px,#000 ' + R + 'px)']).join(',');
+    up.style.webkitMaskImage = up.style.maskImage = g || 'none';
+    ys.forEach((y, i) => [0, 1].forEach((side) => { const k = i * 2 + side; if (!rings[k]) { rings[k] = document.createElement('i'); rings[k].className = 'up-ring'; rings[k].setAttribute('aria-hidden', 'true'); up.appendChild(rings[k]); }
+      rings[k].style.top = (y - up.clientTop) + 'px'; rings[k].style.left = side ? 'calc(100% + 2.5px)' : '-2.5px'; rings[k].hidden = false; }));
+    rings.slice(ys.length * 2).forEach((r) => { r.hidden = true; });
+  };
+  new ResizeObserver(draw).observe(up);
+  document.getElementById('pick').addEventListener('toggle', draw);
 })();
 const dlg = document.getElementById('pick');
 document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => dlg.showModal()));
