@@ -66,6 +66,7 @@
     '정보 일부 다운로드 → 메시지만': ['Download some info → Messages only', '一部の情報をダウンロード → メッセージのみ'],
     '형식 JSON · 기간 전체 → 요청': ['Format JSON · All time → Request', '形式 JSON · 全期間 → リクエスト'],
     '알림이 오면 .zip 다운로드': ['Download the .zip when notified', '通知が来たら .zip をダウンロード'],
+    '공유 파일을 열 수 없습니다. 파일을 다시 공유하거나 직접 선택해 주세요.': ['Could not open the shared files. Share them again or select them here.', '共有ファイルを開けませんでした。再度共有するか、ここで選択してください。'],
     'Instagram 또는 왓츠앱 ZIP 파일 하나만 선택해 주세요.': ['Select one Instagram or WhatsApp ZIP file.', 'Instagram または WhatsApp の ZIP を1つ選んでください。'],
     'Instagram ZIP 안에 대화방 메시지 파일이 없습니다.': ['The Instagram ZIP contains no conversation files.', 'Instagram の ZIP に会話ファイルがありません。'],
     'Instagram 대화방을 다시 선택해 주세요.': ['Select the Instagram conversation again.', 'Instagram の会話を選び直してください。'],

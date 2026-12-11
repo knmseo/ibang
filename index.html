@@ -255,6 +255,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   }catch(e){fail('이 브라우저에서는 파일 분석을 시작할 수 없습니다.');}
 });
 </script>
+<script src="share-inbox.js?v=1"></script>
 <script>
 /* 대화 올리기 화면 동작 (디자인): 업로드·분석 자체는 아래 기존 스크립트가 그대로 함 */
 (function(){
@@ -307,7 +308,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     $('installApp').hidden=!(deferred&&os==='android'&&(k==='kakao'||k==='whatsapp'||k==='line'));
     check();
   }
-  /* 안드로이드 설치: 설치하면 카톡·왓츠앱·라인 공유 목록에 이방뭐야가 나타남 (공유 받기는 GPT가 붙이는 중) */
+  /* 안드로이드 설치 후 지원하는 파일 공유를 받을 수 있습니다. */
   let deferred=null,installed=matchMedia('(display-mode: standalone)').matches;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;setApp(fmt.value);});
   addEventListener('appinstalled',()=>{deferred=null;installed=true;setApp(fmt.value);IB.toast&&IB.toast('설치했어요');});
@@ -365,6 +366,25 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   });
   IBUpload.caps.instaZip=true;
   setApp('auto');
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('share-worker.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+      IBUpload.caps.share=true;IBUpload.refresh();
+    }).catch(()=>{});
+  }
+  const current=new URL(location.href),shared=current.searchParams.get('shared');
+  if(shared){
+    const receipt=current.searchParams.get('receipt');
+    current.searchParams.delete('shared');current.searchParams.delete('receipt');
+    history.replaceState(history.state,'',current);
+    Promise.resolve().then(()=>shared==='1'?ShareInbox.take(receipt):null).then(files=>{
+      if(!files?.length)throw Error('Share unavailable');
+      IBUpload.setFiles(files,'auto');
+    }).catch(()=>{
+      if(!dlg.open)dlg.showModal();
+      $('uploadForm').hidden=false;
+      status.textContent='공유 파일을 열 수 없습니다. 파일을 다시 공유하거나 직접 선택해 주세요.';
+    }).finally(()=>ShareInbox.prune().catch(()=>{}));
+  }else ShareInbox.prune().catch(()=>{});
 })();
 </script>
 </body>
