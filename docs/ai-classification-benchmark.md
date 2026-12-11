@@ -11,4 +11,15 @@ Run `node ai-shared.test.js --benchmark` with Node 24. The baseline is the exist
 
 The mock applies a fixed 25 ms per request and produces a valid label for each check. Request count fell 55% and 44%. Wire input fell 57% and 45%, and model checks fell 14% and 7%. These are workload-based cost proxies. Provider invoices depend on model, tokenization, schema and prompt overhead, and caching. A live estimate requires actual input, cached input and output usage multiplied by the configured model's prices. This benchmark made zero provider calls and incurred zero provider charges.
 
+## Token and cost estimate
+
+Run `node ai-shared.test.js --benchmark --estimate` with `js-tiktoken` available. The optional pass captures the real Edge Function's provider request using a mocked provider, encodes instructions, evidence and output schema with `o200k_base`, and encodes a complete synthetic label response. The sample prices are $0.40 per million input tokens and $1.60 per million output tokens. Provider framing, caching, reasoning tokens, actual output label mix and retries can change the invoice.
+
+| Fixture | v3 input / output tokens | v4 input / output tokens | Estimated v3 → v4 cost |
+| --- | ---: | ---: | ---: |
+| 240-message synthetic duo | 343,345 / 18,669 | 161,674 / 12,773 | $0.1672 → $0.0851 (49% lower) |
+| 15,101-message generated group | 265,563 / 14,040 | 147,909 / 9,440 | $0.1287 → $0.0743 (42% lower) |
+
+## Evaluation coverage
+
 The engine defines 36 AI rules. The benchmark preserves the selected coverage of 23 and 22 rules on the two fixtures. The unselected candidates include overlong or incomplete evidence and rule sampling caps. A complete transport response does not measure semantic accuracy. Existing engine fixtures cover all 36 rule aggregators, including incomplete evidence. A private, labeled pilot should measure per-rule agreement, false positives, abstentions, p50/p95 elapsed time and billed tokens before drawing production conclusions.

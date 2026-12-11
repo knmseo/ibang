@@ -136,7 +136,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261211-14a"></script>
+<script src="engine.js?v=20261211-suitability1"></script>
 <script src="storage.js?v=20261211-9a"></script>
 <script src="common.js?v=20261211-17a"></script>
 <script src="statviz.js?v=20261211-14a"></script>
@@ -163,7 +163,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   var data;
   try{
     data=await new Promise((resolve,reject)=>{
-      worker=new Worker('analysis-worker.js?v=20261211-14a');
+      worker=new Worker('analysis-worker.js?v=20261211-suitability1');
       worker.onerror=()=>{const e=Error('심사 Worker 오류');reject(e);fail(e.message);};
       worker.onmessage=async ({data:d})=>{
         if(d.error){reject(Error(d.error));fail(d.error);return;}

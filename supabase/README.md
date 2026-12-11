@@ -1,6 +1,6 @@
 # Supabase backend — bounded AI pilot
 Project: cbmilwqzeugfhniqnpxv. Frontend stays on GitHub Pages.
-The operator verified a live v1 synthetic request (HTTP 200). The v2 function must be redeployed; public upload AI remains disabled.
+The operator verified a live v1 synthetic request (HTTP 200). Deploy the current Edge Function to use private v4 shared classification. The public upload path runs locally.
 
 1. Apply `migrations/20261211000100_backend_foundation.sql` via authorized SQL Editor or CLI.
 2. Deploy Edge Function `ai-pilot` with JWT verification enabled.
@@ -8,13 +8,13 @@ The operator verified a live v1 synthetic request (HTTP 200). The v2 function mu
 4. From the GitHub Pages origin, use a trusted test account's access token and public anon/publishable key. Do not share or persist the token. Example browser console (sample chat only):
 
 ```js
-const worker=new Worker('analysis-worker.js?v=20261211-14a');
+const worker=new Worker('analysis-worker.js?v=20261211-suitability1');
 worker.onmessage=({data})=>console.log(data.aiStatus||data.stage||data.done||data.error);
 worker.postMessage({key:'group',db:{serials:{},counter:0},aiPilot:{consent:true,synthetic:true,accessToken:'YOUR_TEST_USER_ACCESS_TOKEN',apikey:'YOUR_PUBLIC_ANON_KEY'}});
 ```
 
 The worker uses a freshly generated synthetic sample, never an uploaded file. Default website analysis does not call AI. Authentication, rate limits (2 calls per user per UTC day; 20 global), request body cap and response ID validation apply. `store:false` is used, not a guarantee of zero provider retention. Do not send actual conversations before participant privacy/consent and deployment review.
-The legacy v1 protocol has six positive-evidence adapters: R012, R028, R029, R031, R033, R055. Candidate selection is bounded, so absent evidence is unknown, not a negative judgment; all partially evaluated rules remain pending for full coverage. The model cannot supply award totals, fabricated IDs, or free-text output. The v2 protocol provides rule-specific evidence plans and local evaluators for all 36 existing AI rules, described below. The issuance table is groundwork only; no public issuance RPC or short links yet.
+The legacy v1 protocol has six positive-evidence adapters: R012, R028, R029, R031, R033, R055. Candidate selection is bounded, so absent evidence is unknown, not a negative judgment; all partially evaluated rules remain pending for full coverage. The model cannot supply award totals, fabricated IDs, or free-text output. The v2 protocol provides rule-specific evidence plans and local evaluators for all 36 existing AI rules, described below.
 
 ## v2: rule-by-rule synthetic testing
 
@@ -24,7 +24,7 @@ The new API accepts `{version:2,rule:"R012",consent:true,synthetic:true,groups:[
 
 For testing a generated sample through the Worker, use:
 ```js
-const worker=new Worker('analysis-worker.js?v=20261211-14a');
+const worker=new Worker('analysis-worker.js?v=20261211-suitability1');
 worker.onmessage=({data})=> {
   if(data.aiPage) console.log('Evidence page',data.aiPage);
   if(data.done) console.log('Result',data.snapshot?.result);
@@ -43,7 +43,7 @@ For additional pages, use `aiPage.nextOffset` and accumulate earlier `aiPage.dec
 - R028/R029/R031/R033/R055 use keyword candidates; positive count rules are conservative (at most one event per participant/session for these rules); their full-coverage status remains pending. R059/R060/R087 retrieve repeated lexical anchors across dates, so they can miss paraphrases. R087 requires an explicit unresolved statement at last observed discussion, not silence; these are observed-evidence estimates. R104 only compares repeated exact normalized delayed-reply text and therefore misses paraphrased excuses.
 - R073 checks first *recorded* token use and distinct reusers, not actual invention. R074 requires independently verified candidate IDs via `dictionaryVerified`; the model alone does not establish dictionary absence. There is no dictionary service or manual verification UI connected yet.
 - Each plan is bounded at 5,000 candidates. Contexts longer than 12 messages or 180 characters per line are unavailable; they are not silently truncated. Ratio/rank evaluators with incomplete or ambiguous candidate coverage remain pending. The exact same room/rule is required for accumulated decisions. Raw evidence and decisions are not persisted in certificate snapshots.
-- Default website analysis still runs locally. No private chat text is sent to OpenAI. This update does not add public AI, short sharing links or global issuance.
+- Default website analysis runs locally. Only the separate private pilot can submit authorized test evidence.
 
 All 36 local evaluator paths have synthetic positive and missing-evidence fixtures. Live v2 model output, Deno deployment and classification accuracy are not yet verified.
 
@@ -67,6 +67,12 @@ The quota is reserved before OpenAI requests; cancellation stops future batches 
 ### Batch recovery
 
 The v3 function requires a label for every submitted candidate ID in its structured model output; the API still returns the same decisions array. It reports output-limit and missing-label failures separately. The test page uses batches of up to 48 groups, continues unaffected batches and splits incomplete responses or retries transient failures with bounded recovery (depth 2). The existing 60-request run cap includes recovery requests; the 120/day server quota is unchanged. Successful decisions remain in memory and are never counted twice. A terminal authorization or quota error stops new requests. Incomplete evidence stays pending. Redeploy the updated function to use the new output schema; no SQL or secret changes are needed.
+
+## Shared classification (v4)
+
+Deploy the updated `ai-pilot` with the existing JWT gateway verification, private-link digest and private v3 quota table. The private page negotiates v3/v4 before presenting the exact plan for approval and checks access again before transmission. Legacy API callers can continue using v1–v3. Keep the private-file flag off unless all participants have consented to the private test. The v4 endpoint does not need a new schema migration or wider access.
+
+Each batch carries up to 48 evidence blocks and 96 semantic checks under the existing byte and request limits. Identical evidence is sent once, common direct-reply and question-answer checks are projected back to rule IDs locally, and distinct questions about an evidence block receive independent labels. See `docs/ai-classification-benchmark.md` for measured request volume, estimated cost and synthetic coverage.
 
 ## Certificate short links
 

@@ -212,6 +212,14 @@ for(let day=0;day<20;day++)for(let i=0;i<12;i++)equalNights.msgs.push({a:i%2,t:d
 const sameBest=E.run(equalNights,{R080:ctx.window.SPEC.R080},ctx.window.TD,{serials:{},counter:0});
 assert.deepEqual(sameBest.people.map(p=>p.rep?.main.s.id),['R080','R080']);
 assert.notEqual(sameBest.people[0].rep.look.serial,sameBest.people[1].rep.look.serial);
+const styleFixture={room:{name:'합성 방'},people:['가','나'],msgs:[]};
+for(let day=0;day<20;day++)for(const hour of [2,18])for(let i=0;i<6;i++){
+  styleFixture.msgs.push({a:0,t:day*1440+hour*60+i,type:'text',text:'며칠 뒤에 확인할게'});
+}
+const styleRules=Object.fromEntries(['R066','R079','R080','R081'].map(id=>[id,{...ctx.window.SPEC[id],type:'인증서'}]));
+const prioritised=E.run(styleFixture,styleRules,ctx.window.TD,{serials:{},counter:0});
+assert.equal(prioritised.people[0].evals.find(e=>e.s.id==='R066').pass,true);
+assert.deepEqual(prioritised.people[0].automatic.map(c=>c.main.s.id),['R080','R081','R079']);
 assert.equal(E.W.margin,.3);assert.equal(E.W.rare,.4);assert.equal(E.W.fun,.3);
 for(const e of diverse.evals.filter(e=>e.pass))assert.equal(Math.abs(e.score-(.3*e.parts.margin+.4*e.parts.rare+.3*e.parts.fun))<1e-9,true);
 for(const opt of E.issuerOptions(diverse,diverseDB)){

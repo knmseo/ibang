@@ -14,3 +14,7 @@ for (const k of ['group','duo']){
 const before=db.counter; const r2=E.run(E.gen(E.ROOMS.group),SPEC,TD,db); console.log('\nre-upload counter',before,'->',db.counter);
 
 require('node:assert/strict').equal(db.counter,before,'same chat must not issue new serials');
+
+const audited=Array.from(require('node:fs').readFileSync(__dirname+'/docs/certificate-criteria-audit.md','utf8')
+  .matchAll(/^\| (R\d{3}) \|/gm),m=>m[1]);
+require('node:assert/strict').deepEqual(audited,Object.keys(SPEC),'audit must cover every active catalog rule');
