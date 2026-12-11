@@ -1022,7 +1022,7 @@
     }
     const look=makeLook(fp,TD,db);
     const card=e=>({main:e,issuer:issuersOf(e.s)[0],versions:[],look:look(typeof e.target==='number'?chat.people[e.target]:e.target,e)});
-    const selectedBy=new Map(),traitsBy=new Map(),themesBy=new Map(),roomIds=new Set(),awardPeople=new Set(),awardThemes=new Set();
+    const selectedBy=new Map(),traitsBy=new Map(),themesBy=new Map(),awardPeople=new Set(),awardThemes=new Set();
     const get=(map,k)=>{if(!map.has(k))map.set(k,new Set());return map.get(k);};
     // Respect already-issued applications when recalculating the same room.
     for(const rows of Object.values(db.applications?.[fp]||{}))if(Array.isArray(rows))for(const r of rows){
@@ -1030,21 +1030,20 @@
       if(prior){get(traitsBy,r.person).add(trait(prior));get(themesBy,r.person).add(theme(prior));}
     }
     function select(pool,award=false){
-      const candidates=pool.filter(e=>!get(traitsBy,e.target).has(trait(e))&&!roomIds.has(e.s.id));
-      const value=e=>e.score-(get(themesBy,e.target).has(theme(e))?0.20:0)-(award&&awardPeople.has(e.target)?0.12:0)-(award&&awardThemes.has(theme(e))?0.12:0);
-      candidates.sort((a,b)=>value(b)-value(a)||sortE(a,b));
+      const candidates=pool.filter(e=>!get(traitsBy,e.target).has(trait(e)));
+      const reuse=e=>Number(get(themesBy,e.target).has(theme(e)))+Number(award&&awardPeople.has(e.target))+Number(award&&awardThemes.has(theme(e)));
+      candidates.sort((a,b)=>b.score-a.score||b.parts.margin-a.parts.margin||reuse(a)-reuse(b)||sortE(a,b));
       const e=candidates[0];if(!e)return null;
-      get(traitsBy,e.target).add(trait(e));get(themesBy,e.target).add(theme(e));roomIds.add(e.s.id);
+      get(traitsBy,e.target).add(trait(e));get(themesBy,e.target).add(theme(e));
       if(!selectedBy.has(e.target))selectedBy.set(e.target,[]);selectedBy.get(e.target).push(e);
       if(award){awardPeople.add(e.target);awardThemes.add(theme(e));}
       return e;
     }
     const passedAll=evals.filter(e=>e.pass),awards=[];
     for(let i=0;i<QUOTAS.commendations;i++){const e=select(passedAll.filter(e=>e.s.type==='표창장'),true);if(e)awards.push(e);}
-    // Round-robin slots: choose the highest-adjusted candidate for each slot,
-    // rotating participant order by strongest available candidate.
+    // Within each round, compare qualified evidence across the available recipients.
     const personal=passedAll.filter(e=>typeof e.target==='number');
-    const order=M.map((_,i)=>i).filter(i=>eligible[i]).sort((a,b)=>Math.max(0,...personal.filter(e=>e.target===b).map(e=>e.score))-Math.max(0,...personal.filter(e=>e.target===a).map(e=>e.score))||a-b);
+    const order=M.map((_,i)=>i).filter(i=>eligible[i]);
     for(const type of ['인증서','질병','인증서','인증서']){
       const remaining=new Set(order);
       while(remaining.size){
@@ -1057,7 +1056,7 @@
       if(best&&['칭호','고발서'].includes(best.s.type))select(personal.filter(e=>e.target===i&&['칭호','고발서'].includes(e.s.type)));
     }
     const people=chat.people.map((name,i)=>{
-      const mine=evals.filter(e=>e.target===i),passed=mine.filter(e=>e.pass).sort(sortE);
+      const mine=evals.filter(e=>e.target===i);
       const res={name,i,eligible:eligible[i],msgs:M[i].msgs,days:M[i].days.size,evals:mine,rep:null,list:[],automatic:[],fallback:null};
       if(!eligible[i]){
         res.fallback={kind:'observer',title:'관찰자 인증서',issuer:'단톡방 인사처',type:'인증서',copy:'말은 적어도 이 방을 끝까지 지켜본 기록을 인증합니다.',stats:[['메시지',M[i].msgs],['활동일',M[i].days.size+'일']],reason:'자격 기준 미달 · 메시지 '+M[i].msgs+'/'+ELIGIBILITY.messages+'개 · 활동 '+M[i].days.size+'/'+ELIGIBILITY.days+'일'};
