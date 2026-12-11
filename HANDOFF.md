@@ -341,3 +341,6 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [func] 웹 버전 `2026.12.11.2`: 256 MiB를 넘는 Instagram ZIP을 파일 선택으로 읽도록 수정. Worker가 디렉터리와 선택한 대화의 범위만 읽으며 단일 파일 ZIP64를 지원합니다. Chromium에서 300 MiB ZIP과 5 GiB ZIP64, Node에서 읽기 범위·손상된 ZIP64 포인터 확인. Android 공유와 WhatsApp의 기존 압축 파일 제한 유지.
 
 - [func] 웹 버전 `2026.12.11.3`: Instagram HTML 메시지의 직접 `_a6-o` 시각과 제목만 있는 안내 상자 지원. 본문이 있는 메시지의 잘못된 날짜는 기존 검증을 유지합니다. 공개 예시 4개 구조 확인, 합성 HTML/ZIP Worker 및 Chromium 390px 전체 흐름 통과. 사용자의 원본 파일은 검증하지 않았습니다.
+
+- [design] 메인 UX: 버전을 로고 옆 티켓 조각 칩으로 옮김(`#siteVersionNumber`/`Check`/`Status`/`Update` id와 기존 버전 스크립트 그대로, 상태는 칩 아래 말풍선, 새 버전이면 칩에 점). 푸터 삭제. "올리고, 넘기고, 받기"를 눌리는 카드 3장으로 다시 그림(01 업로드 창, 02 단톡방 샘플 통계, 03 샘플 인증서) — 업로드 창의 `.steps`/`.apps`와 클래스가 겹치던 문제는 `.hw-*`로 분리.
+- [design] 카카오톡 방 이름 파서(Hans 요청): `parse.js`의 `kakaoHead`/`kakaoFileName`/`kakaoRoomName`. 순서는 내보내기 머리말(`… 님과 카카오톡 대화`, `KakaoTalk Chats with …`, 일본어) → PC 파일 이름(`KakaoTalk_Chat_{방}_{날짜}`) → 사람이 붙인 파일 이름 → 참여자(`가 · 나`, `가, 나 외 N명`). 단톡방 머리말 끝 인원수(`야식 원정대 6`)는 말한 사람 수가 그 이하일 때만 뗌. 안드로이드/iOS 자동 파일 이름(`KakaoTalk_2026…`, `Talk_2026.1.2 …`)은 쓰지 않음. `parse.test.js`에 사례 11개.
