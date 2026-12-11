@@ -371,3 +371,5 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [design] 버전: `YYYY.MM.DD.N` → `MAJOR.MINOR.PATCH`(시작 `1.0.0`), main에 합쳐질 때마다 `.github/workflows/version.yml` + `scripts/stamp-version.js`가 PATCH를 자동으로 올림(3-6 참고, AGENTS.md 규칙도 같이 바꿈). 버전 칩은 로고 옆에서 메인 히어로 오른쪽 아래로 옮기고 말풍선은 위로 열림. `test.js`·`browser-regression.test.js` 버전 형식 검사도 새 형식으로.
 
 - [design] 버전 칩은 다시 로고 옆(말풍선 아래로). 메인은 약관 링크(이용약관·개인정보처리방침·쿠키·문의)를 히어로 오른쪽 아래 고정으로 — 스크롤 없이 보임. 메인 아래 공통 푸터는 `data-no-footer`로 끔(다른 페이지는 그대로).
+
+- [design] NEW 2026 뱃지를 히어로 가운데 카드로. 기울임 세기는 조상 요소의 `data-ib-tilt="도"`로 조절(히어로 4도, 기본 11도). 상세보기를 펼친 카드(`.tk-open`)는 2.5도까지만 기울임.

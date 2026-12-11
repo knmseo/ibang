@@ -269,7 +269,9 @@
   function wake(c) { if (live.indexOf(c) < 0) { live.push(c); c.el.classList.add('tk-live'); } if (!running) { running = true; requestAnimationFrame(step); } }
   function aim(c, px, py) {
     var r = c.rect || (c.rect = c.el.getBoundingClientRect()), u = clamp((px - r.left) / r.width, 0, 1), v = clamp((py - r.top) / r.height, 0, 1);
-    c.ty = (u - 0.5) * 2 * c.max; c.tx = -(v - 0.5) * 2 * c.max; c.u = u; c.v = v;
+    /* 상세보기를 펼친 긴 카드는 조금만 기울임 */
+    var m = c.el.classList.contains('tk-open') ? Math.min(c.max, 2.5) : c.max;
+    c.ty = (u - 0.5) * 2 * m; c.tx = -(v - 0.5) * 2 * m; c.u = u; c.v = v;
   }
   function release(c) { c.tx = 0; c.ty = 0; c.u = 0.5; c.v = 0.5; c.on = false; c.rect = null; wake(c); }
   function step() {
@@ -290,6 +292,7 @@
   }
   function card(el, max) {
     var inner = el.querySelector('.tkx'); if (!inner) return null;
+    var zone = el.closest && el.closest('[data-ib-tilt]'); if (zone && !max) max = +zone.getAttribute('data-ib-tilt') || MAX;
     return el._tilt || (el._tilt = { el: el, inner: inner, glare: inner.querySelector('.tk-glare'), sheen: inner.querySelector('.tk-sheen'), x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, u: 0.5, v: 0.5, on: false, max: max || MAX });
   }
   /* 손가락으로 끌어 기울이기 (3D 보기, 단독 인증서 페이지) */
