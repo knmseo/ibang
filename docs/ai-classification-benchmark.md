@@ -23,3 +23,15 @@ Run `node ai-shared.test.js --benchmark --estimate` with `js-tiktoken` available
 ## Evaluation coverage
 
 The engine defines 36 AI rules. The benchmark preserves the selected coverage of 23 and 22 rules on the two fixtures. The unselected candidates include overlong or incomplete evidence and rule sampling caps. A complete transport response does not measure semantic accuracy. Existing engine fixtures cover all 36 rule aggregators, including incomplete evidence. A private, labeled pilot should measure per-rule agreement, false positives, abstentions, p50/p95 elapsed time and billed tokens before drawing production conclusions.
+
+
+## Private budget mode (v5)
+
+On the same synthetic fixtures, the one-request budget mode selects only a complete bundle of positive-event candidates with enough local evidence to qualify. Eligible certificate breadth drops sharply. These figures compare the workload and illustrate the tradeoff. The test uses a mocked provider and the same tokenizer and example unit prices as above.
+
+| Fixture | v4 → v5 requests | v4 → v5 selected candidates | v4 → v5 rules with selected evidence | v4 → v5 estimated cost |
+| --- | ---: | ---: | ---: | ---: |
+| 240-message synthetic duo | 25 → 1 | 2,643 → 10 | 23 → 1 | $0.0851 → $0.0005 |
+| 15,101-message generated group | 22 → 1 | 1,866 → 10 | 22 → 1 | $0.0743 → $0.0005 |
+
+Labels in these runs are synthetic. A successful live pilot still needs to measure qualified awards, false positives, incomplete evidence and billed cost. Production profitability also requires measured ad revenue per started analysis.

@@ -1,0 +1,81 @@
+/* Ads and measurement run only for production analysis sessions. */
+(function(root){
+'use strict';
+const metricsEndpoint='https://cbmilwqzeugfhniqnpxv.supabase.co/functions/v1/analysis-start';
+const validClient=value=>typeof value==='string'&&/^ca-pub-\d{16}$/.test(value);
+const validUnit=value=>typeof value==='string'&&/^\d{1,16}$/.test(value);
+
+function create(config,live){
+ const client=live&&validClient(config?.adsenseClient)?config.adsenseClient:'';
+ const seen=new WeakSet(),slots=new Map();
+ let scriptAdded=false;
+ function loadScript(){
+  if(scriptAdded)return;
+  const script=document.createElement('script');
+  script.async=true;
+  script.crossOrigin='anonymous';
+  const url=new URL('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js');
+  url.searchParams.set('client',client);
+  script.src=url.href;
+  document.head.append(script);
+  scriptAdded=true;
+ }
+ function mount(element,unit){
+  if(seen.has(element))return;
+  seen.add(element);
+  loadScript();
+  const ad=document.createElement('ins'),placeholder=element.textContent;
+  ad.className='adsbygoogle';
+  ad.style.display='block';
+  ad.dataset.adClient=client;
+  ad.dataset.adSlot=unit;
+  ad.dataset.adFormat='auto';
+  ad.dataset.fullWidthResponsive='true';
+  element.replaceChildren(ad);
+  try{(root.adsbygoogle=root.adsbygoogle||[]).push({});}
+  catch{element.textContent=placeholder;}
+ }
+ const observer=client&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
+  for(const entry of entries){
+   if(!entry.isIntersecting||entry.intersectionRatio<0.5||entry.target.hidden||document.visibilityState!=='visible')continue;
+   const unit=slots.get(entry.target);
+   if(!unit)continue;
+   observer.unobserve(entry.target);
+   slots.delete(entry.target);
+   mount(entry.target,unit);
+  }
+ },{threshold:0.5}):null;
+
+ function observe(cardSlots,banner){
+  if(client&&config.transitionVignette)loadScript();
+  if(!observer)return;
+  for(const [elements,unit] of [[cardSlots,config.statsCardUnit],[[banner],config.bottomBannerUnit]]){
+   if(!validUnit(unit))continue;
+   for(const element of elements){
+    if(!element||seen.has(element)||slots.has(element))continue;
+    slots.set(element,unit);
+    observer.observe(element);
+   }
+  }
+ }
+ async function recordStart(session){
+  if(!live||config?.measureStarts!==true||!session)return;
+  // A separate random ID deduplicates delivery across reloads. The analysis
+  // session ID is used only as a local sessionStorage key and is never sent.
+  const key='ibang-analysis-start:'+session;
+  try{
+   const previous=root.sessionStorage.getItem(key);
+   if(previous==='sent')return;
+   const id=previous||root.crypto.randomUUID();
+   root.sessionStorage.setItem(key,id);
+   const response=await root.fetch(metricsEndpoint,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),credentials:'omit',
+    referrerPolicy:'no-referrer',keepalive:true});
+   if(response.ok)root.sessionStorage.setItem(key,'sent');
+  }catch{}
+ }
+ return {observe,recordStart,transitionVignette:Boolean(client&&config.transitionVignette)};
+}
+const api={create};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.IBStatsMonetization=api;
+})(typeof self!=='undefined'?self:globalThis);
