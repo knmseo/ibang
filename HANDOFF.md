@@ -150,7 +150,7 @@ R076: Hans 승인으로 삭제(다른 ID는 유지). DATA 보류 없음. 활성 
 
 ### 3-6. 사이트 버전
 
-메인에 포함된 공개 버전과 같은 경로의 `version.json` (`{"version":"2026.12.11.1"}`)을 비교합니다. 버전은 한국 시간 `YYYY.MM.DD.N` 형식입니다. `N`은 해당 날짜의 첫 릴리스에서 1, 이후 릴리스마다 증가합니다. 최신 버전은 같은 출처에서 캐시 없이 확인하고 더 높은 버전만 새 버전으로 표시합니다. 웹 업데이트 시 두 값을 함께 갱신하고 작업 보고에 웹 버전과 실제 배포 여부를 적습니다. Supabase 변경은 함수명과 프로토콜 버전 또는 마이그레이션 번호를 별도로 보고합니다.
+버전은 `MAJOR.MINOR.PATCH`(예: `1.0.12`)이고 메인 오른쪽 아래 칩과 `version.json`에 같이 들어갑니다. **main에 무언가 합쳐질 때마다 `.github/workflows/version.yml`이 PATCH를 하나 올리고 `[version] x.y.z` 커밋을 남깁니다** — 직접 숫자를 바꾸지 마세요. 큰 변화로 MINOR나 MAJOR를 올리고 싶으면 `version.json`과 `index.html`의 `#siteVersionNumber`를 `x.y.0` 꼴로 같이 바꾸면 되고, 합쳐지는 순간 `x.y.1`이 됩니다(`node scripts/stamp-version.js --keep`으로 두 곳을 맞출 수 있음). 메인은 같은 출처의 `version.json`을 캐시 없이 읽어 더 높은 버전만 새 버전으로 표시합니다.
 
 ---
 
@@ -367,3 +367,5 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [design] 약관·정책: `terms.html`(이용약관), `privacy.html`(개인정보처리방침, `#cookies` 쿠키·브라우저 저장소, `#ads` 광고). 운영자·문의처는 두 문서와 `site.js` 아래 링크에 있음. 실제 데이터 흐름 기준으로 작성 — 서버에 무언가를 새로 보내거나(광고 포함) 브라우저 저장소 키를 추가하면 이 두 문서도 같이 고쳐야 함. Supabase 리전 국가는 `privacy.html` TODO 주석 자리에 넣기.
 - [design] `site.js`: 모든 페이지에 "본문 바로가기"와 아래 약관 링크. `common.css`에 초점 테두리 공통 규칙. 키보드: 작은 인증서 카드 Enter/Space로 크게 보기, 크게 보기 안 Tab 순환·Esc 닫으면 원래 카드로 초점 복귀, 대결 화면 Enter/Space/→ 다음, 앱 고르기 화살표 이동.
 - TODO(func): 광고 켜기 전 — AdSense 대시보드 "개인정보 보호 및 메시지"에서 유럽 규정 메시지(인증 CMP) 켜기, `privacy.html#ads`에 Google 쿠키·맞춤형 광고 거부 방법 추가, 만 14세 미만 비맞춤 광고 설정. 공유 링크(`ibang_links`)에 보관 기간이나 삭제 경로가 없음 — 삭제 요청 처리 방법 필요.
+
+- [design] 버전: `YYYY.MM.DD.N` → `MAJOR.MINOR.PATCH`(시작 `1.0.0`), main에 합쳐질 때마다 `.github/workflows/version.yml` + `scripts/stamp-version.js`가 PATCH를 자동으로 올림(3-6 참고, AGENTS.md 규칙도 같이 바꿈). 버전 칩은 로고 옆에서 메인 히어로 오른쪽 아래로 옮기고 말풍선은 위로 열림. `test.js`·`browser-regression.test.js` 버전 형식 검사도 새 형식으로.

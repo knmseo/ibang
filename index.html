@@ -41,11 +41,11 @@ h1 span{display:inline-block;margin-left:1.1em}
 @media(max-width:700px){.cta{font-size:22px;min-height:72px;padding:0 26px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.cta-g{width:100%}.fan{margin-top:22px}}
 /* 버전 칩 (디자인 담당) */
 .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
+.ver-dock{position:absolute;right:clamp(12px,2.5vw,28px);bottom:clamp(12px,2.5vw,24px);z-index:20}
 .ver{position:relative;display:inline-flex;flex:none}
 .ver-tag{display:inline-flex;align-items:center;height:30px;background:#FFE45C;color:#111;border:2px solid #111;border-radius:7px;box-shadow:2px 2px 0 #111;font:500 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em;transform:rotate(-3deg)}
 .ver-tag i{align-self:stretch;display:grid;place-items:center;padding:0 7px;border-right:1.5px dashed #111;font:800 11px/1 'Unbounded',sans-serif;font-style:normal}
 .ver-tag b{font-weight:500;padding:0 2px 0 8px}
-.ver-s{display:none;padding:0 2px 0 7px}
 #siteVersionCheck{position:relative;width:26px;height:26px;margin:0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:#111;display:grid;place-items:center;cursor:pointer}
 #siteVersionCheck[hidden]{display:none}
 #siteVersionCheck::after{content:'';position:absolute;inset:-9px}
@@ -53,17 +53,16 @@ h1 span{display:inline-block;margin-left:1.1em}
 #siteVersionCheck:disabled svg{animation:verSpin .8s linear infinite}
 @keyframes verSpin{to{transform:rotate(360deg)}}
 .ver.has-new .ver-tag::after{content:'';position:absolute;top:-5px;right:-5px;width:10px;height:10px;border-radius:50%;background:#FF5722;border:2px solid #111}
-.ver-pop{position:absolute;top:calc(100% + 10px);left:0;z-index:30;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ver-pop{position:absolute;bottom:calc(100% + 10px);right:0;flex-direction:column;align-items:flex-end;z-index:30;display:flex;align-items:center;gap:6px;white-space:nowrap}
 #siteVersionStatus{position:relative;padding:7px 10px;border-radius:8px;background:#111;color:#fff;font-size:12px;font-weight:700;transition:opacity .3s,visibility .3s}
-#siteVersionStatus::before{content:'';position:absolute;top:-5px;left:16px;border:5px solid transparent;border-top:0;border-bottom-color:#111}
+#siteVersionStatus::before{content:'';position:absolute;bottom:-5px;right:16px;border:5px solid transparent;border-bottom:0;border-top-color:#111}
 #siteVersionStatus:empty,#siteVersionStatus.gone{opacity:0;visibility:hidden}
 #siteVersionStatus:empty{display:none}
 #siteVersionUpdate{min-height:32px;padding:0 12px;background:#FF5722;color:#111;border:2px solid #111;box-shadow:2px 2px 0 #111;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 #siteVersionUpdate[hidden]{display:none}
-@media(max-width:700px){.hd-l{gap:10px}.ver-tag b{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.ver-tag:has(.ver-s:not(:empty)) .ver-s{display:block}.ver-tag:not(:has(.ver-s:not(:empty))) b{position:static!important;width:auto;height:auto;clip:auto}}
 .hd .brand span{white-space:nowrap}
-@media(max-width:430px){.hd{gap:8px}.hd-l{gap:8px}.hd .brand{gap:7px}.hd .brand span{font-size:20px}.hd .brand svg{width:32px;height:32px}.ver-tag i{display:none}.ver-s{padding-left:8px}#siteVersionCheck{width:24px;height:24px}.hd .ib-lang button{min-width:29px;padding:0 5px}}
-@media(max-width:380px){.hd .brand span{font-size:19px}.ver-tag{position:relative;cursor:pointer}.ver-s{padding:0 9px}#siteVersionCheck{position:static;width:0;margin:0}#siteVersionCheck svg{display:none}#siteVersionCheck::after{inset:0}#siteVersionCheck:hover{background:transparent}}
+@media(max-width:430px){.hd{gap:8px}.hd-l{gap:8px}.hd .brand{gap:7px}.hd .brand span{font-size:22px}.hd .brand svg{width:34px;height:34px}.hd .ib-lang button{min-width:29px;padding:0 5px}}
+@media(max-width:380px){.hd .brand span{font-size:20px}}
 
 /* 방 선택 시트 */
 /* 대화 올리기 화면 (디자인 담당) */
@@ -191,10 +190,6 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
   <header class="hd">
     <span class="hd-l">
       <a class="brand" href="./" aria-label="이방뭐야 홈"></a>
-      <span class="ver" id="siteVersion">
-        <span class="ver-tag"><i aria-hidden="true">v</i><b id="siteVersionNumber">2026.12.11.5</b><span class="ver-s" aria-hidden="true"></span><button type="button" id="siteVersionCheck" aria-label="최신 버전 확인" title="최신 버전 확인" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.4v3.4h-3.4"/></svg></button></span>
-        <span class="ver-pop"><span id="siteVersionStatus" role="status"></span><button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button></span>
-      </span>
     </span>
     <span class="hd-r"><span data-lang-slot></span><button class="pill" type="button" data-open>인증서 발급받기</button></span>
   </header>
@@ -208,6 +203,12 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
     </div>
   </div>
   <div class="fan" id="fan" aria-hidden="true"></div>
+  <div class="ver-dock">
+    <span class="ver" id="siteVersion">
+      <span class="ver-tag"><i aria-hidden="true">v</i><b id="siteVersionNumber">1.0.0</b><button type="button" id="siteVersionCheck" aria-label="최신 버전 확인" title="최신 버전 확인" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.4v3.4h-3.4"/></svg></button></span>
+      <span class="ver-pop"><span id="siteVersionStatus" role="status"></span><button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button></span>
+    </span>
+  </div>
 </section>
 
 
@@ -311,7 +312,6 @@ addEventListener('load', layFan);
 if (location.hash === '#upload') addEventListener('load', () => document.querySelector('[data-open]').click());
 (function () {
   const ver = document.getElementById('siteVersion'), num = document.getElementById('siteVersionNumber'), st = document.getElementById('siteVersionStatus'), upd = document.getElementById('siteVersionUpdate');
-  const short = ver.querySelector('.ver-s'); short.textContent = num.textContent.trim().replace(/^\d{4}\./, '');
   let timer = 0;
   const sync = () => { ver.classList.toggle('has-new', !upd.hidden); clearTimeout(timer); st.classList.remove('gone'); if (st.textContent && upd.hidden) timer = setTimeout(() => st.classList.add('gone'), 2600); };
   new MutationObserver(sync).observe(st, { childList: true, characterData: true, subtree: true });
@@ -536,7 +536,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   const check=document.getElementById('siteVersionCheck');
   const status=document.getElementById('siteVersionStatus');
   const update=document.getElementById('siteVersionUpdate');
-  const format=/^\d{4}\.\d{2}\.\d{2}\.[1-9]\d{0,3}$/;
+  const format=/^\d+\.\d+\.\d+$/;
 
   async function checkVersion(showStatus){
     if(check.disabled)return;

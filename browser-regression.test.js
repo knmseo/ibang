@@ -83,8 +83,8 @@ async function verify(browser,base,width,archive){
   assert.equal(await openNewVersion.isVisible(),false);
   await checkVersion.click();
   await versionStatusText.getByText('최신 버전입니다.').waitFor();
-  const [year,month,day,revision]=version.split('.');
-  manifest={version:[year,month,day,+revision+1].join('.')};
+  const [major,minor,patch]=version.split('.');
+  manifest={version:[major,minor,+patch+1].join('.')};
   await checkVersion.click();
   await versionStatusText.getByText('새 버전 '+manifest.version).waitFor();
   assert.equal(await versionNumber.textContent(),version);
