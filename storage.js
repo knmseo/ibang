@@ -1,6 +1,6 @@
 /* Local analysis sessions; raw chat is atomically replaced by derived results. */
 (function(root){
-  const TTL=24*60*60*1000, KEY='ibang-session-id', DB='ibang-local-analysis', STORE='sessions';
+  const TTL=24*60*60*1000, KEY='ibang-session-id', POOL_KEY='ibang-session-pool', DB='ibang-local-analysis', STORE='sessions';
   function open(){
     return new Promise((resolve,reject)=>{
       if(!root.indexedDB){reject(Error('IndexedDB를 사용할 수 없습니다.'));return;}
@@ -19,6 +19,10 @@
     });}finally{db.close();}
   }
   function id(){return root.sessionStorage.getItem(KEY);}
+  function pool(){
+    const session=id();
+    return session&&root.sessionStorage.getItem(POOL_KEY)===session+':live'?'live':'test';
+  }
   function get(session){return tx('readonly',(s,done)=>{const r=s.get(session);r.onsuccess=()=>done(r.result);});}
   function remove(session){return tx('readwrite',s=>{s.delete(session);});}
   function prune(){
@@ -35,27 +39,37 @@
     await prune();
     const prev=id(),session=root.crypto.randomUUID?root.crypto.randomUUID():Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
     await tx('readwrite',s=>{s.put({id:session,expiresAt:Date.now()+TTL,...record});});
-    try{root.sessionStorage.setItem(KEY,session);}catch(e){await remove(session);throw e;}
+    const previousPool=root.sessionStorage.getItem(POOL_KEY);
+    try{
+      root.sessionStorage.setItem(POOL_KEY,session+':'+record.pool);
+      root.sessionStorage.setItem(KEY,session);
+    }catch(e){
+      try{
+        if(previousPool===null)root.sessionStorage.removeItem(POOL_KEY);
+        else root.sessionStorage.setItem(POOL_KEY,previousPool);
+      }catch(_){}
+      await remove(session);throw e;
+    }
     root.sessionStorage.removeItem('ibang-upload');
     if(prev&&prev!==session)await remove(prev);
     return session;
   }
-  const storeChat=chat=>storeRecord({raw:chat});
-  const storeSnapshot=snapshot=>storeRecord({snapshot});
+  const storeChat=(chat,pool)=>storeRecord({raw:chat,pool:pool==='live'?'live':'test'});
+  const storeSnapshot=snapshot=>storeRecord({snapshot,pool:'test'});
   function complete(session,snapshot){
     return tx('readwrite',(s,done)=>{
       const r=s.get(session);
       r.onsuccess=()=>{
         const row=r.result;
         if(!row||row.expiresAt<=Date.now()){done(false);return;}
-        if(!row.snapshot)s.put({id:session,expiresAt:Date.now()+TTL,snapshot});
+        if(!row.snapshot)s.put({id:session,expiresAt:Date.now()+TTL,snapshot,pool:row.pool==='live'?'live':'test'});
         done(true);
       };
     });
   }
   async function clear(){
     const session=id();if(session)await remove(session);
-    root.sessionStorage.removeItem(KEY);root.sessionStorage.removeItem('ibang-upload');root.sessionStorage.removeItem('ibang-certificate');
+    root.sessionStorage.removeItem(KEY);root.sessionStorage.removeItem(POOL_KEY);root.sessionStorage.removeItem('ibang-upload');root.sessionStorage.removeItem('ibang-certificate');
   }
-  root.ChatStorage={id,read,storeChat,storeSnapshot,complete,prune,clear};
+  root.ChatStorage={id,pool,read,storeChat,storeSnapshot,complete,prune,clear};
 })(typeof self!=='undefined'?self:this);

@@ -12,12 +12,29 @@ window.IB = Object.assign(window.IB || {}, {
       '<div class="d">' + e(o.doc) + '</div><div class="n">' + e(o.room) + '</div><div class="t">' + e(o.title) + '</div>' +
       '<div class="s"><span>이방뭐야 발급</span><b>#' + o.serial.toLocaleString('ko-KR') + '</b></div></div>';
   },
-  storeChat: function(chat){return ChatStorage.storeChat(chat);},
+  isProductionSite: function(url=location){
+    return url.origin==='https://knmseo.github.io'&&url.pathname.startsWith('/ibang/');
+  },
+  issuancePool: function(room,pool){
+    return room==='upload'&&pool==='live'&&IB.isProductionSite()?'live':'test';
+  },
+  storeChat: function(chat){return ChatStorage.storeChat(chat,IB.issuancePool('upload','live'));},
   sessionId: function(){return ChatStorage.id();},
   readSession: function(){return ChatStorage.read(ChatStorage.id());},
   clearSession: function(){return ChatStorage.clear();},
-  loadDB: function(){try{const d=JSON.parse(localStorage.getItem('ibang-sim-db'));if(d&&d.serials&&Number.isSafeInteger(d.counter))return d;}catch(e){}return {serials:{},counter:38411};},
-  saveDB: function(db){try{localStorage.setItem('ibang-sim-db',JSON.stringify(db));return true;}catch(e){return false;}},
+  loadDB: function(pool){
+    const scope=IB.issuancePool('upload',pool);
+    try{
+      const raw=localStorage.getItem('ibang-issuance-'+scope);
+      const d=JSON.parse(raw??(scope==='test'?localStorage.getItem('ibang-sim-db'):null));
+      if(d&&d.serials&&Number.isSafeInteger(d.counter))return d;
+    }catch(e){}
+    return {serials:{},counter:38411};
+  },
+  saveDB: function(db,pool){
+    const scope=IB.issuancePool('upload',pool);
+    try{localStorage.setItem('ibang-issuance-'+scope,JSON.stringify(db));return true;}catch(e){return false;}
+  },
   room: function () {
     var r = new URLSearchParams(location.search).get('room');
     return r === 'upload' ? 'upload' : r === 'duo' ? 'duo' : 'group';

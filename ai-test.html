@@ -4,7 +4,7 @@
 <body>
 <!-- TODO(design): unlisted operator diagnostic page, no public navigation link. -->
 <main>
-<h1>AI 전체 규칙 테스트</h1>
+<h1>비공개 AI 심사 테스트</h1>
 <p id="access" role="status"></p>
 <fieldset id="auth" hidden><legend>최초 1회 비밀 링크 설정</legend>
 <p><label>Supabase legacy anon JWT <input id="key" type="password" autocomplete="off"></label></p>
@@ -13,6 +13,7 @@
 <p><label>테스트 링크 <textarea id="link" readonly rows="4" cols="45"></textarea></label></p>
 <p>Secret을 저장하고 생성된 링크를 개인적으로 보관하세요.</p></fieldset>
 <fieldset id="setup"><legend>테스트 대화</legend>
+<label><input type="checkbox" id="diagnostic"> 전체 진단 모드 (비용 제한 모드보다 요청이 많음)</label>
 <label>샘플 <select id="sample"><option value="duo">1:1</option><option value="group">단톡방</option><option value="fixture">AI 규칙 검증 샘플</option></select></label>
 <button type="button" id="loadSample">샘플 불러오기</button>
 <p><label>대화 파일 <input type="file" id="files" accept=".txt,.csv,.json,.html,.htm,.zip" multiple></label></p>
@@ -21,12 +22,12 @@
 <p><label><input id="consent" type="checkbox"> 모든 참여자의 명시적 동의를 받았습니다. 일부 대화 후보가 Supabase 및 OpenAI에 전송되며 일부 식별자 치환은 완전한 익명화가 아닙니다.</label></p>
 <button id="loadFile" type="button">파일 읽기 (로컬)</button>
 </fieldset>
-<fieldset id="review" disabled><legend>전체 AI 심사</legend>
+<fieldset id="review" disabled><legend>AI 심사</legend>
 <p id="coverage"></p>
 <details id="details"><summary>전송할 후보 내용 보기</summary><textarea id="payload" rows="14" cols="45" readonly aria-label="전송 후보"></textarea></details>
 <p><label><input id="approve" type="checkbox"> 위 전송 계획을 확인했습니다.</label></p>
-<button id="send" type="button" disabled>36개 AI 규칙 자동 심사</button>
-<p>파일당 최대 60회 요청(복구 포함), 규칙당 최대 120개 후보. 미심사·표본 부족·지원 불가 규칙은 구분해 표시합니다.</p>
+<button id="send" type="button" disabled>AI 심사 시작</button>
+<p>비용 제한 모드는 요청 한 번만 실행합니다. 전체 진단 모드는 파일당 최대 60회 요청(복구 포함)을 사용합니다.</p>
 </fieldset>
 <button id="stop" type="button" disabled>추가 요청 중단</button>
 <p id="status" role="status" aria-live="polite"></p>
@@ -35,10 +36,10 @@
 <button id="finish" type="button" disabled>인증서 결과 보기</button>
 </main>
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261211-suitability1"></script>
-<script src="storage.js?v=20261211-private1"></script>
-<script src="common.js"></script>
-<script src="ai-test.js?v=20261211-private6"></script>
+<script src="engine.js?v=20261211-budget1"></script>
+<script src="storage.js?v=20261211-pools1"></script>
+<script src="common.js?v=20261211-pools1"></script>
+<script src="ai-test.js?v=20261211-budget1"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
@@ -68,11 +69,16 @@ function display(coverage,r=null){
 async function setChat(c,privateFile){
  clear();chat=c;isPrivate=privateFile;
  status('36개 규칙의 후보를 생성하는 중…');await new Promise(resolve=>setTimeout(resolve,0));
- const version=hasKey?await PrivateAI.supportedVersion(key,isPrivate):4;
+ const fullDiagnostic=$('diagnostic').checked;
+ const version=fullDiagnostic?(hasKey?await PrivateAI.supportedVersion(key,isPrivate):4):5;
+ if(version===5&&hasKey){
+   try{await PrivateAI.checkAccess(key,isPrivate,fetch,5);}
+   catch(e){throw Error('비용 제한 서버 확인 실패 · '+e.message);}
+ }
  plan=PrivateAI.makePlan(Engine,chat,isPrivate,version);
  const total=Object.values(plan.coverage).reduce((s,row)=>s+row.selected,0);
  $('coverage').textContent=c.msgs.length+'개 메시지 · '+c.people.length+'명 · 36개 규칙 · 전송 후보 '+total+'개 · 최대 '+plan.batches.length+'회 요청';
- display(plan.coverage);status('심사 준비 완료');
+ display(plan.coverage);status(plan.batches.length?'심사 준비 완료':'예산 안에서 기준을 충족할 수 있는 후보가 없습니다.');
 }
 $('details').ontoggle=()=>{if($('details').open&&plan)$('payload').value=plan.batches.map(b=>JSON.stringify(b,null,2)).join('\n\n');else $('payload').value='';};
 $('loadSample').onclick=()=>action(async()=>{
@@ -91,6 +97,7 @@ $('loadFile').onclick=()=>action(async()=>{
 });
 $('consent').onchange=()=>{if(isPrivate&&!$('consent').checked)clear();sync();};
 $('approve').onchange=sync;
+$('diagnostic').onchange=()=>{if(chat)action(()=>setChat(chat,isPrivate));};
 $('stop').onclick=()=>{stop=true;status('진행 중인 요청 완료 후 중단합니다.');sync();};
 $('send').onclick=()=>action(async()=>{
  if(!plan||!hasKey||!$('approve').checked||used||isPrivate&&!$('consent').checked)throw Error('테스트 링크 또는 전송 동의를 확인하세요.');
@@ -104,13 +111,15 @@ $('send').onclick=()=>action(async()=>{
  result={decisions:outcome.decisions};
  display(outcome.coverage,r);
  $('progress').value=outcome.finished;
- status('완료 '+outcome.finished+' / '+outcome.total+' 배치 · 요청 '+outcome.attempted+'회 · 복구 '+outcome.retries+'회 · 미완료 '+outcome.unresolved+'개 · 보류 '+r.pending.AI.length+'개'+(outcome.error?' · '+outcome.error:outcome.stopped?' · 중단':''));
+ const usage=outcome.usage;
+ const cost=usage?' · 사용량 '+usage.inputTokens+'/'+usage.outputTokens+' 토큰 · 가격 기준 $'+(usage.usdMicros/1000000).toFixed(6)+' USD'+(usage.recorded?'':' (기록 실패)'):'';
+ status('완료 '+outcome.finished+' / '+outcome.total+' 배치 · 요청 '+outcome.attempted+'회 · 복구 '+outcome.retries+'회 · 미완료 '+outcome.unresolved+'개 · 보류 '+r.pending.AI.length+'개'+(outcome.error?' · '+outcome.error:outcome.stopped?' · 중단':'')+cost);
 });
 $('finish').onclick=()=>action(async()=>{
  if(!chat||!result)throw Error('AI 심사 후 결과를 확인하세요.');
- const db=IB.loadDB(),r=Engine.run(chat,SPEC,TD,db,{ai:{decisions:result.decisions}});
+ const db=IB.loadDB('test'),r=Engine.run(chat,SPEC,TD,db,{ai:{decisions:result.decisions}});
  await ChatStorage.storeSnapshot(Engine.snapshot(r,Engine.statsCards(chat,r.c)));
- IB.saveDB(db);key=null;clear();
+ IB.saveDB(db,'test');key=null;clear();
  location.href='certs.html?room=upload&v=20261211-14a';
 });
 sync();

@@ -125,6 +125,8 @@ async function verify(browser,base,width,archive){
   assert.equal(await fullWidth(),true);
   const session=await page.evaluate(()=>ChatStorage.read(ChatStorage.id()));
   assert.equal('raw' in session,false);
+  assert.equal(session.pool,'test');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
   assert.ok(!JSON.stringify(session).includes('Synthetic private fixture'));
   await page.locator('#go').click();
   await page.locator('#skip').click();

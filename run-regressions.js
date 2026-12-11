@@ -5,7 +5,8 @@ const flags=new Set(process.argv.slice(2));
 const all=flags.has('--all'),sql=all||flags.has('--sql'),browser=all||flags.has('--browser');
 const checks=[
  ['test.js'],['parse.test.js'],['zip.test.js'],['ai-shared.test.js'],
- ['short-links.test.js',...(sql?['--sql']:[])],['issuance.test.js',...(sql?['--sql']:[])]
+ ['short-links.test.js',...(sql?['--sql']:[])],['issuance.test.js',...(sql?['--sql']:[])],
+ ['economics.test.js',...(sql?['--sql']:[])]
 ];
 if(browser)checks.push(['android-share.test.js'],['browser-regression.test.js']);
 for(const check of checks){

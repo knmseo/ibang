@@ -89,3 +89,45 @@ Apply `20261211000400_global_issuance.sql` after the foundation migration on sta
 `ibang_issuance_rarity()` returns all 120 active rules. Issuance share is recorded rule issuances divided by all recorded catalog issuances. Room share is distinct rooms that received the rule divided by distinct rooms with any catalog issuance. Rarity is one minus room share. OBS/DEF fallback documents are excluded from both denominators, no record means a null rate when the denominator is zero, and unissued rules have an observed share of zero once data exists. Counts measure recorded issuance, including any authorized additional issuance, so they reflect adoption and allocation as well as eligibility. Keep sample and demo runs out of the live ledger.
 
 Before a live rollout, approve opt-in collection, common key provisioning, timezone and re-export identity behavior, eligible data sources and minimum sample size. Agree on retention and removal procedures, then evaluate whether to integrate empirical rarity into scoring. Public analysis and legacy local numbering use their current behavior until an authorized writer is integrated.
+
+### Test issuance pool
+
+Apply `20261211000500_test_issuance.sql` after the global issuance migration to add the service-only `ibang_record_test_issuance(p_items)` RPC. The trusted test operator uses this endpoint for sample, staging and private pilot results. It uses an independent table and sequence, returning `T-<number>` while the existing production RPC continues to return `G-<number>`. Production rarity reads only the production ledger. Use separate operator HMAC keys for the two environments. Only trusted service clients can write to either global ledger.
+
+## Budgeted private AI (v5)
+
+Apply `20261211000600_private_ai_budget.sql` after the private daily quota migration, then deploy the latest `ai-pilot` with its existing JWT and private-link settings. Configure a structured-output, byte-level model in `AI_BUDGET_MODEL` and its actual uncached and output prices in `AI_BUDGET_INPUT_USD_PER_M` and `AI_BUDGET_OUTPUT_USD_PER_M` in USD per million tokens. For the illustrative prices of 0.40 and 1.60, the 5,000-input and 500-output budget estimates $0.0028. The server rejects configured estimates above $0.003. Compare recorded token usage with the billing statement before any public rollout.
+
+The private test page defaults to the one-request budget mode. It selects complete bundles for minimum-event rules that could qualify and leaves other rules pending. Choose **전체 진단 모드** for existing v3/v4 coverage testing. The budget request has a distinct run ID, at most 18 checks, a conservative request-size check with framing allowance, and no automatic retries. Test charges are recorded in `ibang_budget_ai_runs`. A reservation with blank usage has an unknown cost. Test runs are excluded from the production contribution report.
+
+## Ad placements and production measurement
+
+Apply `20261211000700_analysis_economics.sql` on staging, deploy `analysis-start` with gateway JWT verification disabled, and enable `ECONOMICS_METRICS_ENABLED=true` when ready to collect production start counts. The endpoint accepts only a random request ID from the GitHub Pages origin. Each ID counts once, the intake is rate-limited, and the start receipts are service-readable. A start is a valid production upload entering statistics analysis. The receipt includes no chat fields, names, room keys, or issuance IDs. Demo rooms, private AI sessions and preview builds skip the endpoint.
+
+Set `measureStarts: true` in `stats-monetization-config.js` to send the start event. For live ads, set the approved `adsenseClient`, `statsCardUnit`, and `bottomBannerUnit` and configure the publisher's consent setup. A card or banner gets at most one request when its slot becomes visible. Use the publisher's Vignette setting for the pre-issuance navigation and set `transitionVignette: true` to replace the local preview overlay. The network decides whether the navigation is eligible for an impression. Keep the other Auto ad formats off if the approved placements are limited to these three types.
+
+Read the same UTC period from the analysis ledger, publisher reports, and production billing. Publisher reports supply paid impressions and net publisher earnings. For example, count starts by day using a service account with access to the ledger.
+
+```sql
+select day, count(*) as production_analyses
+from public.ibang_analysis_starts
+group by day order by day;
+```
+
+Run `node unit-economics.js report.json` with the sums for that period. Supply production AI costs and other variable costs in USD. The planned cost is per started analysis, averaged over analyses where AI runs and where it stays local.
+
+```json
+{
+  "productionAnalyses": 1000,
+  "placements": [
+    {"placement": "stats cards", "paidImpressions": 3400, "publisherNetUsd": "6.65"},
+    {"placement": "bottom banner", "paidImpressions": 800, "publisherNetUsd": "1.30"},
+    {"placement": "transition", "paidImpressions": 800, "publisherNetUsd": "2.05"}
+  ],
+  "productionAiUsd": "0",
+  "otherVariableUsd": "1.50",
+  "plannedAiUsdPerAnalysis": "0.003"
+}
+```
+
+Compare actual contribution, break-even AI spend, and projected contribution at the planned spend. Use measured earnings and server usage before deciding on a public AI rollout.

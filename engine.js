@@ -391,6 +391,11 @@
     const p=aiRulePlan(chat,rule),page=p.cases.filter(c=>c.available).slice(offset,offset+limit);
     return {rule,offset,total:p.total,available:p.cases.filter(c=>c.available).length,complete:p.complete,applicable:p.applicable,groups:page.map(({id,kind,person,messages})=>({id,rule,kind,person,messages}))};
   }
+  const AI_MIN_EVENTS = Object.freeze({
+    R012:[5,0],R028:[3,0],R029:[10,5],R031:[5,0],R033:[5,0],
+    R054:[3,0],R055:[10,5],R060:[2,0],R061:[5,0],R107:[3,0]
+  });
+  const aiCountUnit=(rule,c)=>rule==='R012'?c.id:c.session;
   function aiRuleEval(chat,SPEC,rule,decisions,dictionaryVerified=[],prepared){
     const p=aiRulePlan(chat,rule,prepared),s=SPEC[rule];
     if(!s||!p.applicable||!Array.isArray(decisions))return {evals:[],complete:false};
@@ -417,13 +422,12 @@
       const margin=pass?Math.max(0,Math.min(1,Math.log(Math.max(v,thr)/Math.max(1,thr))/Math.log(10))):0;
       evals.push({it:{id:rule,key:'ai:'+rule,scope:typeof target==='number'?'person':'room',kind:rank?'max':'thr',thr,unit,est:evidenceNote},s,target,v,pass,reason:pass?'':'기준 미달',margin,stats,rank});
     };
-    const countRules={R012:[5,0],R028:[3,0],R029:[10,5],R031:[5,0],R033:[5,0],R054:[3,0],R055:[10,5],R060:[2,0],R061:[5,0],R107:[3,0]};
     const ratios={R017:[20,5,25],R018:[20,5,25],R030:[20,10,50],R046:[20,0,95],R048:[5,3,60],R053:[5,3,60],R058:[30,0,90],R059:[5,5,90],R070:[30,0,40],R077:[5,3,60],R100:[20,5,25],R105:[20,5,25],R109:[20,10,50]};
     const rankings=[];
     for(const [subject,cs] of groups){
       const yes=cs.filter(c=>label(c)==='yes'),valid=cs.filter(c=>['yes','no'].includes(label(c))),allKnown=full;
-      if(countRules[rule]){
-        const [min,days]=countRules[rule],bySession=['R028','R029','R031','R033','R054','R055','R061','R107'].includes(rule),count=bySession?distinct(yes,'session'):rule==='R060'?distinct(yes,'session'):yes.length;
+      if(AI_MIN_EVENTS[rule]){
+        const [min,days]=AI_MIN_EVENTS[rule],count=new Set(yes.map(c=>aiCountUnit(rule,c))).size;
         const d=distinct(yes,'day'),pass=count>=min&&d>=days;
         if(pass||allKnown)emit(subject,count,min,'건',pass,[['AI 확인 사건',count+'건'],...(days?[['확인 활동일',d+'일']]:[])]);
       }else if(ratios[rule]){
@@ -1117,6 +1121,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
