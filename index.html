@@ -40,8 +40,11 @@ h1 span{display:inline-block;margin-left:1.1em}
 .badge{position:absolute;right:-26px;top:-18px;padding:8px 12px;background:#FF5CA8;color:#111;border:2px solid #111;font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px;transform:rotate(-14deg)}
 @media(max-width:700px){.cta{font-size:22px;min-height:72px;padding:0 26px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.cta-g{width:100%}.fan{margin-top:22px}}
 /* 버전 칩 (디자인 담당) */
+.hero-legal{position:absolute;right:clamp(10px,2vw,24px);bottom:clamp(10px,2vw,20px);z-index:20;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:4px;border-radius:999px;background:rgba(10,12,40,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hero-legal a{padding:5px 10px;border-radius:999px;color:#fff;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;opacity:.88}
+.hero-legal a:hover{opacity:1;background:rgba(255,255,255,.14)}
+@media(max-width:420px){.hero-legal a{padding:5px 7px;font-size:11px}}
 .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
-.ver-dock{position:absolute;right:clamp(12px,2.5vw,28px);bottom:clamp(12px,2.5vw,24px);z-index:20}
 .ver{position:relative;display:inline-flex;flex:none}
 .ver-tag{display:inline-flex;align-items:center;height:30px;background:#FFE45C;color:#111;border:2px solid #111;border-radius:7px;box-shadow:2px 2px 0 #111;font:500 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em;transform:rotate(-3deg)}
 .ver-tag i{align-self:stretch;display:grid;place-items:center;padding:0 7px;border-right:1.5px dashed #111;font:800 11px/1 'Unbounded',sans-serif;font-style:normal}
@@ -53,16 +56,16 @@ h1 span{display:inline-block;margin-left:1.1em}
 #siteVersionCheck:disabled svg{animation:verSpin .8s linear infinite}
 @keyframes verSpin{to{transform:rotate(360deg)}}
 .ver.has-new .ver-tag::after{content:'';position:absolute;top:-5px;right:-5px;width:10px;height:10px;border-radius:50%;background:#FF5722;border:2px solid #111}
-.ver-pop{position:absolute;bottom:calc(100% + 10px);right:0;flex-direction:column;align-items:flex-end;z-index:30;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ver-pop{position:absolute;top:calc(100% + 10px);left:0;z-index:30;display:flex;align-items:center;gap:6px;white-space:nowrap}
 #siteVersionStatus{position:relative;padding:7px 10px;border-radius:8px;background:#111;color:#fff;font-size:12px;font-weight:700;transition:opacity .3s,visibility .3s}
-#siteVersionStatus::before{content:'';position:absolute;bottom:-5px;right:16px;border:5px solid transparent;border-bottom:0;border-top-color:#111}
+#siteVersionStatus::before{content:'';position:absolute;top:-5px;left:16px;border:5px solid transparent;border-top:0;border-bottom-color:#111}
 #siteVersionStatus:empty,#siteVersionStatus.gone{opacity:0;visibility:hidden}
 #siteVersionStatus:empty{display:none}
 #siteVersionUpdate{min-height:32px;padding:0 12px;background:#FF5722;color:#111;border:2px solid #111;box-shadow:2px 2px 0 #111;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 #siteVersionUpdate[hidden]{display:none}
 .hd .brand span{white-space:nowrap}
-@media(max-width:430px){.hd{gap:8px}.hd-l{gap:8px}.hd .brand{gap:7px}.hd .brand span{font-size:22px}.hd .brand svg{width:34px;height:34px}.hd .ib-lang button{min-width:29px;padding:0 5px}}
-@media(max-width:380px){.hd .brand span{font-size:20px}}
+@media(max-width:430px){.hd{gap:8px}.hd-l{gap:8px}.hd .brand{gap:7px}.hd .brand span{font-size:20px}.hd .brand svg{width:32px;height:32px}.hd .ib-lang button{min-width:29px;padding:0 5px}}
+@media(max-width:380px){.hd .brand span{font-size:19px}.ver-tag i{display:none}}
 
 /* 방 선택 시트 */
 /* 대화 올리기 화면 (디자인 담당) */
@@ -190,6 +193,10 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
   <header class="hd">
     <span class="hd-l">
       <a class="brand" href="./" aria-label="이방뭐야 홈"></a>
+      <span class="ver" id="siteVersion">
+        <span class="ver-tag"><i aria-hidden="true">v</i><b id="siteVersionNumber">1.0.1</b><button type="button" id="siteVersionCheck" aria-label="최신 버전 확인" title="최신 버전 확인" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.4v3.4h-3.4"/></svg></button></span>
+        <span class="ver-pop"><span id="siteVersionStatus" role="status"></span><button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button></span>
+      </span>
     </span>
     <span class="hd-r"><span data-lang-slot></span><button class="pill" type="button" data-open>인증서 발급받기</button></span>
   </header>
@@ -203,12 +210,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
     </div>
   </div>
   <div class="fan" id="fan" aria-hidden="true"></div>
-  <div class="ver-dock">
-    <span class="ver" id="siteVersion">
-      <span class="ver-tag"><i aria-hidden="true">v</i><b id="siteVersionNumber">1.0.1</b><button type="button" id="siteVersionCheck" aria-label="최신 버전 확인" title="최신 버전 확인" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.4v3.4h-3.4"/></svg></button></span>
-      <span class="ver-pop"><span id="siteVersionStatus" role="status"></span><button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button></span>
-    </span>
-  </div>
+  <nav class="hero-legal" aria-label="약관과 정책" data-no-footer><a href="terms.html">이용약관</a><a href="privacy.html">개인정보처리방침</a><a href="privacy.html#cookies">쿠키</a><a href="mailto:kimanseo@snu.ac.kr">문의</a></nav>
 </section>
 
 
