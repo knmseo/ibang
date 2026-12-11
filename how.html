@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common.css?v=20261211-legal1">
 <link rel="stylesheet" href="ticket.css?v=20261211-12a">
 <style>
 body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
@@ -89,7 +89,7 @@ body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
 @media(max-width:700px){.hd .brand span{font-size:22px}.hd .brand svg{width:34px;height:34px}.pill{display:none}.how h1{margin-bottom:26px}}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261211-how1"></script>
+<script src="i18n.js?v=20261211-legal1"></script>
 </head>
 <body>
 <header class="hd">
@@ -125,12 +125,13 @@ body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261211-pools1"></script>
 <script src="data.js?v=20261211-11a"></script>
-<script src="ticket.js?v=20261211-17a"></script>
+<script src="ticket.js?v=20261211-legal1"></script>
 <script>
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const f = TD.finishes.find((x) => x[0] === '골드 포일') || TD.finishes[0];
 document.getElementById('hwTicket').innerHTML = IB.ticket({ room: '야식 원정대', compact: true, issuer: '답장속도측정소', type: '표창장', title: '칼답 마스터 표창장', name: '하린', rid: 'R043',
   stats: [['답장 중앙값', '1분'], ['응답 수', '2,140건'], ['5분 내 답장', '81%'], ['순위', '6명 중 1위']], look: { finish: f[0], bg: f[1], holo: f[2], ink: f[3], noise: 61, edge: 1, serial: 38433 } });
 </script>
+<script src="site.js?v=20261211-legal1"></script>
 </body>
 </html>

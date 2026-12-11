@@ -97,7 +97,7 @@
     prev.addEventListener('click', function () { show(i - 1); });
     skip.addEventListener('click', function () { show(n); });
     stage.addEventListener('click', function () { if (i < n) show(i + 1); });
-    stage.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
+    stage.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (i < n) show(i + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); show(i - 1); } });
     show(-1);
   };
 })();
