@@ -137,8 +137,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 
 <script src="data.js?v=20261211-11a"></script>
 <script src="engine.js?v=20261211-suitability1"></script>
-<script src="storage.js?v=20261211-9a"></script>
-<script src="common.js?v=20261211-17a"></script>
+<script src="storage.js?v=20261211-pools1"></script>
+<script src="common.js?v=20261211-pools1"></script>
 <script src="statviz.js?v=20261211-14a"></script>
 <script src="capture.js?v=20261211-16a"></script>
 <script>
@@ -159,11 +159,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   var worker, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
   function ready(){if(!rendered||!finished)return;syncAds();bar.style.width='100%';stage.textContent='심사 완료 · '+N+'명';btn.disabled=false;btn.textContent='인증서 보러 가기 →';btn.onclick=async()=>{if(navigating)return;navigating=true;btn.disabled=true;try{if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}if(!openTransition())location.href='certs.html?room='+key+'&v=20261211-14a';}catch(e){navigating=false;fail(e.message);}};}
-  var session=key==='upload'?IB.sessionId():null;
+  var session=key==='upload'?IB.sessionId():null,pool=IB.issuancePool(key,ChatStorage.pool());
   var data;
   try{
     data=await new Promise((resolve,reject)=>{
-      worker=new Worker('analysis-worker.js?v=20261211-suitability1');
+      worker=new Worker('analysis-worker.js?v=20261211-pools1');
       worker.onerror=()=>{const e=Error('심사 Worker 오류');reject(e);fail(e.message);};
       worker.onmessage=async ({data:d})=>{
         if(d.error){reject(Error(d.error));fail(d.error);return;}
@@ -174,7 +174,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
             if(d.version!==E.SNAPSHOT_VERSION)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(!d.cached){
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==E.SNAPSHOT_VERSION||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
-              if(!IB.saveDB(d.db))throw Error('발급 기록을 저장할 수 없어요.');
+              if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
               if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot)))throw Error('분석 세션이 만료되었어요.');
             }
             if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('분석 결과가 저장되지 않았습니다. 대화 파일을 다시 올려 주세요.');}
@@ -182,7 +182,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
           }catch(e){reject(e);fail(e.message);}
         }
       };
-      worker.postMessage({key,session,db:IB.loadDB()});
+      worker.postMessage({key,session,db:IB.loadDB(pool)});
     });
   }catch(e){fail(e.message);return;}
   var N=data[0].people,room={name:data[0].room};

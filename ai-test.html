@@ -36,8 +36,8 @@
 </main>
 <script src="data.js?v=20261211-11a"></script>
 <script src="engine.js?v=20261211-suitability1"></script>
-<script src="storage.js?v=20261211-private1"></script>
-<script src="common.js"></script>
+<script src="storage.js?v=20261211-pools1"></script>
+<script src="common.js?v=20261211-pools1"></script>
 <script src="ai-test.js?v=20261211-private6"></script>
 <script>
 (function(){
@@ -108,9 +108,9 @@ $('send').onclick=()=>action(async()=>{
 });
 $('finish').onclick=()=>action(async()=>{
  if(!chat||!result)throw Error('AI 심사 후 결과를 확인하세요.');
- const db=IB.loadDB(),r=Engine.run(chat,SPEC,TD,db,{ai:{decisions:result.decisions}});
+ const db=IB.loadDB('test'),r=Engine.run(chat,SPEC,TD,db,{ai:{decisions:result.decisions}});
  await ChatStorage.storeSnapshot(Engine.snapshot(r,Engine.statsCards(chat,r.c)));
- IB.saveDB(db);key=null;clear();
+ IB.saveDB(db,'test');key=null;clear();
  location.href='certs.html?room=upload&v=20261211-14a';
 });
 sync();
