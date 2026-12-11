@@ -19,18 +19,26 @@ function serve(){
   }catch{res.writeHead(404);res.end();}
  });
 }
-function instagramFixture(directory,prefix){
+function instagramFixture(directory,prefix,preferredHTML=false){
  const start=new Date(2026,1,10,2).getTime();
- const make=(title,days)=>Buffer.from(JSON.stringify({
+ const make=(title,days)=>({
   title,participants:[{name:'Fixture A'},{name:'Fixture B'}],
   messages:Array.from({length:days*40},(_,i)=>({
    sender_name:i%2?'Fixture B':'Fixture A',
    timestamp_ms:start+Math.floor(i/40)*86400000+i%40*60000,content:'Synthetic private fixture ㅋㅋ ㅋ'
   }))
- }));
+ });
+ const data=make('Preferred fixture',6);
+ const notice='<div class="_a6-g"><h2 class="_a6-h">Synthetic export notice</h2></div>';
+ const html=data.messages.map(m=>{
+  const day=new Date(m.timestamp_ms),minute=String(day.getMinutes()).padStart(2,'0');
+  return '<div class="_a6-g"><h2 class="_a6-h _a6-i">'+m.sender_name+'</h2>'+
+   '<div class="_a6-p">'+m.content+'</div><div class="_a6-o">Feb '+day.getDate()+', 2026 2:'+minute+' am</div></div>';
+ }).join('');
+ const chosen=preferredHTML?Buffer.from('<title>'+data.title+'</title>'+notice+html):Buffer.from(JSON.stringify(data));
  return sparseZIP([
-  {name:'your_instagram_activity/messages/inbox/chosen_1/message_1.json',bytes:make('Preferred fixture',6),method:8},
-  {name:'your_instagram_activity/messages/inbox/other_2/message_1.json',bytes:make('Other fixture',1)}
+  {name:'your_instagram_activity/messages/inbox/chosen_1/message_1.'+(preferredHTML?'html':'json'),bytes:chosen,method:8},
+  {name:'your_instagram_activity/messages/inbox/other_2/message_1.json',bytes:Buffer.from(JSON.stringify(make('Other fixture',1)))}
  ],directory,prefix);
 }
 async function verify(browser,base,width,archive){
@@ -167,7 +175,7 @@ async function main(){
   browser=await chromium.launch({executablePath:process.env.IBANG_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
   const base='http://127.0.0.1:'+server.address().port+'/ibang/';
   await verify(browser,base,1280,instagramFixture(fixtures,5*1024**3));
-  await verify(browser,base,390,instagramFixture(fixtures,300*1024**2));
+  await verify(browser,base,390,instagramFixture(fixtures,300*1024**2,true));
  }finally{
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));

@@ -186,8 +186,15 @@ function instagramHTML(files){
       const modern=hasClass(n,'_a6-g'),legacy=hasClass(n,'pam')&&hasClass(n,'_2lej');
       if(!modern&&!legacy)return;
       const sender=htmlFind(n,x=>modern?hasClass(x,'_a6-h'):hasClass(x,'_2lel')&&hasClass(x,'_2lek'));
-      const dateNode=htmlFind(n,x=>modern?hasClass(x,'_a72d'):hasClass(x,'_2lem'));
+      const dateNode=modern
+        ? htmlFind(n,x=>hasClass(x,'_a72d'))||n.children.find(x=>hasClass(x,'_a6-o'))
+        : htmlFind(n,x=>hasClass(x,'_2lem'));
       const body=htmlFind(n,x=>modern?hasClass(x,'_a6-p'):hasClass(x,'_2let'));
+      // Export notices use the message box style but contain only a heading.
+      if(modern&&!body&&!dateNode&&sender?.tag==='h2'&&!hasClass(sender,'_a6-i')){
+        const content=n.children.filter(x=>isNode(x)||x.trim());
+        if(content.length===1&&content[0]===sender)return;
+      }
       if(!sender||!dateNode||!body){invalid++;return;}
       const person=clean(htmlText(sender)).trim(),t=metaDate(htmlText(dateNode));
       if(t===null||!person){invalid++;return;}
