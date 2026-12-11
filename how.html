@@ -6,19 +6,19 @@
 <title>사용법 · 이방뭐야</title>
 <meta name="description" content="대화 파일을 올리고, 통계 카드를 넘겨 보고, 사람별 인증서를 받으세요.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#272727">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261211-legal1">
-<link rel="stylesheet" href="ticket.css?v=20261211-12a">
+<link rel="stylesheet" href="common.css?v=20261211-pal1">
+<link rel="stylesheet" href="ticket.css?v=20261211-pal1">
 <style>
-body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
+body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;max-width:1520px;margin:0 auto;padding:22px max(4vw,18px);box-sizing:border-box}
 .hd .brand{color:#fff}.hd .brand svg{width:42px;height:42px}.hd .brand span{font-size:26px;white-space:nowrap}
 .hd-r{display:flex;align-items:center;gap:12px}
-.pill{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;background:#FFE45C;color:#111;border:2px solid #111;font-size:14px;font-weight:800;text-decoration:none;box-shadow:3px 3px 0 #111}
+.pill{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;background:#FFE45C;color:#272727;border:2px solid #272727;font-size:14px;font-weight:800;text-decoration:none;box-shadow:3px 3px 0 #272727}
 .ai{display:block}
 /* 올리고, 넘기고, 받기 (디자인 담당) */
 .how{max-width:1240px;margin:0 auto;padding:28px max(4vw,18px) 110px}
@@ -28,7 +28,7 @@ body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
 .hw-c:hover{transform:translateY(-4px);border-color:#4A4A4A}
 .hw-c:focus-within{outline:3px solid #FFE45C;outline-offset:3px}
 .hw-art{position:relative;height:230px;overflow:hidden;flex:none}
-.hw-1 .hw-art{background:#1F3FFF}.hw-2 .hw-art{background:#FF5722}.hw-3 .hw-art{background:#FFE45C}
+.hw-1 .hw-art{background:#004BFA}.hw-2 .hw-art{background:#F86227}.hw-3 .hw-art{background:#FFE45C}
 .hw-stage{position:absolute;left:50%;top:50%;width:300px;height:230px;margin:-115px 0 0 -150px}
 :lang(ko) .hw h3{word-break:keep-all;overflow-wrap:normal}
 .hw-body>div{min-width:0}
@@ -37,32 +37,32 @@ body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
 .hw h3{margin:0;overflow-wrap:anywhere;font-size:20px;font-weight:900;letter-spacing:-.03em;line-height:1.3}
 .hw-go{all:unset;cursor:pointer;color:inherit}
 .hw-go::after{content:'';position:absolute;inset:0;z-index:3}
-.hw-ar{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid #3A3A3A;display:grid;place-items:center;font-weight:900;font-size:17px;transition:background .2s,color .2s,border-color .2s}
-.hw-c:hover .hw-ar{background:#FFE45C;border-color:#FFE45C;color:#111}
+.hw-ar{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid #272727;display:grid;place-items:center;font-weight:900;font-size:17px;transition:background .2s,color .2s,border-color .2s}
+.hw-c:hover .hw-ar{background:#FFE45C;border-color:#FFE45C;color:#272727}
 /* 01 */
-.hw-doc{position:absolute;left:78px;top:34px;width:128px;height:158px;padding:30px 12px 0;box-sizing:border-box;background:#fff;border:2px solid #111;border-radius:10px;box-shadow:5px 5px 0 #111;transform:rotate(-6deg);display:flex;flex-direction:column;gap:9px;transition:transform .3s ease}
-.hw-doc-h{position:absolute;left:0;right:0;top:0;height:20px;padding:0 9px;border-bottom:1.5px dashed #111;font:500 10px/20px 'JetBrains Mono',monospace;color:#111}
+.hw-doc{position:absolute;left:78px;top:34px;width:128px;height:158px;padding:30px 12px 0;box-sizing:border-box;background:#fff;border:2px solid #272727;border-radius:10px;box-shadow:5px 5px 0 #272727;transform:rotate(-6deg);display:flex;flex-direction:column;gap:9px;transition:transform .3s ease}
+.hw-doc-h{position:absolute;left:0;right:0;top:0;height:20px;padding:0 9px;border-bottom:1.5px dashed #272727;font:500 10px/20px 'JetBrains Mono',monospace;color:#272727}
 .hw-doc i{display:block;height:11px;border-radius:6px;background:#E6E2D6;width:70%}
 .hw-doc i.r{align-self:flex-end;background:#FEE500}
 .hw-doc i.s{width:44%}
-.hw-up{position:absolute;left:180px;top:22px;width:52px;height:52px;border-radius:50%;background:#FF5722;border:2px solid #111;box-shadow:3px 3px 0 #111;display:grid;place-items:center;transition:transform .3s ease}
+.hw-up{position:absolute;left:180px;top:22px;width:52px;height:52px;border-radius:50%;background:#F86227;border:2px solid #272727;box-shadow:3px 3px 0 #272727;display:grid;place-items:center;transition:transform .3s ease}
 .hw-1:hover .hw-doc{transform:rotate(-2deg) translateY(-6px)}
 .hw-1:hover .hw-up{transform:translateY(-8px)}
 .hw-apps{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
-.hw-apps .ai{width:30px;height:30px;display:block;filter:drop-shadow(1.5px 1.5px 0 #111)}
+.hw-apps .ai{width:30px;height:30px;display:block;filter:drop-shadow(1.5px 1.5px 0 #272727)}
 /* 02 */
-.hw-card{position:absolute;left:86px;top:30px;width:128px;height:170px;box-sizing:border-box;border:2px solid #111;border-radius:14px;box-shadow:5px 5px 0 #111;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.hw-card.back{background:#111;color:#FFE45C;transform:rotate(9deg) translate(26px,4px);display:grid;place-items:end start;padding:14px}
+.hw-card{position:absolute;left:86px;top:30px;width:128px;height:170px;box-sizing:border-box;border:2px solid #272727;border-radius:14px;box-shadow:5px 5px 0 #272727;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.hw-card.back{background:#272727;color:#FFE45C;transform:rotate(9deg) translate(26px,4px);display:grid;place-items:end start;padding:14px}
 .hw-card.back b{font:800 22px/1 'Unbounded',sans-serif;letter-spacing:-.04em}
-.hw-card.front{background:#FF4FA3;color:#111;transform:rotate(-5deg);padding:14px 12px}
+.hw-card.front{background:#FF4FA3;color:#272727;transform:rotate(-5deg);padding:14px 12px}
 .hw-card-h{display:block;height:7px;width:62%;border-radius:4px;background:rgba(0,0,0,.55)}
 .hw-card.front b{display:block;margin-top:16px;font:800 27px/1 'Unbounded',sans-serif;letter-spacing:-.05em}
-.hw-dots{display:block;margin-top:16px;height:36px;background:radial-gradient(circle,#111 1.6px,transparent 2px) 0 0/7px 7px}
+.hw-dots{display:block;margin-top:16px;height:36px;background:radial-gradient(circle,#272727 1.6px,transparent 2px) 0 0/7px 7px}
 .hw-card.front em{position:absolute;right:12px;bottom:10px;font:500 10px/1 'JetBrains Mono',monospace;font-style:normal}
 .hw-2:hover .hw-card.front{transform:rotate(-14deg) translate(-38px,6px)}
 .hw-2:hover .hw-card.back{transform:rotate(4deg) translate(30px,-2px)}
 /* 03 */
-.hw-slot{position:absolute;left:40px;right:40px;top:24px;height:16px;border-radius:9px;background:#111;z-index:2}
+.hw-slot{position:absolute;left:40px;right:40px;top:24px;height:16px;border-radius:9px;background:#272727;z-index:2}
 .hw-tk{position:absolute;left:50%;top:32px;width:360px;margin-left:-180px;transform:scale(.46) rotate(2deg);transform-origin:50% 0;transition:transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .hw-3:hover .hw-tk{transform:scale(.46) rotate(-1deg) translateY(36px)}
 @media(max-width:900px){.hw{grid-template-columns:1fr;gap:12px;max-width:620px}.hw-c{flex-direction:row}.hw-art{width:136px;height:auto;min-height:136px}.hw-stage{scale:.56}.hw-apps{display:none}.hw-body{align-items:center;padding:16px 16px 16px 18px}.hw h3{font-size:18px}.hw-ar{width:34px;height:34px;font-size:15px}.hw-c:hover{transform:none}}
@@ -84,12 +84,12 @@ body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
 .hw-apps{position:static;display:flex;gap:8px;margin-top:18px}
 .hw-apps .ai{width:36px;height:36px;filter:drop-shadow(1.5px 1.5px 0 #000)}
 @media(max-width:900px){.hw-apps{margin-top:10px}.hw-apps .ai{width:26px;height:26px}}
-.how .cta{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:40px;min-height:88px;background:#FF5722;color:#111;border:2.5px solid #111;box-shadow:8px 8px 0 #FFE45C;font-weight:900;font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;text-decoration:none}
+.how .cta{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:40px;min-height:88px;background:#F86227;color:#272727;border:2.5px solid #272727;box-shadow:8px 8px 0 #FFE45C;font-weight:900;font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;text-decoration:none}
 .how .cta:active{transform:translate(4px,4px);box-shadow:4px 4px 0 #FFE45C}
 @media(max-width:700px){.hd .brand span{font-size:22px}.hd .brand svg{width:34px;height:34px}.pill{display:none}.how h1{margin-bottom:26px}}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261211-legal1"></script>
+<script src="i18n.js?v=20261211-pal2"></script>
 </head>
 <body>
 <header class="hd">
@@ -102,7 +102,7 @@ body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
     <li class="hw-c hw-1">
       <div class="hw-art"><div class="hw-stage" aria-hidden="true">
         <div class="hw-doc"><span class="hw-doc-h">.txt</span><i class="l"></i><i class="r"></i><i class="l s"></i><i class="r s"></i><i class="l"></i></div>
-        <div class="hw-up"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></div>
+        <div class="hw-up"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#272727" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></div>
       </div></div>
       <div class="hw-body"><div><b class="hw-n">01</b><h3><a class="hw-go" href="./#upload">대화 내보내기 파일 올리기</a></h3><div class="hw-apps"><img class="ai" src="icons/apps/kakaotalk.svg" alt="카카오톡" width="30" height="30"><img class="ai" src="icons/apps/instagram.svg" alt="인스타그램 DM" width="30" height="30"><img class="ai" src="icons/apps/whatsapp.svg" alt="왓츠앱" width="30" height="30"><img class="ai" src="icons/apps/line.svg" alt="라인" width="30" height="30"></div></div><span class="hw-ar" aria-hidden="true">→</span></div>
     </li>
@@ -120,7 +120,7 @@ body{margin:0;background:#111;color:#F4F1E8;overflow-x:clip}
       <div class="hw-body"><div><b class="hw-n">03</b><h3><a class="hw-go" href="certs.html?room=group">사람별 인증서 받기</a></h3></div><span class="hw-ar" aria-hidden="true">→</span></div>
     </li>
   </ol>
-  <a class="cta" href="./#upload">내 대화로 발급받기<svg aria-hidden="true" width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#111" stroke-width="2.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+  <a class="cta" href="./#upload">내 대화로 발급받기<svg aria-hidden="true" width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#272727" stroke-width="2.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
 </main>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261211-pools1"></script>
