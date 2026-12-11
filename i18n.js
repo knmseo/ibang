@@ -35,6 +35,12 @@
     '카카오톡': ['KakaoTalk', 'カカオトーク'], '인스타그램 DM': ['Instagram DM', 'Instagram DM'], '인스타 DM': ['Instagram DM', 'インスタDM'],
     '인스타그램': ['Instagram', 'Instagram'], '왓츠앱': ['WhatsApp', 'WhatsApp'], '라인': ['LINE', 'LINE'],
     '닫기': ['Close', '閉じる'], '취소': ['Cancel', 'キャンセル'],
+    '버전': ['Version', 'バージョン'],
+    '최신 버전 확인': ['Check for updates', '更新を確認'],
+    '최신 버전입니다.': ['You’re up to date.', '最新バージョンです。'],
+    '버전을 확인할 수 없어요.': ['Could not check for updates.', '更新を確認できませんでした。'],
+    '새 버전 {version}': ['New version {version}', '新バージョン {version}'],
+    '새 버전 열기': ['Open new version', '新しいバージョンを開く'],
     // 업로드
     '내 대화 올리기': ['Upload my chat', 'トークをアップ'],
     '기기 안에서만 분석': ['Analyzed on your device only', '端末の中だけで分析'],
