@@ -4,6 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const {zip}=require('./zip.test');
+const {version}=require('./version.json');
 
 function serve(){
  const mime={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'application/manifest+json'};
@@ -56,10 +57,48 @@ async function verify(browser,base,width){
   sealed.set(code,payload.payload);
   return route.fulfill({status:201,json:{code}});
  });
+ let manifest={version},versionStatus=200,versionRequests=0;
+ await page.route('**/version.json',route=>{
+  versionRequests++;
+  return route.fulfill({status:versionStatus,json:manifest});
+ });
  const fullWidth=async()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
  try{
   await page.goto(base+'index.html?lang=ko');
   assert.equal(await fullWidth(),true);
+  const versionNumber=page.locator('#siteVersionNumber'),checkVersion=page.locator('#siteVersionCheck');
+  const versionStatusText=page.locator('#siteVersionStatus'),openNewVersion=page.locator('#siteVersionUpdate');
+  assert.equal(await versionNumber.textContent(),version);
+  await page.waitForFunction(()=>!document.querySelector('#siteVersionCheck').disabled);
+  assert.equal(versionRequests,1);
+  assert.equal(await openNewVersion.isVisible(),false);
+  await checkVersion.click();
+  await versionStatusText.getByText('최신 버전입니다.').waitFor();
+  const [year,month,day,revision]=version.split('.');
+  manifest={version:[year,month,day,+revision+1].join('.')};
+  await checkVersion.click();
+  await versionStatusText.getByText('새 버전 '+manifest.version).waitFor();
+  assert.equal(await versionNumber.textContent(),version);
+  assert.equal(new URL(page.url()).searchParams.has('v'),false);
+  await Promise.all([
+   page.waitForURL(url=>url.searchParams.get('v')===manifest.version),
+   openNewVersion.click()
+  ]);
+  assert.equal(new URL(page.url()).searchParams.get('lang'),'ko');
+  await versionStatusText.getByText('새 버전 '+manifest.version).waitFor();
+  manifest={version:'invalid'};
+  await checkVersion.click();
+  await versionStatusText.getByText('버전을 확인할 수 없어요.').waitFor();
+  assert.equal(await openNewVersion.isVisible(),false);
+  versionStatus=503;
+  await page.goto(base+'index.html?lang=en');
+  await page.waitForFunction(()=>!document.querySelector('#siteVersionCheck').disabled);
+  assert.equal(await versionNumber.textContent(),version);
+  assert.equal(await versionStatusText.textContent(),'');
+  await page.getByRole('button',{name:'Check for updates'}).click();
+  await versionStatusText.getByText('Could not check for updates.').waitFor();
+  await page.goto(base+'index.html?lang=ko');
+
   await page.locator('[data-open]:visible').first().click();
   await page.locator('[data-app="instagram"]').click();
   assert.match(await page.locator('#uploadFiles').getAttribute('accept'),/\.zip/);
@@ -114,7 +153,7 @@ async function verify(browser,base,width){
   await page.locator('#headline').getByText(/Legacy fixture/).waitFor();
   assert.equal(publicAI,0);
   assert.deepEqual(errors,[]);
-  console.log('Upload, stats, certificate, short/legacy links and public AI isolation passed at '+width+'px');
+  console.log('Version check, upload, stats, certificates, links and public AI isolation passed at '+width+'px');
  }finally{await page.close();}
 }
 async function main(){
