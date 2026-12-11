@@ -386,3 +386,19 @@ assert.throws(()=>P.parse([{name:'message_1.html',text:meta1},{name:'message_1.h
 assert.throws(()=>P.parse([{name:'message_1.html',text:meta1},{name:'message_2.json',text:'{}'}],'instagram'));
 assert.throws(()=>P.parse(mk(meta1,'message_1.html'),'kakao'));
 console.log('Instagram HTML parser fixtures passed');
+
+/* 카카오톡 방 이름 */
+const kBody='2026년 1월 2일 오전 9:00, 가 : 안녕\n2026년 1월 2일 오전 9:01, 나 : 반가워\n';
+const kRoom=(text,name)=>P.parse(mk(text,name),'kakao').room.name;
+assert.equal(kRoom('﻿지우 님과 카카오톡 대화\n저장한 날짜 : 2026-01-03 10:00:00\n\n'+kBody),'지우');
+assert.equal(kRoom('야식 원정대 6 님과 카카오톡 대화\n저장한 날짜 : 2026년 1월 3일 오전 10:00\n\n'+kBody,'KakaoTalk_20260103_1000_12_345_group.txt'),'야식 원정대');
+assert.equal(kRoom('방 2 님과 카카오톡 대화\n'+kBody),'방 2');
+assert.equal(kRoom('가, 나, 다, 라 님과 카카오톡 대화\n'+kBody),'가, 나 외 2명');
+assert.equal(kRoom('KakaoTalk Chats with Jiwoo\nDate Saved : 2026-01-03 10:00:00\n\n'+kBody),'Jiwoo');
+assert.equal(kRoom(kBody,'KakaoTalk_20260102_0930_12_345_group.txt'),'가 · 나');
+assert.equal(kRoom(kBody,'Talk_2026.1.2 09:30-1.txt'),'가 · 나');
+assert.equal(kRoom(kBody,'대학 동기.txt'),'대학 동기');
+assert.equal(kRoom(kBody+'2026년 1월 2일 오전 9:02, 다 : 나도\n','KakaoTalk_Chats_2026-01-03_10.00.00.txt'),'가, 나 외 1명');
+assert.equal(kRoom('Date,User,Message\n2026-01-02 09:00:00,가,안녕\n2026-01-02 09:01:00,나,반가워','KakaoTalk_Chat_우리 가족_2026-01-03-10-00-00.csv'),'우리 가족');
+assert.equal(P.kakaoFileName('KakaoTalk_Chat_야식 원정대.txt'),'야식 원정대');
+console.log('KakaoTalk room name fixtures passed');

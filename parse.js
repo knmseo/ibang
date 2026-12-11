@@ -234,6 +234,37 @@ function instagram(files){
   }
   return {rows,name};
 }
+/* 카카오톡 방 이름: 내보내기 머리말 → PC 파일 이름 → 사람이 붙인 파일 이름 → 참여자 */
+const KAKAO_HEAD=[
+  /^(.+?)\s*님과\s*카카오톡\s*대화$/,
+  /^(.+?)\s*카카오톡\s*대화$/,
+  /^KakaoTalk\s+Chats?\s+with\s+(.+?)$/i,
+  /^Chats?\s+with\s+(.+?)\s+(?:on|in)\s+KakaoTalk$/i,
+  /^(.+?)\s*(?:さん)?との(?:カカオトーク|KakaoTalk)(?:の)?(?:トーク|会話|チャット)?(?:履歴)?$/i
+];
+function kakaoHead(s){
+  const top=clean(s).split(/\r?\n/,8).map(l=>l.trim()).filter(Boolean).slice(0,3);
+  for(const l of top)for(const re of KAKAO_HEAD){const m=l.match(re);if(m&&m[1].trim())return m[1].trim();}
+  return '';
+}
+function kakaoFileName(fileName){
+  const b=clean(fileName).replace(/^.*[\\/]/,'').replace(/\.[^.]+$/,'').trim();
+  const pc=b.match(/^KakaoTalk_?Chat_(.+?)(?:_\d{4}-\d{2}-\d{2}(?:[-_ ]\d{1,2}){2,3})?$/i);
+  if(pc)return pc[1].trim();
+  if(!b||/^(?:kakao\s*talk|talk_|chat|message|export|대화|카카오톡\s*대화)/i.test(b)||/\d{6,}|\d{4}[.\-_]\d{1,2}[.\-_]\d{1,2}/.test(b)||!/[\p{L}]/u.test(b))return '';
+  return b;
+}
+function kakaoRoomName(head,people){
+  let n=clean(head).replace(/^["'“”‘’「『]+|["'“”‘’」』]+$/g,'').replace(/\s+/g,' ').trim();
+  const count=n.match(/^(.+?)\s+(\d{1,4})$/);
+  if(count&&+count[2]>=3&&people.length<=+count[2])n=count[1].trim();
+  const parts=n.split(/\s*,\s*/).filter(Boolean);
+  if(parts.length>=3)n=parts[0]+', '+parts[1]+' 외 '+(parts.length-2)+'명';
+  return Array.from(n).length>30?Array.from(n).slice(0,29).join('')+'…':n;
+}
+function peopleRoomName(people){
+  return people.length===2?people[0]+' · '+people[1]:people[0]+', '+people[1]+' 외 '+(people.length-2)+'명';
+}
 function parse(files,format='auto',order='dmy'){
   if(!Array.isArray(files)||!files.length)throw Error('파일을 선택해 주세요.');
   const first=files[0],s=clean(first.text);let name='',rows;
@@ -253,7 +284,7 @@ function parse(files,format='auto',order='dmy'){
   else{
     if(files.length!==1)throw Error('텍스트/CSV는 대화방 파일 하나만 선택하세요.');
     if(format==='kakao'&&!/\.(txt|csv)$/i.test(first.name)||['line','whatsapp'].includes(format)&&!/\.txt$/i.test(first.name))throw Error('선택한 앱과 파일 형식이 맞지 않습니다.');
-    if(format==='kakao'){rows=/\.csv$/i.test(first.name)?kakaoCSV(s):lines(s,'kakao',order);name=(s.match(/^(.+?)(?: 님과 카카오톡 대화| 카카오톡 대화)/m)||[])[1];}
+    if(format==='kakao'){rows=/\.csv$/i.test(first.name)?kakaoCSV(s):lines(s,'kakao',order);const chat=finalize(rows,'');const head=kakaoHead(s)||kakaoFileName(first.name);chat.room.name=head?kakaoRoomName(head,chat.people)||peopleRoomName(chat.people):peopleRoomName(chat.people);return chat;}
     else if(format==='line'||format==='whatsapp')rows=lines(s,format,order);
     else throw Error('지원하지 않는 형식입니다.');
   }
@@ -268,5 +299,5 @@ function instagramPreview(file){
   }
   return {title:name,people:people.size,messages,last:last===null?'':new Date(BASE+last*60000).toISOString().slice(0,10)};
 }
-const api={parse,instagramPreview};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
+const api={parse,instagramPreview,kakaoHead,kakaoFileName,kakaoRoomName};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
 })(typeof self!=='undefined'?self:this);
