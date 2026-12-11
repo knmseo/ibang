@@ -1,5 +1,5 @@
-importScripts('parse.js?v=20261211-room1','zip.js?v=20261211-ig2');
-const MAX_TOTAL=128*1024*1024,MAX_PREVIEW=32*1024*1024,MAX_PREVIEW_FILE=2*1024*1024;
+importScripts('parse.js?v=20261211-th1','zip.js?v=20261211-ig2');
+const MAX_TOTAL=128*1024*1024,MAX_PREVIEW=128*1024*1024,MAX_PREVIEW_THREAD=24*1024*1024;
 let archive=null;
 function decode(bytes){
   const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
@@ -15,27 +15,32 @@ async function extract(thread){
   for(const e of thread.entries)files.push(await archiveFile(e));
   return ChatParser.parse(files,'instagram');
 }
+/* 방 목록 미리보기: 방마다 올해(2026) 메시지·참여자 수와 상태(ok/old/solo/empty/bad/unknown). */
 async function preview(threads){
   let budget=MAX_PREVIEW;
   const list=[];
   for(const {id,title,entries} of threads){
-    const row={id,title};list.push(row);
-    if(entries[0].plain>Math.min(budget,MAX_PREVIEW_FILE))continue;
-    budget-=entries[0].plain;
+    const row={id,title,files:entries.length,state:'unknown'};list.push(row);
+    const size=entries.reduce((n,e)=>n+e.plain,0);
+    if(size>Math.min(budget,MAX_PREVIEW_THREAD))continue;
+    budget-=size;
     try{
-      const p=ChatParser.instagramPreview(await archiveFile(entries[0]));
-      if(p.title)row.title=p.title;
-      if(entries.length===1)Object.assign(row,{people:p.people,messages:p.messages,last:p.last});
-    }catch{} // A damaged preview cannot prevent selecting a different conversation.
+      const files=[];for(const e of entries)files.push(await archiveFile(e));
+      const p=ChatParser.instagramPreview(files);
+      Object.assign(row,p,{title:p.title||title});
+    }catch(e){row.state='bad';row.error=e.message||'';} // 한 방이 깨져도 다른 방은 고를 수 있어야 합니다.
   }
   return list;
 }
 self.onmessage=async ({data})=>{
   try{
     if(Object.hasOwn(data,'thread')){
-      const thread=archive?.get(data.thread);archive=null;
-      if(!thread)throw Error('Instagram 대화방을 다시 선택해 주세요.');
-      self.postMessage({chat:await extract(thread)});return;
+      const thread=archive?.get(data.thread);
+      if(!thread){archive=null;throw Error('Instagram 대화방을 다시 선택해 주세요.');}
+      // 고른 방이 실패해도 ZIP을 다시 올리지 않고 다른 방을 고를 수 있게 archive를 남겨 둡니다.
+      try{const chat=await extract(thread);archive=null;self.postMessage({chat});}
+      catch(e){self.postMessage({error:e.message||'파일을 읽을 수 없습니다.',failedThread:data.thread});}
+      return;
     }
     archive=null;
     if(!Array.isArray(data.files)||!data.files.length)throw Error('파일을 선택해 주세요.');

@@ -159,10 +159,29 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 .install b{display:block;font-size:14px}.install small{font-size:12px;opacity:.85}
 .threads{margin-top:6px;padding:16px;background:#fff;border:2.5px solid #111;border-radius:16px;box-shadow:4px 4px 0 #111}
 .threads h3{margin:0 0 10px;font-size:16px;font-weight:900}
-.threads ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
-.threads button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 13px;border:1.5px solid #D8D2C3;background:#F4F1E8;border-radius:10px;font:inherit;text-align:left;cursor:pointer;color:#111;min-height:44px}
-.threads button:hover{border-color:#111;background:#FFE45C}
-.threads b{font-size:14px}.threads span{font-size:12px;color:#5B574E}
+.threads ul{list-style:none;margin:0;padding:2px;display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.threads li[hidden]{display:none}
+.threads li>button{width:100%;display:flex;flex-direction:row;align-items:center;gap:11px;padding:11px 13px;border:1.5px solid #D8D2C3;background:#F4F1E8;border-radius:10px;font:inherit;text-align:left;cursor:pointer;color:#111;min-height:44px}
+.threads li>button:hover{border-color:#111;background:#FFE45C}
+.threads b{font-size:14px}
+.th-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}.th-hd h3{margin:0}
+.th-count{font-size:12px;font-weight:700;color:#5B574E;white-space:nowrap}
+.th-search{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;margin-bottom:10px;border:2px solid #111;border-radius:999px;background:#F4F1E8;color:#5B574E;cursor:text}
+.th-search:focus-within{background:#fff;color:#111;box-shadow:0 0 0 3px #FFE45C}
+.th-search input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:inherit;font-size:15px;color:#111;outline:none}
+.th-av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(45deg,#F9CE34,#EE2A7B 55%,#6228D7);color:#fff;font-weight:900;font-size:15px}
+.th-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.th-m b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-s{font-size:12px;color:#5B574E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-tag{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;background:#E2DDD0;color:#5B574E}
+.threads button.th-no{background:#FFE9E4;border-color:#F0A898;cursor:not-allowed}
+.threads button.th-no:hover{background:#FFE9E4;border-color:#D7263D}
+.th-no .th-av{background:#D7263D}
+.th-no b{color:#8E1424}.th-no .th-s{color:#B23A48}
+.th-no .th-tag{background:#D7263D;color:#fff}
+.threads button.th-no.shake{animation:thShake .3s}
+@keyframes thShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.th-empty{margin:10px 0 0;padding:14px;border-radius:10px;background:#F4F1E8;text-align:center;font-size:13px;color:#5B574E}
 .drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:18px;border:2.5px dashed #111;border-radius:18px;background:#fff;text-align:center;cursor:pointer;transition:background .15s,transform .15s}
 .drop svg{width:56px;height:56px;padding:12px;box-sizing:border-box;border-radius:50%;background:#1F3FFF;color:#fff;margin-bottom:4px;transition:transform .2s}
 .drop:hover svg{transform:translateY(-3px)}
@@ -206,7 +225,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261211-ig2"></script>
+<script src="i18n.js?v=20261211-th1"></script>
 </head>
 <body>
 <section class="hero">
@@ -294,7 +313,13 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
     </div></section>
 
     <!-- 3. 시작 -->
-    <div class="threads" id="threads" hidden><h3>어느 대화방이에요?</h3><ul id="threadList"></ul><button type="button" class="up-clear" id="threadCancel">취소</button></div>
+    <div class="threads" id="threads" hidden>
+      <div class="th-hd"><h3>어느 대화방이에요?</h3><span class="th-count" id="threadCount"></span></div>
+      <label class="th-search"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input type="search" id="threadSearch" placeholder="이름으로 찾기" aria-label="이름으로 찾기" autocomplete="off" enterkeyhint="search"></label>
+      <ul id="threadList"></ul>
+      <p class="th-empty" id="threadEmpty" hidden>검색 결과 없음</p>
+      <button type="button" class="up-clear" id="threadCancel">취소</button>
+    </div>
     <div class="up-go">
       <button type="button" id="uploadGo" class="go-btn" disabled>인증서 심사 시작 →</button>
       <p id="uploadStatus" class="up-status" role="status" aria-live="polite"></p>
@@ -364,17 +389,19 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   const files=Array.from(document.getElementById('uploadFiles').files),status=document.getElementById('uploadStatus'),btn=document.getElementById('uploadGo');
   if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
   btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;status.textContent='대화 정리 중…';
-  let worker;
+  let worker,threads=null;
+  /* 인스타그램 ZIP: 방을 고르고, 고른 방이 실패하면 ZIP을 다시 올리지 않고 목록으로 돌아감 */
+  const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261211-room1');
+    worker=new Worker('parse-worker.js?v=20261211-th1');
     worker.onmessage=async ({data})=>{
-      if(data.error){fail(data.error);return;}
-      if(data.threads){
-        const thread=await IBUpload.chooseThread(data.threads);
-        if(thread===null){fail('');return;}
-        worker.postMessage({thread});return;
+      if(data.error&&data.failedThread&&threads){
+        const t=threads.find(x=>x.id===data.failedThread);if(t)Object.assign(t,{state:'failed',error:data.error});
+        await ask();return;
       }
+      if(data.error){fail(data.error);return;}
+      if(data.threads){threads=data.threads;await ask();return;}
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
       worker.terminate();location.href='stats.html?room=upload&v=20261211-14a';
@@ -482,15 +509,36 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
       $('uploadForm').hidden=false;setApp(app||'auto');
     },
     chooseThread(threads){
+      /* 방마다 state: ok | unknown(미리보기 생략) | old | solo | empty | bad | failed(골랐는데 실패) */
+      const REASON={old:'올해 대화 없음',solo:'올해 한 사람만 말함',empty:'메시지 없음',bad:'파일을 읽을 수 없음',failed:'분석 실패'};
+      const RANK={ok:0,unknown:1,failed:2,solo:3,old:4,empty:5,bad:6};
+      const fmtN=n=>Number(n||0).toLocaleString('ko-KR'),norm=v=>String(v||'').normalize('NFC').toLowerCase().replace(/\s+/g,'');
+      const rows=threads.map((t,i)=>({t,i,st:t.state||'unknown'})).sort((a,b)=>(RANK[a.st]??1)-(RANK[b.st]??1)||(b.t.messages||0)-(a.t.messages||0)||String(b.t.last||'').localeCompare(String(a.t.last||'')));
       return new Promise(res=>{
-        const box=$('threads'),ul=$('threadList'),fmtN=n=>Number(n||0).toLocaleString('ko-KR');
-        ul.innerHTML=threads.map((t,i)=>'<li><button type="button" data-i="'+i+'"><b>'+IB.esc(t.title||'이름 없는 대화')+'</b><span>'+(t.people?fmtN(t.people)+'명 · ':'')+(t.messages!=null?fmtN(t.messages)+'개':'')+(t.last?' · '+IB.esc(t.last):'')+'</span></button></li>').join('');
+        const box=$('threads'),ul=$('threadList'),q=$('threadSearch'),empty=$('threadEmpty');
+        ul.innerHTML=rows.map(({t,i,st})=>{
+          const no=!!REASON[st],title=t.title||'이름 없는 대화';
+          const meta=st==='ok'?'<span>메시지 '+fmtN(t.messages)+'개</span> · <span>'+fmtN(t.people)+'명</span>'
+            :st==='failed'?'<span>'+IB.esc(t.error||'')+'</span>'
+            :t.last?'<span>마지막 '+IB.esc(t.last)+'</span>':'';
+          return '<li data-q="'+IB.esc(norm(title+' '+t.id))+'"><button type="button" data-i="'+i+'" class="'+(no?'th-no':'th-'+st)+'"'+(no?' aria-disabled="true"':'')+'>'
+            +'<span class="th-av" aria-hidden="true">'+IB.esc(Array.from(title.trim())[0]||'?')+'</span>'
+            +'<span class="th-m"><b>'+IB.esc(title)+'</b>'+(meta?'<span class="th-s">'+meta+'</span>':'')+'</span>'
+            +(no?'<span class="th-tag">'+REASON[st]+'</span>':st==='unknown'?'<span class="th-tag">미리보기 생략</span>':'')+'</button></li>';
+        }).join('');
+        const okN=rows.filter(r=>r.st==='ok').length;
+        $('threadCount').textContent='대화방 '+fmtN(rows.length)+'개 · 분석 가능 '+fmtN(okN)+'개';
+        const filter=()=>{const v=norm(q.value);let shown=0;ul.querySelectorAll('li').forEach(li=>{const hit=!v||li.dataset.q.includes(v);li.hidden=!hit;shown+=hit;});empty.hidden=shown>0;};
+        q.oninput=filter;filter();
         box.hidden=false;box.scrollIntoView({block:'nearest'});
+        if(rows.length>6&&matchMedia('(hover:hover)').matches)q.focus({preventScroll:true});
         const close=()=>done(null);
-        const done=v=>{box.hidden=true;ul.onclick=null;$('threadCancel').onclick=null;dlg.removeEventListener('close',close);res(v);};
+        const done=v=>{box.hidden=true;ul.onclick=null;q.oninput=null;$('threadCancel').onclick=null;dlg.removeEventListener('close',close);res(v);};
         dlg.addEventListener('close',close,{once:true});
-        ul.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)done(threads[+b.dataset.i].id);};
-        $('threadCancel').onclick=()=>done(null);
+        ul.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;
+          if(b.getAttribute('aria-disabled')==='true'){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
+          done(threads[+b.dataset.i].id);};
+        $('threadCancel').onclick=()=>{q.value='';done(null);};
       });
     }
   });

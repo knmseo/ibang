@@ -373,8 +373,10 @@ const directDate2=newMetaBlock('나','Jan 2, 2026 9:00:10 am','먼저');
 const directChat=P.parse(mk(metaPage('합성 방',notice+directDate+directDate2+notice),'message_1.html'),'instagram');
 assert.deepEqual(directChat.msgs.map(m=>m.text),['먼저','나중에']);
 assert.equal(directChat.room.firstMessage.text,'먼저');
-assert.throws(()=>P.parse(mk(metaPage('합성 방',directDate+directDate2+
-  newMetaBlock('가','invalid timestamp','읽어야 하는 메시지')),'message_1.html'),'instagram'),/구조 또는 날짜/);
+assert.equal(P.parse(mk(metaPage('합성 방',directDate+directDate2+
+  newMetaBlock('가','invalid timestamp','읽어야 하는 메시지')),'message_1.html'),'instagram').msgs.length,2);
+assert.throws(()=>P.parse(mk(metaPage('합성 방',directDate+
+  newMetaBlock('가','invalid timestamp','x')+newMetaBlock('나','invalid timestamp','y')),'message_1.html'),'instagram'),/구조 또는 날짜/);
 const legacyBlock=(sender,date,body)=>'<div class="pam _3-95 _2pi0 _2lej uiBoxWhite noborder"><div class="_3-96 _2pio _2lek _2lel">'+sender+'</div><div class="_3-96 _2let">'+body+'</div><div class="_3-94 _2lem">'+date+'</div></div>';
 const legacy=P.parse(mk(metaPage('Legacy',legacyBlock('A','2 January 2026, 9:00 AM','<div>문자</div>')+legacyBlock('B','2 January 2026, 9:01 AM','<img src="stickers/abc.webp">')),'message_1.html'),'instagram');
 assert.equal(legacy.msgs[1].type,'emoticon');
