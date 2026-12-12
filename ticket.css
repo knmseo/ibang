@@ -1,7 +1,8 @@
 /* 이방뭐야 티켓 (디자인 담당) — ticket.js와 같이 씁니다 */
 .tk3d{position:relative;width:100%;max-width:360px;perspective:1100px;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 /* 그림자는 기울어지는 티켓 밖의 고정된 층 하나로 (drop-shadow 필터는 움직일 때마다 다시 그려져서 뺌) */
-.tk3d::before{content:'';position:absolute;z-index:-1;left:6%;right:6%;top:3%;bottom:-2%;border-radius:22px;background:rgba(0,0,0,.34);filter:blur(16px);transform:translateY(10px);pointer-events:none}
+.tk-sh{position:absolute;z-index:-1;left:6%;right:6%;top:3%;bottom:-2%;pointer-events:none;will-change:transform}
+.tk-sh::before{content:'';position:absolute;inset:0;border-radius:22px;background:rgba(0,0,0,.34);filter:blur(16px);transform:translateY(10px)}
 .tkx{position:relative;width:360px;overflow:hidden;font-family:'Noto Sans KR',sans-serif;transform-origin:50% 50%}
 .tk-live .tkx,.tk-live .tk-glare,.tk-live .tk-sheen{will-change:transform}
 .tkx{contain:paint;transition:none}
