@@ -100,8 +100,9 @@ const cutoffResult=E.run(cutoffChat,ctx.window.SPEC,ctx.window.TD,{serials:{},co
 assert.equal(cutoffResult.people.map(p=>p.eligible).join(','),'true,false,false,true');
 assert.equal(cutoffResult.people.map(p=>p.days).join(','),'3,2,3,4');
 assert.equal(cutoffResult.people[1].fallback.kind,'observer');
-assert.equal(cutoffResult.people[1].fallback.reason.includes('활동 2/3일'),true);
-assert.equal(cutoffResult.people[2].fallback.reason.includes('메시지 99/100개'),true);
+assert.equal(cutoffResult.people[1].fallback.title,'대화 참여 인증서');
+assert.deepEqual(cutoffResult.people[1].fallback.stats,[['메시지',100],['활동일','2일']]);
+assert.deepEqual(cutoffResult.people[2].fallback.stats,[['메시지',99],['활동일','3일']]);
 assert.equal(E.snapshot(cutoffResult,E.statsCards(cutoffChat)).version,E.SNAPSHOT_VERSION);
 console.log('eligibility boundary fixtures passed');
 

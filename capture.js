@@ -97,8 +97,10 @@
     var ii = ISS().indexOf(o.issuer), fi = finIdx(L.finish), art = /(\d+)조 제(\d+)항/.exec(L.article || '');
     var p = [2, o.rid || '', ii >= 0 ? ii : o.issuer, o.name, o.room || '', (o.stats || []).map(function (x) { return [x[0], x[1]]; }),
       [fi >= 0 ? fi : L.finish, L.noise, L.edge, L.serial, art ? [+art[1], +art[2]] : 0, L.paper ? 1 : 0]];
-    // 항목 글을 SPEC에서 못 찾는 문서(관찰자 인증서 등)만 글을 직접 담음
-    p.push(spec ? 0 : [o.type, o.title, o.copy || '', d && d.crit || '']);
+    // 카탈로그 밖 문서나 발급 당시의 별도 기준 문구를 링크에 담음
+    var crit = d && d.crit || '', copy = spec ? 0 : [o.type, o.title, o.copy || '', crit];
+    if (spec && crit && crit !== spec.crit) copy = [null, null, null, crit];
+    p.push(copy);
     if (d) {
       var me = -1, rv = (d.ranks || []).map(function (x, k) { if (x.me) me = k; return r2(x.v); });
       var runs = null;
@@ -120,7 +122,7 @@
       look: { finish: f[0], bg: f[1], holo: f[2], ink: f[3], noise: lk[1], edge: lk[2], serial: lk[3], article: lk[4] ? '제' + lk[4][0] + '조 제' + lk[4][1] + '항' : '', paper: !!lk[5] } };
     var d = p[8];
     if (d) {
-      o.detail = { crit: spec ? spec.crit : tx[3], score: d[0], parts: d[1] ? { margin: d[1][0], rare: d[1][1], fun: d[1][2] } : null, thr: d[2], unit: d[3], lower: !!d[4], stats: p[5],
+      o.detail = { crit: tx[3] || spec?.crit, score: d[0], parts: d[1] ? { margin: d[1][0], rare: d[1][1], fun: d[1][2] } : null, thr: d[2], unit: d[3], lower: !!d[4], stats: p[5],
         weights: d[8] ? { margin: d[8][0], rare: d[8][1], fun: d[8][2] } : undefined,
         ranks: (d[5] || []).map(function (v, k) { return { name: k === d[6] ? p[3] : (k + 1) + '위', v: v, me: k === d[6] }; }) };
       if (d[7]) { o.detail.runUnit = d[7][0] ? '주' : '일'; o.detail.runs = d[7][2].map(function (r) { return { n: r[0], gapBefore: r[2], a: r[4], b: r[5] }; }); o.detail.runTotal = d[7][1]; }

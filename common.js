@@ -35,6 +35,12 @@ window.IB = Object.assign(window.IB || {}, {
     const scope=IB.issuancePool('upload',pool);
     try{localStorage.setItem('ibang-issuance-'+scope,JSON.stringify(db));return true;}catch(e){return false;}
   },
+  withIssuanceDB: async function(pool,operation){
+    const scope=IB.issuancePool('upload',pool);
+    const run=()=>operation(IB.loadDB(scope));
+    const locks=globalThis.navigator?.locks;
+    return locks?locks.request('ibang-issuance-'+scope,run):run();
+  },
   room: function () {
     var r = new URLSearchParams(location.search).get('room');
     return r === 'upload' ? 'upload' : r === 'duo' ? 'duo' : 'group';
