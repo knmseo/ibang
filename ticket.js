@@ -230,7 +230,7 @@
       (edge.mask ? '-webkit-mask:' + edge.mask + ';mask:' + edge.mask + ';' + (edge.i ? '-webkit-mask-composite:source-in;mask-composite:intersect;' : '') : '') +
       (edge.clip ? 'clip-path:' + edge.clip + ';' : '');
     var tid = 't' + (++uid); (IB._t = IB._t || {})[tid] = o;
-    return '<div class="tk3d' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><div class="tkx" role="img" aria-label="' + esc(label) + '" style="' + style + '">' +
+    return '<div class="tk3d' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i><div class="tkx" role="img" aria-label="' + esc(label) + '" style="' + style + '">' +
       '<div class="tk-sheen" style="background:' + sheen + '"></div><div class="tk-glare"></div>' +
       '<div class="tk-body">' +
         '<div class="tk-hd"><span class="tk-iss">' + IB.issuerLogo(o.issuer, 16) + esc(o.issuer) + '</span><span class="tk-mono">제 2026-' + no + '호</span></div>' +
@@ -280,10 +280,12 @@
       c.vx = (c.vx + (c.tx - c.x) * K) * D; c.vy = (c.vy + (c.ty - c.y) * K) * D; c.x += c.vx; c.y += c.vy;
       var rest = !c.on && Math.abs(c.x) < 0.05 && Math.abs(c.y) < 0.05 && Math.abs(c.vx) < 0.02 && Math.abs(c.vy) < 0.02;
       if (rest || !c.el.isConnected) {
-        c.x = c.y = c.vx = c.vy = 0; c.inner.style.transform = ''; if (c.glare) { c.glare.style.opacity = ''; c.glare.style.transform = ''; } if (c.sheen) c.sheen.style.transform = '';
+        c.x = c.y = c.vx = c.vy = 0; c.inner.style.transform = ''; if (c.sh) c.sh.style.transform = ''; if (c.glare) { c.glare.style.opacity = ''; c.glare.style.transform = ''; } if (c.sheen) c.sheen.style.transform = '';
         c.el.classList.remove('tk-live'); live.splice(i--, 1); continue;
       }
       c.inner.style.transform = 'rotateX(' + c.x.toFixed(2) + 'deg) rotateY(' + c.y.toFixed(2) + 'deg)';
+      /* 그림자는 카드와 반대쪽으로 살짝 밀려서 같이 기울어 보이게 */
+      if (c.sh) c.sh.style.transform = 'translate3d(' + (-c.y * 1.6).toFixed(1) + 'px,' + (c.x * 1.6).toFixed(1) + 'px,0)';
       var amt = Math.min(1, Math.hypot(c.x, c.y) / c.max);
       if (c.glare) { c.glare.style.transform = 'translate3d(' + ((c.u - 0.5) * 60).toFixed(1) + '%,' + ((c.v - 0.5) * 60).toFixed(1) + '%,0)'; c.glare.style.opacity = (0.1 + amt * 0.5).toFixed(2); }
       if (c.sheen) c.sheen.style.transform = 'translate3d(' + (c.y * -1.2).toFixed(1) + '%,0,0)';
@@ -293,7 +295,7 @@
   function card(el, max) {
     var inner = el.querySelector('.tkx'); if (!inner) return null;
     var zone = el.closest && el.closest('[data-ib-tilt]'); if (zone && !max) max = +zone.getAttribute('data-ib-tilt') || MAX;
-    return el._tilt || (el._tilt = { el: el, inner: inner, glare: inner.querySelector('.tk-glare'), sheen: inner.querySelector('.tk-sheen'), x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, u: 0.5, v: 0.5, on: false, max: max || MAX });
+    return el._tilt || (el._tilt = { el: el, inner: inner, glare: inner.querySelector('.tk-glare'), sh: el.querySelector('.tk-sh'), sheen: inner.querySelector('.tk-sheen'), x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, u: 0.5, v: 0.5, on: false, max: max || MAX });
   }
   /* 손가락으로 끌어 기울이기 (3D 보기, 단독 인증서 페이지) */
   function touchTilt(el) {
