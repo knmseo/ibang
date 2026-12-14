@@ -103,6 +103,42 @@ function parsedKakaoReply(){
   assert.ok(!JSON.stringify(laugh).includes('PRIVATE_JOKE'));
 }
 
+function activityOnly(){
+  const chat={room:{name:'활동 통계 표본'},people:['표본 A','표본 B'],msgs:[]};
+  for(let d=1;d<=10;d++){
+    const start=day(2,d)*1440+300;
+    chat.msgs.push(message(0,start,'PRIVATE_ACTIVITY_SENTINEL'),message(0,start+1,'기록'),message(1,start+2,'기록'));
+    if(d===1)chat.msgs.push({a:0,t:start+3,type:'photo',photoCount:3});
+    for(let i=0;i<9;i++)chat.msgs.push(message(0,start+120+i*2,'기록'),message(1,start+121+i*2,'기록'));
+  }
+  const computed=Engine.compute(chat),activity=Engine.activityStats(chat,computed);
+  const room=new Map(activity.room),person=new Map(activity.people[0].rows);
+  assert.equal(room.get('연속 대화일'),'10일');
+  assert.equal(room.get('두 사람 모두 말한 날'),'10일');
+  assert.equal(person.get('05:00~06:59 메시지'),'21개 · 10일');
+  assert.equal(person.get('확인된 사진'),'3장');
+  assert.equal(person.get('6시간 공백 뒤 대화를 시작한 날'),'9일');
+  for(const id of ['S01','S03','S04','S12'])assert.ok(Engine.isActivityOnly(id));
+
+  const db={serials:{},counter:0};
+  const result=Engine.run(chat,SPEC,TD,db,{computed,stories:Stories.analyze(chat,computed).evals});
+  const frozen=Engine.snapshot(result,Engine.statsCards(chat,computed),activity);
+  assert.deepEqual(frozen.activity,activity);
+  assert.ok(!JSON.stringify(frozen).includes('PRIVATE_ACTIVITY_SENTINEL'));
+  for(const id of ['R049','R064'])assert.ok(frozen.result.evals.some(e=>e.s.id===id&&e.pass),id);
+  assert.ok(frozen.result.shared.every(card=>!Engine.isActivityOnly(card.main.s.id)));
+
+  const candidate=frozen.result.people[0].evals.find(e=>e.s.id==='R049'&&e.pass);
+  assert.ok(candidate,'older snapshots may still contain qualifying activity candidates');
+  frozen.result.people[0].evals=[candidate];
+  assert.equal(Engine.issuePerson(frozen.result,TD,db,0).automatic.length,0);
+  assert.deepEqual(Engine.issuerOptions(frozen.result,db,0),[]);
+  assert.deepEqual(Engine.issuerOptions({...frozen.result,deferred:false,activityOnStats:true},db,0),[]);
+  assert.throws(()=>Engine.applyIssuer(frozen.result,TD,db,candidate.s.issuers.split(',')[0].trim(),0),/자격자/);
+  assert.ok(Object.keys(db.serials).every(key=>!Engine.isActivityOnly(key.split('|').at(-1))));
+  console.log('Routine records remain in activity statistics and cannot mint personal, issuer or shared certificates');
+}
+
 function benchmark(){
   for(const count of [15101,100000,300000]){
     const names=Array.from({length:16},(_,i)=>'합성 '+i),rows=['Date,User,Message'];
@@ -118,10 +154,10 @@ function benchmark(){
       const start=performance.now();
       const chat=Parser.parse(files,'kakao');
       const afterParse=performance.now(),computed=Engine.compute(chat);
-      const cards=Engine.statsCards(chat,computed),afterStats=performance.now();
+      const cards=Engine.statsCards(chat,computed),activity=Engine.activityStats(chat,computed),afterStats=performance.now();
       stories=Stories.analyze(chat,computed,{deadline:start+9000});
       const afterStory=performance.now();
-      Engine.snapshot(Engine.run(chat,SPEC,TD,{counter:0,serials:{}},{computed,stories:stories.evals}),cards);
+      Engine.snapshot(Engine.run(chat,SPEC,TD,{counter:0,serials:{}},{computed,stories:stories.evals}),cards,activity);
       timings.push({parse:afterParse-start,stats:afterStats-afterParse,story:afterStory-afterStats,total:performance.now()-start});
     }
     const median=key=>Math.round(timings.map(t=>t[key]).sort((a,b)=>a-b)[1]);
@@ -132,4 +168,5 @@ function benchmark(){
 
 regression();
 parsedKakaoReply();
+activityOnly();
 if(process.argv.includes('--benchmark'))benchmark();

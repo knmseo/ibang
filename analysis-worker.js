@@ -1,4 +1,4 @@
-self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261214-story1','stories.js?v=20261214-story1','ai-pilot.js?v=20261211-14a');
+self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261214-activity1','stories.js?v=20261214-activity1','ai-pilot.js?v=20261211-14a');
 self.onmessage=async({data})=>{
   try{
     let chat;
@@ -6,13 +6,20 @@ self.onmessage=async({data})=>{
       await ChatStorage.prune();
       const row=await ChatStorage.read(data.session);
       if(row.snapshot&&row.snapshot.version!==Engine.SNAPSHOT_VERSION)throw Error('발급 기준이 업데이트되었습니다. 대화 파일을 다시 올려 주세요.');
-      if(row.snapshot){self.postMessage({cards:row.snapshot.cards,version:Engine.SNAPSHOT_VERSION});self.postMessage({done:true,cached:true,version:Engine.SNAPSHOT_VERSION});return;}
+      if(row.snapshot){
+        const {result}=row.snapshot;
+        const activity=row.snapshot.activity||{room:[['전체 메시지',result.c.room.total+'개']],
+          people:result.people.map(p=>({name:p.name,rows:[['보낸 메시지',p.msgs+'개'],['메시지를 보낸 날',p.days+'일']]}))};
+        self.postMessage({cards:row.snapshot.cards,activity,version:Engine.SNAPSHOT_VERSION});
+        self.postMessage({done:true,cached:true,version:Engine.SNAPSHOT_VERSION});return;
+      }
       chat=row.raw;
     }else chat=Engine.gen(Engine.ROOMS[data.key]);
     const deadline=performance.now()+9000;
     self.postMessage({stage:1});
     const computed=Engine.compute(chat),cards=Engine.statsCards(chat,computed);
-    self.postMessage({cards,version:Engine.SNAPSHOT_VERSION});
+    const activity=Engine.activityStats(chat,computed);
+    self.postMessage({cards,activity,version:Engine.SNAPSHOT_VERSION});
     let ai=null;
     if(data.key!=='upload'&&data.aiPilot){try{
       if(data.aiPilot.rule){
@@ -27,6 +34,6 @@ self.onmessage=async({data})=>{
     if(!data.aiPilot)self.postMessage({stage:2});
     const stories=data.aiPilot?undefined:Stories.analyze(chat,computed,{deadline}).evals;
     const result=Engine.run(chat,SPEC,TD,data.db,{computed,ai,stories,stage:n=>{if(n>1)self.postMessage({stage:n});}});
-    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'||ai?{snapshot:Engine.snapshot(result,cards)}:{})});
+    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'||ai?{snapshot:Engine.snapshot(result,cards,activity)}:{})});
   }catch(e){self.postMessage({error:e.message||'심사 오류'});}
 };

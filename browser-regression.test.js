@@ -128,10 +128,21 @@ async function verify(browser,base,width,archive){
   await page.waitForFunction(()=>document.getElementById('stage').textContent.startsWith('심사 완료'));
   assert.equal((await page.locator('#roomName').textContent()).trim(),'Preferred fixture');
   assert.equal(await fullWidth(),true);
+  const activity=page.locator('#activityStats');
+  assert.equal(await activity.locator('dl').isVisible(),false);
+  await activity.locator('summary').click();
+  await activity.getByText('연속 대화일',{exact:true}).waitFor();
+  await activity.locator('select').selectOption({label:'Fixture A'});
+  await activity.getByText('05:00~06:59 메시지',{exact:true}).waitFor();
+  assert.equal(await fullWidth(),true);
+  await activity.locator('select').selectOption('room');
+  await activity.getByText('연속 대화일',{exact:true}).waitFor();
+  await activity.locator('summary').click();
   const session=await page.evaluate(()=>ChatStorage.read(ChatStorage.id()));
   assert.equal('raw' in session,false);
   assert.equal(session.pool,'test');
   assert.equal(session.snapshot.result.deferred,true);
+  assert.equal(session.snapshot.activity.people.length,3);
   assert.ok(session.snapshot.result.people.every(p=>p.automatic.length===0));
   assert.equal(session.snapshot.result.evals.filter(e=>e.s.id==='R082'&&e.pass&&!e.roomNote).length,1);
   assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
@@ -236,6 +247,22 @@ async function verify(browser,base,width,archive){
   // as it would be from a fresh link, tab, or OS share sheet.
   await page.reload();
   await page.locator('#headline').getByText(/Legacy fixture/).waitFor();
+  await page.goto(base+'stats.html?room=upload');
+  await page.waitForFunction(()=>document.getElementById('stage').textContent.startsWith('심사 완료'));
+  await activity.locator('summary').click();
+  await activity.getByText('연속 대화일',{exact:true}).waitFor();
+  await page.evaluate(async()=>{
+   const {snapshot}=await ChatStorage.read(ChatStorage.id());
+   delete snapshot.activity;
+   await ChatStorage.storeSnapshot(snapshot);
+  });
+  await page.reload();
+  await page.waitForFunction(()=>document.getElementById('stage').textContent.startsWith('심사 완료'));
+  if(!await activity.locator('dl').isVisible())await activity.locator('summary').click();
+  await activity.getByText('전체 메시지',{exact:true}).waitFor();
+  await activity.locator('select').selectOption({label:'Fixture A'});
+  await activity.getByText('메시지를 보낸 날',{exact:true}).waitFor();
+  assert.equal(await activity.getByText('05:00~06:59 메시지',{exact:true}).count(),0);
   assert.equal(publicAI,0);
   assert.deepEqual(errors,[]);
   console.log('Version check, upload, stats, certificates, links and public AI isolation passed at '+width+'px');

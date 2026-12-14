@@ -553,6 +553,7 @@
   function compute(chat) {
     const ppl = chat.people, msgs = chat.msgs, N = ppl.length;
     const M = ppl.map(() => ({ msgs: 0, text: 0, days: new Set(), kk: 0, kkRun: 0, kkDays: new Set(), kkMulti: 0, kkMonth: {}, q: 0, ex: 0, mix: 0, tilde: 0, ell: 0, gg: 0, cho: 0, punct: 0, emoMsgs: 0, emoSet: new Set(), emoticon: 0, photos: 0, long200: 0, maxLen: 0, sess: 0, dawn: 0, dawnDays: new Set(), h2Days: new Set(), early: 0, earlyDays: new Set(), eve: 0, amFirst: 0, wkFirst: 0, perDay: {}, kw: {}, kwDays: {}, kwSess: {}, settleStart: 0, typo: 0, checked: 0, spacingChecked:0, spacingCorrect:0, replies: [], wkReplies: 0, oneSylR: 0, kSingleR: 0, first: null, last: null, maxGap: 0, lastDay: null, weekSet: new Set(), dawnLongSess: 0 }));
+    const photos=ppl.map(()=>({count:0,days:new Set(),weekend:0}));
     let sessions = []; let prev = null; let cur = null;
     msgs.forEach((m, idx) => {
       const p = M[m.a]; const d = Math.floor(m.t / 1440), mi = m.t % 1440, h = Math.floor(mi / 60); const di = dayInfo(d);
@@ -561,7 +562,11 @@
       p.msgs++; p.days.add(d); p.weekSet.add(Math.floor((d + 4) / 7)); p.perDay[d] = (p.perDay[d] || 0) + 1;
       if (p.first == null) p.first = d; if (p.lastDay != null && d - p.lastDay > p.maxGap) p.maxGap = d - p.lastDay; p.lastDay = d; p.last = d;
       if (h < 7) { p.dawn++; p.dawnDays.add(d); } if (h === 2) p.h2Days.add(d); if (h === 5 || h === 6) { p.early++; p.earlyDays.add(d); } if (h >= 18) p.eve++;
-      if (m.type === 'photo') p.photos++; else if (m.type === 'emoticon') p.emoticon++;
+      if(m.type==='photo'){
+        p.photos++;
+        const amount=Number.isInteger(m.photoCount)?m.photoCount:1,record=photos[m.a];
+        if(amount>0){record.count+=amount;record.days.add(d);if(di.wd===0||di.wd===6)record.weekend+=amount;}
+      }else if(m.type==='emoticon')p.emoticon++;
       if (m.type === 'text') {
         const t = m.text; p.text++;
         const spacing=spacingCounts(t);p.spacingChecked+=spacing.checked;p.spacingCorrect+=spacing.correct;
@@ -625,7 +630,7 @@
       const sharedMonths=[...activityMonths[0]].filter(m=>activityMonths[1].has(m)).length;
       pair = { both: both, overlap: union ? both / union : 0, relay: best, messages: msgs.length, share0: M[0].msgs / msgs.length, restarts: restarts, span: allDays.length ? allDays[allDays.length - 1] - allDays[0] : 0, months: sharedMonths, maxGap: gap / 1440 };
     }
-    return { M: M, room: room, pair: pair, sessions: sessions };
+    return { M: M, room: room, pair: pair, sessions: sessions, photos };
   }
 
   // 3 fixed cards + up to 5 high-signal cards. All values derived locally.
@@ -766,6 +771,44 @@
     return fixed.concat(chosen);
   }
 
+  // Routine counts belong on the stats page, even below the old certificate cutoffs.
+  function activityStats(chat,c){
+    const n=(value,unit)=>`${value.toLocaleString('ko-KR')}${unit}`;
+    const rate=(value,total)=>n(Math.round(ratio(value,total)*100),'%');
+    const room=c.room;
+    const volume=[['전체 메시지',n(room.total,'개')],['방 활동일',n(room.days,'일')],['연속 대화일',n(room.streak,'일')],
+      ['월별 메시지',Object.entries(room.monthly).map(([m,count])=>`${m}월 ${n(count,'개')}`).join(' · ')]];
+    if(room.comparisons.growth?.growth!=null)volume.push(['6개월 구간 최대 성장률',n(r1(room.comparisons.growth.growth),'%')]);
+    if(room.comparisons.year?.growth!=null)volume.push(['처음·마지막 3개월 변화율',n(r1(room.comparisons.year.growth),'%')]);
+    if(c.pair)volume.push(['두 사람 모두 말한 날',n(c.pair.both,'일')],['두 사람 활동일 중첩률',rate(c.pair.overlap,1)],
+      ['두 사람 모두 말한 달',n(c.pair.months,'개월')],['메시지 비중',`${rate(c.pair.share0,1)} · ${rate(1-c.pair.share0,1)}`]);
+    const startDays=chat.people.map(()=>new Set());
+    for(let i=1;i<c.sessions.length;i++){
+      const {starter,start}=c.sessions[i];startDays[starter].add(Math.floor(start/1440));
+    }
+    const people=c.M.map((p,i)=>{
+      const photo=c.photos[i];
+      const rows=[['보낸 메시지',n(p.msgs,'개')+' · '+rate(p.msgs,room.total)],['메시지를 보낸 날',n(p.days.size,'일')],['최장 연속 활동 주',n(p.weekStreak,'주')],
+        ['하루 최고 메시지',n(Math.max(0,...Object.values(p.perDay)),'개')],['가장 긴 메시지 (공백 제외)',n(p.maxLen,'자')],
+        ['200자 이상 메시지',n(p.long200,'개')],['대화를 시작한 횟수',n(p.sess,'회')],['6시간 공백 뒤 대화를 시작한 날',n(startDays[i].size,'일')],
+        ['오전 첫 메시지를 보낸 날',n(p.amFirst,'일')],['주말 첫 메시지를 보낸 날',n(p.wkFirst,'일')],
+        ['새벽에 말한 날',n(p.dawnDays.size,'일')+' · '+rate(p.dawnDays.size,p.days.size)],
+        ['새벽 메시지',n(p.dawn,'개')+' · '+rate(p.dawn,p.msgs)],['새벽 두 시에 말한 날',n(p.h2Days.size,'일')],
+        ['05:00~06:59 메시지',n(p.early,'개')+' · '+n(p.earlyDays.size,'일')],
+        ['새벽에 걸친 긴 대화',n(p.dawnLongSess,'회')],['18:00~23:59 메시지',n(p.eve,'개')+' · '+rate(p.eve,p.msgs)],
+        ['확인된 사진',n(photo.count,'장')],['사진을 보낸 날',n(photo.days.size,'일')],['주말 사진',n(photo.weekend,'장')],
+        ['서로 다른 이모지',n(p.emoSet.size,'종')],['ㅋ를 남긴 날',n(p.kkDays.size,'일')],['한 달 ㅋ 최다 개수',n(Math.max(0,...Object.values(p.kkMonth)),'개')],
+        ['본인 메시지 사이 최장 공백',n(p.maxGap,'일')]];
+      if(p.weekdayPattern.weekday)rows.push(['주간 최다 활동 요일',p.weekdayPattern.weekday+'요일 · '+rate(p.weekdayPattern.wins,p.weekdayPattern.weeks)]);
+      if(p.checked)rows.push(['지정 어휘 맞춤법',rate(p.checked-p.typo,p.checked)+' · '+n(p.checked,'건 검사')]);
+      if(p.spacingChecked)rows.push(['지정 표현 띄어쓰기',rate(p.spacingCorrect,p.spacingChecked)+' · '+n(p.spacingChecked,'건 검사')]);
+      if(p.replies.length)rows.push(['1:1 발신자 전환 간격',`중앙값 ${n(r1(median(p.replies)),'분')} · 90백분위 ${n(r1(pct(p.replies,.9)),'분')}`],
+        ['1분 이내 발신자 전환',rate(p.replies.filter(x=>x<=1).length,p.replies.length)],['주말 발신자 전환',rate(p.wkReplies,p.replies.length)]);
+      return {name:chat.people[i],rows};
+    });
+    return {room:volume,people};
+  }
+
   // ---------- 항목 규칙 ----------
   // kind: max(1위) · min(최단) · thr(기준 이상). val: 판정 수치. ok: 최소 표본. thr: 강도 계산 기준값. key: 같은 기록 묶음.
   const r1 = (x) => Math.round(x * 10) / 10;
@@ -881,6 +924,14 @@
   const W = { margin:0.30, rare:0.40, fun:0.30 };
 
   const QUOTAS=Object.freeze({commendations:2,certificates:3,diagnoses:1,issuerRecipients:2});
+  // Existing IDs and metadata remain available for previously shared documents.
+  const ACTIVITY_ONLY=new Set([
+    'R001','R010','R011','R014','R015','R016','R020','R021','R022','R024','R025','R026',
+    'R037','R038','R039','R040','R041','R042','R043','R044','R045','R049','R050','R051','R052',
+    'R062','R064','R065','R066','R075','R079','R080','R081','R091','R092','R093','R094','R095',
+    'R096','R097','R102','S01','S03','S04','S12'
+  ]);
+  const isActivityOnly=id=>ACTIVITY_ONLY.has(id);
   const TOP_MENTIONS={tieStat:'언급일',rankText:'관련 메시지 수 최다 1명, 동률이면 언급일 비교'};
   const ROOM_EXCLUSIVE=Object.freeze({
     R027:TOP_MENTIONS, R082:TOP_MENTIONS, R083:TOP_MENTIONS,
@@ -968,13 +1019,14 @@
   }
   function issuerOptions(result,db,recipient){
     if(result.deferred&&(!Number.isInteger(recipient)||!result.people[recipient]))return [];
+    const activityOnStats=result.deferred||result.activityOnStats;
     const ledger=roomApplications(result,db),used=new Set(),map=new Map(),recipients=roomRecipients(result,db);
     for(const p of result.people)for(const c of p.automatic||[])used.add(p.i+'|'+trait(c.main));
     if(result.deferred)for(const e of choosePerson(result,db,recipient,recipients))used.add(recipient+'|'+trait(e));
     for(const rows of Object.values(ledger))if(Array.isArray(rows))for(const r of rows){const e=result.people[r.person]?.evals.find(e=>e.s.id===r.id);if(e)used.add(r.person+'|'+trait(e));}
     for(const p of result.people){
       if(!p.eligible||(recipient!=null&&p.i!==recipient))continue;
-      for(const e of p.evals.filter(e=>e.pass&&!roomBlock(e,recipients)).sort(sortE)){
+      for(const e of p.evals.filter(e=>e.pass&&!roomBlock(e,recipients)&&(!activityOnStats||!isActivityOnly(e.s.id))).sort(sortE)){
         for(const issuer of issuersOf(e.s)){
           if(!map.has(issuer))map.set(issuer,new Map());
           const people=map.get(issuer);
@@ -1015,7 +1067,7 @@
     const prior=Object.values(roomApplications(result,db)).flat().filter(row=>row.person===recipient);
     const assigned=new Set(prior.map(row=>p.evals.find(e=>e.s.id===row.id)).filter(Boolean).map(trait));
     const used=new Set(),chosen=[];
-    const order=p.evals.filter(e=>e.pass&&!roomBlock(e,recipients)).sort((a,b)=>
+    const order=p.evals.filter(e=>e.pass&&!roomBlock(e,recipients)&&!isActivityOnly(e.s.id)).sort((a,b)=>
       Number(b.it.kind==='story')-Number(a.it.kind==='story')||sortE(a,b));
     for(const e of order){
       if(assigned.has(trait(e))||used.has(e.s.category))continue;
@@ -1037,11 +1089,11 @@
     return {...p,automatic,rep:automatic[0]||null,list:automatic.slice(1),fallback};
   }
   function issue(){throw Error('기관별 신청을 이용해 주세요.');}
-  function snapshot(result,cards){
+  function snapshot(result,cards,activity){
     const {chat,c,fp,people,shared,battle,evals,pending,isDuo,deferred}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
-      version:SNAPSHOT_VERSION,cards:cards.map(({excerpt,word,domain,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
+      version:SNAPSHOT_VERSION,cards:cards.map(({excerpt,word,domain,...card})=>card),activity,result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
       c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo,deferred}
     }));
   }
@@ -1149,7 +1201,7 @@
     }
     const recipients=roomRecipients({fp,evals,people:chat.people.map(name=>({name}))},db);
     const passedAll=evals.filter(e=>{
-      if(!e.pass)return false;
+      if(!e.pass||(deferred&&isActivityOnly(e.s.id)))return false;
       const note=roomBlock(e,recipients);
       if(note)e.roomNote=note;
       return !note;
@@ -1226,6 +1278,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuePerson, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, activityStats, isActivityOnly, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuePerson, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
