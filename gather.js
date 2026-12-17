@@ -215,7 +215,7 @@
       const idx = [i, j, ...after], v = bin(i, j, 24).v; put({ family: '현실', degree: g, vars: { gap: span(g) }, cite: { Q1: inline(i), Q2: inline(j) }, f: { g }, say: { h1: sayHour(M[i].t), first: dateLabel(M[i].m) }, stats: [['예상', dateLabel(M[i].m)], ['현실', dateLabel(M[j].m)], ['간격', span(g)]],
         viz: { t: 'two', g: span(g), v, kpi: [['버틴 시간', longSpan(g)], ['그 사이 메시지', num(j - i - 1) + '개'], ['무너진 시각', clock(M[j].m)]], note: '예상은 ' + sayHour(M[i].t) + ', 현실은 ' + sayHour(M[j].t) + '에 접수되었다.', a: g < DAY ? clock(M[i].m) : dateLabel(M[i].m), b: g < DAY ? clock(M[j].m) : dateLabel(M[j].m) } }, a, idx, .45 + got.v * .4, { roles: ['setup', ...idx.slice(1, -1).map(() => 'reply'), 'payoff'] }); }
     /* 주가: 며칠 사이 방에서 큰 돈 숫자가 오르내림 (사진 속 첫 버전 '올해의 주가'). 단위는 만원.
-       예) 100 → 150 → 300 → 700 → 4,500 → 1,500 → 300 → 200 → 0. 10일 안에 5번 이상, 최고가 300만원 이상, 50만원 미만 금액은 빼고(0원은 셈), 최고의 5분의 1 이상 차이, 끝은 최고의 절반 이하 */
+       예) 100 → 900 → 3,000 → 500 → 0 (지어낸 예). 10일 안에 5번 이상, 최고가 300만원 이상, 50만원 미만 금액은 빼고(0원은 셈), 최고의 5분의 1 이상 차이, 끝은 최고의 절반 이하 */
     if (!small) { const AMT = /(?:^|[^\d.,])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(억|천만|백만|만\s?원|만|원)(?![가-힣]{0,1}(?:대|짜리|씩|어치|이상|이하|정도))/u, H = [];
       for (let i = 0; i < N; i++) { const s = M[i].x; if (s.length > 70 || !ok(i) || /%|퍼센트|점|등|위|살|명|개월|년|월 |일 /u.test(s)) continue; const m = AMT.exec(s); if (!m) continue;
         let v = parseFloat(m[1].replace(/,/g, '')); const u = m[2].replace(/\s/g, ''); v = u === '억' ? v * 10000 : u === '천만' ? v * 1000 : u === '백만' ? v * 100 : u === '원' ? v / 10000 : v; if (!(v >= 0) || v > 1e6 || (v > 0 && v < 50)) continue; H.push([i, v]); } /* 50만원 미만 물건값은 빼고 큰돈과 0원만 */
