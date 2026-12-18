@@ -138,10 +138,20 @@
         posts[key].push(i);
       }
       const term=txt.length<=13?txt.normalize('NFC').replace(/^[\s,.!?~…]+|[\s,.!?~…]+$/gu,''):'';
-      if(WORD.test(term)&&term.replace(/\s/g,'').length>=3&&!cute(term)&&!COMMON.has(term)&&!names.has(term)){
-        let row=lexical.get(term);
-        if(!row){row={count:0,days:new Set(),people:new Map(),first:new Map()};lexical.set(term,row);}
-        row.count++;row.days.add(day);row.people.set(m.a,(row.people.get(m.a)||0)+1);
+      /* 말투 후보 두 가지. (1) 짧은 메시지 통째(3음절 이상, 예전 기준) (2) 이 방이 만든 신조어: 낱말 앞부분(엄줴 · 좆봉할 → 좆봉),
+         띄어 쓴 짧은 말은 붙여서(분위기 좋아 → 분위기좋). (2)는 아래에서 '대화 중간에 처음 나타나 퍼진 말'만 남김 */
+      const keys=new Map(),squash=(txt.match(/[가-힣]/gu)||[]).join('');
+      if(WORD.test(term)&&term.replace(/\s/g,'').length>=3&&!cute(term)&&!COMMON.has(term)&&!names.has(term))keys.set(term.replace(/\s+/g,''),'whole');
+      if(txt.length<=40){
+        const add=(k,kind)=>{if(k.length>=2&&!keys.has(k)&&!COMMON.has(k))keys.set(k,kind);};
+        const toks=txt.normalize('NFC').match(/[가-힣]{2,}/gu)||[];
+        for(const t of toks)for(let L=2;L<=Math.min(4,t.length);L++)add(t.slice(0,L),'token');
+        if(toks.length>1&&txt.length<=20){const j=toks.join('');for(let L=4;L<=Math.min(6,j.length);L++)add(j.slice(0,L),'phrase');}
+      }
+      for(const [key,kind] of keys){
+        let row=lexical.get(key);
+        if(!row){row={count:0,days:new Set(),people:new Map(),first:new Map(),whole:0,born:i,solo:0,phrase:kind==='phrase'};lexical.set(key,row);}
+        row.count++;if(kind==='whole')row.whole++;if(squash.length<=key.length+2)row.solo++;row.days.add(day);row.people.set(m.a,(row.people.get(m.a)||0)+1);
         if(!row.first.has(m.a))row.first.set(m.a,i);
       }
       for(let j=0;j<near.length;j++){
@@ -149,22 +159,29 @@
         if(code>=0xac00&&code<=0xd7a3)syllables.set(code,(syllables.get(code)||0)+1);
       }
     }
-    const memes=new Map();
+    const memes=new Map(),pairs=[];
     let checked=0;
     for(const [word,r] of lexical){
       if((checked++&1023)===0&&expired())return finishStatic();
-      if(r.count<20||r.days.size<3||r.people.size<2)continue;
+      const whole=r.whole>=r.count*.5,born=r.born/msgs.length;
+      if(whole){if(r.count<20||r.days.size<3||r.people.size<2||word.length<3)continue;}
+      /* 신조어: 대화의 20% 지점 뒤에 처음 나왔는데(평범한 낱말은 처음부터 나옴) 15번 이상 · 5일 이상 · 2명 이상 */
+      /* 낱말 · 붙인 말: 혼자 툭 던지는 말(메시지가 거의 그 말뿐)이 30% 이상이어야 말투. 주제 낱말(부산 · 해커톤)은 문장 속에서만 나와 빠짐.
+         낱말은 대화 20% 지점 뒤에 처음 나온 신조어만, 붙인 말은 처음부터 있어도 됨 */
+      else if(r.count<15||r.days.size<5||r.people.size<2||r.solo<r.count*.3||(!r.phrase&&born<.2)||[...names].some(nm=>nm.length>=2&&(word.includes(nm)||nm.includes(word))))continue;
       const rare=Math.min(...Array.from(word,c=>syllables.get(c.charCodeAt(0))||1));
-      const rank=r.count**2/rare;
+      const rank=whole?r.count**2/rare:r.count*r.solo/Math.max(1,msgs.length-r.born)*1e4;
       for(const [person,uses] of r.people){
-        if(uses<8)continue;
-        const weight=rank*uses/r.count;
-        if(weight>(memes.get(person)?.weight??0))memes.set(person,{...r,weight,word,uses});
+        if(uses<(whole?8:5))continue;
+        pairs.push({...r,weight:rank*uses/r.count,word,uses,person});
       }
     }
+    /* 한 사람에 가장 무거운 말투 하나 (여러 사람이 같이 쓰는 말이면 각자 받음) */
+    for(const x of pairs)if(x.weight>(memes.get(x.person)?.weight??0))memes.set(x.person,x);
     for(const [i,meme] of memes){
       const days=[...meme.days];
-      const candidate=hit('C17',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',meme.uses],
+      /* 방이 같이 쓰는 말은 가장 웃긴 축: 장면 카드보다 앞 */
+      const candidate=hit('C17',i,.9999,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',meme.uses],
           ['사용일',days.length+'일'],['첫 사용일',dateLabel(days[0])],['마지막 사용일',dateLabel(days[days.length-1])]],
           n(meme.people.size)+'명이 돌려 쓰는 말투입니다. 이 방의 공식 말투로 등재합니다.');
       add(candidate,[meme.first.get(i)]);
@@ -250,8 +267,12 @@
     /* 새 발급 카드는 이미 사람마다 골라져 있으므로 그대로 먼저 줌. 예전 장면은 3장이 안 될 때만 빈자리를 채움 */
     const same={상습:'complaint',들킴:'resolution'},skip=c=>c.s.family&&assigned[c.target].some(m=>same[m.s.moment]===c.s.family);
     for(const candidate of evals.filter(c=>c.s.moment).sort(order)){assigned[candidate.target]?.push(candidate);types.add(candidate.s.id);for(const id of windowFor(candidate))rows.add(id);}
+    /* 방 말투(C17)는 방에 한 장, 장면 카드로 자리가 차 있어도 줌: 후보가 가장 적은 사람 먼저(예전 나눔 순서와 같음) */
+    const optionCount=new Map();for(const c of evals)optionCount.set(c.target,(optionCount.get(c.target)||0)+1);
+    const meme=evals.filter(c=>c.s.id==='C17'&&assigned[c.target]).sort((a,b)=>assigned[a.target].length-assigned[b.target].length||optionCount.get(a.target)-optionCount.get(b.target)||order(a,b))[0];
+    if(meme){assigned[meme.target].push(meme);types.add('C17');for(const id of windowFor(meme))rows.add(id);}
     const room=assigned.map(mine=>mine.length?Math.max(0,FILL-mine.length):LIMIT);
-    for(const candidate of evals.slice().sort(order))if(!candidate.s.moment&&options[candidate.target]&&room[candidate.target]&&!skip(candidate))options[candidate.target].push(candidate);
+    for(const candidate of evals.slice().sort(order))if(!candidate.s.moment&&candidate.s.id!=='C17'&&options[candidate.target]&&room[candidate.target]&&!skip(candidate))options[candidate.target].push(candidate);
     const caps=sceneBank?.caps,over=c=>caps&&((c.s.family&&(used.get('f:'+c.s.family)||0)>=caps.family)||(c.s.kind&&caps.kind[c.s.kind]!=null&&(used.get('k:'+c.s.kind)||0)>=caps.kind[c.s.kind]));
     const recipients=options.map((pool,i)=>({pool,i})).filter(({pool})=>pool.length)
       .sort((a,b)=>a.pool.length-b.pool.length||order(a.pool[0],b.pool[0]));
