@@ -2,8 +2,9 @@
    바탕 = 카드 바탕색(따뜻한 검정 #1E1916 / 크림 #FBF8EE), 버튼 = 카드 그림처럼 그라데이션 + 디더 */
 html.cv:not(.cv-ready) body{opacity:0}
 html.cv body{transition:opacity .2s}
-html.cv.cv-dark body{background:#1E1916!important;color:#F4EDE3}
-html.cv.cv-light body{background:#FBF8EE!important;color:#1E1916}
+/* 아이보리 한 장 + 둘레 그라데이션(디더) · 물결 (그림은 canary.js) */
+html.cv body{background:#E2A27C var(--cv-bg) center/100vw 100vh no-repeat fixed!important;color:#1E1916}
+html.cv:not(.cv-ready) body{background:#FBF8EE!important}
 
 /* 버튼 모양: 카드처럼 둥근 사각형, 테두리 · 딱딱한 그림자 없음 */
 html.cv .cv-btn{border-radius:14px!important;box-shadow:none!important;transition:transform .15s,filter .15s}
@@ -16,6 +17,8 @@ html.cv .cv-fill:active{transform:translateY(1px) scale(.99)}
 html.cv .cv-line{border-width:1.5px!important;border-color:color-mix(in srgb,currentColor 35%,transparent)!important;background:transparent!important}
 html.cv .go{box-shadow:0 12px 26px -12px rgb(0 0 0/.6)!important}
 
+/* 위 · 아래 막대는 바탕이 비치게 */
+html.cv :is(header,.bar,.tnav,.nav-top,.ft){background:transparent!important}
 /* 통계 카드 둘레 */
 html.cv .card{border-color:transparent!important;border-radius:26px}
 html.cv .pin{filter:saturate(.6)}
@@ -28,4 +31,4 @@ html.cv .tape{opacity:.55}
 /* 페이지 머리 색 띠 없앰: 바탕과 같은 카드 바탕색 */
 html.cv .top{background:transparent!important;color:inherit!important}
 html.cv .top p{color:inherit!important;opacity:.7}
-html.cv.cv-light .top :is(.brand,h1,a){color:#1E1916!important}
+html.cv .top :is(.brand,h1,a){color:#1E1916!important}
