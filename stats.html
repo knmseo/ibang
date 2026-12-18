@@ -199,7 +199,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261218-name1"></script>
+<script src="engine.js?v=20261218-pack1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <script src="statviz.js?v=20261218-bone1"></script>
@@ -277,7 +277,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('analysis-worker.js?v=20261218-name1');
+        worker=new Worker('analysis-worker.js?v=20261218-pack1');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -304,6 +304,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       })).catch(e=>{reject(e);fail(e.message);});
     });
   }catch(e){fail(e.message);return;}
+  data=data.filter(c=>c.kind!=='roomName'); /* 톡방 이름은 인증서 팩 첫 장으로 */
   var N=data[0].people,room={name:data[0].room};
   var m2=m=>m>=1000?(m/1000).toFixed(2)+'km':m.toFixed(2)+'m',fmt=n=>Math.round(n).toLocaleString('ko-KR'),pct=n=>Number(n).toFixed(1)+'%',dur=n=>[Math.floor(n/1440)?Math.floor(n/1440)+'일':'',Math.floor(n%1440/60)?Math.floor(n%1440/60)+'시간':'',n%60?n%60+'분':''].filter(Boolean).join(' ')||'0분';
   document.getElementById('brand').innerHTML=IB.mark(22)+'이방뭐야';

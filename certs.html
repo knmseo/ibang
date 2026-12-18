@@ -111,6 +111,9 @@ main.wrap>section{margin-block:24px}
 /* Personal certificates stay in one row; only this region scrolls horizontally. */
 #rep{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:374px;justify-content:start;align-items:start;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
 #rep>.it{scroll-snap-align:start;min-width:0}
+/* 한 팩으로 받은 뒤 펼친 화면: 여러 줄로 */
+#rep.all{grid-auto-flow:row!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))!important;overflow:visible!important}
+@media (hover:none),(max-width:640px){#rep.all{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 #rep:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 @media(max-width:410px){#rep{grid-auto-columns:min(374px,100%)}}
 /* 모바일: 인증서 카드는 작게(누르면 3D 보기), 버튼은 3D 보기 안에서 */
@@ -129,7 +132,7 @@ main.wrap>section{margin-block:24px}
 
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261218-name1"></script>
+<script src="engine.js?v=20261218-pack1"></script>
 <script src="scene-seeds.js?v=1"></script>
 <script src="scene-selector.js?v=2"></script>
 <script src="scene-awards.js?v=5"></script>
@@ -164,14 +167,14 @@ main.wrap>section{margin-block:24px}
   const E = window.Engine, TD = window.TD, esc = IB.esc;
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   const st = { room: IB.room() };
-  let db, pool = 'test', R = null, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
+  let db, pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
   async function exec() {
     if (st.room === 'upload') {
       const row = await IB.readSession();
       if (!row.snapshot) { showRecovery('아직 인증서 심사가 완료되지 않았습니다.', 'stats.html?room=upload', '통계에서 심사 다시 시작'); return false; }
       if (row.snapshot.version !== E.SNAPSHOT_VERSION || !row.snapshot.result) { showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.'); return false; }
       pool = IB.issuancePool(st.room, row.pool); db = IB.loadDB(pool);
-      R = row.snapshot.result;
+      R = row.snapshot.result; roomCard = (row.snapshot.cards || []).find(c => c.kind === 'roomName') || null;
       // 인용은 이 기기의 분석 세션에만 있음 (24시간 뒤 함께 지워짐)
       privateQuotes = row.local?.quotes || null;
       privateCitations = row.local?.citations || null;
@@ -179,7 +182,9 @@ main.wrap>section{margin-block:24px}
       pool = 'test';
       const chat = E.gen(E.ROOMS[st.room] || E.ROOMS.group);
       await IB.withIssuanceDB(pool, ledger => {
-        R = E.runRecap(chat, TD, ledger, { computed: E.compute(chat), deadline: performance.now() + 9000, withQuotes: true });
+        const computed = E.compute(chat);
+        R = E.runRecap(chat, TD, ledger, { computed, deadline: performance.now() + 9000, withQuotes: true });
+        roomCard = E.statsCards(chat, computed).find(c => c.kind === 'roomName') || null;
         privateQuotes = R.quotes; privateCitations = R.citations;
         if (!IB.saveDB(ledger, pool)) throw Error('발급 기록을 저장할 수 없습니다.');
         db = ledger;
@@ -211,29 +216,42 @@ main.wrap>section{margin-block:24px}
       if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map(p => p.msgs) }); }
       B.hidden = false;
     } else B.hidden = true;
+    document.getElementById('people').hidden = true;
     document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === activePerson?.i) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR') + '개 · ' + p.days + '일</small></button>').join('');
   }
+  /* 한 팩: 첫 장은 톡방 이름(부제 = 방 사람들), 그 뒤로 사람마다 가장 웃긴 것 ~3장 */
+  async function issueAll() {
+    const result = R, scope = pool;
+    const out = await IB.withIssuanceDB(scope, ledger => {
+      if (result !== R) return null;
+      const people = result.people.map((p, i) => p.msgs > 0 ? E.issuePerson(result, TD, ledger, i) : null).filter(Boolean);
+      const room = E.issueRoom(result, TD, ledger, roomCard);
+      if (!IB.saveDB(ledger, scope)) throw Error('발급 기록을 저장할 수 없습니다.');
+      db = ledger;
+      return { people, room };
+    });
+    if (!out || result !== R) return;
+    issuedAll = out.people; roomCert = out.room;
+  }
   function renderPerson() {
-    const p = activePerson;
-    for (const id of ['awards', 'rep', 'diagnoses', 'personalExtras']) document.getElementById(id).closest('section').hidden = !p;
-    document.querySelector('header h1').textContent = p ? '인증서 발급 완료' : '발급받을 사람을 선택해 주세요.';
-    if (!p) { for (const id of ['awards', 'rep', 'diagnoses', 'personalExtras']) document.getElementById(id).replaceChildren(); return; }
-    const of = type => p.automatic.filter(x => x.main.s.type === type);
-    const awards = of('표창장').sort((a, b) => b.main.score - a.main.score), certs = of('인증서'), diagnoses = of('질병');
-    const personal = certs.length || !p.fallback ? certs : [p.fallback];
-    const other = p.automatic.filter(x => !['표창장', '인증서', '질병'].includes(x.main.s.type));
-    document.getElementById('awardLbl').textContent = '표창장 · ' + awards.length + '장';
-    document.getElementById('awards').innerHTML = awards.map(x => inlineTicket(x, p.name)).join('');
-    document.getElementById('awards').closest('section').hidden = !awards.length;
-    document.getElementById('repLbl').textContent = '인증서 · ' + p.name + ' · ' + personal.length + '장';
-    document.getElementById('repWhy').textContent = p.msgs ? '' : '기록된 메시지가 없어요.';
-    document.getElementById('rep').innerHTML = personal.map(x => inlineTicket(x, p.name)).join('');
-    document.getElementById('rep').closest('section').hidden = !personal.length;
-    document.getElementById('diagnosisLbl').textContent = '진단서 · ' + p.name + ' · ' + diagnoses.length + '장';
-    document.getElementById('diagnoses').innerHTML = diagnoses.map(x => inlineTicket(x, p.name)).join('');
-    document.getElementById('diagnoses').closest('section').hidden = !diagnoses.length;
-    document.getElementById('otherPersonal').hidden = !other.length;
-    document.getElementById('personalExtras').innerHTML = other.map(x => inlineTicket(x, p.name)).join('');
+    for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
+    const people = issuedAll || [];
+    document.querySelector('header h1').textContent = people.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
+    const parts = [];
+    if (roomCert) { activePerson = null; parts.push(inlineTicket(roomCert, roomCert.name)); }
+    for (const p of people) {
+      activePerson = p;
+      const mine = p.automatic.length ? p.automatic : (p.fallback ? [p.fallback] : []);
+      for (const x of mine) parts.push(inlineTicket(x, p.name));
+    }
+    activePerson = null;
+    window.IB_PACK_NAME = R.chat.room && R.chat.room.name || '';
+    const n = parts.length;
+    document.getElementById('repLbl').textContent = '인증서 · ' + (R.chat.room?.name || '') + ' · ' + n + '장';
+    document.getElementById('repWhy').textContent = '';
+    const rep = document.getElementById('rep'); rep.classList.add('all');
+    rep.innerHTML = parts.join('');
+    rep.closest('section').hidden = !n;
   }
   function renderAll() {
     history.replaceState(null, '', '?room=' + st.room);
@@ -266,11 +284,11 @@ main.wrap>section{margin-block:24px}
       renderAll();
     } catch (e) { toast(e.message); } finally { selectionPending = false; }
   });
-  try { if (await exec()) renderAll(); } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
+  try { if (await exec()) { await issueAll(); renderAll(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
 })();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="pack.js?v=20261218-mob1"></script>
+<script src="pack.js?v=20261218-one1"></script>
 <script src="site.js?v=20261211-legal1"></script>
 </body>
 </html>
