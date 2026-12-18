@@ -158,35 +158,30 @@ async function verify(browser,base,width,archive){
   assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
   await statsToEnd(page);await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
-  await page.locator('#people button').first().waitFor();
+  await page.locator('#people button').first().waitFor({state:'attached'});
   assert.equal(new URL(page.url()).hash,'');
   assert.equal(await page.locator('#people button').count(),3);
-  await page.getByRole('heading',{name:'발급받을 사람을 선택해 주세요.'}).waitFor();
-  const ledgerBeforeSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
-  assert.ok(ledgerBeforeSelection.every(key=>!key.includes('|Fixture ')));
-  assert.equal(await page.locator('#pack').isVisible(),false);
-  await page.locator('#people button').filter({hasText:'Fixture C'}).click();
-  await page.locator('.pk-name').filter({hasText:'Fixture C'}).waitFor();
+  /* 사람 고르기 없이 방 전체가 한 팩: 겉면은 방 이름 */
+  await page.locator('.pk-name').filter({hasText:session.snapshot.result.chat.room.name}).waitFor();
   await page.emulateMedia({colorScheme:'dark'});
   for(let opening=0;opening<3;opening++){
    if(opening)await page.locator('#pkReplay').click();
    await page.getByRole('button',{name:'팩 열기',exact:true}).click();
    await page.waitForFunction(()=>{
     const info=document.querySelector('.pk-review .pk-info');
-    return info&&Number(getComputedStyle(info).opacity)>.98&&info.querySelector('[data-recap-chart]');
+    return info&&Number(getComputedStyle(info).opacity)>.98&&info.querySelector('.ti-title');
    },null,{timeout:6000});
    assert.equal(await page.locator('.pk-info .ti-title').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
-   assert.match(await page.locator('.pk-info .ti').textContent(),/통계자료.*판단기준/);
    await page.locator('#pkSkip').click();
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
   await page.emulateMedia({colorScheme:null});
-  assert.equal(await page.locator('#rep [data-ib-box]').count(),1);
+  assert.ok(await page.locator('#rep [data-ib-box]').count()>=2);
   assert.match(await page.locator('#rep').textContent(),/대화 참여 인증서/);
-  assert.doesNotMatch(await page.locator('#people').textContent(),/자격 미달/);
+  if(session.snapshot.cards.some(c=>c.kind==='roomName'))assert.match(await page.locator('#rep [data-ib-box]').first().textContent(),/Fixture A · Fixture B · Fixture C/);
   assert.equal(await fullWidth(),true);
   const ledgerAfterSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
-  assert.deepEqual(ledgerAfterSelection.filter(key=>!ledgerBeforeSelection.includes(key)),[session.snapshot.result.fp+'|Fixture C|C00']);
+  assert.ok(ledgerAfterSelection.includes(session.snapshot.result.fp+'|Fixture C|C00'));
 
   const ledgerUpdates=await page.evaluate(async()=>{
    const before=IB.loadDB('test').counter;
@@ -200,8 +195,6 @@ async function verify(browser,base,width,archive){
   });
   assert.deepEqual(ledgerUpdates,[1,2]);
   const memeWinner=session.snapshot.result.people.find(person=>person.evals.some(card=>card.s.id==='C17')).name;
-  await page.locator('#people button').filter({hasText:memeWinner}).click();
-  await page.locator('.pk-name').filter({hasText:memeWinner}).waitFor();
   const meme=await page.evaluate(name=>{
    const card=Object.values(IB._t).find(c=>c.name===name&&c.rid==='C17');
    const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
@@ -215,13 +208,7 @@ async function verify(browser,base,width,archive){
   assert.match(meme.art,/<svg/); /* 발급 카드 = 실험실 수학·다각형 디자인 */
   assert.equal(meme.print,undefined);
   assert.equal(meme.sharedHasSameArt,true);
-  await page.locator('#pkSkip').click();
-  await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   const shortWinner=session.snapshot.result.people.find(person=>person.evals.some(card=>card.s.id===focusId)).name;
-  if(shortWinner!==memeWinner){
-   await page.locator('#people button').filter({hasText:shortWinner}).click();
-   await page.locator('.pk-name').filter({hasText:shortWinner}).waitFor();
-  }
   const storyLink=await page.evaluate(([name,id])=>{
    const card=Object.values(IB._t).find(c=>c.name===name&&c.rid===id);
    return IB.readCertLink(new URL(IB.certLink(card)).hash);
@@ -235,16 +222,15 @@ async function verify(browser,base,width,archive){
    await page.locator('#pkSkip').click();
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
-  await page.locator('#people button').filter({hasText:'Fixture C'}).click();
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#rep').textContent.includes('대화 참여 인증서'));
   await page.evaluate(()=>{
    IB.shortenLink=async ()=>{window.didShortenRecap=true;throw Error('unexpected');};
    IB.shareLink=async url=>{window.lastShared=url;return 'shared';};
   });
-  const participationShare=page.locator('#rep [data-ib-link]');
+  const participationShare=page.locator('#rep [data-ib-box]').filter({hasText:'대화 참여 인증서'}).locator('[data-ib-link]');
   if(await participationShare.isVisible())await participationShare.click();
   else{
-   await page.locator('#rep .tk-tap').click();
+   await page.locator('#rep [data-ib-box]').filter({hasText:'대화 참여 인증서'}).locator('.tk-tap').click();
    await page.locator('.tk-focus [data-ib-link]').click();
   }
   await page.waitForFunction(()=>window.lastShared);
@@ -307,12 +293,11 @@ async function verifyScenePack(browser,base,width){
   await page.waitForFunction(()=>document.getElementById('stage').textContent.includes('심사 완료'));
   await statsToEnd(page);await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
-  await page.locator('#people button').filter({hasText:'Fixture Chat B'}).click();
   for(let i=0;i<2;i++){
    if(i)await page.locator('#pkReplay').click();
    await page.getByRole('button',{name:'팩 열기',exact:true}).click();
    const info=page.locator('.pk-info');
-   await info.locator('[data-recap-chart="C01"]').getByText('두 글자 결재 과정').waitFor();
+   await packTo(page,info.locator('[data-recap-chart="C01"]').getByText('두 글자 결재 과정'));
    assert.match(await info.locator('.ti-who').textContent(),/^Fixture Chat B/);
    assert.equal(await info.locator('.ti-title').textContent(),'두 글자 속기사상');
    assert.ok(await info.locator('.recap-scene-metrics').isVisible());
@@ -324,9 +309,8 @@ async function verifyScenePack(browser,base,width){
   }
   // Reloading keeps the quotes: they are stored with this device's analysis session, not handed over once.
   await page.reload();
-  await page.locator('#people button').filter({hasText:'Fixture Chat B'}).click();
   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
-  await page.locator('.pk-info .ti-quotes .ibc-b').filter({hasText:'두 글자면 충분한 거였네'}).waitFor();
+  await packTo(page,page.locator('.pk-info .ti-quotes .ibc-b').filter({hasText:'두 글자면 충분한 거였네'}));
   await page.locator('#pkSkip').click();
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   const privateCheck=await page.evaluate(async()=>{
@@ -372,23 +356,26 @@ async function verifyLargeLocalScenes(browser,base){
    const {snapshot}=await ChatStorage.read(ChatStorage.id());
    return snapshot.result.people.find(p=>p.evals.some(e=>e.s.id==='C11')).name;
   });
-  await page.locator('#people button').filter({hasText:owner}).click();
+  assert.ok(owner);
   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
   await page.locator('.pk-review .pk-info .ti-title').waitFor();
   const chart=page.locator('.pk-info [data-recap-chart="C11"]');
-  for(let i=0;i<4;i++){
-   if(await chart.isVisible())break;
-   await page.locator('#pkNext').click();
-  }
-  await chart.getByText('도착부터 발견까지').waitFor();
+  await packTo(page,chart.getByText('도착부터 발견까지'));
   assert.deepEqual(await page.locator('.pk-info .ti-quotes .ibc-b').allTextContents(),['도착했어!','어딘데?','드디어 너 찾았다']);
   assert.match(await page.locator('.pk-info .ti-copy').textContent(),/어딘데\?.*드디어 너 찾았다/);
   await page.locator('#pkSkip').click();
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
-  await page.locator('#people button').filter({hasText:'Fixture B'}).click();
-  await page.locator('#repLbl').getByText(/Fixture B/).waitFor();
-  console.log('Large file stays local with scene quotes and individual packs at 390px');
+  assert.ok(await page.locator('#rep [data-ib-box]').count()>=2);
+  console.log('Large file stays local with scene quotes and one room pack at 390px');
  }finally{await page.close();}
+}
+/* 한 팩: 원하는 카드가 나올 때까지 다음으로 넘김 */
+async function packTo(page,locator){
+ for(let i=0;i<40;i++){
+  try{await locator.waitFor({timeout:i?1200:4000});return;}catch(e){}
+  await page.locator('#pkNext').click();
+ }
+ throw Error('card not found in pack');
 }
 async function main(){
  const server=serve();

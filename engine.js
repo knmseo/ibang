@@ -497,12 +497,23 @@
     const p=result.people[recipient];
     if(!result.recap||!Number.isInteger(recipient)||!p)throw Error('발급받을 사람을 선택해 주세요.');
     const look=makeLook(result.fp,TD,db);
-    const automatic=p.evals.map(main=>({main,issuer:issuersOf(main.s)[0],versions:[],look:look(p.name,main)}));
+    /* 한 사람 최대 3장, 가장 웃긴(점수 높은) 것만: 첫 장 뒤로는 0.85 미만이면 뺌 */
+    const top=p.evals.slice().sort((a,b)=>b.score-a.score||a.sequence-b.sequence).filter((e,k)=>k<PER_PERSON&&(k===0||e.score>=FUN_MIN));
+    const automatic=top.map(main=>({main,issuer:issuersOf(main.s)[0],versions:[],look:look(p.name,main)}));
     const fallback=p.msgs>0&&!automatic.length?{kind:'observer',rid:'C00',title:'대화 참여 인증서',
       issuer:'단톡방 인사처',type:'인증서',copy:'이 방의 대화에 참여한 기록을 인증합니다.',
       stats:[['메시지',p.msgs],['활동일',p.days+'일']],reason:'기록된 메시지 1개 이상',
       look:look(p.name,{s:{id:'C00',type:'인증서'}})}:null;
     return {...p,automatic,rep:automatic[0]||null,list:automatic.slice(1),fallback};
+  }
+  const PER_PERSON=3,FUN_MIN=.85;
+  /* 톡방 이름 인증서: 팩 첫 장. 제목 = 방 이름(예: 새벽감성 애주가들), 부제 = 방 사람들 */
+  function issueRoom(result,TD,db,card){
+    if(!card||card.kind!=='roomName')return null;
+    const people=result.people.map(p=>p.name),who=people.join(' · '),main={s:{id:'RN',type:'인증서'}};
+    return {kind:'room',rid:'RN',title:card.name,type:'인증서',issuer:'단톡방 작명소',name:who,people,
+      copy:'위 대화방은 '+(card.tags.map(t=>t.label+' '+String(t.value).split(' · ')[0]).join(', ')||'한 해의 대화')+'의 기록으로 보아 이 이름으로 부르기로 합니다.',
+      stats:card.tags.map(t=>[t.label,t.value]),reason:'말투 하나 + 주제 하나 (예전 인증서 기준 대비 배수)',look:makeLook(result.fp,TD,db)(who,main)};
   }
   function snapshot(result,cards){
     const {chat,c,fp,people,battle,evals,isDuo,deferred,recap}=result;
@@ -717,6 +728,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, records, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, fmt, dateLabel, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, records, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, fmt, dateLabel, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
