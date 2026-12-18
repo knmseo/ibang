@@ -14,7 +14,7 @@
   var root = document.documentElement;
   root.classList.add('cv');
   var base = (document.currentScript && document.currentScript.src) || '';
-  var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = base.replace(/canary\.js.*$/, 'canary.css?v=2');
+  var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = base.replace(/canary\.js.*$/, 'canary.css?v=1');
   document.head.appendChild(link);
 
   /* 예전 원색 → 카드에서 뽑은 팔레트 (따뜻한 검정 · 크림 · 살구 · 장미 · 자두 · 청록) */
@@ -79,56 +79,42 @@
     var all = node.querySelectorAll('[style],[fill],[stroke],[stop-color]');
     for (var i = 0; i < all.length; i++) inline(all[i]);
   }
-  /* 바탕: 카드 바탕색 그대로 (어두운 페이지는 카드의 따뜻한 검정, 밝은 페이지는 카드의 크림) */
+  /* 배경: 화면 크기에 맞춘 2색 베이어 디더 그라데이션 (2px 점) */
   var B8 = [[0,32,8,40,2,34,10,42],[48,16,56,24,50,18,58,26],[12,44,4,36,14,46,6,38],[60,28,52,20,62,30,54,22],[3,35,11,43,1,33,9,41],[51,19,59,27,49,17,57,25],[15,47,7,39,13,45,5,37],[63,31,55,23,61,29,53,21]];
-  function rgbOf(c) { var m = String(c).match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; }
-  function lumOf(c) { return (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; }
-  var pageDark = true;
+  function parse(c) { var m = c.match(/\d+(\.\d+)?/g); return m ? m.slice(0, 3).map(Number) : [30, 25, 22]; }
+  function mix(a, b, t) { return a.map(function (x, i) { return Math.round(x + (b[i] - x) * t); }); }
+  var bgKey = '';
   function backdrop() {
-    var cs = getComputedStyle(document.body), col = rgbOf(cs.backgroundColor);
-    if (col.length > 3 && col[3] === 0) { var m = (cs.backgroundImage || '').match(/rgba?\([^)]*\)/); col = m ? rgbOf(m[0]) : [30, 25, 22]; }
-    pageDark = lumOf(col) < 0.55;
-    root.classList.toggle('cv-dark', pageDark); root.classList.toggle('cv-light', !pageDark);
-  }
-  /* 버튼: 카드 그림처럼 그라데이션 + 베이어 디더 (2px 점), 버튼 크기에 맞춰 캔버스로 그림 */
-  var PAL = { main: ['#E9A46F', '#C4614E', '#8E3346'], alt: ['#8A4FA8', '#5E66A0', '#3F8A88'], soft: ['#F0C8B4', '#D98D8C', '#B2504E'] };
-  function hex2(h) { return [1, 3, 5].map(function (k) { return parseInt(h.slice(k, k + 2), 16); }); }
-  function paint(el, pal) {
-    var r = el.getBoundingClientRect(), w = Math.max(8, Math.round(el.offsetWidth / 2)), h = Math.max(8, Math.round(el.offsetHeight / 2)), key = w + 'x' + h + pal;
-    if (!el.offsetWidth || el._cvKey === key) return; el._cvKey = key;
-    var stops = PAL[pal].map(hex2), c = document.createElement('canvas'); c.width = w; c.height = h;
-    var x = c.getContext('2d'), d = x.createImageData(w, h), p = d.data, L = 6;
+    var cs = getComputedStyle(document.body), col = cs.backgroundColor;
+    if (!col || /rgba\(0, 0, 0, 0\)|transparent/.test(col)) {
+      var m = (cs.backgroundImage || '').match(/rgba?\([^)]*\)/); col = m ? m[0] : 'rgb(30,25,22)';
+    }
+    var base = parse(col), lum = (0.3 * base[0] + 0.59 * base[1] + 0.11 * base[2]) / 255;
+    /* 색 있는 바탕은 카드처럼 청록 쪽으로 번지고, 어두운 바탕은 살구빛, 밝은 바탕은 흰빛 */
+    var sat = Math.max.apply(null, base) - Math.min.apply(null, base), hi, lo;
+    if (sat > 60) { hi = mix(base, [78, 140, 142], 0.32); lo = mix(base, [0, 0, 0], 0.14); }
+    else if (lum < 0.5) { hi = mix(base, [222, 160, 120], 0.09); lo = mix(base, [0, 0, 0], 0.28); }
+    else { hi = mix(base, [255, 255, 255], 0.6); lo = mix(base, [200, 170, 150], 0.1); }
+    var w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2), key = w + 'x' + h + base.join();
+    if (key === bgKey) return; bgKey = key;
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'), d = x.createImageData(w, h), p = d.data;
     for (var y = 0; y < h; y++) for (var i = 0; i < w; i++) {
-      /* 대각선 그라데이션에 옅은 빛 한 점: 0 → 1 */
-      var t = Math.min(1, Math.max(0, (i / w) * 0.75 + (y / h) * 0.25 + 0.12 * Math.sin(i / w * 3.1 + y / h * 1.7)));
-      var q = t * (stops.length - 1), seg = Math.min(stops.length - 2, Math.floor(q)), f = q - seg;
-      var lv = f * L, lo = Math.floor(lv), th = (B8[y % 8][i % 8] + 0.5) / 64, step = (lv - lo > th ? lo + 1 : lo) / L;
-      var A = stops[seg], B = stops[seg + 1], k = (y * w + i) * 4;
-      p[k] = A[0] + (B[0] - A[0]) * step; p[k + 1] = A[1] + (B[1] - A[1]) * step; p[k + 2] = A[2] + (B[2] - A[2]) * step; p[k + 3] = 255;
+      /* 위 왼쪽에서 퍼지는 은은한 빛: 0(어두움) → 1(밝음) */
+      var dx = i / w - 0.28, dy = y / h - 0.12, t = Math.max(0, 1 - Math.sqrt(dx * dx * 1.2 + dy * dy) * 1.25);
+      var s = t * 0.9 + (1 - y / h) * 0.1, k = (y * w + i) * 4;
+      var lvl = s * 2, band = Math.floor(lvl), f = lvl - band, th = (B8[y % 8][i % 8] + 0.5) / 64;
+      var stops = [lo, base, hi], a = stops[Math.min(2, band)], b = stops[Math.min(2, band + 1)], cc = f > th ? b : a;
+      p[k] = cc[0]; p[k + 1] = cc[1]; p[k + 2] = cc[2]; p[k + 3] = 255;
     }
     x.putImageData(d, 0, 0);
-    el.style.setProperty('background-image', 'url(' + c.toDataURL() + ')', 'important');
+    root.style.setProperty('--cv-bg', 'url(' + c.toDataURL() + ')');
   }
-  var SEL = 'button,a,[role=button],summary,.go,label';
-  var ro = window.ResizeObserver ? new ResizeObserver(function (es) { es.forEach(function (e) { var el = e.target; if (el._cvPal) paint(el, el._cvPal); }); }) : null;
-  function shape(el) {
-    if (el._cvDone || el.closest('.tkx,.card,.cv-pill,.lab-fx,[data-cv-skip]')) return;
-    if (!el.offsetWidth) return;
-    var cs = getComputedStyle(el), bg = rgbOf(cs.backgroundColor), filled = (bg.length < 4 || bg[3] > 0.6), hasImg = cs.backgroundImage && cs.backgroundImage !== 'none';
-    var hgt = el.offsetHeight, wid = el.offsetWidth, inline = cs.display === 'inline';
-    if (inline || hgt < 26 || hgt > 140 || wid > 760) { el._cvDone = 1; return; }
-    if (hasImg && !el._cvPal) { el._cvDone = 1; return; }
-    el._cvDone = 1;
-    el.classList.add('cv-btn');
-    if (filled) {
-      var big = hgt >= 48 && wid >= 180, pal = big ? 'main' : (lumOf(bg) > 0.8 ? 'soft' : 'alt');
-      el._cvPal = pal; el.classList.add('cv-fill', 'cv-' + pal); paint(el, pal); if (ro) ro.observe(el);
-    } else if (parseFloat(cs.borderTopWidth) > 0) el.classList.add('cv-line');
-  }
-  function shapes(node) {
-    if (node.nodeType !== 1) return;
-    if (node.matches && node.matches(SEL)) shape(node);
-    var all = node.querySelectorAll(SEL); for (var i = 0; i < all.length; i++) shape(all[i]);
+  /* 버튼 · 면 덮개: 아래로 갈수록 짙어지는 세로 디더 (4 x 32, 늘이지 않고 반복) */
+  function ramp() {
+    var c = document.createElement('canvas'); c.width = 8; c.height = 32; var x = c.getContext('2d'), d = x.createImageData(8, 32), p = d.data;
+    for (var y = 0; y < 32; y++) for (var i = 0; i < 8; i++) { var t = y / 31, on2 = t * 0.85 > (B8[y % 8][i] + 0.5) / 64, k = (y * 8 + i) * 4; p[k] = 0; p[k + 1] = 0; p[k + 2] = 0; p[k + 3] = on2 ? 34 : 0; }
+    x.putImageData(d, 0, 0);
+    root.style.setProperty('--cv-ramp', 'url(' + c.toDataURL() + ')');
   }
   function pill() {
     if (document.querySelector('.cv-pill')) return;
@@ -137,17 +123,17 @@
     document.body.appendChild(a);
   }
   function start() {
-    sheets(); sweep(document.body); pill(); backdrop();
-    requestAnimationFrame(function () { shapes(document.body); root.classList.add('cv-ready'); });
+    sheets(); sweep(document.body); ramp(); pill();
+    requestAnimationFrame(function () { backdrop(); root.classList.add('cv-ready'); });
     new MutationObserver(function (ms) {
       sheets();
       ms.forEach(function (m) {
         if (m.type === 'attributes') inline(m.target);
-        else m.addedNodes.forEach(function (n) { sweep(n); requestAnimationFrame(function () { shapes(n); }); });
+        else m.addedNodes.forEach(sweep);
       });
     }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'fill', 'stroke'] });
-    addEventListener('load', function () { sheets(); backdrop(); shapes(document.body); });
-    setTimeout(function () { shapes(document.body); }, 1200);
+    addEventListener('resize', function () { clearTimeout(start.t); start.t = setTimeout(backdrop, 200); });
+    addEventListener('load', function () { sheets(); bgKey = ''; backdrop(); });
   }
   setTimeout(function () { root.classList.add('cv-ready'); }, 1500);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
