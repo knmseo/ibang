@@ -1,16 +1,22 @@
-/* 이방뭐야 canary 디자인 (디자인 담당): html.cv 일 때만. 색 바꾸기는 canary.js, 여기는 면 · 디더 · 모서리 */
+/* 이방뭐야 canary 디자인 (디자인 담당): html.cv 일 때만. 색 바꾸기 · 버튼 그림은 canary.js
+   바탕 = 카드 바탕색(따뜻한 검정 #1E1916 / 크림 #FBF8EE), 버튼 = 카드 그림처럼 그라데이션 + 디더 */
 html.cv:not(.cv-ready) body{opacity:0}
-html.cv body{transition:opacity .2s;background-image:var(--cv-bg)!important;background-size:100vw 100vh!important;background-attachment:fixed!important;background-repeat:no-repeat!important;image-rendering:pixelated}
-html.cv body>*{image-rendering:auto}
+html.cv body{transition:opacity .2s}
+html.cv.cv-dark body{background:#1E1916!important;color:#F4EDE3}
+html.cv.cv-light body{background:#FBF8EE!important;color:#1E1916}
 
-/* 버튼 · 칩 · 면: 위가 살짝 밝고 아래가 디더로 짙어지는 그라데이션. 카드(.tkx · 통계 카드)는 제외 */
-html.cv :is(button,.go,.btn,a.cta,[role=button],.chip,.pill,.tab,summary,.up,.drop,.ad-ph,.ti-src,.how-card,.hw-c,.panel,.box):not(.tkx *):not(.card *):not(.flip-btn):not(.save):not(.cv-pill){
-  background-image:linear-gradient(170deg,rgb(255 255 255/.16),rgb(255 255 255/0) 45%,rgb(0 0 0/.06)),var(--cv-ramp)!important;
-  background-size:100% 100%,8px 100%!important;background-repeat:no-repeat,repeat-x!important;image-rendering:pixelated}
-html.cv :is(button,.go,.btn,[role=button]):not(.tkx *):not(.card *){border-radius:999px;box-shadow:none}
-html.cv .go{border-radius:18px!important;box-shadow:0 10px 24px rgb(0 0 0/.25)!important;border-color:transparent!important}
+/* 버튼 모양: 카드처럼 둥근 사각형, 테두리 · 딱딱한 그림자 없음 */
+html.cv .cv-btn{border-radius:14px!important;box-shadow:none!important;transition:transform .15s,filter .15s}
+html.cv .cv-fill{border:0!important;background-color:transparent!important;background-size:100% 100%!important;background-repeat:no-repeat!important;image-rendering:pixelated;color:#FBF7EC!important;text-shadow:0 1px 0 rgb(0 0 0/.18);box-shadow:0 10px 22px -10px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.18)!important}
+html.cv .cv-fill *{image-rendering:auto}
+html.cv .cv-soft{color:#3A1E1E!important;text-shadow:none}
+html.cv .cv-fill.cv-main{border-radius:18px!important;font-weight:900}
+html.cv .cv-fill:hover{filter:brightness(1.06)}
+html.cv .cv-fill:active{transform:translateY(1px) scale(.99)}
+html.cv .cv-line{border-width:1.5px!important;border-color:color-mix(in srgb,currentColor 35%,transparent)!important;background:transparent!important}
+html.cv .go{box-shadow:0 12px 26px -12px rgb(0 0 0/.6)!important}
 
-/* 통계 카드 · 발급 카드 둘레: 카드처럼 둥글고 그림자만 */
+/* 통계 카드 둘레 */
 html.cv .card{border-color:transparent!important;border-radius:26px}
 html.cv .pin{filter:saturate(.6)}
 html.cv .tape{opacity:.55}
@@ -18,3 +24,8 @@ html.cv .tape{opacity:.55}
 /* 고정 표시 */
 .cv-pill{position:fixed;left:12px;bottom:12px;z-index:9999;padding:6px 12px;border-radius:999px;background:#1E1916;color:#FBF7EC;font:600 11px/1.2 'Geist Mono','JetBrains Mono',ui-monospace,monospace;letter-spacing:.04em;text-decoration:none;opacity:.8;box-shadow:0 4px 12px rgb(0 0 0/.3)}
 .cv-pill:hover{opacity:1}
+
+/* 페이지 머리 색 띠 없앰: 바탕과 같은 카드 바탕색 */
+html.cv .top{background:transparent!important;color:inherit!important}
+html.cv .top p{color:inherit!important;opacity:.7}
+html.cv.cv-light .top :is(.brand,h1,a){color:#1E1916!important}
