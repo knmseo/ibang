@@ -424,12 +424,48 @@
     }
     return out;
   }
+
+  /* ---------- 방 이름: 예전 인증서 기준(새벽 · 술 · 웃음 …)을 방 전체로 모아 '수식어 + 무리' 이름을 지음 ----------
+     예: 새벽 메시지 비율이 높고 술 이야기가 잦으면 '새벽감성 애주가들'. 기준 대비 배수(score)가 가장 큰 것끼리 조합. */
+  function roomName(chat,c){
+    const M=c.M,N=chat.people.length,T=M.reduce((a,p)=>a+p.msgs,0),TX=Math.max(1,M.reduce((a,p)=>a+p.text,0)),S=k=>M.reduce((a,p)=>a+(p[k]||0),0);
+    const kw=k=>M.reduce((a,p)=>a+(p.kw[k]||0),0),kwd=k=>{const d=new Set();M.forEach(p=>{if(p.kwDays[k])p.kwDays[k].forEach(x=>d.add(x));});return d.size;};
+    const pc=v=>Math.round(v*100)+'%',replies=[].concat(...M.map(p=>p.replies)),rm=replies.length>=30?median(replies):null;
+    const ADJ=[
+      ['dawn','새벽감성',S('dawn')/T,.15,'새벽 메시지',pc(S('dawn')/T)],
+      ['early','해 뜨면 깨는',S('early')/T,.05,'새벽 5~6시 메시지',pc(S('early')/T)],
+      ['eve','퇴근 후 출근하는',S('eve')/T,.6,'저녁 메시지',pc(S('eve')/T)],
+      ['kk','빵빵 터지는',S('kk')/TX,2.5,'말풍선당 ㅋ',(S('kk')/TX).toFixed(1)+'개'],
+      ['ex','목청 큰',S('ex')/TX,.25,'느낌표 말풍선',pc(S('ex')/TX)],
+      ['q','궁금한 게 많은',S('q')/TX,.2,'물음표 말풍선',pc(S('q')/TX)],
+      ['cho','초성으로 말하는',S('cho')/TX,.08,'초성만 쓴 말풍선',pc(S('cho')/TX)],
+      ['tilde','말끝마다 물결치는',S('tilde')/TX,.1,'물결(~) 말풍선',pc(S('tilde')/TX)],
+      ['emoticon','이모티콘으로 대답하는',S('emoticon')/T,.1,'이모티콘',pc(S('emoticon')/T)],
+      ['long','장문 쓰는',S('long200')/TX,.01,'200자 넘는 말풍선',fmt(S('long200'))+'개'],
+      ['photo','일단 찍고 보는',S('photos')/T,.05,'사진',fmt(S('photos'))+'장'],
+      ['reply','칼답하는',rm==null?0:1/Math.max(.25,rm),1,'답장 중앙값',rm==null?'':rm+'분']
+    ];
+    /* 무리: 주제 단어 빈도(메시지 1,000개당)가 기준의 몇 배인지. 최소 횟수 · 날짜를 넘어야 후보 */
+    const NOUN=[
+      ['alcohol','애주가들',4,10,5,'술 이야기',1.3],['animal','동물 애호가들',5,10,5,'동물 이야기',1.15],['music','음악 동호회',6,10,5,'음악 이야기',1],
+      ['settle','정산 요정들',4,5,3,'정산 이야기',1],['battery','배터리 빈곤층',2,6,3,'배터리 이야기',1.1],['cheer','응원단',8,8,4,'응원',.9],
+      ['hello','안부 담당들',10,10,5,'안부',.85],['thanks','고마움 품앗이단',12,15,5,'고맙다는 말',.8]
+    ].map(([k,name,rate,min,days,label,w])=>{const v=kw(k)+(k==='settle'?kw('account')+kw('amount'):0),d=kwd(k),per=v/T*1000;return {k,name,score:v>=min&&d>=days?per/rate*w:0,label,value:fmt(v)+'회 · '+d+'일'};});
+    const adj=ADJ.map(([k,name,v,thr,label,value])=>({k,name,score:v/thr,label,value})).filter(x=>x.value!=='');
+    adj.sort((a,b)=>b.score-a.score);NOUN.sort((a,b)=>b.score-a.score);
+    const a=adj[0]&&adj[0].score>=1?adj[0]:null,n=NOUN[0]&&NOUN[0].score>=1?NOUN[0]:null;
+    const hourTop=c.hour?c.hour.indexOf(Math.max(...c.hour)):-1;
+    const adjName=a?a.name:'수다스러운',nounName=n?n.name:(N===2?'단짝':(a&&a.k==='photo'?'사진 동호회':'수다 동호회'));
+    const used=[a,n].filter(Boolean);
+    return {kind:'roomName',name:adjName+' '+nounName,tags:used.map(x=>({label:x.label,value:x.value})),
+      traits:adj.slice(0,6).concat(NOUN.filter(x=>x.score>0).slice(0,4)).map(x=>({name:x.name,label:x.label,value:x.value,times:Math.round(x.score*10)/10})),people:N};
+  }
   function statsCards(chat,c=compute(chat),options={}){
     const {fixed,pool}=statCandidates(chat,c,options),chosen=[],counts={};
     /* 기준을 넘은 카드는 모두 보여 줌 (기준 미달은 candidate에서 이미 빠짐) */
     const ORDER=['chars','laugh','photos','talker','hours','burst','drip','photoDay','percentile','continuous','word','shortLong','longest','median','echo','silence','settlement','tagged','domain','linker','english'];
     chosen.push(...pool.slice().sort((a,b)=>ORDER.indexOf(a.kind)-ORDER.indexOf(b.kind)));
-    const cards=fixed.concat(chosen),spec=options.spec||root.SPEC;
+    const cards=fixed.concat(chat.msgs.length>=100?[roomName(chat,c)]:[],chosen),spec=options.spec||root.SPEC;
     /* 기록실: 예전 인증서 기준으로 본 방 안의 최고 기록 (한 사람 최대 2줄, 같은 문서는 한 번) */
     const all=spec?records(chat,c,spec):[];
     if(all.length){
