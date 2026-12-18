@@ -60,14 +60,23 @@
   const hex=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
   /* 무늬는 모두 캔버스에 그려 이미지로: 작게 보일 때 브라우저가 부드럽게 줄여서 물결무늬(모아레)가 안 생김
      디더 그라데이션 = 두 색 베이어 디더(가장자리는 원래 벡터 마스크), 하프톤 = 점, 주사선 = 가로줄 */
+  /* 나중에 더 크게 보이면(명예의 전당 · 전체 화면 등) 그 크기로 다시 그림 */
+  let ro=null;
+  function watch(card,gen){if(card._fxWatch||!window.ResizeObserver)return;card._fxWatch=1;ro=ro||new ResizeObserver(es=>{for(const e of es){const c=e.target.closest('.lab-fx');if(c)raster(c.parentNode||document);}});ro.observe(gen);}
   function raster(root){
     root.querySelectorAll('.lab-fx[data-tex="bit"],.lab-fx[data-tex="halftone"],.lab-fx[data-tex="scan"]').forEach(card=>{
-      const svg=card.querySelector('.tc-gen>svg'); if(!svg||card.dataset.rastered)return; card.dataset.rastered='1';
-      const tex=card.dataset.tex, src=new XMLSerializer().serializeToString(svg).replace(/^<svg(?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg"');
+      const gen=card.querySelector('.tc-gen'), svg=card.querySelector('.tc-gen>svg'); if(!gen||(!svg&&!card._fxSrc))return;
+      /* 크기는 transform(팩 축소 · 확대 애니메이션)을 뺀 레이아웃 크기: 작게 보일 때 그린 걸 크게 늘려 흐려지는 일이 없게 */
+      const lw=gen.offsetWidth; if(!lw)return;
+      const dpr0=window.devicePixelRatio||1, want=Math.round(lw*dpr0);
+      if(card._fxW&&want<=card._fxW*1.05)return; if(card._fxBusy)return;
+      card._fxBusy=1; watch(card,gen);
+      if(!card._fxSrc)card._fxSrc=new XMLSerializer().serializeToString(svg).replace(/^<svg(?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg"');
+      const tex=card.dataset.tex, src=card._fxSrc;
       const img=new Image();
       img.onload=()=>{try{
         /* 실제로 보이는 크기(기기 픽셀)에 맞춰 그림: 점 · 줄 간격이 정수 픽셀이라 늘이거나 줄일 일이 없음 */
-        const box=card.querySelector('.tc-gen').getBoundingClientRect(), dpr=window.devicePixelRatio||1, s=Math.max(0.2,box.width/316);
+        const box={width:gen.offsetWidth||lw}, dpr=window.devicePixelRatio||1, s=Math.max(0.2,box.width/316);
         const W2=Math.max(80,Math.round(box.width*dpr)), H2=Math.round(W2*270/316), u=dpr*s, out=document.createElement('canvas'); out.width=W2; out.height=H2; const ox=out.getContext('2d');
         let masked=false;
         if(tex==='bit'){
@@ -85,8 +94,10 @@
         }
         const url=out.toDataURL(), el=document.createElement('img'); el.src=url; el.alt=''; el.className='lab-raster';
         const g=card.querySelector('.lab-gloss'); if(masked&&g){el.style.webkitMask=g.style.webkitMask||g.style.mask;el.style.mask=g.style.mask||g.style.webkitMask;}
-        svg.replaceWith(el);
-      }catch(e){}};
+        const old=gen.querySelector(':scope>svg,:scope>img.lab-raster'); if(old)old.replaceWith(el); else gen.prepend(el);
+        card._fxW=W2; card.dataset.rastered='1';
+      }catch(e){} card._fxBusy=0;};
+      img.onerror=()=>{card._fxBusy=0;};
       img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);
     });
   }
