@@ -180,6 +180,9 @@ const directDate2=newMetaBlock('나','Jan 2, 2026 9:00:10 am','먼저');
 const directChat=P.parse(mk(metaPage('합성 방',notice+directDate+directDate2+notice),'message_1.html'),'instagram');
 assert.deepEqual(directChat.msgs.map(m=>m.text),['먼저','나중에']);
 assert.equal(directChat.room.firstMessage.text,'먼저');
+// 한국어 설정 Instagram: '12월 19, 2026 5:32 오전'
+const koChat=P.parse(mk(metaPage('합성 방',newMetaBlock('가','12월 19, 2026 5:32 오전','둘째')+newMetaBlock('나','12월 19, 2026 12:53 오전','첫째')),'TalkFile_message_.html'),'instagram');
+assert.deepEqual(koChat.msgs.map(m=>m.text),['첫째','둘째']);
 assert.equal(P.parse(mk(metaPage('합성 방',directDate+directDate2+
   newMetaBlock('가','invalid timestamp','읽어야 하는 메시지')),'message_1.html'),'instagram').msgs.length,2);
 assert.throws(()=>P.parse(mk(metaPage('합성 방',directDate+

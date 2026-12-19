@@ -222,6 +222,9 @@ function metaDate(s){
   s=clean(s).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();
   let m=s.match(/^(\d{4})\s*[년年./-]\s*(\d{1,2})\s*[월月./-]\s*(\d{1,2})(?:일|日|\.)?(?:\s*\([^)]*\))?,?\s+(.+)$/);
   if(m)return combine([+m[1],+m[2],+m[3]],time(m[4]));
+  // 한국어 설정 Instagram 내보내기: '12월 19, 2026 5:32 오전'
+  m=s.match(/^(\d{1,2})\s*월\s*(\d{1,2})일?,?\s+(\d{4})년?,?\s+(.+)$/);
+  if(m)return combine([+m[3],+m[1],+m[2]],time(m[4]));
   const names=['january','february','march','april','may','june','july','august','september','october','november','december'];
   const month=x=>names.findIndex(n=>n===x.toLowerCase()||n.slice(0,3)===x.toLowerCase().replace(/\.$/,''))+1;
   m=s.match(/^([a-z]{3,9}\.?)\s+(\d{1,2}),?\s+(\d{4}),?\s+(.*)$/i);
