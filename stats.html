@@ -215,6 +215,50 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </style>
 <script src="i18n-content.js?v=20261218-bone1"></script>
 <script src="i18n.js?v=20261220-flow1"></script>
+<style>
+/* 위젯 레이아웃 (Hans 요청): 모바일은 위젯을 세로로 쌓고, PC는 벤토 격자. 핀 · 테이프 · 기울기 없음 */
+.room#feedHead{display:block;max-width:560px;padding:18px 16px 4px}
+#feedHead h1{margin:0;font:900 clamp(30px,8vw,40px)/1.15 'Noto Sans KR',sans-serif;letter-spacing:-.03em;color:#FFFFFF}
+#feedHead p{margin:6px 0 0;font-size:13px;color:#A8A8A8}#feedHead p b{font-weight:700;font-size:13px;color:#D8D8D8}
+.track{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:14px;max-width:560px;margin:0 auto;padding:16px 16px 10px;box-sizing:border-box}
+.track>.ad{width:100%;margin:0;min-height:100px}
+.card{width:auto!important;height:auto!important;min-height:200px;border-radius:24px!important;border:1.5px solid rgba(255,255,255,.08)!important;box-shadow:none!important;--r:0deg!important}
+.card.dk{border-color:#333!important}
+.card .pin,.card .tape{display:none}
+.card .cf{position:relative!important;inset:auto!important;min-height:200px;box-sizing:border-box;padding:22px 22px 58px!important;border-radius:24px}
+.card .cb{border-radius:24px}
+.cf .k{border-bottom:0;padding-bottom:0;margin-right:96px;font-size:15px;font-weight:800;letter-spacing:-.01em}
+.cf .big{margin-top:14px;font-family:'Unbounded','Black Han Sans','Noto Sans KR',sans-serif;font-weight:900;font-size:clamp(36px,11vw,52px);letter-spacing:-.03em}
+.cf .big-duration{font-size:clamp(26px,8vw,38px)}.cf .big-date{font-size:clamp(26px,8vw,38px)}
+.cf .rn-name{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400}
+.cf>p:not(.lead){margin:10px 0 0;font-size:14px;font-weight:500;line-height:1.5;opacity:.85}
+.cf>.big+p{margin-top:12px}
+.cf .bars,.cf svg,.cf .sv{margin-top:16px}
+.save{top:16px!important;right:16px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;color:inherit!important;border:0!important}
+.flip-btn{right:16px!important;bottom:14px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;border:0!important;background:color-mix(in srgb,currentColor 14%,transparent)!important}
+.op-chat{flex:none;max-height:260px}
+/* 어두운 패널: 그래프 · 막대는 노랑 */
+.card.dk .bars i,.card.dk .sv-meter i,.card.dk .sv-time i,.card.dk .sv-ruler2-bar span,.card.dk .sv-split i{background:#FFE45C!important}
+.card.dk .cf>svg,.card.dk .sv svg,.card.dk .sv-dots,.card.dk .sv-faces,.card.dk .sv-tally span{color:#FFE45C}
+.card.dk .op-chat .ibc{--ibc-bg:rgba(255,255,255,.08)}
+.track>.card:not(.sk){translate:0 28px}
+.track>.card.in{translate:0 0}
+/* PC: 벤토 격자 (3칸, 빈칸은 뒤 위젯이 채움). 광고도 한 칸씩 */
+@media (min-width:900px){
+  .room#feedHead{max-width:1180px;padding:26px 24px 6px}
+  .track{max-width:1180px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row dense;gap:16px;padding:18px 24px 10px}
+  .card.w2{grid-column:span 2}
+  .card.h2{grid-row:span 2}
+  .card .cf{height:100%}
+  .cf .big{font-size:clamp(36px,3.6vw,52px)}
+  .card.h2 .op-chat{max-height:none;flex:1}
+  /* PC에서는 위젯 세 개마다 광고 한 칸 (모두 보이면 격자의 절반이 광고가 됨). 숨긴 칸은 불러오지 않음 */
+  .track>.ad:not(.ad-pc){display:none!important}
+  .track>.ad{min-height:0;align-self:stretch;display:flex;align-items:center;justify-content:center}
+  .track>.ad.ad-ph{min-height:200px}
+  .go{margin-top:26px}
+}
+</style>
 </head>
 <body>
 <svg class="grain" aria-hidden="true"><filter id="bgn"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#bgn)"/></svg>
@@ -231,7 +275,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     <div class="rs-tags" id="rsTags"></div>
     <button class="rs-go" id="roomGo" type="button">우리 방 통계 보기 →</button>
   </section>
-  <div class="room" id="feedHead"><b id="roomName"></b><span class="mono" id="count"></span></div>
+  <div class="room" id="feedHead"><h1>우리 방 통계</h1><p><b id="roomName"></b> · <span id="count"></span></p></div>
   <div class="track" id="track" aria-label="통계 카드" aria-busy="true"><div class="card sk ib-sk" aria-hidden="true"></div><div class="card sk ib-sk" aria-hidden="true"></div></div>
   <button class="go" id="go" type="button" disabled>심사 중…</button>
   <aside class="ad ad-bottom" id="bottomAd" aria-label="페이지 하단 광고" hidden></aside>
@@ -361,15 +405,16 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   document.getElementById('brand').innerHTML=IB.mark(22)+'이방뭐야';
   document.getElementById('roomName').textContent=room.name;
   // TODO(design): individual kind-specific visual treatments. Existing card shell/palette retained.
-  var COL=['#FF5CA8','#004BFA','#FFE45C','#B8C4FF','#F86227','#FFEEDB','#272727','#004BFA','#FFEEDB'];
-  var INK=['#272727','#fff','#272727','#272727','#272727','#272727','#FFEEDB','#fff','#272727'];
-  var PIN=['#E53935','#FFE45C','#004BFA',null,null,'#FF5CA8',null,'#FFEEDB','#F86227'];
+  /* 위젯 색: 색 패널과 어두운 패널을 섞음 (어두운 패널의 그래프는 노랑) */
+  var COL=['#EE66A6','#1C1C1C','#1C1C1C','#E8693A','#1C1C1C','#FFE45C','#B8C4FF','#1C1C1C','#004BFA','#1C1C1C','#FFEEDB','#1C1C1C'];
+  var INK=['#272727','#F4F1EA','#F4F1EA','#272727','#F4F1EA','#272727','#272727','#F4F1EA','#FFFFFF','#F4F1EA','#272727','#F4F1EA'];
+  /* PC 벤토: 넓은 것(2칸) · 긴 것(2줄) */
+  var SIZE={opening:'h2',peakPeriod:'w2',hours:'w2',talker:'h2',records:'h2',continuous:'w2',settlement:'w2'};
   var cards=[];
-  function card(n,inner){
-    var i=n%COL.length;
-    var top=PIN[i]?'<div class="pin" aria-hidden="true" style="background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.75) 0 14%,'+PIN[i]+' 18% 100%)"></div>':'<div class="tape" aria-hidden="true"></div>';
-    var save='<button class="save" type="button" style="background:'+INK[i]+';color:'+COL[i]+'">사진 저장</button>';
-    cards.push('<article class="card" data-i="'+n+'" style="--paper:'+COL[i]+';background:'+COL[i]+';color:'+INK[i]+(i===6?';border-color:#FFE45C':'')+'" aria-roledescription="카드">'+top+'<div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true" data-snap-hide></div></article>');
+  function card(n,inner,kind){
+    var i=n%COL.length,dark=COL[i]==='#1C1C1C';
+    var save='<button class="save" type="button">사진 저장</button>';
+    cards.push('<article class="card'+(dark?' dk':'')+(SIZE[kind]?' '+SIZE[kind]:'')+'" data-i="'+n+'" data-kind="'+kind+'" style="--paper:'+COL[i]+';background:'+COL[i]+';color:'+INK[i]+'" aria-roledescription="카드"><div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true" data-snap-hide></div></article>');
   }
   var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=()=>'';
   // Private excerpts only when explicitly revealed. Never included in saved cards.
@@ -444,10 +489,10 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   }
   // 인포그래픽은 statviz.js (디자인): 한 줄 설명(lead) 바로 위에 넣음
   const withViz=(c,html)=>{const v=IB.statViz&&!(c.kind==='opening'&&c.messages&&c.messages.length)?IB.statViz(c):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
-  data.forEach((c,i)=>card(i,withViz(c,render(c))));
+  data.forEach((c,i)=>card(i,withViz(c,render(c)),c.kind));
   // Statistical cards contain aggregate data only. 카드 사이마다 광고 한 칸
   var track = document.getElementById('track'), n = cards.length;
-  track.innerHTML = cards.map(function (h, i) { return i < n - 1 ? h + '<aside class="ad" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
+  track.innerHTML = cards.map(function (h, i) { return i < n - 1 ? h + '<aside class="ad' + ((i + 1) % 3 ? '' : ' ad-pc') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
   track.removeAttribute('aria-busy');
   var cardEls = [].slice.call(track.querySelectorAll('.card'));
   document.getElementById('count').textContent = n + '개 통계';
