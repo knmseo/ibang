@@ -88,14 +88,16 @@
   /* ---------- 링크: 주소 # 뒤에 압축 없이 base64url JSON ---------- */
   var b64 = function (s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   var unb64 = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); };
-  /* v2 링크: 다시 찾을 수 있는 글(항목 이름·설명·기준·기관 이름)은 빼고 번호와 숫자만 담음.
-     certificate.html이 data.js(SPEC·TD)와 ticket.js에서 글을 다시 채움. 다른 참여자 이름은 넣지 않음. */
+  /* v2 링크: 다시 찾을 수 있는 글(항목 이름·설명·기준·기관 이름)은 빼고 번호와 숫자, 받는 사람 이름, 카드의 인용 한 줄([9])을 담음.
+     certificate.html이 data.js(SPEC·TD)와 ticket.js에서 글을 다시 채움. */
   var ISS = function () { return window.TD && TD.issuerMark ? Object.keys(TD.issuerMark) : []; };
   var finIdx = function (name) { var F = (window.TD && TD.finishes) || []; for (var i = 0; i < F.length; i++) if (F[i][0] === name) return i; return -1; };
   var r2 = function (v) { return v == null || !isFinite(v) ? null : Math.round(v * 100) / 100; };
   IB.isRecapCard = function (o) { return /^C\d{2,3}$/.test(o && o.rid || ''); };
   IB.certLink = function (o) {
-    if (IB.isRecapCard(o)) o = Object.assign({}, o, {name:'수상자',room:'',copy:o.shareCopy||o.copy});
+    // 이름 · 인용 한 줄 · 본인 제목도 링크에 담음(공유는 본인 선택, Hans 결정). 대화방 이름은 뺌
+    var line = IB.quoteLine ? IB.quoteLine(o) : '', ptitle = o.detail && o.detail.privateTitle || '';
+    if (IB.isRecapCard(o)) o = Object.assign({}, o, {room:'',copy:o.shareCopy||o.copy});
     if (o.detail?.scene) o = Object.assign({}, o, {stats:[],detail:null});
     var L = o.look || {}, d = o.detail, spec = window.SPEC && o.rid && SPEC[o.rid];
     var ii = ISS().indexOf(o.issuer), fi = finIdx(L.finish), art = /(\d+)조 제(\d+)항/.exec(L.article || '');
@@ -114,6 +116,8 @@
       }
       p.push([r2(d.score), d.parts ? [r2(d.parts.margin), r2(d.parts.rare), r2(d.parts.fun)] : 0, d.thr == null ? null : d.thr, d.unit || '', d.lower ? 1 : 0, rv, me, runs, d.weights ? [d.weights.margin, d.weights.rare, d.weights.fun] : 0]);
     }
+    else p.push(0);
+    if (line || ptitle) p.push([line, ptitle]);
     var base = location.href.replace(/[^/]*([?#].*)?$/, '');
     return base + 'certificate.html#' + b64(JSON.stringify(p));
   };
@@ -124,7 +128,8 @@
     var o = { rid: p[1], issuer: typeof p[2] === 'number' ? ISS()[p[2]] : p[2], name: p[3], room: p[4], stats: p[5],
       type: spec ? spec.type : tx[0], title: spec ? spec.name : tx[1], copy: spec ? spec.copy : tx[2], sub: tx[4] || '', carry: tx[5] || '',
       look: { finish: f[0], bg: f[1], holo: f[2], ink: f[3], noise: lk[1], edge: lk[2], serial: lk[3], article: lk[4] ? '제' + lk[4][0] + '조 제' + lk[4][1] + '항' : '', paper: !!lk[5] } };
-    var d = p[8];
+    var d = p[8], q = p[9];
+    if (q) { o.line = q[0] || ''; if (q[1]) o.shownTitle = q[1]; }
     if (d) {
       o.detail = { crit: tx[3] || spec?.crit, score: d[0], parts: d[1] ? { margin: d[1][0], rare: d[1][1], fun: d[1][2] } : null, thr: d[2], unit: d[3], lower: !!d[4], stats: p[5],
         weights: d[8] ? { margin: d[8][0], rare: d[8][1], fun: d[8][2] } : undefined,

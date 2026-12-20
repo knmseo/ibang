@@ -219,7 +219,7 @@
     look = look || {}; var fname = look.finish || '블랙 크롬', holo = look.holo || '';
     return look.paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
   };
-  function displayedTitle(o) { return o.detail?.privateTitle || o.title || ''; }
+  function displayedTitle(o) { return o.detail?.privateTitle || o.shownTitle || o.title || ''; }
   /* 발급 카드 디자인 = 실험실 '수학·다각형' + '카드마다 해시' 테두리(Hans 결정).
      카드마다 같은 결과: 규칙 번호 · 제목 · 일련번호로 시드를 만듦(이름은 공유 링크에서 가려지므로 뺌 → 링크에서도 같은 그림).
      LabDesign(lab/design.js 등)이 있는 페이지에서만. 없으면 예전 모양 창 */
@@ -234,6 +234,21 @@
     return { art: d.art, artBg: d.bg, paper: { bg: d.bg, ink: d.ink }, edge: edge, titleFirst: true, foot2: true,
       labFx: { kind: d.kind, hue: d.hue, tex: window.CardFx ? window.CardFx.texFor(seed) : 'plain', lo: c[2], hi: c[0], mid: c[1] } };
   };
+  /* 카드 앞면 인용 한 줄: 공유는 본인이 고른 것이라 저장 이미지 · 링크에도 그대로 나감(Hans 결정).
+     전화번호 · 링크 · 이메일 · 긴 숫자(계좌 등)만 가림 */
+  IB.maskQuote = function (s) {
+    return String(s || '').replace(/https?:\/\/\S+|www\.\S+/gi, '(링크)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(이메일)')
+      .replace(/01[016789][- ]?\d{3,4}[- ]?\d{4}/g, '(전화번호)').replace(/\d[\d -]{8,}\d/g, '(번호)').replace(/([ㅋㅎㅠㅜ])\1{3,}/g, '$1$1$1');
+  };
+  IB.quoteLine = function (o) {
+    if (o.line != null) return o.line;
+    var d = o.detail || {}, r = d.report && d.report[0], cut = function (x, n) { x = Array.from(String(x || '').replace(/\s+/g, ' ').trim()); return x.length > n ? x.slice(0, n - 1).join('') + '…' : x.join(''); };
+    var line = r && r.h === '한 줄' && r.t ? IB.maskQuote((r.lead ? r.lead + ': ' : '') + r.t)
+      /* 한 줄이 없으면 실제 대화 인용 두 줄 (이름: 말) */
+      : (d.quotes || []).filter(function (q) { return q && q.text; }).slice(0, 2).map(function (q) { return (q.who ? q.who + ': ' : '') + cut(IB.maskQuote(q.text), 30); }).join('\n');
+    if (!line) return '';
+    return Array.from(line).length > 90 ? Array.from(line).slice(0, 89).join('') + '…' : line;
+  };
   function ticketHtml(o) {
     if (o.art == null && IB.labArtwork && /^C\d{2,3}$/.test(o.rid || '')) {
       o = Object.assign({}, o, IB.labArtwork.badge(o));
@@ -245,7 +260,7 @@
     var name = o.name || '', nameSize = name.length > 8 ? 24 : name.length > 5 ? 30 : 36;
     var ink = INK[type], stamp = IB.lang && IB.lang !== 'ko' ? T('도장 ' + dc.stamp) : dc.stamp;
     var title = displayedTitle(o);
-    var titleHtml = o.detail?.privateTitle ? '<span data-snap-text="' + esc(o.title) + '">' + esc(title) + '</span>' : esc(title);
+    var titleHtml = esc(title), quote = IB.quoteLine(o), quoteHtml = quote ? '<p class="tc-quote">' + esc(quote) + '</p>' : '';
     var label = o.issuer + ' 발급 ' + dc.name.replace(/ /g, '') + ' · ' + title + ' · ' + name;
     var tid = 't' + (++uid); (IB._t = IB._t || {})[tid] = o;
     /* 선택: o.edge 1~10이면 티켓 테두리 풀의 모양(실험용). 없으면 단순 둥근 모서리 */
@@ -253,7 +268,7 @@
       (ed.mask ? '-webkit-mask:' + ed.mask + ';mask:' + ed.mask + ';' + (ed.i ? '-webkit-mask-composite:source-in;mask-composite:intersect;' : '') : '') + (ed.clip ? 'clip-path:' + ed.clip + ';' : '') : '';
     /* 선택: o.art(그림 HTML)가 있으면 종류별 모양 창 대신 그 그림 (실험용) */
     /* 부제(o.sub): 짧은 공개 문구. 숫자와 정해진 낱말만이라 저장 이미지와 링크에도 나감. 한 줄 설명은 오른쪽 상세에만 */
-    var subHtml = o.sub ? '<div class="tc-sub">' + esc(o.sub) + '</div>' : '';
+    var subHtml = o.sub && !quote ? '<div class="tc-sub">' + esc(o.sub) + '</div>' : '';
     var artHtml = o.art != null ? '<div class="tc-art tc-gen" style="background:' + (o.artBg || bg) + '">' + o.art + '</div>'
       : '<div class="tc-art" style="background:' + bg + ';' + shapeMask(SHAPE[type], serial + (rid.length ? rid.charCodeAt(rid.length - 1) : 0)) + '"><i class="tc-grain"></i></div>';
     return '<div class="tk3d tk-simple' + (o.compact ? ' tk-compact' : '') + (ed && (ed.mask || ed.clip) ? ' tk-cut' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i>' +
@@ -263,8 +278,8 @@
         '<div class="tk-sheen"></div><div class="tk-glare"></div>' + artHtml +
         (o.titleFirst
           /* 실험용: 문서 이름이 크게, 받는 사람 이름이 아래 작게 */
-          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (title.length > 12 ? 23 : title.length > 8 ? 27 : title.length > 5 ? 31 : 35) + 'px">' + titleHtml + '</div><div class="tc-title tk-name">' + esc(name) + '</div>' + subHtml
-          : '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div><div class="tc-title tk-title">' + titleHtml + '</div>') +
+          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (title.length > 12 ? 23 : title.length > 8 ? 27 : title.length > 5 ? 31 : 35) + 'px">' + titleHtml + '</div><div class="tc-title tk-name">' + esc(name) + '</div>' + subHtml + quoteHtml
+          : '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div><div class="tc-title tk-title">' + titleHtml + '</div>' + quoteHtml) +
         (o.foot2
           /* 실험용 아래 줄: 왼쪽 이방뭐야 · 발급번호, 오른쪽 기관 로고만 */
           ? '<div class="tc-foot tc-foot2"><div class="tc-brand"><span class="tk-mono">' + T('제 2026-{no}호', { no: no }) + '</span><b role="img" aria-label="이방뭐야">' + (IB.mark ? IB.mark(30) : '이방뭐야') + '</b></div>' +
