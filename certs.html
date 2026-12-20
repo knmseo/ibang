@@ -83,7 +83,7 @@ main.wrap>section{margin-block:24px}
 .lbl{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 10px}
 .why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
 /* 나는 누구? · 팩 공유 */
-.me{padding-top:8px;border-top:2px dashed var(--line)}
+.me{padding-top:8px}
 .me h2,main h2{font-weight:900;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;margin:0}
 .me-sub{margin:4px 0 0;color:var(--sub);font-size:14px}
 .me .people{position:static;margin:0;padding:16px 0 18px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap}
@@ -98,13 +98,13 @@ main.wrap>section{margin-block:24px}
 </style>
 <main class="wrap">
   <section aria-label="표창장" hidden><h2 id="awardLbl">표창장</h2><div class="shared" id="awards"></div></section>
-  <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
   <section class="me" id="me" aria-labelledby="meLbl" hidden>
     <h2 id="meLbl">나는 누구?</h2>
     <p class="me-sub">이름을 고르면 내 인증서가 나와요</p>
     <nav class="people" id="whoPick" aria-label="참여자 선택"><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span></nav>
     <div class="shared" id="mine" aria-live="polite"></div>
   </section>
+  <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
   <section class="pack-share" id="packShare" hidden>
     <button type="button" class="ps-btn" id="packLink">팩 전체 링크 공유</button>
     <p class="ps-note">최고의 순간과 모든 사람의 인증서가 링크 하나에 담겨요</p>
@@ -263,7 +263,7 @@ main.wrap>section{margin-block:24px}
     for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
     document.querySelector('header h1').textContent = moments.length || roomCert ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
     const parts = [];
-    if (roomCert) parts.push(ticketFor(roomCert, roomCert.name, null));
+    /* 톡방 이름 카드는 팩에서 뺌 (Hans): 이름은 통계 첫 화면과 팩 겉면에만 */
     for (const it of moments) parts.push(ticketFor(it.x, it.name, personFor(it.i)));
     window.IB_PACK_NAME = roomCert ? roomCert.title : (R.chat.room && R.chat.room.name || '');
     document.getElementById('repLbl').textContent = '통계적으로 뽑은 2026 최고의 순간';
@@ -290,7 +290,6 @@ main.wrap>section{margin-block:24px}
       const host = document.createElement('div'); host.innerHTML = ticketFor(x, name, person);
       const t = host.querySelector('.tk3d'), o = t && IB._t[t.dataset.tid]; if (o) cards.push(o);
     };
-    if (roomCert) add(roomCert, roomCert.name, null);
     for (const it of moments) add(it.x, it.name, personFor(it.i));
     for (const x of personal) add(x.card, x.name, x.person);
     return IB.packLink(cards, roomCert ? roomCert.title : '');

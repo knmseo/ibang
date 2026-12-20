@@ -179,13 +179,14 @@ async function verify(browser,base,width,archive){
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
   await page.emulateMedia({colorScheme:null});
-  assert.ok(await page.locator('#rep [data-ib-box]').count()>=2);
+  assert.ok(await page.locator('#rep [data-ib-box]').count()>=1);
   assert.match(await page.locator('#repLbl').textContent(),/통계적으로 뽑은 2026 최고의 순간/);
   /* 나는 누구?: 이름을 고르면 내 인증서 한 장 */
   await page.locator('#whoPick button').filter({hasText:'Fixture C'}).click();
   await page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).waitFor();
   assert.equal(await page.locator('#mine [data-ib-box]').count(),1);
-  if(session.snapshot.cards.some(c=>c.kind==='roomName'))assert.match(await page.locator('#rep [data-ib-box]').first().textContent(),/Fixture A · Fixture B · Fixture C/);
+  assert.doesNotMatch(await page.locator('#rep').textContent(),/Fixture A · Fixture B · Fixture C/); /* 톡방 이름 카드는 팩에 없음 */
+  assert.ok(await page.locator('#me').evaluate(me=>!!(me.compareDocumentPosition(document.getElementById('rep'))&Node.DOCUMENT_POSITION_FOLLOWING))); /* 나는 누구?가 위 */
   assert.equal(await fullWidth(),true);
   const ledgerAfterSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
   assert.ok(ledgerAfterSelection.includes(session.snapshot.result.fp+'|Fixture C|C00'));
@@ -387,7 +388,7 @@ async function verifyLargeLocalScenes(browser,base){
   assert.match(await page.locator('.pk-info .ti-copy').textContent(),/어딘데\?.*드디어 너 찾았다/);
   await page.locator('#pkSkip').click();
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
-  assert.ok(await page.locator('#rep [data-ib-box]').count()>=2);
+  assert.ok(await page.locator('#rep [data-ib-box]').count()>=1);
   console.log('Large file stays local with scene quotes and one room pack at 390px');
  }finally{await page.close();}
 }
