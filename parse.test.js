@@ -237,9 +237,9 @@ console.log('KakaoTalk room name fixtures passed');
  const msgs=[];const at=(d,h,m)=>d*1440+h*60+m;
  for(let d=0;d<40;d++){
   for(let k=0;k<20;k++)msgs.push({a:k%2,t:at(d,10,k*2),type:'text',text:k%2?'응 그래':'오늘 뭐해'}); /* 매일 A가 대화를 엶 */
-  if(d%7===5){msgs.push({a:0,t:at(d,14,0),type:'text',text:'어디야?'},{a:1,t:at(d,14,8),type:'text',text:'거의 다 왔어 도착'},{a:0,t:at(d,18,30),type:'text',text:'잘 들어가'});}
-  else for(let k=0;k<12;k++)msgs.push({a:(k+1)%2,t:at(d,14,k*5),type:'text',text:'ㅋㅋ 그치'});
-  if(d>=12&&d%2===0)for(let k=0;k<3;k++)msgs.push({a:k%2,t:at(d,20,k),type:'text',text:'구름콕'});
+  if(d%7===5){msgs.push({a:0,t:at(d,14,0),type:'text',text:'어디야?'},{a:1,t:at(d,14,8),type:'text',text:'거의 다 왔어 도착'},{a:0,t:at(d,22,30),type:'text',text:'잘 들어가'});}
+  else{for(let k=0;k<12;k++)msgs.push({a:(k+1)%2,t:at(d,14,k*5),type:'text',text:'ㅋㅋ 그치'});for(let k=0;k<10;k++)msgs.push({a:k%2,t:at(d,20,k*4),type:'text',text:'밥 먹었어'});}
+  if(d>=12&&d%2===0)for(let k=0;k<3;k++)msgs.push({a:k%2,t:at(d,23,k),type:'text',text:'구름콕'});
  }
  msgs.push({a:1,t:at(1,21,0),type:'text',text:'민수씨 안녕하세요'},{a:1,t:at(2,21,0),type:'text',text:'민수씨 뭐해요'},{a:1,t:at(3,21,0),type:'text',text:'민수씨 밥 먹었어요'},
   {a:1,t:at(36,21,0),type:'text',text:'민수야 뭐해'},{a:1,t:at(37,21,0),type:'text',text:'민수야 밥 먹자'},{a:1,t:at(38,21,0),type:'text',text:'민수야 자?'});

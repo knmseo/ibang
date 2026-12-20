@@ -333,7 +333,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261220-lo1"></script>
+<script src="engine.js?v=20261220-mg1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <script src="statviz.js?v=20261218-bone1"></script>
@@ -435,7 +435,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('analysis-worker.js?v=20261220-lo1');
+        worker=new Worker('analysis-worker.js?v=20261220-mg1');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -528,7 +528,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'mood':{const ln=c.line,vals=ln.filter(v=>v!=null),mx=Math.max(...vals.map(Math.abs),.5);let d='';ln.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+(i*22)+' '+(45-v/mx*38).toFixed(1);});
         const pt=(k,cls)=>ln[k-1]==null?'':'<circle class="'+cls+'" cx="'+((k-1)*22)+'" cy="'+(45-ln[k-1]/mx*38).toFixed(1)+'" r="4.5"/>';
         return title('우리 방의 기분 그래프')+'<div class="big big-date">'+c.best+'월이 가장 즐거웠어요</div>'+'<svg class="md" viewBox="-6 0 254 104" role="img" aria-label="달마다 기분"><line x1="0" y1="45" x2="242" y2="45" stroke="currentColor" stroke-width="1" opacity=".3" stroke-dasharray="3 4"/><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>'+pt(c.best,'hi')+pt(c.worst,'lo')+[1,3,5,7,9,11].map(m=>'<text x="'+((m-1)*22)+'" y="100" font-size="9" text-anchor="middle" fill="currentColor">'+m+'월</text>').join('')+'</svg>'+p(c.worst+'월이 가장 힘들었어요'+(c.why?' · '+c.why:''));}
-      case 'meetups':{const mx=Math.max(1,...c.byMonth);return title('우리 방의 만남')+big('약 '+fmt(c.count)+'번')+'<div class="mt">'+c.byMonth.map((v,i)=>'<div><span>'+Array.from({length:v},()=>'<i></i>').join('')+'</span><small>'+(i+1)+'</small></div>').join('')+'</div>'+(c.longestGap?p('가장 오래 못 만난 기간 '+fmt(c.longestGap)+'일'):'')+'<p class="est">약속 · 도착 말과 그 뒤의 긴 침묵으로 추정</p>';}
+      case 'meetups':{const mx=Math.max(1,...c.byMonth);return title('우리 방의 만남')+big('약 '+fmt(c.count)+'번')+'<div class="mt">'+c.byMonth.map((v,i)=>'<div><span>'+Array.from({length:v},()=>'<i></i>').join('')+'</span><small>'+(i+1)+'</small></div>').join('')+'</div>'+(c.longestGap?p('가장 오래 못 만난 기간 '+fmt(c.longestGap)+'일'):'')+'<p class="est">평소보다 아주 긴 낮 공백으로 추정</p>';}
       case 'quote':return title('2026 가장 웃긴 대화')+'<ul class="qt">'+c.lines.map(l=>'<li><b>'+esc(l.who)+'</b><span>'+esc(l.text)+'</span></li>').join('')+'</ul>'+p(c.title+' · '+c.name);
       case 'shortLong':return title('우리 방의 단답과 장문')+big(pct(c.short)+' / '+pct(c.long));
       case 'longest':return title('우리 방의 가장 긴 말풍선')+big(fmt(c.v)+'자')+p(c.name+' · '+c.label);
@@ -565,7 +565,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'styleMatch':heading='우리 방의 말투 유사도';c.pairs.forEach(x=>item(x.a+' · '+x.b,x.first+'% → '+x.last+'%'));method='ㅋ · ㅎ · ㅠ · ~ · ! · ? 쓰는 정도, 말끝(요 · 임 · 음 · 다 · 지 · 야 …), 길이 등 24가지 말버릇을 '+(c.unit==='quarter'?'분기':'달')+'마다 비교합니다. 두 사람의 말버릇 비율이 겹치는 정도(100%면 똑같음)입니다. 많이 닮아진 짝을 먼저, 없으면 가장 닮은 짝을 보여 줍니다.';break;
       case 'callNames':heading='우리 방의 호칭 변화';c.changes.forEach(x=>item(x.speaker+' → '+x.target,x.from+' → '+x.to+' ('+x.fromMonth+'월 → '+x.toMonth+'월)'));method='이름(세 글자면 뒤 두 글자) 뒤에 붙는 씨 · 님 · 아 · 야 · 형 · 누나 · 언니 · 오빠를 보고, 처음 세 번과 마지막 세 번에 가장 많이 쓴 부름말을 비교합니다. 별명은 찾지 못합니다.';break;
       case 'mood':heading='우리 방의 기분 그래프';c.line.forEach((v,i)=>{if(v!=null)item((i+1)+'월',(v>0?'+':'')+v);});method='주마다 웃음 · 좋은 말은 더하고 ㅠㅠ · 불평은 빼서(평소와 비교한 점수) 3주씩 고른 뒤 달마다 평균했습니다. 재미로 보는 그래프입니다.';break;
-      case 'meetups':heading='우리 방의 만남';item('추정 만남',fmt(c.count)+'번');c.byMonth.forEach((v,i)=>{if(v)item((i+1)+'월',v+'번');});if(c.longestGap)item('가장 오래 못 만난 기간',fmt(c.longestGap)+'일');method='두 명 이상이 한 시간 안에 약속 · 도착 말(언제 와 · 만나자 · 어디야 · 도착 …)을 하고, 바로 뒤에 그 시간대 평소보다 세 배 넘게 긴 침묵(2시간 이상)이 이어진 날을 셉니다. 추정치입니다.';break;
+      case 'meetups':heading='우리 방의 만남';item('추정 만남',fmt(c.count)+'번');c.byMonth.forEach((v,i)=>{if(v)item((i+1)+'월',v+'번');});if(c.longestGap)item('가장 오래 못 만난 기간',fmt(c.longestGap)+'일');if(c.typical)item('평소 낮 공백',mins(c.typical));if(c.cut)item('만남으로 보는 공백',mins(c.cut)+' 이상 (약속 · 도착 말이 있으면 '+mins(c.cutWords)+' 이상)');method='낮(9–19시)에 대화가 끊긴 시간을 이 방의 평소와 비교해, 아주 긴 공백이 있었던 날을 만난 날로 봅니다. 공백 직전 3시간 안에 약속 · 도착 말(만나자 · 어디야 · 도착 …)이 있으면 조금 짧아도 셉니다. 추정치입니다.';break;
       case 'quote':heading='2026 가장 웃긴 대화';item('장면',c.title);item('주인공',c.name);if(Number.isFinite(c.score))item('웃음 점수',Math.round(c.score*100)+'점');method='인증서 심사에서 가장 높은 점수를 받은 장면의 대화입니다. 전화번호 · 링크 · 이메일 · 긴 숫자는 가립니다.';break;
       case 'burst':heading='우리 방이 터진 10분';item('시작',c.label);item('메시지 수',fmt(c.count)+'개');method='첫 메시지 시점부터 10분 미만의 이동 구간에서 메시지가 가장 많았던 기록입니다.';break;
       case 'drip':heading='우리 방의 올해 드립';item('발신자',c.name);item('시각',c.label);item('웃음 반응 인원',c.count+'명 / '+N+'명');method='직후 2분 및 10개 메시지 이내에 ㅋㅋ로 반응한 서로 다른 참여자 수를 추정합니다. 실제 답장 연결을 보장하지 않습니다.';break;
