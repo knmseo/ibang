@@ -288,7 +288,7 @@
     thresholds:false,
     order:['chars','milestone','laugh','photos','talker','personRank','replySpeed','initiative','styleMatch','callNames','hours','mood','burst','drip','quote','photoDay','percentile','continuous','meetups','word','memes','shortLong','longest','median','echo','silence','settlement','tagged','domain','linker','english'],
     on:{opening:true,peakPeriod:true,total:true,chars:true,laugh:true,photos:true,talker:true,hours:true,burst:true,drip:true,photoDay:true,percentile:true,continuous:true,
-      word:true,milestone:true,initiative:true,styleMatch:true,callNames:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,quote:true,shortLong:true,longest:true,median:true,echo:true,silence:true,settlement:true,tagged:true,domain:true,linker:true,english:true,records:true}
+      word:true,milestone:true,initiative:true,styleMatch:true,callNames:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,quote:true,shortLong:true,longest:true,median:true,echo:true,silence:true,settlement:true,tagged:true,domain:false,linker:false,english:true,records:true}
   };
   /* ---------- 복잡한 통계 (개편안 1–7). 모두 기기 안에서, 규칙과 셈으로 ---------- */
   const BOOKS=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */
@@ -395,29 +395,46 @@
         const vals=series.filter(v=>v!=null);if(!vals.length)continue;
         pairs.push({a:P[a],b:P[b],series,first:vals[0],last:vals[vals.length-1],rise:vals[vals.length-1]-vals[0]});
       }
+      /* 사람마다 선 하나: 모든 기간의 말버릇 벡터를 가장 크게 갈리는 한 방향(주성분)에 놓은 위치 (0–100). 선이 가까워지면 말투가 닮아지는 것 */
+      const pts=[];top.forEach(i=>{for(let b2=0;b2<per;b2++){const v=rate(i,b2);if(v)pts.push(v);}});
+      let lines=[];
+      if(pts.length>=2){
+        const mean=Array(D).fill(0);pts.forEach(v=>v.forEach((z,d)=>mean[d]+=z/pts.length));
+        let e=Array.from({length:D},(_,d)=>1+d%3);
+        for(let it=0;it<40;it++){const nx=Array(D).fill(0);for(const v of pts){const c=v.map((z,d)=>z-mean[d]),dot=c.reduce((a,z,d)=>a+z*e[d],0);c.forEach((z,d)=>nx[d]+=dot*z);}const nn=Math.hypot(...nx)||1;e=nx.map(z=>z/nn);}
+        const proj=v=>v.reduce((a,z,d)=>a+(z-mean[d])*e[d],0),vals=pts.map(proj),lo=Math.min(...vals),hi=Math.max(...vals),span=hi-lo||1;
+        lines=top.map(i=>({name:P[i],series:Array.from({length:per},(_,b2)=>{const v=rate(i,b2);return v?Math.round((proj(v)-lo)/span*100):null;})})).filter(l=>l.series.some(v=>v!=null));
+      }
       /* 많이 닮아진 짝(5%p 이상)이 있으면 그 짝, 없으면 가장 닮은 짝 */
       pairs.sort((p,q)=>(q.rise>=5)-(p.rise>=5)||(q.rise>=5?q.rise-p.rise:q.last-p.last));
-      out.push(['styleMatch','people',62,pairs.length>=1&&pairs[0].rise>=10,{pairs,unit:quarter?'quarter':'month'},pairs.length>=1]);
+      out.push(['styleMatch','people',62,pairs.length>=1&&pairs[0].rise>=10,{pairs,lines,unit:quarter?'quarter':'month'},pairs.length>=1]);
     }
-    /* 5. 호칭 변화: 다른 사람이 그 사람을 부르는 말(이름 + 씨 · 님 · 아 · 야 · 형 …)의 처음 세 번과 마지막 세 번 */
+    /* 5. 호칭 변화: 다른 사람이 그 사람을 부르는 말. 이름(세 글자면 뒤 두 글자) + 씨 · 님 · 아 · 야 · 형 …, 끝 글자 애칭(빈아 · 빈이),
+       두 명 방이면 자기 · 여보 · 애기도. 몇 번만 불러도 셈: 처음과 마지막을 비교하고, 바뀐 게 없으면 가장 많이 부른 말 */
     {
-      const given=name=>{const s=String(name).replace(/[^가-힣a-zA-Z]/g,'');return /^[가-힣]{3}$/.test(s)?s.slice(1):s;};
+      const given=name=>{const s2=String(name).replace(/[^가-힣a-zA-Z]/g,'');return /^[가-힣]{3}$/.test(s2)?s2.slice(1):s2;};
+      const esc2=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),PET=/(자기야|자기|여보|애기야|애기|베이비|공주님|왕자님)(?![가-힣])/u;
       const changes=[];
       P.forEach((name,target)=>{
-        const g=given(name);if(g.length<2||stop.has(g))return;
-        const re=new RegExp('(^|[^가-힣])@?'+g.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(님|씨|선배|쌤|형|누나|언니|오빠|아|야|이)?','u');
+        const g=given(name),last=/^[가-힣]{2,3}$/.test(g)?g.slice(-1):'';
+        const re=g.length>=2&&!EVERYDAY.includes(g)?new RegExp('(^|[^가-힣])@?'+esc2(g)+'(님|씨|선배|쌤|형|누나|언니|오빠|아|야|이)?','u'):null;
+        const nick=last?new RegExp('(^|[^가-힣])'+esc2(last)+'(아|야|이|쓰|짱)(?![가-힣])','u'):null;
         const by=new Map();
-        for(const m of msgs){if(m.a===target||!isText(m))continue;const hit=re.exec(m.text);if(!hit)continue;
-          const suf=hit[2]||'',lv=suf?CALL_SUFFIX.find(x=>x[0]===suf)[1]:2;if(!by.has(m.a))by.set(m.a,[]);by.get(m.a).push({lv,form:g+suf,t:m.t});}
+        for(const m of msgs){if(m.a===target||!isText(m))continue;
+          let form=null,lv=2,hit;
+          if(re&&(hit=re.exec(m.text))){const suf=hit[2]||'';lv=suf?CALL_SUFFIX.find(x=>x[0]===suf)[1]:2;form=g+suf;}
+          else if(nick&&(hit=nick.exec(m.text))){form=last+hit[2];lv=3.5;}
+          else if(N===2&&(hit=PET.exec(m.text))){form=hit[1];lv=5;}
+          if(!form)continue;if(!by.has(m.a))by.set(m.a,[]);by.get(m.a).push({lv,form,t:m.t});}
         for(const [speaker,uses] of by){
-          if(uses.length<(strict?6:2))continue;
-          const k=Math.min(3,Math.floor(uses.length/2)),head=uses.slice(0,k),tail=uses.slice(-k);
+          if(uses.length<(strict?6:1))continue;
+          const k=Math.max(1,Math.min(3,Math.floor(uses.length/2))),head=uses.slice(0,k),tail=uses.slice(-k);
           const mode=list=>{const c=new Map();for(const u of list)c.set(u.form,(c.get(u.form)||0)+1);const f=[...c].sort((a,b)=>b[1]-a[1])[0][0];return list.find(u=>u.form===f);};
-          const a=mode(head),b=mode(tail);
-          changes.push({speaker:P[speaker],target:name,from:a.form,to:b.form,fromMonth:month(a.t),toMonth:month(b.t),closer:b.lv-a.lv,uses:uses.length});
+          const a=mode(head),b=mode(tail),top=mode(uses);
+          changes.push({speaker:P[speaker],target:name,from:a.form,to:b.form,top:top.form,fromMonth:month(a.t),toMonth:month(b.t),closer:b.lv-a.lv,uses:uses.length});
         }
       });
-      changes.sort((p,q)=>q.closer-p.closer||q.uses-p.uses);
+      changes.sort((p,q)=>(q.closer>0)-(p.closer>0)||q.closer-p.closer||q.uses-p.uses);
       out.push(['callNames','people',64,changes.length>=1&&changes[0].closer>0,{changes},changes.length>=1]);
     }
     /* 6. 기분과 스트레스: 주마다 웃음 · 좋은 말 − ㅠㅠ · 불평 (z점수), 3주 평균. 달마다 보여 줌 */
@@ -774,7 +791,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=48;
+  const SNAPSHOT_VERSION=49;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
