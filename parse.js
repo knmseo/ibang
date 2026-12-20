@@ -348,11 +348,13 @@ function parse(files,format='auto',order='dmy'){
     if(files.length!==1&&(format!=='kakao'||kakaoGroups(files).length!==1))throw Error('텍스트/CSV는 대화방 파일 하나만 선택하세요.');
     if(files.length>1){files=kakaoGroups(files)[0].files;}
     if(format==='kakao'&&!/\.(txt|csv)$/i.test(first.name)||['line','whatsapp'].includes(format)&&!/\.txt$/i.test(first.name))throw Error('선택한 앱과 파일 형식이 맞지 않습니다.');
-    if(format==='kakao'){rows=kakaoRows(files,order);const chat=finalize(rows,'');const head=kakaoHead(files[0].text)||kakaoFileName(files[0].name);chat.room.name=head?kakaoRoomName(head,chat.people)||peopleRoomName(chat.people):peopleRoomName(chat.people);return chat;}
+    if(format==='kakao'){rows=kakaoRows(files,order);const chat=finalize(rows,'');const head=kakaoHead(files[0].text)||kakaoFileName(files[0].name);chat.room.name=head?kakaoRoomName(head,chat.people)||peopleRoomName(chat.people):peopleRoomName(chat.people);chat.room.app='kakao';return chat;}
     else if(format==='line'||format==='whatsapp')rows=lines(s,format,order);
     else throw Error('지원하지 않는 형식입니다.');
   }
-  return finalize(rows,name||first.name.replace(/\.[^.]+$/,'').replace(/^message_\d+$/,'우리 방'));
+  const chat=finalize(rows,name||first.name.replace(/\.[^.]+$/,'').replace(/^message_\d+$/,'우리 방'));
+  chat.room.app=format;
+  return chat;
 }
 function kakaoRows(files,order){const rows=[];for(const f of files)for(const r of /\.csv$/i.test(f.name)?kakaoCSV(clean(f.text)):lines(clean(f.text),'kakao',order))rows.push(r);return rows;}
 /* 파일 이름으로 방을 나눔: 폴더와 '-번호'를 뺀 이름이 같으면 한 방. 반환: [{id,title,files:[번호 순]}] */

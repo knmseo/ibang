@@ -4,7 +4,7 @@ async function statsToEnd(page){
  await page.waitForFunction(()=>document.querySelectorAll('#track>.card:not(.sk)').length>0&&!document.getElementById('go').disabled);
  if(await page.locator('#roomGo').isVisible())await page.locator('#roomGo').click();
  const feed=await page.evaluate(()=>({cards:document.querySelectorAll('#track>.card').length,ads:document.querySelectorAll('#track>.ad').length}));
- assert.equal(feed.ads,feed.cards-1); // 카드 사이마다 광고 한 칸
+ assert.ok(feed.ads>=1&&feed.ads<feed.cards); // 광고는 카드 사이 몇 곳에 (모바일은 들쭉날쭉, PC는 세 장마다)
  await page.locator('#go').scrollIntoViewIfNeeded();
 }
 const http=require('node:http');
