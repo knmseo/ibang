@@ -37,14 +37,14 @@ function create(config,live){
  }
  const observer=client&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
   for(const entry of entries){
-   if(!entry.isIntersecting||entry.intersectionRatio<0.5||entry.target.hidden||document.visibilityState!=='visible')continue;
+   if(!entry.isIntersecting||entry.target.hidden||document.visibilityState!=='visible')continue;
    const placement=slots.get(entry.target);
    if(!placement)continue;
    observer.unobserve(entry.target);
    slots.delete(entry.target);
    mount(entry.target,placement);
   }
- },{threshold:0.5}):null;
+ },{rootMargin:'0px 0px 700px 0px',threshold:0}):null; /* 화면 아래 700px 전에 미리 붙여서, 광고 크기가 바뀌어도 보는 화면은 흔들리지 않음 */
 
  function observe(element,unit,format){
   if(!observer||!element||!validUnit(unit))return false;

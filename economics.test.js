@@ -37,7 +37,7 @@ async function browserPlacements(){
  assert.equal(scripts.length,0);
  assert.equal(observed.length,4);
  assert.ok(observed.includes(third));
- onEntries([{target:card,isIntersecting:true,intersectionRatio:.4}]);
+ onEntries([{target:card,isIntersecting:false,intersectionRatio:0}]); // 아직 화면 아래 700px 밖
  assert.equal(card.ad,undefined);
  onEntries([{target:card,isIntersecting:true,intersectionRatio:.7},{target:banner,isIntersecting:true,intersectionRatio:1}]);
  onEntries([{target:card,isIntersecting:true,intersectionRatio:1}]);

@@ -323,15 +323,23 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .smp-r em{font-style:normal;font-size:8.5px;font-weight:800;order:-1;margin-bottom:2px}.smp-r small{font-size:8px;opacity:.6;margin-top:2px;white-space:nowrap}
 .card.dk .smp-r b{background:#FFE45C}
 </style>
+<style>
+/* 흔들림 방지: 숫자는 고정폭 숫자, 분석 화면 자리는 처음부터 같은 크기 */
+.cf .big,.cf .sv-reading strong,.smp-r em{font-variant-numeric:tabular-nums}
+#nnBox .card.nn:empty{background:#161616}
+.bar .row{height:44px}
+#nnBox{min-height:calc(100svh - 90px);box-sizing:border-box;align-items:center}
+.track>.ad{contain:layout}
+</style>
 </head>
 <body>
 <svg class="grain" aria-hidden="true"><filter id="bgn"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#bgn)"/></svg>
-<div class="shell">
+<div class="shell feed-off">
   <div class="bar">
-    <div class="row"><a class="brand" href="./" id="brand"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><defs><mask id="ibmhd" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M36 11.5v25" stroke="#000" stroke-width="2.4" stroke-dasharray="2.4 2.8" stroke-linecap="round"/><ellipse cx="15" cy="24" rx="5" ry="6.4" fill="#000"/><ellipse cx="27" cy="24" rx="5" ry="6.4" fill="#000"/></mask></defs><path d="M7 7h34a4 4 0 0 1 4 4v7.8a5.2 5.2 0 0 0 0 10.4V37a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-7.8a5.2 5.2 0 0 0 0-10.4V11a4 4 0 0 1 4-4z" fill="currentColor" mask="url(#ibmhd)"/><circle cx="17.5" cy="22.2" r="2.8" fill="currentColor"/><circle cx="29.5" cy="22.2" r="2.8" fill="currentColor"/></svg>이방뭐야</a><span style="display:flex;align-items:center;gap:10px"><span class="mono" id="stage" role="status">인증서 심사 중 · 0/5</span><span data-lang-slot></span></span></div>
+    <div class="row"><a class="brand" href="./" id="brand"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><defs><mask id="ibmhd" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M36 11.5v25" stroke="#000" stroke-width="2.4" stroke-dasharray="2.4 2.8" stroke-linecap="round"/><ellipse cx="15" cy="24" rx="5" ry="6.4" fill="#000"/><ellipse cx="27" cy="24" rx="5" ry="6.4" fill="#000"/></mask></defs><path d="M7 7h34a4 4 0 0 1 4 4v7.8a5.2 5.2 0 0 0 0 10.4V37a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-7.8a5.2 5.2 0 0 0 0-10.4V11a4 4 0 0 1 4-4z" fill="currentColor" mask="url(#ibmhd)"/><circle cx="17.5" cy="22.2" r="2.8" fill="currentColor"/><circle cx="29.5" cy="22.2" r="2.8" fill="currentColor"/></svg>이방뭐야</a><span style="display:flex;align-items:center;gap:10px"><span class="mono" id="stage" role="status">인증서 심사 중 · 0/5</span><span data-lang-slot></span></span></div>
     <div class="prog"><i id="prog"></i></div>
   </div>
-  <div id="nnBox"></div>
+  <div id="nnBox"><div class="card nn" aria-hidden="true"></div></div>
   <section class="rs" id="roomScreen" aria-labelledby="rsName" hidden>
     <p class="rs-k">2026년 우리 방의 이름은</p>
     <h1 class="rs-name" id="rsName"></h1>
@@ -352,7 +360,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="statviz.js?v=20261218-bone1"></script>
 <script src="capture.js?v=20261220-me1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
-<script src="stats-monetization.js?v=4"></script>
+<script src="stats-monetization.js?v=5"></script>
 <script>
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
@@ -394,7 +402,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   }
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, liveCards=null, rendered=false, finished=false, navigating=false;
-  var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
+  var fail=function(msg){if(worker)worker.terminate();shell.classList.remove('feed-off');document.getElementById('nnBox').replaceChildren();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
   /* 분석이 끝나면: 방 이름 화면(있으면) → 통계 피드 */
   var shown=false;
   function showFeed(){
@@ -411,10 +419,14 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   })();
   /* 분석 화면은 적어도 2초 보여 줌 */
   var NN_MIN=2000;
+  /* 카드 글꼴을 분석 화면 동안 미리 받아 둠 (피드가 뜬 뒤 글꼴이 바뀌며 흔들리지 않게). 최대 3초 기다림 */
+  var fontsDone=!document.fonts,sample='0123456789,.%+–개명자회번분시월일년층장배우리방의 시작말풍선원고웃음사진첩수다왕';
+  if(document.fonts)Promise.race([Promise.all(["900 48px Unbounded","400 48px 'Black Han Sans'","700 15px 'Noto Sans KR'","500 14px 'Noto Sans KR'"].map(f=>document.fonts.load(f,sample))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>{fontsDone=true;ready();});
   function ready(){
     if(!rendered||!finished)return;
     var wait=NN_MIN-(performance.now()-progT0);
     if(!shown&&wait>0){setTimeout(ready,wait);return;}
+    if(!shown&&!fontsDone)return;
     progDone=true;bar.style.transition='width .35s ease-out';
     bar.style.width='100%';
     stage.textContent='심사 완료 · '+N+'명';
@@ -664,6 +676,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     if(!(target>0))return;
     var show=function(v){var s=dec?v.toFixed(dec):String(Math.round(v));if(comma){var p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');s=p.join('.');}node.nodeValue=full.slice(0,m.index)+s+full.slice(m.index+m[0].length);};
     var step=function(t){if(t0==null)t0=t;var k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);show(target*e);if(k<1)requestAnimationFrame(step);else node.nodeValue=full;};
+    /* 0부터 올라가는 동안 줄 수 · 높이가 바뀌어 카드가 흔들리지 않게, 최종 크기를 먼저 고정 */
+    el.style.minHeight=el.offsetHeight+'px';
     show(0);requestAnimationFrame(step);
   }
   function reveal(card){
