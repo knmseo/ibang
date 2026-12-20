@@ -140,9 +140,10 @@ const shortSnap=E.snapshot(shortResult,E.statsCards(shortFixture));
 assert.equal(shortSnap.result.battle.rounds.find(r=>r.k==='long').shortA,50);
 assert.equal(shortSnap.result.battle.rounds.find(r=>r.k==='long').shortB,20);
 const privacyCards=E.statCandidates(adaptive);
-for(const c of privacyCards.fixed.concat(privacyCards.pool))for(const k of ['excerpt','word','domain'])assert.equal(Object.hasOwn(c,k),false);
+/* 단골 단어는 카드에 보임(공유는 본인 선택, Hans 결정). 저장되는 스냅숏에서는 빠짐 */
+for(const c of privacyCards.fixed.concat(privacyCards.pool))for(const k of ['excerpt','domain'])assert.equal(Object.hasOwn(c,k),false);
 for(const k of ['word','domain','echo','drip'])assert.equal(privacyCards.pool.some(c=>c.kind===k),true);
-const privacySnap=E.snapshot(shortResult,[{kind:'opening',excerpt:'PRIVATE_EXCERPT'},{kind:'word',word:'PRIVATE_WORD',count:12},{kind:'domain',domain:'PRIVATE_DOMAIN',count:5}]);
+const privacySnap=E.snapshot(shortResult,[{kind:'opening',excerpt:'PRIVATE_EXCERPT'},{kind:'word',word:'PRIVATE_WORD',count:12,words:[{name:'가',word:'PRIVATE_W2',count:3}]},{kind:'quote',name:'가',lines:[{who:'가',text:'PRIVATE_LINE'}]},{kind:'domain',domain:'PRIVATE_DOMAIN',count:5}]);
 assert.equal(JSON.stringify(privacySnap.cards).includes('PRIVATE_'),false);
 assert.equal(privacySnap.cards[1].count,12);
 console.log('Claude handoff: short ratios and aggregate-only statistics passed');
