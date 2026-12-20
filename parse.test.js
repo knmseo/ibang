@@ -12,14 +12,15 @@ const examples=[
 for(const [format,files] of examples){
  const chat=P.parse(files,format,'dmy');assert.equal(chat.people.length,2);assert.equal(chat.msgs.length,2);
  assert.equal(chat.msgs[1].type,'photo');assert.equal(chat.msgs[1].t-chat.msgs[0].t,1);
- assert.equal(E.statsCards(chat).length,3);
+ assert.equal(E.statsCards(chat,undefined,{thresholds:true}).length,3);
+ assert.ok(E.statsCards(chat).length>3); /* 기준은 당분간 끔: 숫자가 있으면 모두 */
 }
 for(const k of ['group','duo']){const c=E.gen(E.ROOMS[k]);const cards=E.statsCards(c);assert.ok(cards.length>=8);assert.equal(cards[2].total,c.msgs.length);}
 assert.throws(()=>P.parse(mk('garbage'),'kakao'));
 console.log('parser/statistics fixtures passed');
 
 const empty=P.parse(mk('2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:00] 안녕'),'auto');
-const emptyCards=E.statsCards(empty);assert.equal(emptyCards.length,3);assert.equal(emptyCards[0].kind,'opening');assert.equal(emptyCards[2].total,2);
+const emptyCards=E.statsCards(empty,undefined,{thresholds:true});assert.equal(emptyCards.length,3);assert.equal(emptyCards[0].kind,'opening');assert.equal(emptyCards[2].total,2);
 const m=[];for(let i=0;i<24;i++){const t=i*1440+480;m.push({a:0,t,type:'text',text:'안녕'},{a:1,t:t+1,type:'text',text:'안녕'},{a:0,t:t+20,type:'text',text:'안녕'},{a:1,t:t+380,type:'text',text:'안녕'});}
 const metrics=E.compute({room:{name:'test'},people:['A','B'],msgs:m}).M;
 assert.equal(metrics[1].longReply,24);
@@ -214,3 +215,18 @@ assert.equal(kRoom(kBody+'2026년 1월 2일 오전 9:02, 다 : 나도\n','KakaoT
 assert.equal(kRoom('Date,User,Message\n2026-01-02 09:00:00,가,안녕\n2026-01-02 09:01:00,나,반가워','KakaoTalk_Chat_우리 가족_2026-01-03-10-00-00.csv'),'우리 가족');
 assert.equal(P.kakaoFileName('KakaoTalk_Chat_야식 원정대.txt'),'야식 원정대');
 console.log('KakaoTalk room name fixtures passed');
+
+/* 새 흐름: 통계적으로 뽑은 최고의 순간(방 전체 최대 5장, 한 사람 최대 2장, 첫 장 뒤로 0.9 이상) + 사람마다 개인 인증서 한 장 */
+{
+ const db={serials:{},counter:0},chat=E.gen(E.ROOMS.group),res=E.runRecap(chat,ctx.window.TD,db),mo=E.issueMoments(res,ctx.window.TD,db);
+ assert.ok(mo.moments.length>=1&&mo.moments.length<=5);
+ mo.moments.forEach((m,k)=>{if(k)assert.ok(m.x.main.score>=.9);});
+ const per={};mo.moments.forEach(m=>{per[m.i]=(per[m.i]||0)+1;});assert.ok(Object.values(per).every(v=>v<=2));
+ assert.equal(mo.personal.length,res.people.filter(p=>p.msgs>0).length);
+ assert.ok(mo.personal.every(p=>p.card));
+ const moments=new Set(mo.moments.map(m=>m.x));
+ mo.personal.forEach(p=>{if(p.person.automatic.some(x=>!moments.has(x)))assert.equal(moments.has(p.card),false);});
+ const room=E.statsCards(chat).find(c=>c.kind==='roomName');assert.deepEqual(room.members,chat.people);
+ assert.ok(E.STATS.order.length>=20&&E.STATS.thresholds===false);
+ console.log('best moments, personal certificates and stat switches passed');
+}

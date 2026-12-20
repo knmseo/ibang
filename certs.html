@@ -35,7 +35,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 main.wrap>section{margin-block:24px}
 </style>
 <script src="i18n-content.js?v=20261218-bone1"></script>
-<script src="i18n.js?v=20261220-quote1"></script>
+<script src="i18n.js?v=20261220-flow1"></script>
 </head>
 <body>
 
@@ -81,11 +81,33 @@ main.wrap>section{margin-block:24px}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
 .lbl{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 10px}
 .why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
+/* 나는 누구? · 팩 공유 */
+.me{padding-top:8px;border-top:2px dashed var(--line)}
+.me h2,main h2{font-weight:900;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;margin:0}
+.me-sub{margin:4px 0 0;color:var(--sub);font-size:14px}
+.me .people{position:static;margin:0;padding:16px 0 18px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap}
+#repLbl{padding-right:128px}
+@media(max-width:640px){#mine{grid-template-columns:minmax(0,300px)!important;justify-content:center}}
+#mine:empty{display:none}
+#mine{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),360px))}
+.pack-share{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 30px}
+.ps-btn{width:min(380px,100%);min-height:60px;background:var(--orange);color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font-weight:900;font-size:19px}
+.ps-btn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #272727}
+.ps-note{margin:0;font-size:13px;color:var(--sub);text-align:center}
 </style>
 <main class="wrap">
   <section aria-label="표창장" hidden><h2 id="awardLbl">표창장</h2><div class="shared" id="awards"></div></section>
-  <nav class="people" id="people" aria-label="참여자 선택"><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span></nav>
-  <section aria-label="개인 인증서" hidden><h2 id="repLbl">인증서</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
+  <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
+  <section class="me" id="me" aria-labelledby="meLbl" hidden>
+    <h2 id="meLbl">나는 누구?</h2>
+    <p class="me-sub">이름을 고르면 내 인증서가 나와요</p>
+    <nav class="people" id="whoPick" aria-label="참여자 선택"><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span></nav>
+    <div class="shared" id="mine" aria-live="polite"></div>
+  </section>
+  <section class="pack-share" id="packShare" hidden>
+    <button type="button" class="ps-btn" id="packLink">팩 전체 링크 공유</button>
+    <p class="ps-note">최고의 순간과 모든 사람의 인증서가 링크 하나에 담겨요</p>
+  </section>
   <section aria-label="개인 진단서" hidden><h2 id="diagnosisLbl">진단서</h2><div class="shared" id="diagnoses"></div></section>
   <section id="otherPersonal" aria-label="추가 개인 문서" hidden><h2>기타 발급 문서</h2><div class="shared" id="personalExtras"></div></section>
 </main>
@@ -133,7 +155,7 @@ main.wrap>section{margin-block:24px}
 
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261218-pack1"></script>
+<script src="engine.js?v=20261220-flow1"></script>
 <script src="scene-seeds.js?v=1"></script>
 <script src="scene-selector.js?v=2"></script>
 <script src="scene-awards.js?v=5"></script>
@@ -159,16 +181,16 @@ main.wrap>section{margin-block:24px}
 <script src="lab/shape-pools.js?v=10"></script>
 <script src="lab/design.js?v=41"></script>
 <script src="card-fx.js?v=2"></script>
-<script src="ticket.js?v=20261220-quote1"></script>
+<script src="ticket.js?v=20261220-flow1"></script>
 <script src="battle.js?v=20261211-legal1"></script>
-<script src="capture.js?v=20261220-ga1"></script>
+<script src="capture.js?v=20261220-flow1"></script>
 <script src="cert-links.js?v=1"></script>
 <script>
 (async function(){
   const E = window.Engine, TD = window.TD, esc = IB.esc;
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   const st = { room: IB.room() };
-  let db, pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
+  let db, pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], fewMoments = false, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
   async function exec() {
     if (st.room === 'upload') {
       const row = await IB.readSession();
@@ -217,43 +239,65 @@ main.wrap>section{margin-block:24px}
       if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map(p => p.msgs) }); }
       B.hidden = false;
     } else B.hidden = true;
-    document.getElementById('people').hidden = true;
-    document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === activePerson?.i) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR') + '개 · ' + p.days + '일</small></button>').join('');
+    const shown = new Set(personal.map(x => x.i));
+    document.getElementById('whoPick').innerHTML = R.people.map((p, i) => !shown.has(i) ? '' : '<button aria-pressed="' + (i === activePerson?.i) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR') + '개 · ' + p.days + '일</small></button>').join('');
   }
-  /* 한 팩: 첫 장은 톡방 이름(부제 = 방 사람들), 그 뒤로 사람마다 가장 웃긴 것 ~3장 */
+  /* 새 흐름: 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간(방 전체 3–5장). 그 아래 '나는 누구?'에서 내 인증서 한 장 */
   async function issueAll() {
     const result = R, scope = pool;
     const out = await IB.withIssuanceDB(scope, ledger => {
       if (result !== R) return null;
-      const people = result.people.map((p, i) => p.msgs > 0 ? E.issuePerson(result, TD, ledger, i) : null).filter(Boolean);
+      const m = E.issueMoments(result, TD, ledger);
       const room = E.issueRoom(result, TD, ledger, roomCard);
       if (!IB.saveDB(ledger, scope)) throw Error('발급 기록을 저장할 수 없습니다.');
       db = ledger;
-      return { people, room };
+      return { m, room };
     });
     if (!out || result !== R) return;
-    issuedAll = out.people; roomCert = out.room;
+    issuedAll = out.m.people; moments = out.m.moments; personal = out.m.personal; fewMoments = out.m.few; roomCert = out.room;
   }
+  const personFor = i => issuedAll.find(p => p.i === i) || null;
+  function ticketFor(x, name, person) { activePerson = person; const h = inlineTicket(x, name); activePerson = null; return h; }
   function renderPerson() {
     for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
-    const people = issuedAll || [];
-    document.querySelector('header h1').textContent = people.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
+    document.querySelector('header h1').textContent = moments.length || roomCert ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
     const parts = [];
-    if (roomCert) { activePerson = null; parts.push(inlineTicket(roomCert, roomCert.name)); }
-    for (const p of people) {
-      activePerson = p;
-      const mine = p.automatic.length ? p.automatic : (p.fallback ? [p.fallback] : []);
-      for (const x of mine) parts.push(inlineTicket(x, p.name));
-    }
-    activePerson = null;
-    window.IB_PACK_NAME = R.chat.room && R.chat.room.name || '';
-    const n = parts.length;
-    document.getElementById('repLbl').textContent = '인증서 · ' + (R.chat.room?.name || '') + ' · ' + n + '장';
-    document.getElementById('repWhy').textContent = '';
+    if (roomCert) parts.push(ticketFor(roomCert, roomCert.name, null));
+    for (const it of moments) parts.push(ticketFor(it.x, it.name, personFor(it.i)));
+    window.IB_PACK_NAME = roomCert ? roomCert.title : (R.chat.room && R.chat.room.name || '');
+    document.getElementById('repLbl').textContent = '통계적으로 뽑은 2026 최고의 순간';
+    document.getElementById('repWhy').textContent = fewMoments ? '대화가 길수록 더 좋은 순간이 나와요' : '';
     const rep = document.getElementById('rep'); rep.classList.add('all');
     rep.innerHTML = parts.join('');
-    rep.closest('section').hidden = !n;
+    rep.closest('section').hidden = !parts.length;
+    document.getElementById('me').hidden = !personal.length;
+    document.getElementById('packShare').hidden = !(parts.length || personal.length);
+    renderMine();
   }
+  /* 나는 누구?: 고른 사람의 인증서 한 장 */
+  function renderMine() {
+    const mine = document.getElementById('mine'), sel = personal.find(x => x.i === activePick);
+    for (const b of document.querySelectorAll('#whoPick button')) b.setAttribute('aria-pressed', String(Number(b.dataset.i) === activePick));
+    mine.innerHTML = sel && sel.card ? ticketFor(sel.card, sel.name, sel.person) : '';
+  }
+  let activePick = null;
+  /* 팩 전체 링크: 방 이름 + 최고의 순간 + 모든 사람의 인증서 (같은 카드는 한 번) */
+  IB.packLinkFor = function () {
+    const seen = new Set(), cards = [];
+    const add = (x, name, person) => {
+      if (!x || seen.has(x)) return; seen.add(x);
+      const host = document.createElement('div'); host.innerHTML = ticketFor(x, name, person);
+      const t = host.querySelector('.tk3d'), o = t && IB._t[t.dataset.tid]; if (o) cards.push(o);
+    };
+    if (roomCert) add(roomCert, roomCert.name, null);
+    for (const it of moments) add(it.x, it.name, personFor(it.i));
+    for (const x of personal) add(x.card, x.name, x.person);
+    return IB.packLink(cards, roomCert ? roomCert.title : '');
+  };
+  document.getElementById('packLink').addEventListener('click', ev => {
+    const b = ev.currentTarget; b.disabled = true;
+    IB.sharePack().then(r => { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(() => IB.toast('링크를 만들 수 없어요')).then(() => { b.disabled = false; });
+  });
   function renderAll() {
     history.replaceState(null, '', '?room=' + st.room);
     renderTop(); renderPerson();
@@ -267,23 +311,12 @@ main.wrap>section{margin-block:24px}
     document.querySelector('header h1').textContent = '인증서를 불러올 수 없어요';
     document.querySelector('main').hidden = true; document.getElementById('battle').hidden = true;
   }
-  document.getElementById('people').addEventListener('click', async ev => {
+  document.getElementById('whoPick').addEventListener('click', ev => {
     const button = ev.target.closest('button');
-    if (!button || selectionPending || !R) return;
-    const index = Number(button.dataset.i), result = R, scope = pool;
-    selectionPending = true;
-    try {
-      const issued = await IB.withIssuanceDB(scope, ledger => {
-        if (result !== R) return null;
-        const p = E.issuePerson(result, TD, ledger, index);
-        if (!IB.saveDB(ledger, scope)) throw Error('발급 기록을 저장할 수 없습니다.');
-        db = ledger;
-        return p;
-      });
-      if (!issued || result !== R) return;
-      activePerson = issued;
-      renderAll();
-    } catch (e) { toast(e.message); } finally { selectionPending = false; }
+    if (!button || !R) return;
+    activePick = Number(button.dataset.i);
+    renderMine();
+    if (window.ibTrack) ibTrack('pick_me');
   });
   try { if (await exec()) { await issueAll(); renderAll(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
 })();

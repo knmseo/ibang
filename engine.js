@@ -274,6 +274,13 @@
     if(/^(?:[\[<(（]\s*)?(?:이모티콘|스티커|emoticon|sticker(?: omitted)?|スタンプ)(?:\s*[\])>）])?$/iu.test(t))return true;
     return /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(t)&&/^[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200d\ufe0e\ufe0f\u20e3\u{e0020}-\u{e007f}0-9#*\s]+$/u.test(t);
   };
+  /* 통계 화면 설정 (Hans 결정): 순서는 고정, 항목마다 켜고 끔. 기준(thresholds)은 당분간 끔 → 숫자가 있으면 모두 보여 줌 */
+  const STATS={
+    thresholds:false,
+    order:['chars','laugh','photos','talker','hours','burst','drip','photoDay','percentile','continuous','word','shortLong','longest','median','echo','silence','settlement','tagged','domain','linker','english'],
+    on:{opening:true,peakPeriod:true,total:true,chars:true,laugh:true,photos:true,talker:true,hours:true,burst:true,drip:true,photoDay:true,percentile:true,continuous:true,
+      word:true,shortLong:true,longest:true,median:true,echo:true,silence:true,settlement:true,tagged:true,domain:true,linker:true,english:true,records:true}
+  };
   function statCandidates(chat, c=compute(chat), options={}) {
     const msgs=chat.msgs,P=chat.people,N=P.length, n=msgs.length;
     const names=P.map((name,i)=>({name,i}));
@@ -379,34 +386,36 @@
     ];
     const pool=[];
     // Score in [0, 100], thresholds reject thin samples. Category diversity penalty is applied by selector.
-    function candidate(kind,category,score,ok,data){if(ok)pool.push({kind,category,score:Math.min(100,Math.round(score)),...data});}
+    /* has = 그릴 숫자가 있는지. 기준(ok)은 STATS.thresholds가 켜졌을 때만 봄 (Hans: 기준은 당분간 무시) */
+    const strict=options.thresholds??STATS.thresholds;
+    function candidate(kind,category,score,ok,data,has=true){if(strict?ok:has)pool.push({kind,category,score:Math.min(100,Math.round(score)),...data});}
     const charRank=ranked(chars),linkRank=ranked(links),engRank=ranked(eng),tagRank=ranked(tags);
     const domain=sorted(domains)[0],word=sorted(words)[0],photoDay=sorted(photoDays)[0];
     const topHour=Math.max(...hour),topHourIndex=hour.indexOf(topHour);
     const med=median(lengths), shortPct=pct(short,textCount),longPct=pct(long,textCount);
-    candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),totalChars>=1000,{total:totalChars,pages:Math.ceil(totalChars/200),meters:totalChars*0.0053});
-    candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),kk>=100,{total:kk,meters:kk*0.0045});
-    candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),photos>=20,{total:photos});
-    candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),totalChars>=500&&n>=30,{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:c.M[x.i].msgs})),total:totalChars});
-    candidate('hours','time',40+Math.min(45,pct(topHour,n)),n>=100&&topHour>=10,{hours:hour,peakHour:topHourIndex});
-    candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),peak.count>=20,{...peak,label:when(peak.start)});
-    candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),!!drip&&N>=3,{...(drip||{}),label:drip?when(drip.t):''});
-    candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),photos>=10&&photoDay?.[1]>=10,{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos)});
+    candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),totalChars>=1000,{total:totalChars,pages:Math.ceil(totalChars/200),meters:totalChars*0.0053},totalChars>0);
+    candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),kk>=100,{total:kk,meters:kk*0.0045},kk>0);
+    candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),photos>=20,{total:photos},photos>0);
+    candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),totalChars>=500&&n>=30,{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:c.M[x.i].msgs})),total:totalChars},totalChars>0);
+    candidate('hours','time',40+Math.min(45,pct(topHour,n)),n>=100&&topHour>=10,{hours:hour,peakHour:topHourIndex},n>0);
+    candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),peak.count>=20,{...peak,label:when(peak.start)},peak.count>1);
+    candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),!!drip&&N>=3,{...(drip||{}),label:drip?when(drip.t):''},!!drip);
+    candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),photos>=10&&photoDay?.[1]>=10,{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos)},!!photoDay);
     // Global percentile requires a real population baseline; never fabricate.
     const reference=options.reference;
     if(reference?.length>=100){const valid=reference.filter(v=>Number.isFinite(v)&&v>=0);if(valid.length>=100)candidate('percentile','volume',85,true,{topPercent:100*valid.filter(v=>v>=n).length/valid.length,sampleSize:valid.length,metric:'messageCount'});}
-    candidate('continuous','time',40+15*Math.log10(Math.max(1,continuous?.minutes||0)),!!continuous,{...continuous,label:continuous?.startLabel||''});
-    candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),word?.[1]>=10&&textCount>=50,{count:word?.[1],days:Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1)});
-    candidate('shortLong','language',42+Math.abs(shortPct-longPct)*.5,textCount>=50&&(short>=10||long>=10),{short:shortPct,long:longPct,middle:Math.max(0,100-shortPct-longPct),shortMax:5,longMin:60});
-    candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),longest?.v>=150,{...longest,label:longest?when(longest.t):''});
-    candidate('median','language',42+Math.min(20,Math.abs((med||0)-15)),textCount>=100,{median:med,longest:longest?.v||0});
-    candidate('echo','language',65+Math.min(35,(echo?.count||0)*5),echo?.count>=4&&echo.members>=2,{...echo,label:echo?when(echo.t):''});
-    candidate('domain','links',45+15*Math.log10(Math.max(1,domain?.[1]||0)),domain?.[1]>=5,{count:domain?.[1]});
-    candidate('linker','links',45+15*Math.log10(Math.max(1,linkRank[0].v)),sum(links)>=8&&linkRank[0].v>=5,{name:linkRank[0].name,count:linkRank[0].v});
-    candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),gap?.minutes>=1440,{...gap,label:gap?when(gap.t):'',startLabel:gap?when(gap.t-gap.minutes):'',endLabel:gap?when(gap.t):''});
-    candidate('english','people',40+15*Math.log10(Math.max(1,engRank[0].v)),engRank[0].v>=100&&sum(eng)>=150,{name:engRank[0].name,letters:engRank[0].v,share:pct(engRank[0].v,sum(eng))});
-    candidate('settlement','money',50+10*Math.log10(Math.max(1,settleSum/10000)),settleSum>=50000&&settleCount>=2,{amount:settleSum,count:settleCount,unitPrice:26000,units:Math.floor(settleSum/26000)});
-    candidate('tagged','people',45+15*Math.log10(Math.max(1,tagRank[0].v)),tagRank[0].v>=5,{name:tagRank[0].name,count:tagRank[0].v});
+    candidate('continuous','time',40+15*Math.log10(Math.max(1,continuous?.minutes||0)),!!continuous,{...continuous,label:continuous?.startLabel||''},!!continuous);
+    candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),word?.[1]>=10&&textCount>=50,{count:word?.[1],days:Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1)},!!word);
+    candidate('shortLong','language',42+Math.abs(shortPct-longPct)*.5,textCount>=50&&(short>=10||long>=10),{short:shortPct,long:longPct,middle:Math.max(0,100-shortPct-longPct),shortMax:5,longMin:60},textCount>0);
+    candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),longest?.v>=150,{...longest,label:longest?when(longest.t):''},!!longest);
+    candidate('median','language',42+Math.min(20,Math.abs((med||0)-15)),textCount>=100,{median:med,longest:longest?.v||0},textCount>0);
+    candidate('echo','language',65+Math.min(35,(echo?.count||0)*5),echo?.count>=4&&echo.members>=2,{...echo,label:echo?when(echo.t):''},!!echo);
+    candidate('domain','links',45+15*Math.log10(Math.max(1,domain?.[1]||0)),domain?.[1]>=5,{count:domain?.[1]},!!domain);
+    candidate('linker','links',45+15*Math.log10(Math.max(1,linkRank[0].v)),sum(links)>=8&&linkRank[0].v>=5,{name:linkRank[0].name,count:linkRank[0].v},linkRank[0].v>0);
+    candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),gap?.minutes>=1440,{...gap,label:gap?when(gap.t):'',startLabel:gap?when(gap.t-gap.minutes):'',endLabel:gap?when(gap.t):''},!!gap);
+    candidate('english','people',40+15*Math.log10(Math.max(1,engRank[0].v)),engRank[0].v>=100&&sum(eng)>=150,{name:engRank[0].name,letters:engRank[0].v,share:pct(engRank[0].v,sum(eng))},engRank[0].v>0);
+    candidate('settlement','money',50+10*Math.log10(Math.max(1,settleSum/10000)),settleSum>=50000&&settleCount>=2,{amount:settleSum,count:settleCount,unitPrice:26000,units:Math.floor(settleSum/26000)},settleSum>0);
+    candidate('tagged','people',45+15*Math.log10(Math.max(1,tagRank[0].v)),tagRank[0].v>=5,{name:tagRank[0].name,count:tagRank[0].v},tagRank[0].v>0);
     return {fixed,pool};
   }
   /* 첫 메시지부터 다섯 개: 통계 화면에서만 쓰고, 저장 · 공유 · 스냅샷에는 넣지 않음 */
@@ -458,17 +467,15 @@
     const adjName=a?a.name:'수다스러운',nounName=n?n.name:(N===2?'단짝':(a&&a.k==='photo'?'사진 동호회':'수다 동호회'));
     const used=[a,n].filter(Boolean);
     return {kind:'roomName',name:adjName+' '+nounName,tags:used.map(x=>({label:x.label,value:x.value})),
-      traits:adj.slice(0,6).concat(NOUN.filter(x=>x.score>0).slice(0,4)).map(x=>({name:x.name,label:x.label,value:x.value,times:Math.round(x.score*10)/10})),people:N};
+      traits:adj.slice(0,6).concat(NOUN.filter(x=>x.score>0).slice(0,4)).map(x=>({name:x.name,label:x.label,value:x.value,times:Math.round(x.score*10)/10})),people:N,members:chat.people.slice()};
   }
   function statsCards(chat,c=compute(chat),options={}){
-    const {fixed,pool}=statCandidates(chat,c,options),chosen=[],counts={};
-    /* 기준을 넘은 카드는 모두 보여 줌 (기준 미달은 candidate에서 이미 빠짐) */
-    const ORDER=['chars','laugh','photos','talker','hours','burst','drip','photoDay','percentile','continuous','word','shortLong','longest','median','echo','silence','settlement','tagged','domain','linker','english'];
-    chosen.push(...pool.slice().sort((a,b)=>ORDER.indexOf(a.kind)-ORDER.indexOf(b.kind)));
-    const cards=fixed.concat(chat.msgs.length>=100?[roomName(chat,c)]:[],chosen),spec=options.spec||root.SPEC;
+    const {fixed,pool}=statCandidates(chat,c,options),chosen=[],ORDER=STATS.order,on=k=>STATS.on[k]!==false;
+    chosen.push(...pool.filter(x=>on(x.kind)).sort((a,b)=>ORDER.indexOf(a.kind)-ORDER.indexOf(b.kind)));
+    const cards=fixed.filter(x=>on(x.kind)).concat(chat.msgs.length>=100?[roomName(chat,c)]:[],chosen),spec=options.spec||root.SPEC;
     /* 기록실: 예전 인증서 기준으로 본 방 안의 최고 기록 (한 사람 최대 2줄, 같은 문서는 한 번) */
     const all=spec?records(chat,c,spec):[];
-    if(all.length){
+    if(all.length&&on('records')){
       const top=[],perWho={},seen=new Set();
       for(const r of all){if(top.length>=6)break;if(seen.has(r.id)||(perWho[r.who]||0)>=2)continue;seen.add(r.id);perWho[r.who]=(perWho[r.who]||0)+1;top.push(r);}
       cards.push({kind:'records',top,all:all.slice(0,40),total:all.length});
@@ -507,6 +514,25 @@
     return {...p,automatic,rep:automatic[0]||null,list:automatic.slice(1),fallback};
   }
   const PER_PERSON=3,FUN_MIN=.85;
+  /* 통계적으로 뽑은 2026 최고의 순간: 방 전체에서 3–5장. 첫 장 뒤로는 0.9 이상, 한 사람 최대 2장, 같은 장면 모양 + 주제는 한 장.
+     개인 인증서: 최고의 순간에 안 들어간 그 사람의 가장 좋은 카드 → 없으면 가장 좋은 카드 → 없으면 참여 인증서 */
+  const MOMENT_MAX=5,MOMENT_MIN=3,MOMENT_FLOOR=.9,MOMENT_PER_PERSON=2;
+  function issueMoments(result,TD,db){
+    const people=result.people.map((p,i)=>p.msgs>0?issuePerson(result,TD,db,i):null);
+    const all=[];
+    people.forEach((p,i)=>{if(p)p.automatic.forEach(x=>all.push({x,i,name:p.name}));});
+    all.sort((a,b)=>b.x.main.score-a.x.main.score||a.x.main.sequence-b.x.main.sequence);
+    const moments=[],per={},groups=new Set();
+    for(const it of all){
+      if(moments.length>=MOMENT_MAX||(moments.length&&it.x.main.score<MOMENT_FLOOR))break;
+      const s=it.x.main.s,g=(s.sceneType||s.id)+'|'+(s.category||s.family||'');
+      if(groups.has(g)||(per[it.i]||0)>=MOMENT_PER_PERSON)continue;
+      groups.add(g);per[it.i]=(per[it.i]||0)+1;moments.push(it);
+    }
+    const inMoments=new Set(moments.map(m=>m.x));
+    const personal=people.map((p,i)=>p?{i,name:p.name,card:p.automatic.find(x=>!inMoments.has(x))||p.automatic[0]||p.fallback,person:p}:null).filter(Boolean);
+    return {moments,personal,people:people.filter(Boolean),few:moments.length<MOMENT_MIN};
+  }
   /* 톡방 이름 인증서: 팩 첫 장. 제목 = 방 이름(예: 새벽감성 애주가들), 부제 = 방 사람들 */
   function issueRoom(result,TD,db,card){
     if(!card||card.kind!=='roomName')return null;
@@ -525,7 +551,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=43;
+  const SNAPSHOT_VERSION=44;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
@@ -728,6 +754,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, records, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, fmt, dateLabel, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, records, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, issueMoments, STATS, fmt, dateLabel, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

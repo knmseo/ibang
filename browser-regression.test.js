@@ -1,9 +1,11 @@
 const assert=require('node:assert/strict');
-// 인증서 버튼은 통계 카드를 끝까지 본 뒤에만 열림
+// 새 흐름: 분석이 끝나면 방 이름 화면(있으면) → 세로 통계 피드(카드 사이 광고) → 최고의 순간 버튼
 async function statsToEnd(page){
- await page.waitForFunction(()=>document.querySelectorAll('#track>.card:not(.sk):not(.nn)').length>0);
- await page.evaluate(()=>{const t=document.getElementById('track');t.style.scrollBehavior='auto';t.scrollLeft=t.scrollWidth;t.dispatchEvent(new Event('scroll'));});
- await page.waitForFunction(()=>!document.getElementById('go').disabled);
+ await page.waitForFunction(()=>document.querySelectorAll('#track>.card:not(.sk)').length>0&&!document.getElementById('go').disabled);
+ if(await page.locator('#roomGo').isVisible())await page.locator('#roomGo').click();
+ const feed=await page.evaluate(()=>({cards:document.querySelectorAll('#track>.card').length,ads:document.querySelectorAll('#track>.ad').length}));
+ assert.equal(feed.ads,feed.cards-1); // 카드 사이마다 광고 한 칸
+ await page.locator('#go').scrollIntoViewIfNeeded();
 }
 const http=require('node:http');
 const fs=require('node:fs/promises');
@@ -158,11 +160,12 @@ async function verify(browser,base,width,archive){
   assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
   await statsToEnd(page);await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
-  await page.locator('#people button').first().waitFor({state:'attached'});
+  await page.locator('#whoPick button').first().waitFor({state:'attached'});
   assert.equal(new URL(page.url()).hash,'');
-  assert.equal(await page.locator('#people button').count(),3);
-  /* 사람 고르기 없이 방 전체가 한 팩: 겉면은 방 이름 */
-  await page.locator('.pk-name').filter({hasText:session.snapshot.result.chat.room.name}).waitFor();
+  assert.equal(await page.locator('#whoPick button').count(),3);
+  /* 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간: 겉면은 지어 준 방 이름 */
+  const packName=session.snapshot.cards.find(c=>c.kind==='roomName')?.name||session.snapshot.result.chat.room.name;
+  await page.locator('.pk-name').filter({hasText:packName}).waitFor();
   await page.emulateMedia({colorScheme:'dark'});
   for(let opening=0;opening<3;opening++){
    if(opening)await page.locator('#pkReplay').click();
@@ -177,7 +180,11 @@ async function verify(browser,base,width,archive){
   }
   await page.emulateMedia({colorScheme:null});
   assert.ok(await page.locator('#rep [data-ib-box]').count()>=2);
-  assert.match(await page.locator('#rep').textContent(),/대화 참여 인증서/);
+  assert.match(await page.locator('#repLbl').textContent(),/통계적으로 뽑은 2026 최고의 순간/);
+  /* 나는 누구?: 이름을 고르면 내 인증서 한 장 */
+  await page.locator('#whoPick button').filter({hasText:'Fixture C'}).click();
+  await page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).waitFor();
+  assert.equal(await page.locator('#mine [data-ib-box]').count(),1);
   if(session.snapshot.cards.some(c=>c.kind==='roomName'))assert.match(await page.locator('#rep [data-ib-box]').first().textContent(),/Fixture A · Fixture B · Fixture C/);
   assert.equal(await fullWidth(),true);
   const ledgerAfterSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
@@ -194,6 +201,7 @@ async function verify(browser,base,width,archive){
    return await Promise.all([update(),update()]);
   });
   assert.deepEqual(ledgerUpdates,[1,2]);
+  await page.evaluate(()=>IB.packLinkFor()); /* 팩 링크를 만들면 팩에 담기는 카드가 모두 그려짐 */
   const memeWinner=session.snapshot.result.people.find(person=>person.evals.some(card=>card.s.id==='C17')).name;
   const meme=await page.evaluate(name=>{
    const card=Object.values(IB._t).find(c=>c.name===name&&c.rid==='C17');
@@ -224,22 +232,33 @@ async function verify(browser,base,width,archive){
    await page.locator('#pkSkip').click();
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
-  await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#rep').textContent.includes('대화 참여 인증서'));
+  await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#mine').textContent.includes('대화 참여 인증서'));
   await page.evaluate(()=>{
    IB.shortenLink=async ()=>{window.didShortenRecap=true;throw Error('unexpected');};
    IB.shareLink=async url=>{window.lastShared=url;return 'shared';};
   });
-  const participationShare=page.locator('#rep [data-ib-box]').filter({hasText:'대화 참여 인증서'}).locator('[data-ib-link]');
+  /* 공유는 팩 통째로: 카드의 링크 공유도, 팩 공유 버튼도 같은 팩 링크 */
+  const participationShare=page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).locator('[data-ib-link]');
   if(await participationShare.isVisible())await participationShare.click();
   else{
-   await page.locator('#rep [data-ib-box]').filter({hasText:'대화 참여 인증서'}).locator('.tk-tap').click();
+   await page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).locator('.tk-tap').click();
    await page.locator('.tk-focus [data-ib-link]').click();
   }
   await page.waitForFunction(()=>window.lastShared);
-  assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),true); // 결산 카드도 짧은 주소를 시도하고, 실패하면 긴 주소
-  await page.goto(await page.evaluate(()=>window.lastShared));
-  await page.locator('#headline').getByText(/Fixture C/).waitFor();
-  assert.match(await page.locator('#headline').textContent(),/대화 참여 인증서/);
+  assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),true); // 짧은 주소를 시도하고, 실패하면 긴 주소
+  const packShared=await page.evaluate(()=>window.lastShared);
+  assert.match(new URL(packShared).hash,/^#[zy][\w-]+$/);
+  await page.evaluate(()=>{window.lastShared=null;});
+  if(await page.locator('.tk-focus.on .tk-focus-x').isVisible())await page.locator('.tk-focus.on .tk-focus-x').click();
+  await page.locator('#packLink').click();
+  await page.waitForFunction(()=>window.lastShared);
+  assert.equal(await page.evaluate(()=>window.lastShared),packShared);
+  await page.goto(packShared);
+  await page.locator('#packGrid .tk3d').first().waitFor();
+  assert.match(await page.locator('#kicker').textContent(),/인증서 팩 · \d+장/);
+  assert.match(await page.locator('#packGrid').textContent(),/Fixture C/);
+  assert.match(await page.locator('#packGrid').textContent(),/대화 참여 인증서/);
+  assert.equal(await page.locator('#packGrid .tk3d').count(),await page.evaluate(()=>new Set([...document.querySelectorAll('#packGrid .tk3d')].map(t=>t.textContent)).size));
 
   const long=await page.evaluate(()=>IB.certLink({
    rid:'R010',issuer:SPEC.R010.issuers,name:'Fixture A',room:'Preferred fixture',

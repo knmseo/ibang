@@ -95,7 +95,7 @@
   var finIdx = function (name) { var F = (window.TD && TD.finishes) || []; for (var i = 0; i < F.length; i++) if (F[i][0] === name) return i; return -1; };
   var r2 = function (v) { return v == null || !isFinite(v) ? null : Math.round(v * 100) / 100; };
   IB.isRecapCard = function (o) { return /^C\d{2,3}$/.test(o && o.rid || ''); };
-  IB.certLink = function (o) {
+  IB.certPayload = function (o) {
     // 이름 · 인용 한 줄 · 본인 제목도 링크에 담음(공유는 본인 선택, Hans 결정). 대화방 이름은 뺌
     var line = IB.quoteLine ? IB.quoteLine(o) : '', ptitle = o.detail && o.detail.privateTitle || '';
     if (IB.isRecapCard(o)) o = Object.assign({}, o, {room:'',copy:o.shareCopy||o.copy});
@@ -119,8 +119,40 @@
     }
     else p.push(0);
     if (line || ptitle) p.push([line, ptitle]);
-    var base = location.href.replace(/[^/]*([?#].*)?$/, '');
-    return base + 'certificate.html#' + b64(JSON.stringify(p));
+    return p;
+  };
+  var certBase = function () { return location.href.replace(/[^/]*([?#].*)?$/, '') + 'certificate.html#'; };
+  IB.certLink = function (o) { return certBase() + b64(JSON.stringify(IB.certPayload(o))); };
+
+  /* ---------- 팩 링크: 방 전체 카드를 링크 하나에 (Hans 결정: 공유는 팩 통째로)
+     #z + deflate-raw로 줄인 [3, 팩 이름, [카드 v2 …]] (압축을 못 하는 브라우저는 #y + 그대로). 한 장 링크(#W…)와 겹치지 않음 */
+  var bytesB64 = function (u8) { var s = ''; for (var i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  var b64Bytes = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+  var pipe = function (u8, Stream, mode) { return new Response(new Blob([u8]).stream().pipeThrough(new Stream(mode))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); };
+  IB.packLink = function (cards, title) {
+    var json = JSON.stringify([3, title || '', cards.map(IB.certPayload)]);
+    if (typeof CompressionStream !== 'function') return Promise.resolve(certBase() + 'y' + b64(json));
+    return pipe(new TextEncoder().encode(json), CompressionStream, 'deflate-raw').then(function (u8) { return certBase() + 'z' + bytesB64(u8); });
+  };
+  IB.isPackHash = function (hash) { return /^#?[zy][A-Za-z0-9_-]+$/.test(hash || ''); };
+  IB.readPackLink = function (hash) {
+    var h = (hash === undefined ? location.hash : hash).replace(/^#/, '');
+    if (!IB.isPackHash(h)) return Promise.resolve(null);
+    var text = h[0] === 'y' ? Promise.resolve(unb64(h.slice(1)))
+      : typeof DecompressionStream === 'function' ? pipe(b64Bytes(h.slice(1)), DecompressionStream, 'deflate-raw').then(function (u8) { return new TextDecoder().decode(u8); })
+      : Promise.reject(new Error('no inflate'));
+    return text.then(function (t) {
+      var p = JSON.parse(t); if (!Array.isArray(p) || p[0] !== 3 || !Array.isArray(p[2])) return null;
+      return { title: p[1] || '', cards: p[2].filter(function (x) { return Array.isArray(x) && x[0] === 2; }).map(fromV2) };
+    }).catch(function () { return null; });
+  };
+  /* 팩 공유: 짧은 주소(1.5초 안에 되면) → 아니면 긴 주소 */
+  IB.sharePack = function () {
+    if (!IB.packLinkFor) return Promise.reject(new Error('no pack'));
+    return Promise.resolve(IB.packLinkFor()).then(function (long) {
+      var wait = IB.shortenLink ? Promise.race([IB.shortenLink(long).catch(function () { return long; }), new Promise(function (r) { setTimeout(function () { r(long); }, 1500); })]) : Promise.resolve(long);
+      return wait.then(function (url) { if (window.ibTrack) ibTrack('pack_link'); return IB.shareLink(url, (window.IB_PACK_NAME || '이방뭐야') + ' · 이방뭐야'); });
+    });
   };
   function fromV2(p) {
     var F = (window.TD && TD.finishes) || [], lk = p[6], f = typeof lk[0] === 'number' ? F[lk[0]] : F.filter(function (x) { return x[0] === lk[0]; })[0];
