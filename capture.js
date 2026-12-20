@@ -129,8 +129,10 @@
   var bytesB64 = function (u8) { var s = ''; for (var i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   var b64Bytes = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
   var pipe = function (u8, Stream, mode) { return new Response(new Blob([u8]).stream().pipeThrough(new Stream(mode))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); };
-  IB.packLink = function (cards, title) {
-    var json = JSON.stringify([3, title || '', cards.map(IB.certPayload)]);
+  /* personal: 사람마다 개인 인증서. 받는 사람이 '나는 누구?'에서 자기 이름을 골라야 보임 */
+  IB.packLink = function (cards, title, personal) {
+    var p3 = [3, title || '', cards.map(IB.certPayload)]; if (personal && personal.length) p3.push(personal.map(IB.certPayload));
+    var json = JSON.stringify(p3);
     if (typeof CompressionStream !== 'function') return Promise.resolve(certBase() + 'y' + b64(json));
     return pipe(new TextEncoder().encode(json), CompressionStream, 'deflate-raw').then(function (u8) { return certBase() + 'z' + bytesB64(u8); });
   };
@@ -143,8 +145,15 @@
       : Promise.reject(new Error('no inflate'));
     return text.then(function (t) {
       var p = JSON.parse(t); if (!Array.isArray(p) || p[0] !== 3 || !Array.isArray(p[2])) return null;
-      return { title: p[1] || '', cards: p[2].filter(function (x) { return Array.isArray(x) && x[0] === 2; }).map(fromV2) };
+      var ok = function (x) { return Array.isArray(x) && x[0] === 2; }, id = 0;
+      for (var k = 0; k < h.length; k++) id = (id * 31 + h.charCodeAt(k)) >>> 0;
+      return { title: p[1] || '', cards: p[2].filter(ok).map(fromV2), personal: Array.isArray(p[3]) ? p[3].filter(ok).map(fromV2) : [], id: id.toString(36) };
     }).catch(function () { return null; });
+  };
+  /* 나는 누구?: 브라우저마다 한 번만 고름 (Hans 결정). 다른 사람은 링크를 받아 자기 이름을 고름 */
+  IB.mePick = {
+    get: function (key) { try { var v = localStorage.getItem('ibang-me:' + key); return v == null ? null : v; } catch (e) { return null; } },
+    set: function (key, v) { try { localStorage.setItem('ibang-me:' + key, String(v)); } catch (e) {} }
   };
   /* 팩 공유: 짧은 주소(1.5초 안에 되면) → 아니면 긴 주소 */
   IB.sharePack = function () {

@@ -140,7 +140,7 @@
     '팩 전체 링크 공유': ['Share the whole pack', 'パック全体を共有'], '최고의 순간과 모든 사람의 인증서가 링크 하나에 담겨요': ["One link holds the best moments and everyone's certificates", 'ベストモーメントと全員の証明書がひとつのリンクに'],
     '대화가 길수록 더 좋은 순간이 나와요': ['Longer chats give better moments', 'トークが長いほど良い瞬間が出ます'],
     '팩 링크 공유': ['Share pack link', 'パックのリンクを共有'], '인증서 팩': ['Certificate pack', '証明書パック'], '우리 방 인증서': ['Our chat certificates', '私たちのトークの証明書'],
-    '참여자 선택': ['Choose a person', '参加者を選ぶ'], '닫고 인증서 보기 →': ['Close and see certificates →', '閉じて証明書を見る →'],
+    '참여자 선택': ['Choose a person', '参加者を選ぶ'], '이 브라우저에서는 한 번만 고를 수 있어요': ['You can only pick once in this browser', 'このブラウザでは一度しか選べません'], '친구에게는 링크를 보내 주세요. 친구는 링크에서 자기 이름을 골라요.': ['Send friends the link — they pick their own name there.', '友だちにはリンクを送ってください。友だちはリンクで自分の名前を選びます。'], '닫고 인증서 보기 →': ['Close and see certificates →', '閉じて証明書を見る →'],
     '사진 저장': ['Save image', '画像を保存'], '링크 공유': ['Share link', 'リンクを共有'], '저장 중…': ['Saving…', '保存中…'],
     '상세보기': ['Details', '詳しく'], '눌러서 열기': ['Tap to open', 'タップして開く'], '건너뛰기': ['Skip', 'スキップ'], '다시 열기': ['Replay', 'もう一度開く'], '다음 카드': ['Next card', '次のカード'], '팩 열기': ['Open pack', 'パックを開く'], '인증서 팩': ['Certificate pack', '証明書パック'], '인증서 열기': ['Open certificate', '証明書を開く'], '앞면 보기': ['Front', '表を見る'], '접기': ['Collapse', 'たたむ'], '집계 기준': ['How it’s counted', '集計の基準'],
     '이전 카드': ['Previous card', '前のカード'], '다음 카드': ['Next card', '次のカード'],

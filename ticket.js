@@ -515,6 +515,22 @@
 
   /* ---------- 모바일 3D 보기: 목록의 작은 티켓을 누르면 크게 ---------- */
   var focusEl = null, opener = null;
+  /* 내 인증서 등장: 뒤집혀 커지며 나오고, 빛이 한 번 지나가고, 조각이 터짐 */
+  IB.revealCard = function (box) {
+    if (!box) return;
+    var still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (still) return;
+    box.classList.remove('tk-reveal'); void box.offsetWidth; box.classList.add('tk-reveal');
+    var burst = document.createElement('div'); burst.className = 'tk-burst'; burst.setAttribute('aria-hidden', 'true');
+    var cols = ['#FFE45C', '#FF5CA8', '#004BFA', '#F86227', '#FFFFFF'];
+    for (var k = 0; k < 22; k++) {
+      var i = document.createElement('i'), a = Math.PI * 2 * k / 22 + Math.random() * .3, d = 90 + Math.random() * 110;
+      i.style.cssText = '--x:' + (Math.cos(a) * d).toFixed(0) + 'px;--y:' + (Math.sin(a) * d - 30).toFixed(0) + 'px;--r:' + Math.round(Math.random() * 540 - 270) + 'deg;background:' + cols[k % cols.length] + ';animation-delay:' + (520 + Math.random() * 120).toFixed(0) + 'ms';
+      burst.appendChild(i);
+    }
+    box.appendChild(burst);
+    setTimeout(function () { if (burst.parentNode) burst.parentNode.removeChild(burst); box.classList.remove('tk-reveal'); }, 2200);
+  };
   IB.focus = function (tid) {
     var o = IB._t && IB._t[tid]; if (!o || focusEl) return;
     opener = document.activeElement;

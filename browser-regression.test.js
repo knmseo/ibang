@@ -185,6 +185,11 @@ async function verify(browser,base,width,archive){
   await page.locator('#whoPick button').filter({hasText:'Fixture C'}).click();
   await page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).waitFor();
   assert.equal(await page.locator('#mine [data-ib-box]').count(),1);
+  /* 이 브라우저에서는 한 번만: 다른 이름은 잠기고, 새로고침해도 내 인증서 그대로 */
+  assert.equal(await page.locator('#whoPick button').filter({hasText:'Fixture A'}).isDisabled(),true);
+  assert.equal(await page.locator('#meNote').isVisible(),true);
+  await page.reload();if(await page.locator('#pkSkip').isVisible()){await page.locator('#pkSkip').click();await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));}
+  await page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).waitFor();
   assert.doesNotMatch(await page.locator('#rep').textContent(),/Fixture A · Fixture B · Fixture C/); /* 톡방 이름 카드는 팩에 없음 */
   assert.ok(await page.locator('#me').evaluate(me=>!!(me.compareDocumentPosition(document.getElementById('rep'))&Node.DOCUMENT_POSITION_FOLLOWING))); /* 나는 누구?가 위 */
   assert.equal(await fullWidth(),true);
@@ -257,8 +262,11 @@ async function verify(browser,base,width,archive){
   await page.goto(packShared);
   await page.locator('#packGrid .tk3d').first().waitFor();
   assert.match(await page.locator('#kicker').textContent(),/인증서 팩 · \d+장/);
-  assert.match(await page.locator('#packGrid').textContent(),/Fixture C/);
-  assert.match(await page.locator('#packGrid').textContent(),/대화 참여 인증서/);
+  /* 링크를 받은 사람도 나는 누구?에서 자기 이름을 한 번 고름 */
+  assert.doesNotMatch(await page.locator('#packGrid').textContent(),/대화 참여 인증서/);
+  await page.locator('#packWho button').filter({hasText:'Fixture C'}).click();
+  await page.locator('#packMine').getByText('대화 참여 인증서').waitFor();
+  assert.equal(await page.locator('#packWho button').filter({hasText:'Fixture A'}).isDisabled(),true);
   assert.equal(await page.locator('#packGrid .tk3d').count(),await page.evaluate(()=>new Set([...document.querySelectorAll('#packGrid .tk3d')].map(t=>t.textContent)).size));
 
   const long=await page.evaluate(()=>IB.certLink({
