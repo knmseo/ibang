@@ -11,9 +11,11 @@
   w.gtag = w.gtag || gtag;
   var s = d.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID; (d.head || d.documentElement).appendChild(s);
   gtag('js', new Date());
+  /* 'set'은 자동 이벤트(주소 변화로 생기는 페이지 조회 등)에도 적용됨. 통계 · 인증서 페이지는 문서 제목에 방 이름 · 사람 이름이 들어가므로 제목을 항상 경로로 덮어씀 */
+  gtag('set', { page_title: location.pathname, page_location: path });
   gtag('config', ID, { page_location: path, page_title: location.pathname, page_referrer: d.referrer ? d.referrer.split(/[?#]/)[0] : '', allow_google_signals: false, allow_ad_personalization_signals: false });
   var KEYS = { app: 1, device: 1, files: 1, cards: 1, how: 1, page: 1 };
   w.ibTrack = function (name, p) {
-    try { var o = { page_location: path }; for (var k in p || {}) if (KEYS[k]) { var v = p[k]; if (typeof v === 'number' && isFinite(v)) o[k] = v; else if (typeof v === 'string' && v.length <= 20 && !/[?#=@\/]/.test(v)) o[k] = v; } gtag('event', name, o); } catch (e) {}
+    try { var o = { page_location: path, page_title: location.pathname }; for (var k in p || {}) if (KEYS[k]) { var v = p[k]; if (typeof v === 'number' && isFinite(v)) o[k] = v; else if (typeof v === 'string' && v.length <= 20 && !/[?#=@\/]/.test(v)) o[k] = v; } gtag('event', name, o); } catch (e) {}
   };
 })(window, document);
