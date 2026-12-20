@@ -294,7 +294,7 @@
   const BOOKS=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */
     {name:'어린 왕자',chars:50000},{name:'데미안',chars:120000},{name:'해리 포터와 마법사의 돌',chars:230000},
     {name:'삼국지 10권',chars:2400000},{name:'토지 20권',chars:6200000}];
-  const MEET_WORDS=/언제\s?와|언제\s?(?:와|올|도착)|만나자|만날래|만날까|만나서|몇\s?시에|어디서\s?볼까|어디서\s?봐|이따\s?봐|(?:내일|이따|그때|거기서|주말에?|[월화수목금토일]요일에?)\s?보자|어디야|어디쯤|도착|다\s?왔어|다\s?옴|거의\s?다|몇\s?번\s?출구|앞이야|앞인데|출발|가는\s?중|가고\s?있어|곧\s?가|지금\s?감|늦을\s?듯|늦을\s?것\s?같|기다려|나와/u;
+  const MEET_WORDS=/보자|만나|언제\s?와|언제\s?(?:와|올|도착)|만나자|만날래|만날까|만나서|몇\s?시에|어디서\s?볼까|어디서\s?봐|이따\s?봐|(?:내일|이따|그때|거기서|주말에?|[월화수목금토일]요일에?)\s?보자|어디야|어디쯤|도착|다\s?왔어|다\s?옴|거의\s?다|몇\s?번\s?출구|앞이야|앞인데|출발|가는\s?중|가고\s?있어|곧\s?가|지금\s?감|늦을\s?듯|늦을\s?것\s?같|기다려|나와/u;
   const AFTER_WORDS=/잘\s?들어가|오늘\s?재밌었|오늘\s?즐거웠|사진\s?보내|집\s?도착|들어갔어/u;
   const MOOD={laugh:/ㅋㅋ|ㅎㅎ/u,sad:/[ㅠㅜ]/u,complain:/짜증|힘들|피곤|미치겠|망했|우울|스트레스|빡치|지친/u,deadline:/시험|마감|야근|과제|중간고사|기말|발표|출근/u,happy:/좋다|좋아|행복|최고|맛있|신난|재밌/u};
   const STYLE=[t=>/ㅋ/.test(t),t=>/ㅎ/.test(t),t=>/[ㅠㅜ]/.test(t),t=>/~/.test(t),t=>/!/.test(t),t=>/\?/.test(t),t=>/…|\.\.\./.test(t),t=>/^[ㄱ-ㅎ\s]+$/.test(t),
@@ -439,31 +439,25 @@
         out.push(['mood','language',63,rows.length>=8&&present.length>=3,{line,best:best+1,worst:worst+1,why},present.length>=2]);
       }
     }
-    /* 7. 만남 추정: 약속 · 도착 말(한 사람이면 다른 사람이 1시간 안에 대꾸) 뒤 3시간 안에 평소의 2배 · 1시간 반 넘는 침묵 (함께 있느라 대화를 안 함) */
+    /* 7. 만남 추정 (Hans 방식): 낮에 대화가 끊긴 시간(10분 이상, 9–19시에 시작, 밤잠 제외)의 분포를 방마다 구하고(로그 평균 · 표준편차),
+       평소보다 아주 긴 공백(z ≥ 2.1)을 만남으로 봄. 공백 직전 3시간 안에 약속 · 도착 말이 있으면 기준을 0.5 낮춤.
+       실제 대화(9월 7 · 10월 4 · 11월 5번)로 맞춘 값 */
     {
-      const gaps=Array.from({length:24},()=>[]);
-      for(let i=1;i<n;i++)gaps[hourOf(msgs[i-1].t)].push(msgs[i].t-msgs[i-1].t);
-      const usual=gaps.map(g=>median2(g)||30);
-      /* 짧은 메시지만(긴 이야기 속 '만나서'는 빼고), 집으로 가는 말(집 가는 중 · 집 도착)은 만남이 아님 */
-      const sig=[];for(let i=0;i<n;i++){const m=msgs[i];if(isText(m)&&m.text.length<=40&&MEET_WORDS.test(m.text)&&!/집/u.test(m.text))sig.push(i);}
-      const days=new Set();let lastDay=-1e9;
-      for(let s=0;s<sig.length;s++){
-        const i0=sig[s],t0=msgs[i0].t,who=new Set([msgs[i0].a]);let k=s;
-        while(k+1<sig.length&&msgs[sig[k+1]].t-t0<=60){k++;who.add(msgs[sig[k]].a);}
-        if(day(t0)===lastDay)continue;
-        /* 한 사람만 말했으면 다른 사람이 1시간 안에 대꾸해야 함 */
-        const end=sig[k];
-        if(who.size<2&&!msgs.slice(i0+1,Math.min(n,i0+40)).some(x=>x.a!==msgs[i0].a&&x.t-t0<=60))continue;
-        let met=false;
-        for(let j=end;j<n-1&&msgs[j].t-msgs[end].t<=180;j++){
-          const g=msgs[j+1].t-msgs[j].t,h=hourOf(msgs[j].t);
-          if(h>=7&&h<=23&&g>=90&&g>=2*usual[h]){met=true;break;}
-        }
-        if(met){days.add(day(t0));lastDay=day(t0);}
+      const breaks=[];
+      for(let i=1;i<n;i++){const g=msgs[i].t-msgs[i-1].t,h=hourOf(msgs[i-1].t);if(g<10||h<9||h>19)continue;if(hourOf(msgs[i].t)<7&&g>360)continue;breaks.push({i,g});}
+      const days=new Set();let typical=0,cut=0,cutWords=0;
+      if(breaks.length>=10){
+        const L=breaks.map(b=>Math.log(b.g)),mu=L.reduce((a,b)=>a+b,0)/L.length,sd=Math.max(.3,Math.sqrt(L.reduce((a,b)=>a+(b-mu)**2,0)/L.length));
+        const Z=2.1,BONUS=.5;typical=Math.round(Math.exp(mu));cut=Math.round(Math.exp(mu+Z*sd));cutWords=Math.round(Math.exp(mu+(Z-BONUS)*sd));
+        breaks.forEach((b,k)=>{
+          let words=false;
+          for(let j=b.i-1;j>=0&&msgs[b.i-1].t-msgs[j].t<=180;j--){const m=msgs[j];if(isText(m)&&m.text.length<=40&&MEET_WORDS.test(m.text)&&!/집/u.test(m.text)){words=true;break;}}
+          if((L[k]-mu)/sd+(words?BONUS:0)>=Z)days.add(day(msgs[b.i-1].t));
+        });
       }
       const list=[...days].sort((a,b)=>a-b),byMonth=Array(12).fill(0);list.forEach(d=>byMonth[dayInfo(d).mo-1]++);
       let longest=0;for(let i=1;i<list.length;i++)longest=Math.max(longest,list[i]-list[i-1]);
-      out.push(['meetups','time',61,list.length>=3,{count:list.length,byMonth,longestGap:longest,estimated:true},list.length>=1]);
+      out.push(['meetups','time',61,list.length>=3,{count:list.length,byMonth,longestGap:longest,typical,cut,cutWords,estimated:true},list.length>=1]);
     }
     return out;
   }
@@ -780,7 +774,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=47;
+  const SNAPSHOT_VERSION=48;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
