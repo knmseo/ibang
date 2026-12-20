@@ -395,16 +395,27 @@
         const vals=series.filter(v=>v!=null);if(!vals.length)continue;
         pairs.push({a:P[a],b:P[b],series,first:vals[0],last:vals[vals.length-1],rise:vals[vals.length-1]-vals[0]});
       }
-      /* 사람마다 선 하나: 모든 기간의 말버릇 벡터를 가장 크게 갈리는 한 방향(주성분)에 놓은 위치 (0–100). 선이 가까워지면 말투가 닮아지는 것 */
-      const pts=[];top.forEach(i=>{for(let b2=0;b2<per;b2++){const v=rate(i,b2);if(v)pts.push(v);}});
-      let lines=[];
-      if(pts.length>=2){
-        const mean=Array(D).fill(0);pts.forEach(v=>v.forEach((z,d)=>mean[d]+=z/pts.length));
-        let e=Array.from({length:D},(_,d)=>1+d%3);
-        for(let it=0;it<40;it++){const nx=Array(D).fill(0);for(const v of pts){const c=v.map((z,d)=>z-mean[d]),dot=c.reduce((a,z,d)=>a+z*e[d],0);c.forEach((z,d)=>nx[d]+=dot*z);}const nn=Math.hypot(...nx)||1;e=nx.map(z=>z/nn);}
-        const proj=v=>v.reduce((a,z,d)=>a+(z-mean[d])*e[d],0),vals=pts.map(proj),lo=Math.min(...vals),hi=Math.max(...vals),span=hi-lo||1;
-        lines=top.map(i=>({name:P[i],series:Array.from({length:per},(_,b2)=>{const v=rate(i,b2);return v?Math.round((proj(v)-lo)/span*100):null;})})).filter(l=>l.series.some(v=>v!=null));
+      /* 사람마다 선 하나: 기간마다 위 퍼센트와 같은 거리(1 − 겹침)로 사람들을 한 줄에 늘어놓음(고전 MDS 1차원).
+         선 사이가 가까우면 말투가 닮은 것. 기간끼리는 같은 방향이 되게 뒤집어 맞춤 */
+      const overlap=(va,vb)=>{let diff=0,sum=0;for(let d=0;d<D;d++){diff+=Math.abs(va[d]-vb[d]);sum+=va[d]+vb[d];}return sum?1-diff/sum:1;};
+      const coord=top.map(()=>Array(per).fill(null));let prev=null;
+      for(let b2=0;b2<per;b2++){
+        const here=top.map((i,k)=>[k,rate(i,b2)]).filter(x=>x[1]);
+        if(!here.length)continue;
+        if(here.length===1){coord[here[0][0]][b2]=prev&&prev[here[0][0]]!=null?prev[here[0][0]]:0;continue;}
+        const m=here.length,D2=here.map(a=>here.map(b=>(1-overlap(a[1],b[1]))**2));
+        const rowM=D2.map(r=>r.reduce((x,y)=>x+y,0)/m),all=rowM.reduce((x,y)=>x+y,0)/m;
+        const B=D2.map((r,a)=>r.map((v,b)=>-.5*(v-rowM[a]-rowM[b]+all)));
+        let e=here.map((_,k)=>k+1),lam=0;
+        for(let it=0;it<60;it++){const nx=B.map(r=>r.reduce((x,v,b)=>x+v*e[b],0)),nn=Math.hypot(...nx)||1;lam=nn/(Math.hypot(...e)||1);e=nx.map(v=>v/nn);}
+        let xs=e.map(v=>v*Math.sqrt(Math.max(0,lam)));
+        if(prev){let dot=0;here.forEach(([k],a)=>{if(prev[k]!=null)dot+=prev[k]*xs[a];});if(dot<0)xs=xs.map(v=>-v);}
+        const now=top.map(()=>null);here.forEach(([k],a)=>{coord[k][b2]=xs[a];now[k]=xs[a];});
+        prev=prev?prev.map((v,k)=>now[k]!=null?now[k]:v):now;
       }
+      /* 높이는 거리 그대로(겹침 차이 0.5 = 그래프 높이 전체가 최소 눈금): 두 명뿐이어도 늘 맨 위 · 맨 아래로 벌어지지 않게 */
+      const flat=coord.flat().filter(v=>v!=null),lo=Math.min(...flat),hi=Math.max(...flat),span=Math.max(.5,hi-lo),mid=(lo+hi)/2;
+      const lines=flat.length?top.map((i,k)=>({name:P[i],series:coord[k].map(v=>v==null?null:Math.round(50+(v-mid)/span*100))})).filter(l=>l.series.some(v=>v!=null)):[];
       /* 많이 닮아진 짝(5%p 이상)이 있으면 그 짝, 없으면 가장 닮은 짝 */
       pairs.sort((p,q)=>(q.rise>=5)-(p.rise>=5)||(q.rise>=5?q.rise-p.rise:q.last-p.last));
       out.push(['styleMatch','people',62,pairs.length>=1&&pairs[0].rise>=10,{pairs,lines,unit:quarter?'quarter':'month'},pairs.length>=1]);
@@ -791,7 +802,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=49;
+  const SNAPSHOT_VERSION=50;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;

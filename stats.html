@@ -333,7 +333,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261220-nl1"></script>
+<script src="engine.js?v=20261220-md1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <script src="statviz.js?v=20261218-bone1"></script>
@@ -435,7 +435,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('analysis-worker.js?v=20261220-nl1');
+        worker=new Worker('analysis-worker.js?v=20261220-md1');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -523,9 +523,10 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'styleMatch':{const pr=c.pairs[0],L=c.unit==='quarter'?['1분기','2분기','3분기','4분기']:['1','2','3','4','5','6','7','8','9','10','11','12'],w=228,len=(c.lines&&c.lines[0]?c.lines[0].series.length:pr.series.length),step=w/((len-1)||1);
         const hot=new Set([pr.a,pr.b]),lines=(c.lines&&c.lines.length?c.lines:[]).slice().sort((x,y)=>hot.has(x.name)-hot.has(y.name));let g='',labels=[];
         lines.forEach(l=>{let d='',lastPt=null;l.series.forEach((v,k)=>{if(v==null)return;const x=(k*step).toFixed(1),y=(80-v*.72).toFixed(1);d+=(d?'L':'M')+x+' '+y;lastPt=[+x,+y];});if(!d)return;const on=hot.has(l.name);
-          g+='<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="'+(on?3:1.6)+'" stroke-linejoin="round" stroke-linecap="round" opacity="'+(on?1:.32)+'"/>';if(lastPt)labels.push({x:lastPt[0],y:lastPt[1],name:l.name,on});});
+          const pts=l.series.filter(v=>v!=null).length;
+          g+=(pts>1?'<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="'+(on?3:1.6)+'" stroke-linejoin="round" stroke-linecap="round" opacity="'+(on?1:.32)+'"/>':'<circle cx="'+lastPt[0]+'" cy="'+lastPt[1]+'" r="'+(on?4.5:3.5)+'" opacity="'+(on?1:.45)+'"/>');if(lastPt)labels.push({x:lastPt[0],y:lastPt[1],name:l.name,on});});
         /* 끝 이름표가 겹치지 않게 위아래로 벌림 */
-        labels.sort((a,b)=>a.y-b.y);for(let k=1;k<labels.length;k++)if(labels[k].y-labels[k-1].y<10)labels[k].y=labels[k-1].y+10;
+        labels.sort((a,b)=>a.y-b.y);for(let k=1;k<labels.length;k++)if(labels[k].y-labels[k-1].y<10)labels[k].y=labels[k-1].y+10;if(labels.length){const over=labels[labels.length-1].y-84;if(over>0)labels.forEach(lb=>lb.y-=over);}
         labels.forEach(lb=>{g+='<text x="'+(lb.x+6)+'" y="'+(lb.y+3).toFixed(1)+'" font-size="'+(lb.on?10:8.5)+'" font-weight="'+(lb.on?800:600)+'" fill="currentColor" opacity="'+(lb.on?1:.55)+'">'+esc(lb.name)+'</text>';});
         return title('우리 방의 말투 유사도')+big(pr.a+' · '+pr.b)+p(pr.rise>=5?'말투가 '+pr.first+'% → '+pr.last+'% 닮아졌어요':'말투가 '+pr.last+'% 닮았어요')+'<svg class="sm" viewBox="-18 -6 300 116" role="img" aria-label="사람마다 말투 위치 변화">'+g+L.map((l,k)=>k%(L.length>4?2:1)?'':'<text x="'+(k*step).toFixed(1)+'" y="96" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7">'+l+(c.unit==='quarter'?'':'월')+'</text>').join('')+'</svg><p class="est">선마다 한 사람 · 선이 가까워질수록 말투가 닮아요</p>';}
       case 'callNames':{const x=c.changes[0],moved=x.closer>0&&x.from!==x.to;return title('우리 방의 호칭 변화')+(moved?'<div class="big big-date">'+esc(x.from)+' → '+esc(x.to)+'</div>'+p(x.speaker+' → '+x.target+' · '+x.fromMonth+'월 → '+x.toMonth+'월'):'<div class="big big-date">'+esc(x.top)+'</div>'+p(x.speaker+'이 '+x.target+'을 가장 많이 부른 말 · '+fmt(x.uses)+'번'))+
@@ -567,7 +568,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'initiative':heading='우리 방의 대화 주도권';c.people.forEach(x=>item(x.name,'여는 '+fmt(x.opens)+' · 끝내는 '+fmt(x.closes)+' · 답장 받음 '+x.answered+'%'));item('대화 수',fmt(c.conversations)+'번');method='2시간 넘게 끊기면 새 대화로 봅니다. 3개 미만이거나 혼자 말한 대화는 뺍니다. 답장 받음은 내 메시지 뒤 5분 안에 다른 사람이 말한 비율입니다.';break;
       case 'milestone':heading='우리 방의 원고 분량';item('지금까지',fmt(c.total)+'자');item('최근 하루 평균',fmt(c.pace)+'자');c.books.forEach(b=>item(b.name,fmt(b.chars)+'자'+(b.done?' · 넘음':'')));method='공백을 뺀 글자 수입니다. 속도는 최근 90일 하루 평균이고, 책 분량은 쪽수와 쪽당 글자 수로 어림한 추정치입니다.';break;
       case 'memes':heading='우리 방의 유행어';c.memes.forEach(m=>item(m.word+(m.variants&&m.variants.length?' ('+m.variants.join(' · ')+')':''),m.starter+' 처음 · '+m.born.mo+'/'+m.born.da+' 탄생 · '+m.peak+'월 전성기 · '+m.last.mo+'/'+m.last.da+' 마지막 · '+m.users+'명 '+fmt(m.count)+'번'));method='대화 중간에 생겨 두 명 이상이 여러 날 돌려 쓴 짧은 말입니다. 여러 낱말은 조사를 떼고 묶고(분위기가 좋아 · 분위기는 좋아), 첫 글자 줄임말(분좋)도 같은 말로 셉니다. 누구나 쓰는 말과 한 해 내내 고르게 쓰는 말은 뺍니다.';break;
-      case 'styleMatch':heading='우리 방의 말투 유사도';c.pairs.forEach(x=>item(x.a+' · '+x.b,x.first+'% → '+x.last+'%'));method='ㅋ · ㅎ · ㅠ · ~ · ! · ? 쓰는 정도, 말끝(요 · 임 · 음 · 다 · 지 · 야 …), 길이 등 24가지 말버릇을 '+(c.unit==='quarter'?'분기':'달')+'마다 비교합니다. 퍼센트는 두 사람의 말버릇 비율이 겹치는 정도(100%면 똑같음)이고, 그래프는 사람마다 말투가 가장 크게 갈리는 방향에서의 위치입니다. 많이 닮아진 짝을 굵게 그립니다.';break;
+      case 'styleMatch':heading='우리 방의 말투 유사도';c.pairs.forEach(x=>item(x.a+' · '+x.b,x.first+'% → '+x.last+'%'));method='ㅋ · ㅎ · ㅠ · ~ · ! · ? 쓰는 정도, 말끝(요 · 임 · 음 · 다 · 지 · 야 …), 길이 등 24가지 말버릇을 '+(c.unit==='quarter'?'분기':'달')+'마다 비교합니다. 퍼센트는 두 사람의 말버릇 비율이 겹치는 정도(100%면 똑같음)이고, 그래프는 같은 겹침 정도로 사람들을 한 줄에 늘어놓은 위치라, 선이 가까우면 말투가 닮은 것입니다. 한 기간만 있는 사람은 점으로 그립니다. 많이 닮아진 짝을 굵게 그립니다.';break;
       case 'callNames':heading='우리 방의 호칭 변화';c.changes.forEach(x=>item(x.speaker+' → '+x.target,x.from+' → '+x.to+' ('+x.fromMonth+'월 → '+x.toMonth+'월)'));method='이름(세 글자면 뒤 두 글자) 뒤에 붙는 씨 · 님 · 아 · 야 · 형 · 누나 · 언니 · 오빠, 끝 글자 애칭(빈아 · 빈이), 두 명 방의 자기 · 여보 · 애기를 찾아 처음과 마지막에 가장 많이 쓴 부름말을 비교합니다. 바뀐 게 없으면 가장 많이 부른 말을 보여 줍니다.';break;
       case 'mood':heading='우리 방의 기분 그래프';c.line.forEach((v,i)=>{if(v!=null)item((i+1)+'월',(v>0?'+':'')+v);});method='주마다 웃음 · 좋은 말은 더하고 ㅠㅠ · 불평은 빼서(평소와 비교한 점수) 3주씩 고른 뒤 달마다 평균했습니다. 재미로 보는 그래프입니다.';break;
       case 'meetups':heading='우리 방의 만남';item('추정 만남',fmt(c.count)+'번');c.byMonth.forEach((v,i)=>{if(v)item((i+1)+'월',v+'번');});if(c.longestGap)item('가장 오래 못 만난 기간',fmt(c.longestGap)+'일');if(c.typical)item('평소 낮 공백',mins(c.typical));if(c.cut)item('만남으로 보는 공백',mins(c.cut)+' 이상 (약속 · 도착 말이 있으면 '+mins(c.cutWords)+' 이상)');method='낮(9–19시)에 대화가 끊긴 시간을 이 방의 평소와 비교해, 아주 긴 공백이 있었던 날을 만난 날로 봅니다. 공백 직전 3시간 안에 약속 · 도착 말(만나자 · 어디야 · 도착 …)이 있으면 조금 짧아도 셉니다. 추정치입니다.';break;
