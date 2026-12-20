@@ -47,7 +47,7 @@
     // 업로드
     '내 대화 올리기': ['Upload my chat', 'トークをアップ'],
     '대화는 이 폰을 떠나지 않아요': ['Your chat never leaves this phone', 'トークはこのスマホから出ません'],
-    '대화는 한 글자도 이 폰을 떠나지 않습니다': ['Not a single character of your chat leaves this phone', 'トークは一文字もこのスマホから出ません'],
+    '대화 분석은 이 폰 안에서만 합니다': ['Your chat is analysed only on this phone', 'トークの分析はこのスマホの中だけで行います'],
     '외부 AI를 쓰지 않습니다.': ['No outside AI.', '外部AIは使いません。'],
     'ChatGPT 같은 서비스에 대화를 보내지 않습니다.': ['Your chat is never sent to ChatGPT or any similar service.', 'ChatGPTなどのサービスにトークを送りません。'],
     '엔진은 직접 만들었습니다.': ['We built the engine ourselves.', 'エンジンは自社開発です。'],

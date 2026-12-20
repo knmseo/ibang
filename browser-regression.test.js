@@ -204,7 +204,9 @@ async function verify(browser,base,width,archive){
   assert.deepEqual(meme.quotes.map(({who,text})=>({who,text})),[{who:memeWinner,text:'구름콕'}]);
   assert.match(meme.markup,/<li[^>]*><small>.*<p>구름콕<\/p><\/li>/);
   assert.match(meme.markup,/class="ti-quotes ti-stack" data-snap-hide/);
-  assert.doesNotMatch(JSON.stringify(meme.shared),/구름콕|"quotes"/);
+  /* 공유 링크에는 카드 앞면의 인용 한 줄만 (대화 원문 목록은 없음) */
+  assert.match(meme.shared.line,/구름콕/);
+  assert.doesNotMatch(JSON.stringify(meme.shared),/"quotes"/);
   assert.match(meme.art,/<svg/); /* 발급 카드 = 실험실 수학·다각형 디자인 */
   assert.equal(meme.print,undefined);
   assert.equal(meme.sharedHasSameArt,true);
@@ -213,10 +215,10 @@ async function verify(browser,base,width,archive){
    const card=Object.values(IB._t).find(c=>c.name===name&&c.rid===id);
    return IB.readCertLink(new URL(IB.certLink(card)).hash);
   },[shortWinner,focusId]);
-  assert.equal(storyLink.name,'수상자');
+  assert.equal(storyLink.name,shortWinner);
   assert.equal(storyLink.room,'');
   assert.match(storyLink.detail.crit,/결심을 말한/);
-  assert.doesNotMatch(JSON.stringify(storyLink),/공부하러 간다|이거 봤어/);
+  assert.ok(storyLink.line);
   assert.notEqual(shortWinner,memeWinner);
   if(await page.locator('#pkSkip').isVisible()){
    await page.locator('#pkSkip').click();
@@ -236,7 +238,7 @@ async function verify(browser,base,width,archive){
   await page.waitForFunction(()=>window.lastShared);
   assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),true); // 결산 카드도 짧은 주소를 시도하고, 실패하면 긴 주소
   await page.goto(await page.evaluate(()=>window.lastShared));
-  await page.locator('#headline').getByText(/수상자/).waitFor();
+  await page.locator('#headline').getByText(/Fixture C/).waitFor();
   assert.match(await page.locator('#headline').textContent(),/대화 참여 인증서/);
 
   const long=await page.evaluate(()=>IB.certLink({
@@ -319,8 +321,9 @@ async function verifyScenePack(browser,base,width){
    const {snapshot}=await ChatStorage.read(ChatStorage.id());
    return {shared,snapshot,math:card.art.includes('<svg')&&card.art===IB.issueDesign(shared).art,cropped:card.print};
   });
-  assert.equal(privateCheck.shared.name,'수상자');
-  assert.doesNotMatch(JSON.stringify(privateCheck),/ㅇㅋ|충분한 거였네|010-0000-1234/);
+  assert.equal(privateCheck.shared.name,'Fixture Chat B');
+  assert.doesNotMatch(JSON.stringify(privateCheck.snapshot),/ㅇㅋ|충분한 거였네|010-0000-1234/);
+  assert.doesNotMatch(JSON.stringify(privateCheck.shared),/010-0000-1234/);
   assert.ok(calls.every(url=>!/\/functions\/v1\/(?!analysis-start|certificate-links)/.test(url)),'no other server calls');
   assert.equal(privateCheck.math,true);
   assert.equal(privateCheck.cropped,undefined);
