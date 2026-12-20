@@ -288,7 +288,7 @@
     thresholds:false,
     order:['chars','milestone','laugh','photos','talker','personRank','replySpeed','initiative','styleMatch','callNames','hours','mood','burst','drip','quote','photoDay','percentile','continuous','meetups','word','memes','shortLong','longest','median','echo','silence','settlement','tagged','domain','linker','english'],
     on:{opening:true,peakPeriod:true,total:true,chars:true,laugh:true,photos:true,talker:true,hours:true,burst:true,drip:true,photoDay:true,percentile:true,continuous:true,
-      word:true,milestone:true,initiative:true,styleMatch:true,callNames:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,quote:true,shortLong:true,longest:true,median:true,echo:true,silence:true,settlement:true,tagged:true,domain:false,linker:false,english:true,records:true}
+      word:true,milestone:true,initiative:true,styleMatch:true,callNames:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,quote:false,shortLong:true,longest:true,median:true,echo:true,silence:true,settlement:true,tagged:true,domain:false,linker:false,english:true,records:true}
   };
   /* ---------- 복잡한 통계 (개편안 1–7). 모두 기기 안에서, 규칙과 셈으로 ---------- */
   const BOOKS=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */
@@ -336,9 +336,9 @@
       const R=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
       const common=new Set([...(R&&R.memeCommon||[]),...stop]),key=R&&R.phraseKey,abbrOf=R&&R.phraseAbbr;
       const lex=new Map(),abbr=new Map(),nameSet=new Set(P.flatMap(x=>String(x).trim().split(/\s+/u)).filter(Boolean));
-      const row=k=>{let r=lex.get(k);if(!r){r={count:0,whole:0,solo:0,born:Infinity,days:new Set(),people:new Map(),months:Array(12).fill(0),first:null,last:null,forms:new Map()};lex.set(k,r);}return r;};
+      const row=k=>{let r=lex.get(k);if(!r){r={count:0,whole:0,solo:0,born:Infinity,days:new Set(),people:new Map(),months:Array(12).fill(0),weeks:new Map(),first:null,last:null,forms:new Map(),wforms:new Map()};lex.set(k,r);}return r;};
       const hit=(r,i,m,form,solo,whole)=>{r.count++;if(whole)r.whole++;if(solo)r.solo++;r.born=Math.min(r.born,i);r.days.add(day(m.t));r.people.set(m.a,(r.people.get(m.a)||0)+1);r.months[month(m.t)-1]++;
-        if(!r.first)r.first={a:m.a,t:m.t};r.last={t:m.t};r.forms.set(form,(r.forms.get(form)||0)+1);};
+        if(!r.first)r.first={a:m.a,t:m.t};r.last={t:m.t};r.forms.set(form,(r.forms.get(form)||0)+1);if(whole)r.wforms.set(form,(r.wforms.get(form)||0)+1);const wk=Math.floor(day(m.t)/7);r.weeks.set(wk,(r.weeks.get(wk)||0)+1);};
       for(let i=0;i<n;i++){
         const m=msgs[i];if(!isText(m))continue;
         const txt=m.text.trim();if(txt.length>40)continue;
@@ -355,7 +355,7 @@
       }
       /* 줄임말(분좋)을 원래 말(분위기좋)에 합침 */
       for(const [ab,full] of abbr){const a=lex.get(ab),f=lex.get(full);if(!a||!f||a===f)continue;
-        f.count+=a.count;f.whole+=a.whole;f.solo+=a.solo;f.born=Math.min(f.born,a.born);a.days.forEach(d=>f.days.add(d));a.people.forEach((v,p)=>f.people.set(p,(f.people.get(p)||0)+v));a.months.forEach((v,k)=>f.months[k]+=v);a.forms.forEach((v,fm)=>f.forms.set(fm,(f.forms.get(fm)||0)+v));
+        f.count+=a.count;f.whole+=a.whole;f.solo+=a.solo;f.born=Math.min(f.born,a.born);a.days.forEach(d=>f.days.add(d));a.people.forEach((v,p)=>f.people.set(p,(f.people.get(p)||0)+v));a.months.forEach((v,k)=>f.months[k]+=v);a.forms.forEach((v,fm)=>f.forms.set(fm,(f.forms.get(fm)||0)+v));a.wforms.forEach((v,fm)=>f.wforms.set(fm,(f.wforms.get(fm)||0)+v));a.weeks.forEach((v,wk)=>f.weeks.set(wk,(f.weeks.get(wk)||0)+v));
         if(a.first&&(!f.first||a.first.t<f.first.t))f.first=a.first;if(a.last&&(!f.last||a.last.t>f.last.t))f.last=a.last;lex.delete(ab);}
       const minCount=strict?15:8,picked=[];
       const cands=[...lex].filter(([w,r])=>{
@@ -368,9 +368,18 @@
         return whole?(w.length>=2&&born>=.1):(r.solo>=r.count*.3&&born>=.2);
       }).sort((a,b)=>b[1].count*b[1].people.size-a[1].count*a[1].people.size);
       for(const [w,r] of cands){if(picked.length>=5)break;if(picked.some(p=>p.key.startsWith(w)||w.startsWith(p.key)||p.all.some(f=>f.replace(/\s/g,'').includes(w))))continue;
-        const forms=[...r.forms].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),peak=r.months.indexOf(Math.max(...r.months));
-        picked.push({key:w,all:forms,word:forms[0],variants:forms.slice(1,4),starter:P[r.first.a],born:{mo:month(r.first.t),da:dayInfo(day(r.first.t)).da},peak:peak+1,last:{mo:month(r.last.t),da:dayInfo(day(r.last.t)).da},users:r.people.size,count:r.count,monthly:r.months});}
-      out.push(['memes','language',66,picked.length>=1,{memes:picked.map(({key,all,...x})=>x)},picked.length>=1]);
+        const forms=[...r.forms].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),wf=[...r.wforms].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),peak=r.months.indexOf(Math.max(...r.months));
+        /* 통째 말이면 가장 많이 쓴 모양, 낱말 신조어면 그 앞부분. '같은 말'은 통째로 쓴 다른 모양만 */
+        const word=r.whole>=r.count*.5&&wf.length?wf[0]:w;
+        picked.push({key:w,all:forms,weeks:r.weeks,word,variants:wf.filter(f=>f!==word).slice(0,3),starter:P[r.first.a],born:{mo:month(r.first.t),da:dayInfo(day(r.first.t)).da},peak:peak+1,last:{mo:month(r.last.t),da:dayInfo(day(r.last.t)).da},users:r.people.size,count:r.count,monthly:r.months});}
+      /* 자세한 그래프: 주 단위, 가장 먼저 생긴 유행어 2주 전부터 마지막 메시지까지 */
+      let chart=null;
+      if(picked.length){
+        const first=Math.max(Math.floor(day(msgs[0].t)/7),Math.min(...picked.map(p=>Math.min(...p.weeks.keys())))-2),last=Math.floor(day(msgs[n-1].t)/7);
+        const ticks=[];let prevMo=-1;for(let w2=first;w2<=last;w2++){const mo2=dayInfo(w2*7).mo;if(mo2!==prevMo){ticks.push({i:w2-first,label:mo2+'월'});prevMo=mo2;}}
+        chart={weeks:last-first+1,ticks};picked.forEach(p=>{p.weekly=Array.from({length:last-first+1},(_,k)=>p.weeks.get(first+k)||0);});
+      }
+      out.push(['memes','language',66,picked.length>=1,{memes:picked.map(({key,all,weeks,...x})=>x),chart},picked.length>=1]);
     }
     /* 4. 말투 유사도: 가장 많이 말한 6명, 짝마다 기간별 말투 벡터의 (방 평균을 뺀) 코사인 */
     {
@@ -378,7 +387,7 @@
       const top=counts.map((v,i)=>[v,i]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6).map(x=>x[1]);
       const monthly=top.map(i=>{const c=Array(12).fill(0);for(const m of msgs)if(m.a===i)c[month(m.t)-1]++;return c;});
       const busy=monthly.map(c=>median2(c.filter(v=>v>0)));
-      const quarter=Math.min(...busy)<300,per=quarter?4:12,bin=t=>quarter?Math.floor((month(t)-1)/3):month(t)-1;
+      const quarter=busy.filter(v=>v>=30).length<2, /* 달마다 그리려면 두 명 이상이 한 달 30개쯤 말해야 함 (아니면 분기) */per=quarter?4:12,bin=t=>quarter?Math.floor((month(t)-1)/3):month(t)-1;
       const D=STYLE.length,vec=new Map(),num=new Map();
       for(const m of msgs){if(!isText(m)||!top.includes(m.a))continue;const k=m.a+'|'+bin(m.t);let v=vec.get(k);if(!v){v=Array(D).fill(0);vec.set(k,v);num.set(k,0);}
         const t=m.text.trim();for(let d=0;d<D;d++)if(STYLE[d](t))v[d]++;num.set(k,num.get(k)+1);}
@@ -802,7 +811,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=50;
+  const SNAPSHOT_VERSION=51;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
