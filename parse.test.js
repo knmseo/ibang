@@ -231,3 +231,27 @@ console.log('KakaoTalk room name fixtures passed');
  assert.ok(E.STATS.order.length>=20&&E.STATS.thresholds===false);
  console.log('best moments, personal certificates and stat switches passed');
 }
+
+/* 복잡한 통계: 답을 아는 합성 대화 */
+{
+ const msgs=[];const at=(d,h,m)=>d*1440+h*60+m;
+ for(let d=0;d<40;d++){
+  for(let k=0;k<20;k++)msgs.push({a:k%2,t:at(d,10,k*2),type:'text',text:k%2?'응 그래':'오늘 뭐해'}); /* 매일 A가 대화를 엶 */
+  if(d%7===5){msgs.push({a:0,t:at(d,14,0),type:'text',text:'어디야?'},{a:1,t:at(d,14,8),type:'text',text:'거의 다 왔어 도착'},{a:0,t:at(d,18,30),type:'text',text:'잘 들어가'});}
+  else for(let k=0;k<12;k++)msgs.push({a:(k+1)%2,t:at(d,14,k*5),type:'text',text:'ㅋㅋ 그치'});
+  if(d>=12&&d%2===0)for(let k=0;k<3;k++)msgs.push({a:k%2,t:at(d,20,k),type:'text',text:'구름콕'});
+ }
+ msgs.push({a:1,t:at(1,21,0),type:'text',text:'민수씨 안녕하세요'},{a:1,t:at(2,21,0),type:'text',text:'민수씨 뭐해요'},{a:1,t:at(3,21,0),type:'text',text:'민수씨 밥 먹었어요'},
+  {a:1,t:at(36,21,0),type:'text',text:'민수야 뭐해'},{a:1,t:at(37,21,0),type:'text',text:'민수야 밥 먹자'},{a:1,t:at(38,21,0),type:'text',text:'민수야 자?'});
+ msgs.sort((x,y)=>x.t-y.t);
+ const chat={room:{name:'합성 방'},people:['김민수','지영'],msgs},cards=E.statsCards(chat),get=k=>cards.find(c=>c.kind===k);
+ assert.equal(get('initiative').people[0].name,'김민수');
+ const meet=get('meetups');assert.equal(meet.count,5);assert.equal(meet.estimated,true);
+ const call=get('callNames').changes[0];assert.equal(call.from,'민수씨');assert.equal(call.to,'민수야');assert.ok(call.closer>0);
+ assert.equal(get('memes').memes[0].word,'구름콕');
+ assert.ok(get('milestone').next&&get('milestone').books.length>=5);
+ assert.ok(get('styleMatch')&&get('mood'));
+ const snap=E.snapshot(E.runRecap(chat,ctx.window.TD,{serials:{},counter:0}),cards);
+ assert.equal(JSON.stringify(snap.cards).includes('구름콕'),false);assert.equal(JSON.stringify(snap.cards).includes('민수야'),false);
+ console.log('complex statistics (initiative, meetups, call names, memes, milestones) passed');
+}
