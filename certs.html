@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Black+Han+Sans&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261217-cls1">
-<link rel="stylesheet" href="ticket.css?v=20261220-quote1">
+<link rel="stylesheet" href="ticket.css?v=20261220-me1">
 <link rel="stylesheet" href="card-fx.css?v=1">
 <link rel="stylesheet" href="battle.css?v=20261211-pal1">
 <link rel="stylesheet" href="certs-ui.css?v=20261218-mob4">
@@ -36,7 +36,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 main.wrap>section{margin-block:24px}
 </style>
 <script src="i18n-content.js?v=20261220-nl1"></script>
-<script src="i18n.js?v=20261220-ss1"></script>
+<script src="i18n.js?v=20261220-me1"></script>
 </head>
 <body>
 
@@ -86,6 +86,8 @@ main.wrap>section{margin-block:24px}
 .me{padding-top:8px}
 .me h2,main h2{font-weight:900;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;margin:0}
 .me-sub{margin:4px 0 0;color:var(--sub);font-size:14px}
+.me-note{margin:14px 0 0;color:var(--sub);font-size:13px}
+#whoPick button:disabled{opacity:.35;cursor:not-allowed}
 .me .people{position:static;margin:0;padding:16px 0 18px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap}
 #repLbl{padding-right:128px}
 @media(max-width:640px){#mine{grid-template-columns:minmax(0,300px)!important;justify-content:center}}
@@ -103,6 +105,7 @@ main.wrap>section{margin-block:24px}
     <p class="me-sub">이름을 고르면 내 인증서가 나와요</p>
     <nav class="people" id="whoPick" aria-label="참여자 선택"><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span></nav>
     <div class="shared" id="mine" aria-live="polite"></div>
+    <p class="me-note" id="meNote" hidden>친구에게는 링크를 보내 주세요. 친구는 링크에서 자기 이름을 골라요.</p>
   </section>
   <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
   <section class="pack-share" id="packShare" hidden>
@@ -182,9 +185,9 @@ main.wrap>section{margin-block:24px}
 <script src="lab/shape-pools.js?v=10"></script>
 <script src="lab/design.js?v=41"></script>
 <script src="card-fx.js?v=2"></script>
-<script src="ticket.js?v=20261220-flow1"></script>
+<script src="ticket.js?v=20261220-me1"></script>
 <script src="battle.js?v=20261211-legal1"></script>
-<script src="capture.js?v=20261220-flow1"></script>
+<script src="capture.js?v=20261220-me1"></script>
 <script src="cert-links.js?v=1"></script>
 <script>
 (async function(){
@@ -259,7 +262,9 @@ main.wrap>section{margin-block:24px}
   }
   const personFor = i => issuedAll.find(p => p.i === i) || null;
   function ticketFor(x, name, person) { activePerson = person; const h = inlineTicket(x, name); activePerson = null; return h; }
+  function restorePick() { const v = IB.mePick.get(meKey()); activePick = v != null && personal.some(x => x.i === Number(v)) ? Number(v) : null; }
   function renderPerson() {
+    restorePick();
     for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
     document.querySelector('header h1').textContent = moments.length || roomCert ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
     const parts = [];
@@ -276,12 +281,16 @@ main.wrap>section{margin-block:24px}
     renderMine();
   }
   /* 나는 누구?: 고른 사람의 인증서 한 장 */
-  function renderMine() {
-    const mine = document.getElementById('mine'), sel = personal.find(x => x.i === activePick);
-    for (const b of document.querySelectorAll('#whoPick button')) b.setAttribute('aria-pressed', String(Number(b.dataset.i) === activePick));
+  /* 나는 누구?: 이 브라우저에서 한 번만. 고른 뒤에는 다른 이름이 잠기고, 친구는 링크로 자기 이름을 고름 */
+  function renderMine(animate) {
+    const mine = document.getElementById('mine'), sel = personal.find(x => x.i === activePick), locked = activePick != null;
+    for (const b of document.querySelectorAll('#whoPick button')) { const me = Number(b.dataset.i) === activePick; b.setAttribute('aria-pressed', String(me)); b.disabled = locked && !me; }
+    document.getElementById('meNote').hidden = !locked;
     mine.innerHTML = sel && sel.card ? ticketFor(sel.card, sel.name, sel.person) : '';
+    if (animate && mine.firstElementChild) IB.revealCard(mine.firstElementChild);
   }
   let activePick = null;
+  const meKey = () => 'room:' + (R && R.fp || st.room);
   /* 팩 전체 링크: 방 이름 + 최고의 순간 + 모든 사람의 인증서 (같은 카드는 한 번) */
   IB.packLinkFor = function () {
     const seen = new Set(), cards = [];
@@ -291,8 +300,9 @@ main.wrap>section{margin-block:24px}
       const t = host.querySelector('.tk3d'), o = t && IB._t[t.dataset.tid]; if (o) cards.push(o);
     };
     for (const it of moments) add(it.x, it.name, personFor(it.i));
-    for (const x of personal) add(x.card, x.name, x.person);
-    return IB.packLink(cards, roomCert ? roomCert.title : '');
+    /* 개인 인증서는 따로: 링크를 받은 사람이 자기 이름을 골라야 보임 */
+    const mine = personal.map(x => { const host = document.createElement('div'); host.innerHTML = ticketFor(x.card, x.name, x.person); const t = host.querySelector('.tk3d'); return t && IB._t[t.dataset.tid]; }).filter(Boolean);
+    return IB.packLink(cards, roomCert ? roomCert.title : '', mine);
   };
   document.getElementById('packLink').addEventListener('click', ev => {
     const b = ev.currentTarget; b.disabled = true;
@@ -314,8 +324,10 @@ main.wrap>section{margin-block:24px}
   document.getElementById('whoPick').addEventListener('click', ev => {
     const button = ev.target.closest('button');
     if (!button || !R) return;
-    activePick = Number(button.dataset.i);
-    renderMine();
+    const i = Number(button.dataset.i);
+    if (activePick != null) { if (i !== activePick) IB.toast('이 브라우저에서는 한 번만 고를 수 있어요'); return; }
+    activePick = i; IB.mePick.set(meKey(), i);
+    renderMine(true);
     if (window.ibTrack) ibTrack('pick_me');
   });
   try { if (await exec()) { await issueAll(); renderAll(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
