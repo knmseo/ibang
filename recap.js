@@ -35,7 +35,16 @@
   /* 단톡 말투 등재상: 3음절 이상 말투만. 끝에 ㅇ 받침만 붙인 말(넹 · 좋앙 · 알겠엉)은 말투가 아니라 받침 장난이라 뺌 (Hans) */
   const WORD=/^[가-힣](?:[가-힣 ]{1,10})[가-힣]$/u;
   const cute=w=>{const c=w.charCodeAt(w.length-1)-0xac00;return c>=0&&c%28===21&&/[요네어아해지게야라여유오우으]$/u.test(String.fromCharCode(0xac00+c-21));};
-  const COMMON=new Set(['그래','아니','안녕','진짜','뭐야','근데','그럼','일단','오케이','그니까','그냥','그치','아하','고마워','사랑해','잘자','좋아','알겠어','화이팅','미안','나도','맞아','왜요','어때','대박','헐','레전드','인정','엥','몰라','아닝','배고파','이거','그러게','뭔데','그래요','왔어','머야','뭐함','뭐해','어디야','밥먹어','굿나잇','맞지','아냐','엥','그러냐','근디']);
+  const COMMON=new Set(['그래','아니','안녕','진짜','뭐야','근데','그럼','일단','오케이','그니까','그냥','그치','아하','고마워','사랑해','잘자','좋아','알겠어','화이팅','미안','나도','맞아','왜요','어때','대박','헐','레전드','인정','엥','몰라','아닝','배고파','이거','그러게','뭔데','그래요','왔어','머야','뭐함','뭐해','어디야','밥먹어','굿나잇','맞지','아냐','엥','그러냐','근디',
+    /* 누구나 쓰는 인사 · 감정 · 맞장구 (유행어가 아님) */
+    '사랑해','사랑해요','고마워요','감사합니다','감사해요','미안해','미안해요','죄송합니다','보고싶어','보고싶다','잘자요','굿밤','좋은아침','좋은 아침','생일축하해','축하해','축하해요','수고했어','수고했어요','수고하셨습니다','수고',
+    '파이팅','힘내','졸려','졸리다','피곤해','피곤하다','배고프다','배고프네','배불러','맛있겠다','맛있다','귀여워','귀엽다','웃기다','웃겨','어떡해','어떡하지','잠깐만','잠만','미쳤다','미쳤어','미친','개웃기네','어이없네','어이없다','희한하네',
+    '당연하지','그러니까','그니깐','아니야','아니에요','몰라요','모르겠어','알겠습니다','넵','네네','넹','응응','웅','콜','고고','가자','가즈아','집가자','출발','도착','다왔어','곧가','지금가','뭐하냐','뭐하니','자니','자?','일어났어','좋다','싫어','싫다','괜찮아','괜찮아요','최고','짱','굿','오키','오키오키','ㅇㅋ','ㄱㄱ','ㄴㄴ','ㅇㅇ']);
+  /* 여러 낱말 유행어: 조사를 떼고 붙임(분위기가 좋아 · 분위기는 좋아 → 분위기좋), 첫 글자만 모은 줄임말(분좋)도 같은 말로 봄 */
+  const PARTICLE=/(?:이랑|에서|으로|하고|은|는|이|가|을|를|도|만|의|에|로|랑|요)$/u;
+  const phraseParts=toks=>toks.map((t,k)=>k<toks.length-1&&t.length>2&&PARTICLE.test(t)?t.replace(PARTICLE,''):t);
+  const phraseKey=toks=>{const p=phraseParts(toks);return p.slice(0,-1).join('')+p[p.length-1].charAt(0);};
+  const phraseAbbr=toks=>phraseParts(toks).map(t=>t.charAt(0)).join('');
   const TAGS={
     noise:/시끄러|시끄럽|말.{0,17}많|대화량|알림.{0,12}(?:많|폭발)/u,
     forecast:/예상|예언|예측|왠지|것\s*같/u,
@@ -146,7 +155,7 @@
         const add=(k,kind)=>{if(k.length>=2&&!keys.has(k)&&!COMMON.has(k))keys.set(k,kind);};
         const toks=txt.normalize('NFC').match(/[가-힣]{2,}/gu)||[];
         for(const t of toks)for(let L=2;L<=Math.min(4,t.length);L++)add(t.slice(0,L),'token');
-        if(toks.length>1&&txt.length<=20){const j=toks.join('');for(let L=4;L<=Math.min(6,j.length);L++)add(j.slice(0,L),'phrase');}
+        if(toks.length>1&&txt.length<=20){const j=phraseParts(toks).join('');for(let L=4;L<=Math.min(6,j.length);L++)add(j.slice(0,L),'phrase');add(phraseKey(toks),'phrase');}
       }
       for(const [key,kind] of keys){
         let row=lexical.get(key);
@@ -290,6 +299,6 @@
     }
     return {assigned,rows};
   }
-  const api={catalog,analyze,assignRoom};
+  const api={catalog,analyze,assignRoom,memeCommon:COMMON,phraseKey,phraseAbbr,phraseParts};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Recap=api;
 })(typeof self!=='undefined'?self:globalThis);

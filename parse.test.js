@@ -255,3 +255,17 @@ console.log('KakaoTalk room name fixtures passed');
  assert.equal(JSON.stringify(snap.cards).includes('구름콕'),false);assert.equal(JSON.stringify(snap.cards).includes('민수야'),false);
  console.log('complex statistics (initiative, meetups, call names, memes, milestones) passed');
 }
+
+/* 유행어: 여러 낱말 묶기(분위기가 좋아 · 분위기는 좋아 · 분좋) + 누구나 쓰는 말(사랑해) 빼기 */
+{
+ const msgs=[];const at=(d,h,m)=>d*1440+h*60+m;
+ for(let d=0;d<60;d++)for(let k=0;k<30;k++)msgs.push({a:k%3,t:at(d,10,k),type:'text',text:['오늘 뭐해','사랑해','점심 뭐 먹지'][k%3]});
+ const forms=['분위기가 좋아','분위기는 좋아','분좋','분위기 좋아'];
+ for(let d=30;d<50;d++)for(let k=0;k<2;k++)msgs.push({a:(d+k)%3,t:at(d,20,k),type:'text',text:forms[(d+k)%4]});
+ msgs.sort((a,b)=>a.t-b.t);
+ const mm=E.statsCards({room:{name:'r'},people:['가나다','라마바','사아자'],msgs}).find(c=>c.kind==='memes').memes;
+ assert.equal(mm.length,1);assert.equal(mm[0].count,40);
+ assert.deepEqual([mm[0].word,...mm[0].variants].sort(),forms.slice().sort());
+ assert.ok(!mm.some(m=>/사랑해|오늘 뭐해/.test(m.word)));
+ console.log('multi-word catchphrases and everyday-word filter passed');
+}
