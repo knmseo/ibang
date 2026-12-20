@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script src="analytics.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>이방뭐야 · 한번에 몰아보는 채팅방 연말결산</title>
@@ -421,6 +422,7 @@ document.getElementById('clearAnalysis').addEventListener('click',async()=>{
 document.getElementById('uploadOpen').addEventListener('click',()=>{document.getElementById('uploadForm').hidden=false;});
 document.getElementById('uploadGo').addEventListener('click',()=>{
   const files=Array.from(document.getElementById('uploadFiles').files),status=document.getElementById('uploadStatus'),btn=document.getElementById('uploadGo');
+  if(window.ibTrack)ibTrack('upload_start',{files:files.length,app:(document.getElementById('uploadFormat')||{}).value||'',device:matchMedia('(pointer: coarse)').matches?'mobile':'pc'});
   if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
   btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;
   status.textContent='대화 정리 중…';

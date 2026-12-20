@@ -78,9 +78,10 @@
       var name = (opts.filename || 'ibangmwoya') + '.png';
       var file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
       var touch = matchMedia('(pointer: coarse)').matches;
-      if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: opts.title || '이방뭐야' }).then(function () { return 'shared'; }, function (e) { if (e && e.name === 'AbortError') return 'cancel'; throw e; });
+      if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: opts.title || '이방뭐야' }).then(function () { if (window.ibTrack) ibTrack('card_image', { how: 'shared' }); return 'shared'; }, function (e) { if (e && e.name === 'AbortError') return 'cancel'; throw e; });
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      if (window.ibTrack) ibTrack('card_image', { how: 'saved' });
       return 'saved';
     }, function (e) { if (host.parentNode) host.parentNode.removeChild(host); throw e; });
   };
@@ -158,8 +159,8 @@
     } catch (e) { return null; }
   }
   IB.shareLink = function (url, title) {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ url: url, title: title || '이방뭐야' }).then(function () { return 'shared'; }, function (e) { if (e && e.name === 'AbortError') return 'cancel'; throw e; });
-    if (navigator.clipboard) return navigator.clipboard.writeText(url).then(function () { return 'copied'; });
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ url: url, title: title || '이방뭐야' }).then(function () { if (window.ibTrack) ibTrack('card_link', { how: 'shared' }); return 'shared'; }, function (e) { if (e && e.name === 'AbortError') return 'cancel'; throw e; });
+    if (navigator.clipboard) return navigator.clipboard.writeText(url).then(function () { if (window.ibTrack) ibTrack('card_link', { how: 'copied' }); return 'copied'; });
     return Promise.reject(new Error('no share'));
   };
 

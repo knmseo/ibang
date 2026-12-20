@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script src="analytics.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>통계 · 이방뭐야</title>
@@ -203,7 +204,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <script src="statviz.js?v=20261218-bone1"></script>
-<script src="capture.js?v=20261220-quote1"></script>
+<script src="capture.js?v=20261220-ga1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
 <script src="stats-monetization.js?v=4"></script>
 <script>
@@ -283,14 +284,14 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
           try{
             if(d.error)throw Error(d.error);
             if(d.stage){
-              if(d.stage===1)monetization.recordStart(session);
+              if(d.stage===1){monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_start',{device:matchMedia('(pointer: coarse)').matches?'mobile':'pc'});}
               bar.style.width=(d.stage*20)+'%';stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];var ns=document.getElementById('nnStep');if(ns)ns.textContent=d.stage+'/5 · '+steps[d.stage-1];
             }
             if((d.cards||d.done)&&d.version!==E.SNAPSHOT_VERSION)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(d.cards){liveCards=d.cards;resolve(d.cards);}
             if(!d.done)return;
             if(!d.cached){
-              monetization.recordStart(session);
+              monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_done',{cards:(liveCards||[]).length});
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==E.SNAPSHOT_VERSION||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
               if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
               if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null})))throw Error('분석 세션이 만료되었어요.');
@@ -416,7 +417,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   adSlots.forEach((el,i)=>{if(!adPlacements.cards[i]){el.classList.add('ad-ph');el.innerHTML='<span>광고</span>';adPlacements.cards[i]=true;}});
   if(!adPlacements.bottom){bottomAd.classList.add('ad-ph');bottomAd.innerHTML='<span>광고</span>';adPlacements.bottom=true;}
   dots.innerHTML = cards.map(function () { return '<span></span>'; }).join('');
-  function setCur(i) { cur = i; if (i === n - 1) seenEnd = true; document.getElementById('count').textContent = (i + 1) + ' / ' + n; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); syncAds(); gate(); }
+  function setCur(i) { cur = i; if (i === n - 1) { if (!seenEnd && window.ibTrack) ibTrack('stats_finished'); seenEnd = true; } document.getElementById('count').textContent = (i + 1) + ' / ' + n; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); syncAds(); gate(); }
   setCur(0);
   var els = track.children;
   track.addEventListener('scroll', function () {
