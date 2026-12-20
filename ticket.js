@@ -583,6 +583,11 @@ document.addEventListener('click', function (e) {
       .catch(function () { IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.'); })
       .then(function () { b.disabled = false; b.textContent = txt; });
   } else {
+    // 팩이 있는 화면(인증서 · 공유받은 팩)에서는 팩 통째로 공유 (Hans 결정)
+    if (IB.packLinkFor && IB.sharePack) {
+      IB.sharePack().then(function (r) { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(function () { IB.toast('링크를 만들 수 없어요'); });
+      return;
+    }
     if (!IB.certLink) return;
     // 짧은 주소: IB.shortenLink(긴 주소)가 있으면 1.5초까지 기다렸다가 짧은 주소로, 아니면 긴 주소로. 결산 카드도 짧게(Hans 요청)
     var long = IB.certLink(o), wait = IB.shortenLink ? Promise.race([IB.shortenLink(long).catch(function () { return long; }), new Promise(function (r) { setTimeout(function () { r(long); }, 1500); })]) : Promise.resolve(long);
