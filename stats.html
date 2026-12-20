@@ -37,8 +37,6 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .lead{margin:auto 0 0;font-weight:900;font-size:16px;line-height:1.55}
 .tag{align-self:flex-start;margin-top:auto;padding:5px 10px;border-radius:999px;background:#FFE45C;color:#272727;font-size:11px;font-weight:700}
 .tag+.lead{margin-top:12px}
-.bars{display:flex;flex-direction:column;gap:12px;font-size:13px;font-weight:700;margin-top:22px}
-.bars .l{display:flex;justify-content:space-between}.bars i{display:block;margin-top:6px;height:12px;border-radius:6px}
 .lg{margin-top:18px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;font-size:12px;font-weight:500}
 .lg span{display:flex;align-items:center;gap:5px}.lg i{width:9px;height:9px;border-radius:2px}
 .dots{display:flex;justify-content:center;gap:6px;padding:4px 0 14px}
@@ -104,15 +102,10 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 /* 카드가 화면에 들어오면 등장 + 그림이 그려짐 (.in) */
 .track>.card:not(.sk){opacity:0;translate:0 48px;transition:opacity .6s ease,translate .8s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
 .track>.card.in{opacity:1;translate:0 0}
-.card .cf svg{transition:clip-path 1.2s .35s cubic-bezier(.4,0,.2,1);clip-path:inset(0 0 0 0)}
-.card:not(.in) .cf svg{clip-path:inset(0 100% 0 0)}
-.card .bars i,.card .sv-meter i,.card .sv-time i,.card .sv-ruler2-bar span,.card .sv-ruler i,.card .sv-bubble span{transition:width 1.1s .4s cubic-bezier(.2,.8,.2,1)}
-.card:not(.in) .bars i,.card:not(.in) .sv-meter i,.card:not(.in) .sv-time i,.card:not(.in) .sv-ruler2-bar span,.card:not(.in) .sv-ruler i,.card:not(.in) .sv-bubble span{width:0!important}
-.card .sv-comparison,.card .sv-pool,.card .sv-split,.card .sv-tally,.card .rec li,.card .op-chat,.card .sv-ruler2-tick,.card .sv-ruler span,.card .rn-tags{transition:opacity .5s .5s,transform .6s .5s cubic-bezier(.2,.8,.2,1)}
-.card:not(.in) .sv-comparison,.card:not(.in) .sv-pool,.card:not(.in) .sv-split,.card:not(.in) .sv-tally,.card:not(.in) .rec li,.card:not(.in) .op-chat,.card:not(.in) .sv-ruler2-tick,.card:not(.in) .sv-ruler span,.card:not(.in) .rn-tags{opacity:0;transform:translateY(14px)}
+.card .rec li,.card .op-chat,.card .rn-tags{transition:opacity .5s .5s,transform .6s .5s cubic-bezier(.2,.8,.2,1)}
+.card:not(.in) .rec li,.card:not(.in) .op-chat,.card:not(.in) .rn-tags{opacity:0;transform:translateY(14px)}
 .card .rec li:nth-child(2){transition-delay:.6s}.card .rec li:nth-child(3){transition-delay:.7s}.card .rec li:nth-child(4){transition-delay:.8s}.card .rec li:nth-child(5){transition-delay:.9s}.card .rec li:nth-child(6){transition-delay:1s}
-.card:not(.in) .sv-face{animation:none;transform:scale(0)}
-@media (prefers-reduced-motion:reduce){.track>.card:not(.sk){opacity:1;translate:none;transition:none}.card:not(.in) .cf svg{clip-path:none}.card:not(.in) .bars i,.card:not(.in) .sv-meter i,.card:not(.in) .sv-time i,.card:not(.in) .sv-ruler2-bar span,.card:not(.in) .sv-ruler i,.card:not(.in) .sv-bubble span{width:var(--w)!important}.rs-name span,.rs-who,.rs-tags,.rs-go{animation:none}}
+@media (prefers-reduced-motion:reduce){.track>.card:not(.sk){opacity:1;translate:none;transition:none}.rs-name span,.rs-who,.rs-tags,.rs-go{animation:none}}
 </style>
 <style>
 /* 상세보기: 카드를 뒤집으면 뒷면에 상세 수치 (디자인 담당) */
@@ -143,66 +136,15 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .cf>p:not(.lead){margin:16px 0 0;font-size:15px;font-weight:600;line-height:1.55}
 .cf>.big+p{margin-top:18px}
 .cf .lead{margin-top:auto;padding-top:14px;font-size:16px}
-.cf .bars,.cf svg{margin-top:18px}
 .cf .rn-name{font-size:clamp(34px,11vw,48px);line-height:1.12;word-break:keep-all}
 .cf>p.rn-alt{margin:6px 0 0;font-size:14px;opacity:.7}.cf>p+p.rn-alt:not(.rn-alt+.rn-alt){margin-top:18px}
 .rn-tags{margin-top:auto;display:flex;align-items:stretch;align-self:flex-start;max-width:100%;border:2px solid currentColor;border-radius:10px;overflow:hidden;font-weight:900;font-size:15px}
 .rn-tags span{display:flex;flex-direction:column;justify-content:center;padding:6px 12px;line-height:1.2}
 .rn-tags small{font-size:10px;font-weight:700;opacity:.75}
 .rn-tags i{width:22px;flex:none;border-inline:2px solid currentColor;background:repeating-linear-gradient(135deg,currentColor 0 1.5px,transparent 1.5px 5px)}
-/* 통계 인포그래픽 (statviz.js) */
-.sv{margin-top:18px}
-.sv svg{display:block;fill:currentColor;stroke:currentColor}
-.sv-ends{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px;font-weight:700}
-.sv-comparison{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;padding:12px;border:1px solid currentColor;border-radius:16px}
-.sv-comparison .sv-drawing{margin:0;width:100%;height:105px}
-.sv-reading{display:grid;gap:3px;font-size:12px;font-weight:700;line-height:1.3}
-.sv-reading strong{font-size:clamp(20px,6vw,30px);line-height:1.1;letter-spacing:-.03em;overflow-wrap:anywhere}
-.sv-drawing{width:100%;max-height:100px;stroke:none!important}
-.sv .sv-drawing{margin:0}
-.sv .sv-outline{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.sv-legend{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}
-.sv-split{display:flex;height:21px;border:1px solid currentColor;border-radius:8px;overflow:hidden;margin-bottom:8px}
-.sv-split i{background:currentColor;min-width:0}
-.sv-viz svg{width:100%;max-height:130px;margin:0;stroke:none}
-.sv-viz svg text,.sv-drawing text{font-size:10px;stroke:none}
 .cf .big-label{display:block;margin-bottom:6px;font:800 21px/1.2 'Noto Sans KR',sans-serif}
-.sv-chicken{fill:none;stroke:currentColor;stroke-width:2.7}
-.sv-chicken-crust{fill:currentColor}
-.sv-chicken-texture{fill:none;stroke:var(--paper);stroke-width:2.5}
-.sv-ruler2{position:relative;height:69px}
-.sv-ruler2-bar{height:12px;border-radius:999px;background:color-mix(in srgb,currentColor 18%,transparent)}
-.sv-ruler2-bar span{display:block;width:var(--length);height:100%;border-radius:inherit;background:currentColor}
-.sv-ruler2-tick{position:absolute;top:17px;left:var(--position);transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:11px;font-weight:800}
-.sv-ruler2-tick b{display:block;width:2px;height:6px;margin:0 auto 3px;border-radius:2px;background:currentColor}
-.sv-ruler2-tick small{display:block;font:inherit}
-.sv-pool{display:grid;justify-items:center;gap:4px;padding:9px 12px;border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:12px}
-.sv-pool svg{width:min(100%,180px);margin:0;fill:none;stroke:none}
-.sv-pool strong{font-size:14px;font-weight:900;text-align:center}
 .cf .big-date{font-size:clamp(31px,9vw,46px)}
-.sv-meter,.sv-time{position:relative;height:22px;border:2px solid currentColor;border-radius:11px;overflow:hidden}
-.sv-meter i,.sv-time i{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:currentColor;border-radius:0 9px 9px 0}
-.sv-time{height:16px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/7 - 1px),currentColor calc(100%/7 - 1px) calc(100%/7));background-blend-mode:normal}
-.sv-time::after{content:'';position:absolute;inset:0;background:inherit;opacity:.15}
-.sv-dots{width:100%;height:auto;stroke:none!important}.sv-dots .off{opacity:.18}
-.sv-row{display:flex;align-items:center;gap:14px}
-.sv-pages{width:110px;flex:none;stroke:none!important}.sv-pages rect{fill:currentColor;opacity:.9}.sv-pages rect:nth-child(odd){opacity:.65}.sv-pages .line{fill:none;stroke:currentColor;stroke-width:1;opacity:.3}
-.sv-note{font-size:13px;line-height:1.5}.sv-note b{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:20px}.sv-note small{opacity:.7;font-size:10px}
-.sv-ruler{position:relative;height:56px;margin-top:6px}
-.sv-ruler i{position:absolute;left:0;top:0;height:14px;width:var(--w);border-radius:7px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 9px)}
-.sv-ruler span{position:absolute;top:22px;transform:translateX(-50%);font-size:10px;font-weight:700;white-space:nowrap;opacity:.8}
-.sv-ruler span b{display:block;width:2px;height:8px;margin:0 auto 2px;background:currentColor}
-.sv-pol{width:100%;height:110px;stroke:none!important}.sv-pol .pol{fill:#fff;stroke:#272727!important;stroke-width:2}.sv-pol .pic{fill:currentColor;opacity:.85}
-.sv-clock{width:110px;flex:none}.sv-clock .ring{fill:none;stroke-width:2;stroke-dasharray:3 4;opacity:.5}.sv-clock circle:not(.ring){stroke:none;opacity:.9}.sv-clock .hand{fill:none;stroke-width:3;stroke-linecap:round}
-.sv-faces{display:flex;flex-wrap:wrap;gap:6px}
-.sv-face{width:34px;height:34px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-size:15px;animation:svPop .4s cubic-bezier(.2,.8,.2,1.4) both}
 @keyframes svPop{from{transform:scale(0)}}
-.sv-bubble{position:relative;height:40px}
-.sv-bubble span{position:absolute;left:0;top:0;bottom:0;width:var(--w);border:2px solid currentColor;border-radius:18px 18px 18px 4px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 7px);background-clip:content-box;padding:8px 10px;box-sizing:border-box}
-.sv-tally{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.sv-tally span{width:22px;height:22px;border-radius:6px;border:1.5px solid currentColor;display:grid;place-items:center;font-size:12px;font-weight:900}
-.sv-tally em{font-style:normal;font-weight:900;font-size:13px;margin-left:4px}
-@media (prefers-reduced-motion:reduce){.card{transition:none}.sv-face{animation:none}}
 /* 첫 메시지 다섯 개 (기기 안에서만, 저장 이미지에서는 빠짐) */
 .op-chat{margin-top:14px;min-height:0;flex:1;overflow:hidden;-webkit-mask:linear-gradient(#000 90%,transparent);mask:linear-gradient(#000 90%,transparent)}
 .op-chat .ibc{--ibc-bg:rgba(255,255,255,.55);border:1.5px solid currentColor}
@@ -215,7 +157,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .rec em{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-family:'Black Han Sans',sans-serif;font-size:18px;white-space:nowrap}
 </style>
 <script src="i18n-content.js?v=20261220-nl1"></script>
-<script src="i18n.js?v=20261220-me1"></script>
+<script src="i18n.js?v=20261220-vz1"></script>
 <style>
 /* 위젯 레이아웃 (Hans 요청): 모바일은 위젯을 세로로 쌓고, PC는 벤토 격자. 핀 · 테이프 · 기울기 없음 */
 .room#feedHead{display:block;max-width:560px;padding:18px 16px 4px}
@@ -234,13 +176,10 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .cf .rn-name{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400}
 .cf>p:not(.lead){margin:10px 0 0;font-size:14px;font-weight:500;line-height:1.5;opacity:.85}
 .cf>.big+p{margin-top:12px}
-.cf .bars,.cf svg,.cf .sv{margin-top:16px}
 .save{top:16px!important;right:16px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;color:inherit!important;border:0!important}
 .flip-btn{right:16px!important;bottom:14px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;border:0!important;background:color-mix(in srgb,currentColor 14%,transparent)!important}
 .op-chat{flex:none;max-height:260px}
 /* 어두운 패널: 그래프 · 막대는 노랑 */
-.card.dk .bars i,.card.dk .sv-meter i,.card.dk .sv-time i,.card.dk .sv-ruler2-bar span,.card.dk .sv-split i{background:#FFE45C!important}
-.card.dk .cf>svg,.card.dk .sv svg,.card.dk .sv-dots,.card.dk .sv-faces,.card.dk .sv-tally span{color:#FFE45C}
 .card.dk .op-chat .ibc{--ibc-bg:rgba(255,255,255,.08)}
 .track>.card:not(.sk){translate:0 28px}
 .track>.card.in{translate:0 0}
@@ -259,7 +198,6 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   /* PC 광고: 격자 한 줄을 가로지르는 띠 (빈 칸은 dense가 위로 채움) */
   .track>.ad{grid-column:1/-1;min-height:110px;align-self:stretch;display:flex;align-items:center;justify-content:center}
   .track>.ad.ad-ph{min-height:110px}
-  .cf .heat{max-height:230px}
   .go{margin-top:26px}
 }
 /* 넓은 화면: 4칸 */
@@ -267,65 +205,33 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </style>
 <style>
 /* 새 통계 (단골 단어 · 답장 속도 · 대화량 순위 · 웃긴 대화 · 히트맵) */
-.cf .heat{margin-top:16px;max-height:none!important}
-.card.dk .cf .heat{color:#FFE45C}
 .cf .est{margin:10px 0 0!important;font-size:11px!important;opacity:.6!important}
 .qt{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .qt li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px 14px 14px 4px;background:color-mix(in srgb,currentColor 10%,transparent)}
 .qt b{font-size:12px;font-weight:800;opacity:.75}.qt span{font-size:15px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
 .card .qt li{transition:opacity .5s .5s,transform .6s .5s cubic-bezier(.2,.8,.2,1)}.card:not(.in) .qt li{opacity:0;transform:translateY(12px)}
 .card .qt li:nth-child(2){transition-delay:.75s}.card .qt li:nth-child(3){transition-delay:1s}
-.card .heat rect{transition:opacity .4s}
 </style>
 <style>
 @media (max-width:899px){.track>.ad:not(.ad-m){display:none!important}}
 </style>
 <style>
 /* 복잡한 통계 카드 */
-.ini{margin-top:16px;display:grid;gap:7px;font-size:12.5px}
-.ini-h,.ini-r{display:grid;grid-template-columns:minmax(56px,.8fr) 1fr 1fr 64px;gap:10px;align-items:center}
-.ini-h span{font-size:11px;font-weight:800;opacity:.65}.ini-r b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ini-r>span{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
-.ini-r i{display:block;height:10px;border-radius:5px;background:currentColor;flex:none;max-width:70%;transition:width 1s .4s cubic-bezier(.2,.8,.2,1)}
-.ini-r em{font-style:normal;font-size:11px;font-weight:700;opacity:.8}.ini-p{font-weight:800;text-align:right;display:block!important}
-.card:not(.in) .ini-r i{width:0!important}
-.card.dk .ini-r i{background:#FFE45C}
-.ms{margin-top:16px}.ms-l{display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px}
 .ms-b{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .ms-b li{padding:4px 9px;border:1.5px solid currentColor;border-radius:999px;font-size:11.5px;font-weight:700;opacity:.45}
 .ms-b li.on{opacity:1;background:color-mix(in srgb,currentColor 16%,transparent)}.ms-b li.on::before{content:'✓ '}
 .mm{margin-top:14px;display:grid;gap:10px}
 .mm-r{display:grid;grid-template-columns:minmax(64px,auto) 114px 1fr;gap:10px;align-items:center;font-size:11.5px}
 .mm-r b{font-size:14px;font-weight:900}.mm-r svg{width:114px;height:28px;margin:0!important;fill:currentColor}.mm-r span{opacity:.75;font-weight:600}
-.card.dk .mm-r svg{color:#FFE45C}
-@media (max-width:420px){.mm-r{grid-template-columns:1fr 114px}.mm-r span{grid-column:1/-1;margin-top:-6px}}
-.cf .sm,.cf .md{width:100%;height:auto;max-height:170px;fill:currentColor}
-.card.dk .cf .sm,.card.dk .cf .md{color:#FFE45C}.card.dk .cf .sm text,.card.dk .cf .md text{fill:#F4F1EA}
-.md .lo{fill:none;stroke:currentColor;stroke-width:2.5}
-.mt{margin-top:16px;display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;min-height:70px}
-.mt>div{display:flex;flex-direction:column;align-items:center;gap:4px}
-.mt span{display:flex;flex-direction:column-reverse;gap:3px;align-items:center}
-.mt i{width:12px;height:12px;border-radius:50%;background:currentColor;transition:transform .4s cubic-bezier(.3,1.4,.5,1) .5s}
-.card:not(.in) .mt i{transform:scale(0)}
-.mt small{font-size:10px;font-weight:700;opacity:.7}
-.card.dk .mt i{background:#FFE45C}
 </style>
 <style>
-.cf .mmc{width:100%;height:auto;max-height:240px;margin-top:14px;fill:currentColor}
-.card.dk .cf .mmc{color:#FFE45C}.card.dk .cf .mmc text{fill:#F4F1EA}
-.mm-r b{display:flex;align-items:center;gap:6px}.mm-r b svg{width:22px;height:6px;flex:none;margin:0!important}
 .mm-r{grid-template-columns:minmax(90px,auto) 1fr!important}
-.smp{margin-top:12px}.smp>span{font-size:11px;font-weight:800;opacity:.75}
-.smp-r{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;margin-top:6px;height:64px;align-items:end}
-.smp-r i{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-style:normal;min-width:0}
-.smp-r b{display:block;width:70%;background:currentColor;border-radius:3px 3px 0 0;opacity:.85;transition:height .8s .5s cubic-bezier(.2,.8,.2,1)}
-.card:not(.in) .smp-r b{height:0!important}
-.smp-r em{font-style:normal;font-size:8.5px;font-weight:800;order:-1;margin-bottom:2px}.smp-r small{font-size:8px;opacity:.6;margin-top:2px;white-space:nowrap}
-.card.dk .smp-r b{background:#FFE45C}
+.smt{margin-top:16px;font-size:11.5px;font-weight:800;opacity:.75}.smt+.vz{margin-top:8px}
+.mm-r b{display:flex;align-items:center;gap:7px}.mm-r b i{width:16px;height:3px;border-radius:2px;background:var(--vz);opacity:var(--vz-dim);flex:none}.mm-r:first-child b i{height:5px;opacity:1}
 </style>
 <style>
 /* 흔들림 방지: 숫자는 고정폭 숫자, 분석 화면 자리는 처음부터 같은 크기 */
-.cf .big,.cf .sv-reading strong,.smp-r em{font-variant-numeric:tabular-nums}
+.cf .big{font-variant-numeric:tabular-nums}
 #nnBox .card.nn:empty{background:#161616}
 .bar .row{height:44px}
 #nnBox{min-height:calc(100svh - 90px);box-sizing:border-box;align-items:center}
@@ -357,7 +263,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="engine.js?v=20261220-dg1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
-<script src="statviz.js?v=20261218-bone1"></script>
+<link rel="stylesheet" href="statviz.css?v=20261220-vz1">
+<script src="statviz.js?v=20261220-vz1"></script>
 <script src="capture.js?v=20261220-me1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
 <script src="stats-monetization.js?v=5"></script>
@@ -504,13 +411,13 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   function card(n,inner,kind){
     var i=n%COL.length,dark=COL[i]==='#1C1C1C';
     var save='<button class="save" type="button">사진 저장</button>';
-    cards.push('<article class="card'+(dark?' dk':'')+(SIZE[kind]?' '+SIZE[kind]:'')+'" data-i="'+n+'" data-kind="'+kind+'" style="--paper:'+COL[i]+';background:'+COL[i]+';color:'+INK[i]+'" aria-roledescription="카드"><div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true" data-snap-hide></div></article>');
+    cards.push('<article class="card'+(dark?' dk':'')+(SIZE[kind]?' '+SIZE[kind]:'')+'" data-i="'+n+'" data-kind="'+kind+'" style="--paper:'+COL[i]+';--ink:'+INK[i]+';background:'+COL[i]+';color:'+INK[i]+'" aria-roledescription="카드"><div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true" data-snap-hide></div></article>');
   }
   var mins=m=>m<1?'1분 안':m<60?Math.round(m)+'분':(Math.floor(m/60)+'시간'+(Math.round(m%60)?' '+Math.round(m%60)+'분':'')),one2=n=>(Math.round(n*10)/10).toLocaleString('ko-KR');
   var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=()=>'';
   // Private excerpts only when explicitly revealed. Never included in saved cards.
 
-  function bars(rows){return '<div class="bars">'+rows.map(x=>'<div><div class="l"><span>'+esc(x.name)+'</span><span>'+esc(x.label)+'</span></div><i style="background:currentColor;width:'+Math.max(0,Math.min(100,x.share))+'%"></i></div>').join('')+'</div>';}
+  const V=IB.viz,bars=rows=>V.bars(rows);
   function render(c){
     switch(c.kind){
       case 'opening':return title('우리 방의 시작')+big('D+'+fmt(c.dplus))+p('최초 확인 기록 '+c.day+' · '+c.asOf+' 기준')+
@@ -524,12 +431,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'photos':return title('우리 방의 사진첩')+big(fmt(c.total)+'장');
       case 'talker':return title('우리 방의 수다왕')+big(c.top[0].name)+p(fmt(c.top[0].chars)+'자 · '+pct(c.top[0].share))+bars(c.top.slice(0,12).map(x=>({name:x.name,label:fmt(x.chars)+'자 · '+pct(x.share),share:x.share/(c.top[0].share||1)*100})))+(c.top.length>12?p('외 '+(c.top.length-12)+'명'):'');
       case 'hours':{if(!c.week)return title('우리 방의 시간대별 메시지')+big(String(c.peakHour).padStart(2,'0')+'시');
-        /* 요일 × 시간 히트맵: 진할수록 메시지가 많음 */
-        const max=Math.max(1,...c.week.flat()),W=['일','월','화','수','목','금','토'],cw=11,ch=13,ox=16;let g='';
-        c.week.forEach((row,w)=>{g+='<text x="0" y="'+(w*(ch+2)+ch-3)+'" font-size="9" fill="currentColor">'+W[w]+'</text>';row.forEach((v,h)=>{const a=v?(.12+.88*Math.pow(v/max,.7)):.06;g+='<rect x="'+(ox+h*(cw+1))+'" y="'+(w*(ch+2))+'" width="'+cw+'" height="'+ch+'" rx="2.5" fill="currentColor" opacity="'+a.toFixed(2)+'"><title>'+W[w]+' '+h+'시 '+v+'개</title></rect>';});});
-        [0,6,12,18,23].forEach(h=>{g+='<text x="'+(ox+h*(cw+1))+'" y="'+(7*(ch+2)+9)+'" font-size="8" fill="currentColor">'+h+'시</text>';});
-        const pk=c.peak||{weekday:0,hour:c.peakHour,count:0};
-        return title('우리 방의 요일 × 시간')+'<div class="big big-date">'+W[pk.weekday]+'요일 '+pk.hour+'시</div>'+'<svg class="heat" viewBox="0 0 '+(ox+24*(cw+1))+' '+(7*(ch+2)+12)+'" role="img" aria-label="요일별 시간대 메시지 히트맵" style="width:100%;height:auto">'+g+'</svg>'+p('가장 뜨거운 시간 · '+fmt(pk.count)+'개');}
+        const pk=c.peak||{weekday:0,hour:c.peakHour,count:0},W=['일','월','화','수','목','금','토'];
+        return title('우리 방의 요일 × 시간')+'<div class="big big-date">'+W[pk.weekday]+'요일 '+pk.hour+'시</div>'+V.heat(c.week,{peak:[pk.weekday,pk.hour]})+p('가장 뜨거운 시간 · '+fmt(pk.count)+'개');}
       case 'burst':return title('우리 방이 터진 10분')+big(fmt(c.count)+'개')+p(c.label+'부터 10분 이내');
       case 'drip':return title('우리 방의 올해 드립')+big(c.count+'명')+p(c.name+'의 메시지 · '+c.label);
       case 'photoDay':return title('우리 방의 사진이 가장 많았던 날')+big(fmt(c.total)+'장')+p(c.label+' · 전체 사진의 '+pct(c.share));
@@ -539,42 +442,28 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'replySpeed':{const ps=c.people,slow=Math.max(...ps.map(x=>x.median))||1;return title('우리 방의 답장 속도 중앙값')+big(ps[0].name)+p('답장까지 보통 '+mins(ps[0].median))+bars(ps.slice(0,12).map(x=>({name:x.name,label:mins(x.median),share:Math.max(6,100*(slow-x.median+1)/(slow+1))})));}
       case 'personRank':return title('우리 방 사람들의 대화량 순위')+big(c.people[0].name)+p('상위 '+c.people[0].topPercent+'% · 하루 평균 '+one2(c.people[0].perDay)+'개')+bars(c.people.slice(0,12).map(x=>({name:x.name,label:'상위 '+x.topPercent+'%',share:Math.max(4,100-x.topPercent)})))+'<p class="est">보통 단톡방 이용자 기준 추정</p>';
       case 'initiative':{const ps=c.people,mx=Math.max(1,...ps.map(x=>Math.max(x.opens,x.closes)));return title('우리 방의 대화 주도권')+big(ps[0].name)+p('대화를 가장 많이 여는 사람 · '+fmt(ps[0].opens)+'번')+
-        '<div class="ini"><div class="ini-h"><span></span><span>여는</span><span>끝내는</span><span>답장 받음</span></div>'+ps.slice(0,8).map(x=>'<div class="ini-r"><b>'+esc(x.name)+'</b><span><i style="width:'+(x.opens/mx*100).toFixed(1)+'%"></i><em>'+fmt(x.opens)+'</em></span><span><i style="width:'+(x.closes/mx*100).toFixed(1)+'%"></i><em>'+fmt(x.closes)+'</em></span><span class="ini-p">'+x.answered+'%</span></div>').join('')+'</div>';}
+        V.duo(['여는','끝내는','답장 받음'],ps.slice(0,8).map(x=>({name:x.name,a:fmt(x.opens),sa:x.opens/mx*100,b:fmt(x.closes),sb:x.closes/mx*100,c:x.answered+'%'})),{label:'사람마다 대화를 연 횟수 · 끝낸 횟수'});}
       case 'milestone':{const nx=c.next,top=c.top;return title('우리 방의 원고 분량')+(top?'<div class="big big-date">'+esc(top.name)+'</div>'+p(top.times+'권 분량을 썼어요'):big(fmt(c.total)+'자'))+
-        (nx?'<div class="ms"><div class="ms-l"><span>'+esc(nx.name)+'</span><span>'+nx.progress+'%</span></div><div class="sv-meter"><i style="--w:'+Math.min(100,nx.progress)+'%;width:'+Math.min(100,nx.progress)+'%"></i></div></div>'+(c.eta?p('이 속도면 '+c.eta.y+'년 '+c.eta.mo+'월에 완성'):''):p('준비한 책을 모두 넘었어요'))+
+        (nx?V.meter(nx.progress,{head:[nx.name,nx.progress+'%'],label:nx.name+' '+nx.progress+'%'})+(c.eta?p('이 속도면 '+c.eta.y+'년 '+c.eta.mo+'월에 완성'):''):p('준비한 책을 모두 넘었어요'))+
         '<ul class="ms-b">'+c.books.map(b=>'<li class="'+(b.done?'on':'')+'">'+esc(b.name)+'</li>').join('')+'</ul><p class="est">책 분량은 추정</p>';}
-      case 'memes':{const M=c.memes,ch=c.chart,DASH=['','6 3','2 3','9 3 2 3','1 3'];let svg='';
-        /* 자세한 그래프: 유행어마다 주별 사용 횟수 선, 가장 큰 유행어는 굵게, 끝에 이름 */
-        if(ch&&M[0].weekly){const W=300,H=110,mx=Math.max(1,...M.flatMap(m=>m.weekly)),step=W/Math.max(1,ch.weeks-1),Y=v=>(H-v/mx*(H-12)).toFixed(1);let g='',labels=[];
-          [0.25,.5,.75,1].forEach(f=>{g+='<line x1="0" x2="'+W+'" y1="'+(H-f*(H-12)).toFixed(1)+'" y2="'+(H-f*(H-12)).toFixed(1)+'" stroke="currentColor" stroke-width=".6" opacity=".15"/>';});
-          ch.ticks.forEach(t=>{const x=(t.i*step).toFixed(1);g+='<line x1="'+x+'" x2="'+x+'" y1="0" y2="'+H+'" stroke="currentColor" stroke-width=".6" opacity=".15"/><text x="'+x+'" y="'+(H+12)+'" font-size="8.5" fill="currentColor" opacity=".7">'+t.label+'</text>';});
-          g+='<text x="-3" y="10" font-size="8" text-anchor="end" fill="currentColor" opacity=".6">'+mx+'</text><text x="-3" y="'+H+'" font-size="8" text-anchor="end" fill="currentColor" opacity=".6">0</text>';
-          M.slice().reverse().forEach((m,rk)=>{const k=M.length-1-rk,top=k===0,d=m.weekly.map((v,x)=>(x?'L':'M')+(x*step).toFixed(1)+' '+Y(v)).join(''),pk=m.weekly.indexOf(Math.max(...m.weekly));
-            g+='<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="'+(top?2.8:1.6)+'" stroke-dasharray="'+DASH[k]+'" stroke-linejoin="round" opacity="'+(top?1:.6)+'"/><circle cx="'+(pk*step).toFixed(1)+'" cy="'+Y(m.weekly[pk])+'" r="'+(top?3.5:2.5)+'"/>';
-            labels.push({x:pk*step,y:+Y(m.weekly[pk])-6,t:m.word,top});});
-          labels.sort((a,b)=>a.y-b.y);for(let k=1;k<labels.length;k++)if(Math.abs(labels[k].x-labels[k-1].x)<44&&labels[k].y-labels[k-1].y<10)labels[k].y=labels[k-1].y+10;
-          labels.forEach(lb=>{g+='<text x="'+Math.min(W-2,lb.x).toFixed(1)+'" y="'+Math.max(8,lb.y).toFixed(1)+'" font-size="'+(lb.top?10:8.5)+'" font-weight="'+(lb.top?800:700)+'" text-anchor="'+(lb.x>W*.8?'end':'middle')+'" fill="currentColor">'+esc(lb.t)+'</text>';});
-          svg='<svg class="mmc" viewBox="-20 -4 330 130" role="img" aria-label="유행어별 주간 사용 횟수">'+g+'</svg>';}
+      case 'memes':{const M=c.memes,ch=c.chart;
+        /* 유행어마다 주별 사용 횟수 선. 가장 큰 유행어는 굵게, 전성기에 이름 */
+        const svg=ch&&M[0].weekly?V.line(M.map((m,k)=>({name:m.word,v:m.weekly,on:!k})),{min:0,h:150,tags:'peak',x:ch.ticks.map(t=>({i:t.i,label:t.label})),label:'유행어별 주간 사용 횟수'}):'';
         return title('우리 방의 유행어')+big('\u201c'+M[0].word+'\u201d')+p('처음 쓴 사람 '+M[0].starter+' · '+M[0].users+'명이 '+fmt(M[0].count)+'번')+(M[0].variants&&M[0].variants.length?p('같은 말: '+M[0].variants.join(' · ')):'')+svg+
-          '<div class="mm">'+M.map((m,k)=>'<div class="mm-r"><b><svg viewBox="0 0 22 6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke="currentColor" stroke-width="'+(k?1.6:2.8)+'" stroke-dasharray="'+DASH[k]+'"/></svg>'+esc(m.word)+'</b><span>'+m.born.mo+'/'+m.born.da+' 탄생 · '+m.peak+'월 전성기 · '+m.last.mo+'/'+m.last.da+' 마지막 · '+m.users+'명 '+fmt(m.count)+'번</span></div>').join('')+'</div>';}
-      case 'styleMatch':{const pr=c.pairs[0],L=c.unit==='quarter'?['1분기','2분기','3분기','4분기']:['1','2','3','4','5','6','7','8','9','10','11','12'],w=228,len=(c.lines&&c.lines[0]?c.lines[0].series.length:pr.series.length),step=w/((len-1)||1);
-        const hot=new Set([pr.a,pr.b]),lines=(c.lines&&c.lines.length?c.lines:[]).slice().sort((x,y)=>hot.has(x.name)-hot.has(y.name));let g='',labels=[];
-        lines.forEach(l=>{let d='',lastPt=null;l.series.forEach((v,k)=>{if(v==null)return;const x=(k*step).toFixed(1),y=(80-v*.72).toFixed(1);d+=(d?'L':'M')+x+' '+y;lastPt=[+x,+y];});if(!d)return;const on=hot.has(l.name);
-          const pts=l.series.filter(v=>v!=null).length;
-          g+=(pts>1?'<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="'+(on?3:1.6)+'" stroke-linejoin="round" stroke-linecap="round" opacity="'+(on?1:.32)+'"/>':'<circle cx="'+lastPt[0]+'" cy="'+lastPt[1]+'" r="'+(on?4.5:3.5)+'" opacity="'+(on?1:.45)+'"/>');if(lastPt)labels.push({x:lastPt[0],y:lastPt[1],name:l.name,on});});
-        /* 끝 이름표가 겹치지 않게 위아래로 벌림 */
-        labels.sort((a,b)=>a.y-b.y);for(let k=1;k<labels.length;k++)if(labels[k].y-labels[k-1].y<10)labels[k].y=labels[k-1].y+10;if(labels.length){const over=labels[labels.length-1].y-84;if(over>0)labels.forEach(lb=>lb.y-=over);}
-        labels.forEach(lb=>{g+='<text x="'+(lb.x+6)+'" y="'+(lb.y+3).toFixed(1)+'" font-size="'+(lb.on?10:8.5)+'" font-weight="'+(lb.on?800:600)+'" fill="currentColor" opacity="'+(lb.on?1:.55)+'">'+esc(lb.name)+'</text>';});
-        return title('우리 방의 말투 유사도')+big(pr.a+' · '+pr.b)+p(pr.rise>=5?'말투가 '+pr.first+'% → '+pr.last+'% 닮아졌어요':'말투가 '+pr.last+'% 닮았어요')+'<svg class="sm" viewBox="-18 -6 300 116" role="img" aria-label="사람마다 말투 위치 변화">'+L.map((l,k)=>'<line x1="'+(k*step).toFixed(1)+'" x2="'+(k*step).toFixed(1)+'" y1="0" y2="84" stroke="currentColor" stroke-width=".6" opacity=".13"/>').join('')+g+L.map((l,k)=>'<text x="'+(k*step).toFixed(1)+'" y="96" font-size="'+(L.length>4?7.5:9)+'" text-anchor="middle" fill="currentColor" opacity=".7">'+l+(c.unit==='quarter'?'':'월')+'</text>').join('')+'</svg>'+
-        /* 굵은 두 사람의 닮은 정도: 기간마다 퍼센트 */
-        '<div class="smp"><span>'+esc(pr.a)+' · '+esc(pr.b)+'</span><div class="smp-r">'+pr.series.map((v,k)=>'<i title="'+L[k]+'"><b style="height:'+(v==null?0:Math.max(4,v))+'%"></b><em>'+(v==null?'–':v)+'</em><small>'+L[k]+(c.unit==='quarter'?'':'월')+'</small></i>').join('')+'</div></div>'+
-        '<p class="est">선마다 한 사람 · 선이 가까워질수록 말투가 닮아요 · 막대는 굵은 두 사람이 닮은 정도(%)</p>';}
+          '<div class="mm">'+M.map(m=>'<div class="mm-r"><b><i aria-hidden="true"></i>'+esc(m.word)+'</b><span>'+m.born.mo+'/'+m.born.da+' 탄생 · '+m.peak+'월 전성기 · '+m.last.mo+'/'+m.last.da+' 마지막 · '+m.users+'명 '+fmt(m.count)+'번</span></div>').join('')+'</div>';}
+      case 'styleMatch':{const pr=c.pairs[0],Q=c.unit==='quarter',L=Q?['1분기','2분기','3분기','4분기']:['1','2','3','4','5','6','7','8','9','10','11','12'],hot=new Set([pr.a,pr.b]);
+        const lines=(c.lines||[]).map(l=>({name:l.name,v:l.series,on:hot.has(l.name)}));
+        const xl=L.map((l,k)=>({i:k,label:Q?l:l+'월'})).filter((t,k)=>Q||k%2===0);
+        return title('우리 방의 말투 유사도')+big(pr.a+' · '+pr.b)+p(pr.rise>=5?'말투가 '+pr.first+'% → '+pr.last+'% 닮아졌어요':'말투가 '+pr.last+'% 닮았어요')+
+          (lines.length?V.line(lines,{min:0,max:100,h:132,tags:'end',padR:17,x:xl,label:'사람마다 말투 위치 변화'}):'')+
+          /* 굵은 두 사람이 닮은 정도: 기간마다 퍼센트 */
+          '<div class="smt">'+esc(pr.a)+' · '+esc(pr.b)+' 닮은 정도</div>'+V.cols(pr.series.map((v,k)=>({label:L[k],v,text:v==null?'–':v,title:L[k]+(Q?'':'월')+' '+(v==null?'–':v+'%')})),{values:true,max:100,h:52,label:'기간마다 닮은 정도'})+
+          '<p class="est">선마다 한 사람 · 선이 가까워질수록 말투가 닮아요 · 막대는 굵은 두 사람이 닮은 정도(%)</p>';}
       case 'callNames':{const x=c.changes[0],moved=x.closer>0&&x.from!==x.to;return title('우리 방의 호칭 변화')+(moved?'<div class="big big-date">'+esc(x.from)+' → '+esc(x.to)+'</div>'+p(x.speaker+' → '+x.target+' · '+x.fromMonth+'월 → '+x.toMonth+'월'):'<div class="big big-date">'+esc(x.top)+'</div>'+p(x.speaker+'이 '+x.target+'을 가장 많이 부른 말 · '+fmt(x.uses)+'번'))+
         (c.changes.length>1?'<ol class="rec">'+c.changes.slice(1,5).map(y=>'<li><b>'+esc(y.from!==y.to?y.from+' → '+y.to:y.top)+'</b><span>'+esc(y.speaker)+' → '+esc(y.target)+'</span><em>'+fmt(y.uses)+'번</em></li>').join('')+'</ol>':'');}
-      case 'mood':{const ln=c.line,vals=ln.filter(v=>v!=null),mx=Math.max(...vals.map(Math.abs),.5);let d='';ln.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+(i*22)+' '+(45-v/mx*38).toFixed(1);});
-        const pt=(k,cls)=>ln[k-1]==null?'':'<circle class="'+cls+'" cx="'+((k-1)*22)+'" cy="'+(45-ln[k-1]/mx*38).toFixed(1)+'" r="4.5"/>';
-        return title('우리 방의 기분 그래프')+'<div class="big big-date">'+c.best+'월이 가장 즐거웠어요</div>'+'<svg class="md" viewBox="-6 0 254 104" role="img" aria-label="달마다 기분"><line x1="0" y1="45" x2="242" y2="45" stroke="currentColor" stroke-width="1" opacity=".3" stroke-dasharray="3 4"/><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>'+pt(c.best,'hi')+pt(c.worst,'lo')+[1,3,5,7,9,11].map(m=>'<text x="'+((m-1)*22)+'" y="100" font-size="9" text-anchor="middle" fill="currentColor">'+m+'월</text>').join('')+'</svg>'+p(c.worst+'월이 가장 힘들었어요'+(c.why?' · '+c.why:''));}
-      case 'meetups':{const mx=Math.max(1,...c.byMonth);return title('우리 방의 만남')+big('약 '+fmt(c.count)+'번')+'<div class="mt">'+c.byMonth.map((v,i)=>'<div><span>'+Array.from({length:v},()=>'<i></i>').join('')+'</span><small>'+(i+1)+'</small></div>').join('')+'</div>'+(c.longestGap?p('가장 오래 못 만난 기간 '+fmt(c.longestGap)+'일'):'')+'<p class="est">평소보다 아주 긴 낮 공백으로 추정</p>';}
+      case 'mood':{const ln=c.line,mx=Math.max(...ln.filter(v=>v!=null).map(Math.abs),.5);
+        return title('우리 방의 기분 그래프')+'<div class="big big-date">'+c.best+'월이 가장 즐거웠어요</div>'+V.line([{name:'기분',v:ln,on:true}],{min:-mx,max:mx,zero:0,area:true,h:110,marks:[{i:c.best-1,cls:'on'},{i:c.worst-1,cls:'lo'}],x:[1,3,5,7,9,11].map(m=>({i:m-1,label:m+'월'})),label:'달마다 기분'})+p(c.worst+'월이 가장 힘들었어요'+(c.why?' · '+c.why:''));}
+      case 'meetups':{const mx=Math.max(1,...c.byMonth);return title('우리 방의 만남')+big('약 '+fmt(c.count)+'번')+V.cols(c.byMonth.map((v,i)=>({label:i+1,v,title:(i+1)+'월 '+v+'번'})),{units:true,h:Math.max(30,mx*15),label:'달마다 만난 횟수'})+(c.longestGap?p('가장 오래 못 만난 기간 '+fmt(c.longestGap)+'일'):'')+'<p class="est">평소보다 아주 긴 낮 공백으로 추정</p>';}
       case 'quote':return title('2026 가장 웃긴 대화')+'<ul class="qt">'+c.lines.map(l=>'<li><b>'+esc(l.who)+'</b><span>'+esc(l.text)+'</span></li>').join('')+'</ul>'+p(c.title+' · '+c.name);
       case 'shortLong':return title('우리 방의 단답과 장문')+big(pct(c.short)+' / '+pct(c.long));
       case 'longest':return title('우리 방의 가장 긴 말풍선')+big(fmt(c.v)+'자')+p(c.name+' · '+c.label);
@@ -635,7 +524,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     return {heading,rows,method};
   }
   // 인포그래픽은 statviz.js (디자인): 한 줄 설명(lead) 바로 위에 넣음
-  const withViz=(c,html)=>{const v=IB.statViz&&!(c.kind==='opening'&&c.messages&&c.messages.length)?IB.statViz(c):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
+  const withViz=(c,html)=>{const v=IB.statViz&&!(c.kind==='opening'&&c.messages&&c.messages.length)?IB.statViz(c,{people:N}):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
   data.forEach((c,i)=>card(i,withViz(c,render(c)),c.kind));
   // Statistical cards contain aggregate data only. 카드 사이마다 광고 한 칸
   var track = document.getElementById('track'), n = cards.length;
