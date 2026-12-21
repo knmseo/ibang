@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Black+Han+Sans&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261217-cls1">
-<link rel="stylesheet" href="ticket.css?v=20261220-me1">
+<link rel="stylesheet" href="ticket.css?v=20261221-fit1">
 <link rel="stylesheet" href="card-fx.css?v=1">
 <link rel="stylesheet" href="battle.css?v=20261211-pal1">
 <link rel="stylesheet" href="certs-ui.css?v=20261218-mob4">
@@ -129,7 +129,7 @@ main.wrap>section{margin-block:24px}
   <div class="who-box">
     <p class="who-k">마지막 순서</p>
     <h2 id="whoOvT">이 중에 누구세요?</h2>
-    <p class="who-s">이름을 고르면 칭호가 나와요. 이 브라우저에서는 한 번만 고를 수 있어요.</p>
+    <p class="who-s">이름을 고르면 칭호가 나와요.</p>
     <nav class="people who-list" id="whoOvList" aria-label="참여자 선택"></nav>
     <button type="button" class="who-x" id="whoOvX">나중에</button>
   </div>
@@ -178,7 +178,8 @@ main.wrap>section{margin-block:24px}
 
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="awards.js?v=1"></script>
+<script src="awards.js?v=2"></script>
+<script src="award-show.js?v=1"></script>
 <script src="engine.js?v=e5598e0d0"></script>
 <script src="scene-seeds.js?v=1"></script>
 <script src="scene-selector.js?v=2"></script>
@@ -205,9 +206,9 @@ main.wrap>section{margin-block:24px}
 <script src="lab/shape-pools.js?v=10"></script>
 <script src="lab/design.js?v=41"></script>
 <script src="card-fx.js?v=2"></script>
-<script src="ticket.js?v=20261220-me1"></script>
+<script src="ticket.js?v=20261221-fit1"></script>
 <script src="battle.js?v=20261211-legal1"></script>
-<script src="capture.js?v=20261220-me1"></script>
+<script src="capture.js?v=20261221-pick1"></script>
 <script src="cert-links.js?v=1"></script>
 <script>
 (async function(){
@@ -290,10 +291,14 @@ main.wrap>section{margin-block:24px}
   function renderPerson() {
     restorePick();
     for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
-    /* 1. 시상식: 올해의 듀오 · 이방의 방장 · 생사확인필요 */
+    /* 1. 시상식: 카드가 아니라 한 장씩 전체 화면(award-show.js). 처음 한 번 자동으로, 아래에서 다시 보기 */
+    const show = IB.awardShow({ awards: R.awards || {}, text: privateQuotes && privateQuotes._awards, people: R.chat.people });
     const awEl = document.getElementById('awards');
-    awEl.innerHTML = awardCards.map(x => ticketFor(x, x.name, null)).join('');
-    awEl.closest('section').hidden = !awardCards.length;
+    awEl.className = 'aw-replay';
+    awEl.innerHTML = show.list.map((p, k) => '<button type="button" class="aw-chip" data-aw="' + k + '">' + esc(p.title) + '<small>' + esc(p.who) + '</small></button>').join('');
+    awEl.onclick = ev => { const b = ev.target.closest('[data-aw]'); if (b) show.open(null, Number(b.dataset.aw)); };
+    awEl.closest('section').hidden = !show.count;
+    if (show.count && !awardsPlayed) { awardsPlayed = true; show.open(); }
     document.querySelector('header h1').textContent = moments.length || roomCert || awardCards.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
     const parts = [];
     /* 톡방 이름 카드는 팩에서 뺌 (Hans): 이름은 통계 첫 화면과 팩 겉면에만 */
@@ -305,22 +310,22 @@ main.wrap>section{margin-block:24px}
     rep.innerHTML = parts.join('');
     rep.closest('section').hidden = !parts.length;
     document.getElementById('me').hidden = !personal.length;
-    document.getElementById('packShare').hidden = !(parts.length || personal.length || awardCards.length);
+    document.getElementById('packShare').hidden = !(parts.length || personal.length);
     renderMine();
   }
   /* 나는 누구?: 고른 사람의 인증서 한 장 */
   /* 나는 누구?: 이 브라우저에서 한 번만. 고른 뒤에는 다른 이름이 잠기고, 친구는 링크로 자기 이름을 고름 */
   function renderMine(animate) {
-    const mine = document.getElementById('mine'), sel = personal.find(x => x.i === activePick), locked = activePick != null;
+    const mine = document.getElementById('mine'), sel = personal.find(x => x.i === activePick), locked = activePick != null && IB.mePick.lock, picked = activePick != null;
     for (const b of document.querySelectorAll('#whoPick button')) { const me = Number(b.dataset.i) === activePick; b.setAttribute('aria-pressed', String(me)); b.disabled = locked && !me; }
     document.getElementById('meNote').hidden = !locked;
     /* 칭호(awards.js): 말버릇 인용 · 습관 · 주제 · 역할을 엮은 이름 */
     mine.innerHTML = sel && sel.card ? ticketFor(sel.card, sel.name, sel.person) : '';
-    document.getElementById('meOpen').hidden = locked;
-    document.getElementById('whoPick').hidden = !locked;
+    document.getElementById('meOpen').hidden = picked;
+    document.getElementById('whoPick').hidden = !picked;
     if (animate && mine.firstElementChild) IB.revealCard(mine.firstElementChild);
   }
-  let activePick = null;
+  let activePick = null, awardsPlayed = false;
   const meKey = () => 'room:' + (R && R.fp || st.room);
   /* 팩 전체 링크: 방 이름 + 최고의 순간 + 모든 사람의 인증서 (같은 카드는 한 번) */
   IB.packLinkFor = function () {
@@ -330,7 +335,6 @@ main.wrap>section{margin-block:24px}
       const host = document.createElement('div'); host.innerHTML = ticketFor(x, name, person);
       const t = host.querySelector('.tk3d'), o = t && IB._t[t.dataset.tid]; if (o) cards.push(o);
     };
-    for (const x of awardCards) add(x, x.name, null);
     for (const it of moments) add(it.x, it.name, personFor(it.i));
     /* 개인 인증서는 따로: 링크를 받은 사람이 자기 이름을 골라야 보임 */
     const mine = personal.map(x => { const host = document.createElement('div'); host.innerHTML = ticketFor(x.card, x.name, x.person); const t = host.querySelector('.tk3d'); return t && IB._t[t.dataset.tid]; }).filter(Boolean);
@@ -372,7 +376,8 @@ main.wrap>section{margin-block:24px}
     const button = ev.target.closest('button');
     if (!button || !R) return;
     const i = Number(button.dataset.i);
-    if (activePick != null) { if (i !== activePick) IB.toast('이 브라우저에서는 한 번만 고를 수 있어요'); return; }
+    if (activePick != null && IB.mePick.lock) { if (i !== activePick) IB.toast('이 브라우저에서는 한 번만 고를 수 있어요'); return; }
+    if (i === activePick) return;
     activePick = i; IB.mePick.set(meKey(), i);
     renderMine(true);
     if (window.ibTrack) ibTrack('pick_me');

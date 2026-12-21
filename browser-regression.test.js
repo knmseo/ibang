@@ -161,6 +161,7 @@ async function verify(browser,base,width,archive){
   await statsToEnd(page);await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#whoPick button').first().waitFor({state:'attached'});
+  await skipAw(page);
   assert.equal(new URL(page.url()).hash,'');
   assert.equal(await page.locator('#whoPick button').count(),3);
   /* 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간: 겉면은 지어 준 방 이름 */
@@ -188,10 +189,13 @@ async function verify(browser,base,width,archive){
   await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.equal(await page.locator('#whoOv').isVisible(),false);
   assert.equal(await page.locator('#mine [data-ib-box]').count(),1);
-  /* 이 브라우저에서는 한 번만: 다른 이름은 잠기고, 새로고침해도 내 인증서 그대로 */
-  assert.equal(await page.locator('#whoPick button').filter({hasText:'Fixture A'}).isDisabled(),true);
-  assert.equal(await page.locator('#meNote').isVisible(),true);
-  await page.reload();if(await page.locator('#pkSkip').isVisible()){await page.locator('#pkSkip').click();await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));}
+  /* 고른 이름 저장은 꺼 둠(IB.mePick.lock=false): 다른 이름으로 바꿀 수 있고, 새로고침하면 다시 고름 */
+  assert.equal(await page.locator('#whoPick button').filter({hasText:'Fixture A'}).isDisabled(),false);
+  assert.equal(await page.locator('#meNote').isVisible(),false);
+  await page.reload();await skipAw(page);if(await page.locator('#pkSkip').isVisible()){await page.locator('#pkSkip').click();await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));}
+  assert.equal(await page.locator('#mine [data-ib-box]').count(),0);
+  await page.evaluate(()=>{document.getElementById('whoOv').hidden=true;});
+  await page.locator('#meOpen').click();await page.locator('#whoOvList button').filter({hasText:'Fixture C'}).click();
   await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.doesNotMatch(await page.locator('#rep').textContent(),/Fixture A · Fixture B · Fixture C/); /* 톡방 이름 카드는 팩에 없음 */
   assert.ok(await page.locator('#me').evaluate(me=>!!(me.compareDocumentPosition(document.getElementById('rep'))&Node.DOCUMENT_POSITION_PRECEDING))); /* 칭호는 최고의 순간 아래 */
@@ -273,7 +277,7 @@ async function verify(browser,base,width,archive){
   assert.doesNotMatch(await page.locator('#packGrid').textContent(),/칭호 심의위원회/);
   await page.locator('#packWho button').filter({hasText:'Fixture C'}).click();
   await page.locator('#packMine .tk3d').first().waitFor();
-  assert.equal(await page.locator('#packWho button').filter({hasText:'Fixture A'}).isDisabled(),true);
+  assert.equal(await page.locator('#packWho button').filter({hasText:'Fixture A'}).isDisabled(),false); /* 저장 · 잠금 꺼 둠 */
   assert.equal(await page.locator('#packGrid .tk3d').count(),await page.evaluate(()=>new Set([...document.querySelectorAll('#packGrid .tk3d')].map(t=>t.textContent)).size));
 
   const long=await page.evaluate(()=>IB.certLink({
@@ -310,6 +314,8 @@ async function verify(browser,base,width,archive){
   console.log('Version check, upload, stats, certificates, links and server isolation passed at '+width+'px');
  }finally{await page.close();}
 }
+/* 시상식(전체 화면)이 처음에 자동으로 뜸: 검사에서는 건너뜀 */
+async function skipAw(page){await page.locator('#whoPick button').first().waitFor({state:'attached'});if(await page.locator('#awShow').isVisible())await page.locator('#awSkip').click();}
 async function verifyScenePack(browser,base,width){
  const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'allow',reducedMotion:'reduce'});
  const calls=[];
@@ -329,7 +335,7 @@ async function verifyScenePack(browser,base,width){
   assert.equal(new URL(page.url()).searchParams.get('writer'),null);
   await page.waitForFunction(()=>document.getElementById('stage').textContent.includes('심사 완료'));
   await statsToEnd(page);await page.locator('#go').click();
-  await page.waitForURL('**/certs.html?room=upload*');
+  await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
   for(let i=0;i<2;i++){
    if(i)await page.locator('#pkReplay').click();
    await page.getByRole('button',{name:'팩 열기',exact:true}).click();
@@ -345,7 +351,7 @@ async function verifyScenePack(browser,base,width){
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
   // Reloading keeps the quotes: they are stored with this device's analysis session, not handed over once.
-  await page.reload();
+  await page.reload();await skipAw(page);
   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
   await packTo(page,page.locator('.pk-info .ti-quotes .ibc-b').filter({hasText:'두 글자면 충분한 거였네'}));
   await page.locator('#pkSkip').click();
@@ -389,7 +395,7 @@ async function verifyLargeLocalScenes(browser,base){
   await page.locator('#uploadGo').click();
   await page.waitForURL('**/stats.html?room=upload*');
   await statsToEnd(page);await page.locator('#go').click();
-  await page.waitForURL('**/certs.html?room=upload*');
+  await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
   const owner=await page.evaluate(async()=>{
    const {snapshot}=await ChatStorage.read(ChatStorage.id());
    return snapshot.result.people.find(p=>p.evals.some(e=>e.s.id==='C11')).name;

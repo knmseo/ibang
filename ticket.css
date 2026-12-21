@@ -409,3 +409,8 @@
 .tk-burst i{position:absolute;width:9px;height:14px;border-radius:2px;opacity:0;animation:tkBurst 1.2s cubic-bezier(.15,.7,.3,1) both}
 @keyframes tkBurst{0%{opacity:1;transform:translate(0,0) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 60px)) rotate(var(--r))}}
 @media (prefers-reduced-motion:reduce){.tk-reveal .tk3d,.tk-reveal .tk3d::after,.tk-burst i{animation:none}}
+/* 글이 길면 그림이 줄어들고 글은 잘리지 않음 (12-21) */
+.tk-simple .tk-card>.tc-art{flex:0 1 auto;min-height:84px}
+.tk-simple .tk-card>:not(.tc-art){flex-shrink:0}
+.tk-simple .tc-gen svg{width:100%;height:100%}
+.tk-card .tc-name2{-webkit-line-clamp:3}
