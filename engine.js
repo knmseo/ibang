@@ -712,11 +712,14 @@
     if(!firstMessage)return [];
     const msgs=chat.msgs,P=chat.people,label={photo:'사진',emoticon:'이모티콘',video:'동영상',file:'파일',media:'미디어'};
     const clock=t=>{const m=((t%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
-    const start=msgs.indexOf(firstMessage),rows=start>=0?msgs.slice(start):[firstMessage,...msgs];
-    const out=[];
+    /* 파서가 따로 기억한 첫 메시지(room.firstMessage)는 목록의 같은 메시지와 다른 객체일 수 있음 → 같은 시각 · 사람 · 내용이면 한 번만 */
+    const key=m=>m.t+'|'+m.a+'|'+m.type+'|'+String(m.text??'').trim();
+    let start=msgs.indexOf(firstMessage);if(start<0){const k=key(firstMessage);start=msgs.findIndex(m=>key(m)===k);}
+    const rows=start>=0?msgs.slice(start):[firstMessage,...msgs.filter(m=>m.t>=firstMessage.t)];
+    const out=[],seen=new Set();
     for(const m of rows){
       if(out.length>=5)break;
-      if(!valid(m))continue;
+      if(!valid(m)||seen.has(key(m)))continue;seen.add(key(m));
       const text=m.type==='text'?Array.from(String(m.text).trim().replace(/\s+/g,' ')):null;
       out.push({who:m.name||P[m.a]||'',a:m.a,at:clock(m.t),text:text?(text.length>60?text.slice(0,60).join('')+'…':text.join('')):null,media:text?null:(label[m.type]||'미디어')});
     }

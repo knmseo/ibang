@@ -68,6 +68,18 @@
   }
   /* 꺾은선: series [{name, v:[…|null], on}]
      o {h, min, max, x:[{i,label}], zero, area, marks:[{s,i,cls}], tags:'end'|'peak', padR(오른쪽 이름 자리 %)} */
+  /* 부드러운 곡선: 단조 3차 보간(Fritsch–Carlson). 점을 지나되 꼭대기 · 바닥을 넘어 출렁이지 않음 */
+  function smooth(sg) {
+    if (sg.length < 3) return sg.map(function (p, j) { return (j ? 'L' : 'M') + r1(p.x) + ' ' + r1(p.y); }).join('');
+    var n = sg.length, dx = [], sl = [], m = [];
+    for (var i = 0; i < n - 1; i++) { dx[i] = sg[i + 1].x - sg[i].x || 1e-6; sl[i] = (sg[i + 1].y - sg[i].y) / dx[i]; }
+    m[0] = sl[0]; m[n - 1] = sl[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = sl[i - 1] * sl[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / sl[i - 1] + (dx[i] + 2 * dx[i - 1]) / sl[i]);
+    var d = 'M' + r1(sg[0].x) + ' ' + r1(sg[0].y);
+    for (i = 0; i < n - 1; i++) d += 'C' + r1(sg[i].x + dx[i] / 3) + ' ' + r1(sg[i].y + m[i] * dx[i] / 3) + ' ' + r1(sg[i + 1].x - dx[i] / 3) + ' ' + r1(sg[i + 1].y - m[i + 1] * dx[i] / 3) + ' ' + r1(sg[i + 1].x) + ' ' + r1(sg[i + 1].y);
+    return d;
+  }
+  var LID = 0;
   function line(series, o) {
     o = o || {};
     var n = Math.max.apply(null, series.map(function (s) { return s.v.length; })), all = [];
@@ -75,7 +87,7 @@
     var min = o.min != null ? o.min : Math.min.apply(null, all), max = o.max != null ? o.max : Math.max.apply(null, all);
     if (max === min) max = min + 1;
     var h = o.h || 132, padR = o.padR || 0, X = function (i) { return n > 1 ? i / (n - 1) * (100 - padR) : (100 - padR) / 2; }, Y = function (v) { return 8 + (1 - (v - min) / (max - min)) * 84; };
-    var paths = '', dots = '', tags = [], order = series.map(function (s, k) { return k; }).sort(function (a, b) { return (series[a].on ? 1 : 0) - (series[b].on ? 1 : 0); });
+    var paths = '', dots = '', tags = [], onD = [], id = ++LID, order = series.map(function (s, k) { return k; }).sort(function (a, b) { return (series[a].on ? 1 : 0) - (series[b].on ? 1 : 0); });
     var dot = function (p, cls) { return '<span class="vz-dot ' + cls + '" style="left:' + r1(p.x) + '%;top:' + r1(p.y) + '%;--d:' + Math.round(p.x * 12) + 'ms"></span>'; };
     if (o.zero != null) paths += '<path class="vz-zero" d="M0 ' + r1(Y(o.zero)) + 'H100"/>';
     order.forEach(function (k) {
@@ -84,9 +96,10 @@
       var pts = [].concat.apply([], segs);
       if (!pts.length) return;
       segs.forEach(function (sg) {
-        var d = sg.map(function (p, j) { return (j ? 'L' : 'M') + r1(p.x) + ' ' + r1(p.y); }).join('');
-        if (o.area && sg.length > 1) { var z = r1(Y(o.zero != null ? o.zero : min)); paths += '<path class="vz-area" d="' + d + 'L' + r1(sg[sg.length - 1].x) + ' ' + z + 'L' + r1(sg[0].x) + ' ' + z + 'Z"/>'; }
-        if (sg.length > 1) paths += '<path class="' + (s.on ? 'on' : '') + '" d="' + d + '"/>';
+        var d = smooth(sg);
+        /* 강조 선 아래는 위에서 아래로 옅어지는 면(바닥까지) */
+        if ((o.area || s.on) && o.area !== false && sg.length > 1) paths += '<path class="vz-area" fill="url(#vzg' + id + ')" d="' + d + 'L' + r1(sg[sg.length - 1].x) + ' 100L' + r1(sg[0].x) + ' 100Z"/>';
+        if (sg.length > 1) { paths += '<path class="' + (s.on ? 'on' : '') + '" d="' + d + '"/>'; if (s.on) onD.push(d); }
       });
       var at = o.tags === 'peak' ? pts.reduce(function (a, b) { return b.v > a.v ? b : a; }) : pts[pts.length - 1];
       if (o.tags || pts.length === 1) dots += dot(at, s.on ? 'on' : '');
@@ -102,8 +115,19 @@
       return '<span class="vz-tag vz-t' + side + (t.on ? ' on' : '') + '" style="left:' + r1(t.x) + '%;top:' + Math.round(t.y) + 'px;--d:' + Math.round(t.x * 12) + 'ms">' + esc(t.t) + '</span>';
     }).join('');
     var xs = (o.x || []).map(function (t) { return '<span style="left:' + r1(X(t.i)) + '%">' + esc(t.label) + '</span>'; }).join('');
+    /* 강조 기둥(o.focus {i, s, top, value, bottom}): 그 지점에 세로 띠, 띠 안의 선은 글자색, 점은 고리 */
+    var col = '', defs = '<defs><linearGradient id="vzg' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--vz);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--vz);stop-opacity:0"/></linearGradient>';
+    if (o.focus && series[o.focus.s || 0].v[o.focus.i] != null) {
+      var fx = X(o.focus.i), fy = Y(series[o.focus.s || 0].v[o.focus.i]), fw = Math.max(11, Math.min(18, 100 / Math.max(1, n) * 1.4));
+      var cx = clamp(fx, fw / 2, 100 - fw / 2); /* 끝 점이면 기둥을 안쪽으로 붙임 */
+      defs += '<clipPath id="vzc' + id + '"><rect x="' + r1(cx - fw / 2) + '" y="-10" width="' + r1(fw) + '" height="120"/></clipPath>';
+      paths += onD.map(function (d) { return '<path class="vz-in" clip-path="url(#vzc' + id + ')" d="' + d + '"/>'; }).join('');
+      dots += '<span class="vz-dot vz-fdot" style="left:' + r1(fx) + '%;top:' + r1(fy) + '%;--d:' + Math.round(fx * 12) + 'ms"></span>';
+      col = '<div class="vz-col1 ' + (fy < 50 ? 'lo' : 'hi') + '" style="left:' + r1(cx) + '%;width:' + r1(fw) + '%;--d:' + Math.round(fx * 12) + 'ms"><small>' + esc(o.focus.top || '') + '</small><b>' + esc(o.focus.value || '') + '</b><small>' + esc(o.focus.bottom || '') + '</small></div>'; /* 글자는 점과 먼 쪽(위 · 아래)에 모음 */
+    }
+    defs += '</defs>';
     var side = o.side ? '<div class="vz-side" aria-hidden="true"><span>' + o.side[0] + '</span><span>' + o.side[1] + '</span></div>' : '';
-    return box('vz-line' + (side ? ' has-side' : ''), side + '<div class="vz-plot" style="height:' + h + 'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + paths + '</svg>' + dots + tagHtml + '</div>' + (xs ? '<div class="vz-x">' + xs + '</div>' : ''), o.label);
+    return box('vz-line' + (side ? ' has-side' : ''), side + '<div class="vz-plot" style="height:' + h + 'px">' + col + '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + defs + paths + '</svg>' + dots + tagHtml + '</div>' + (xs ? '<div class="vz-x">' + xs + '</div>' : ''), o.label);
   }
   /* 진행 막대: share 0–100, o {head:[왼, 오], a, b, ticks:[{at, label}]} */
   function meter(share, o) {

@@ -260,11 +260,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261221-cl1"></script>
+<script src="engine.js?v=20261221-op1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
-<link rel="stylesheet" href="statviz.css?v=20261221-bk1">
-<script src="statviz.js?v=20261221-bk1"></script>
+<link rel="stylesheet" href="statviz.css?v=20261221-ln1">
+<script src="statviz.js?v=20261221-ln1"></script>
 <script src="capture.js?v=20261220-me1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
 <script src="stats-monetization.js?v=5"></script>
@@ -463,7 +463,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       case 'callNames':{const x=c.changes[0],moved=x.closer>0&&x.from!==x.to;return title('우리 방의 호칭 변화')+(moved?'<div class="big big-date">'+esc(x.from)+' → '+esc(x.to)+'</div>'+p(x.speaker+' → '+x.target+' · '+x.fromMonth+'월 → '+x.toMonth+'월'):'<div class="big big-date">'+esc(x.top)+'</div>'+p(x.speaker+'이 '+x.target+'을 가장 많이 부른 말 · '+fmt(x.uses)+'번'))+
         (c.changes.length>1?'<ol class="rec">'+c.changes.slice(1,5).map(y=>'<li><b>'+esc(y.from!==y.to?y.from+' → '+y.to:y.top)+'</b><span>'+esc(y.speaker)+' → '+esc(y.target)+'</span><em>'+fmt(y.uses)+'번</em></li>').join('')+'</ol>':'');}
       case 'mood':{const ln=c.line,mx=Math.max(...ln.filter(v=>v!=null).map(Math.abs),.5);
-        return title('우리 방의 기분 그래프')+'<div class="big big-date">'+c.best+'월이 가장 즐거웠어요</div>'+V.line([{name:'기분',v:ln,on:true}],{min:-mx,max:mx,zero:0,area:true,h:110,side:['😊','😢'],marks:[{i:c.best-1,cls:'on'},{i:c.worst-1,cls:'lo'}],x:[1,3,5,7,9,11].map(m=>({i:m-1,label:m+'월'})),label:'달마다 기분'})+p(c.worst+'월이 가장 힘들었어요'+(c.why?' · '+c.why:''));}
+        return title('우리 방의 기분 그래프')+'<div class="big big-date">'+c.best+'월이 가장 즐거웠어요</div>'+V.line([{name:'기분',v:ln,on:true}],{min:-mx,max:mx,zero:0,area:true,h:132,side:['😊','😢'],marks:[{i:c.worst-1,cls:'lo'}],focus:{i:c.best-1,top:'최고',value:c.best+'월',bottom:'😊'},x:[1,3,5,7,9,11].map(m=>({i:m-1,label:m+'월'})),label:'달마다 기분'})+p(c.worst+'월이 가장 힘들었어요'+(c.why?' · '+c.why:''));}
       case 'meetups':{const mx=Math.max(1,...c.byMonth);return title('우리 방의 만남')+big('약 '+fmt(c.count)+'번')+V.cols(c.byMonth.map((v,i)=>({label:i+1,v,title:(i+1)+'월 '+v+'번'})),{units:true,h:Math.max(30,mx*15),label:'달마다 만난 횟수'})+(c.longestGap?p('가장 오래 못 만난 기간 '+fmt(c.longestGap)+'일'):'')+'<p class="est">평소보다 아주 긴 낮 공백으로 추정</p>';}
       case 'quote':return title('2026 가장 웃긴 대화')+'<ul class="qt">'+c.lines.map(l=>'<li><b>'+esc(l.who)+'</b><span>'+esc(l.text)+'</span></li>').join('')+'</ul>'+p(c.title+' · '+c.name);
       case 'shortLong':return title('우리 방의 단답과 장문')+big(pct(c.short)+' / '+pct(c.long));
