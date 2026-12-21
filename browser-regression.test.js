@@ -349,11 +349,11 @@ async function verifyScenePack(browser,base,width){
    if(i)await page.locator('#pkReplay').click();
    await page.getByRole('button',{name:'팩 열기',exact:true}).click();
    const info=page.locator('.pk-info');
-   await packTo(page,info.locator('[data-recap-chart="C01"]').getByText('두 글자 결재 과정'));
+   await packTo(page,info.locator('.ti-title').getByText('두 글자 속기사상',{exact:true}));
    assert.match(await info.locator('.ti-who').textContent(),/^Fixture Chat B/);
-   assert.equal(await info.locator('.ti-title').textContent(),'두 글자 속기사상');
-   assert.ok(await info.locator('.recap-scene-metrics').isVisible());
-   assert.match(await info.textContent(),/2026-07-01/);
+   /* 12-21: 장면 카드 정보판은 한 줄 · 실제 대화만 (흐름 상자 · 장면 숫자 · 날짜 · 판단기준 없음) */
+   assert.equal(await info.locator('[data-recap-chart], .recap-scene-metrics, .ti-crit').count(),0);
+   assert.doesNotMatch(await info.textContent(),/판단기준|내보내기 파일에서 확인한 기록/);
    assert.match(await info.locator('.ti-quotes .ibc-b').allTextContents().then(values=>values.join(' ')),/두 글자면 충분한 거였네/);
    assert.equal(await info.locator('.ti-quotes .ibc-name').filter({hasText:'Fixture Chat A'}).count()>0,true);
    await page.locator('#pkSkip').click();
@@ -412,8 +412,8 @@ async function verifyLargeLocalScenes(browser,base){
   assert.ok(owner);
   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
   await page.locator('.pk-review .pk-info .ti-title').waitFor();
-  const chart=page.locator('.pk-info [data-recap-chart="C11"]');
-  await packTo(page,chart.getByText('도착부터 발견까지'));
+  await packTo(page,page.locator('.pk-info .ti-quotes .ibc-b').getByText('드디어 너 찾았다',{exact:true}));
+  assert.equal(await page.locator('.pk-info [data-recap-chart]').count(),0); /* 장면 카드는 흐름 상자 없음 */
   assert.deepEqual(await page.locator('.pk-info .ti-quotes .ibc-b').allTextContents(),['도착했어!','어딘데?','드디어 너 찾았다']);
   assert.match(await page.locator('.pk-info .ti-copy').textContent(),/어딘데\?.*드디어 너 찾았다/);
   await page.locator('#pkSkip').click();
