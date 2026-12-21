@@ -615,7 +615,7 @@
     const winner=periodRows[0],periodLabel=winner?dateFull(winner[0]*1440):'기록 없음';
     const fixed=[
       {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:firstMessage?.type||'text',firstName:firstMessage?(firstMessage.name||P[firstMessage.a]):null,estimated:true,messages:openingMessages(chat,firstMessage,validOpening)},
-      {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars,monthLabel:monthTop?monthTop[0]+'월':'',monthChars:monthTop?.[1]||0,weekday:winner?'일월화수목금토'[dayInfo(winner[0]).wd]:'',monthlyChars:Array.from({length:12},(_,i)=>months.get(i+1)||0),around:period==='day'&&winner?[-3,-2,-1,0,1,2,3].map(k=>{const di=dayInfo(winner[0]+k);return {label:di.mo+'/'+di.da,chars:days.get(winner[0]+k)||0,on:k===0};}):null},
+      {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars,monthLabel:monthTop?monthTop[0]+'월':'',monthChars:monthTop?.[1]||0,weekday:winner?'일월화수목금토'[dayInfo(winner[0]).wd]:'',monthlyChars:Array.from({length:12},(_,i)=>months.get(i+1)||0),around:period==='day'&&winner?aroundDays(days,winner[0],dayInfo):null},
       {kind:'total',total:n,people:N}
     ];
     const pool=[];
@@ -669,6 +669,13 @@
     return {fixed,pool};
   }
   /* 첫 메시지부터 다섯 개: 통계 화면에서만 쓰고, 저장 · 공유 · 스냅샷에는 넣지 않음 */
+  /* 최다 활동일 전후 29일(4주): 대화 기간 안에서만, 끝에 가까우면 창을 옮김. 이름표는 그날과 7일 간격만 */
+  function aroundDays(days,peak,dayInfo){
+    const ks=[...days.keys()],lo=Math.min(...ks),hi=Math.max(...ks),W=29;
+    let a=Math.max(lo,peak-14);const b=Math.min(hi,a+W-1);a=Math.max(lo,b-W+1);
+    const out=[];for(let d=a;d<=b;d++){const di=dayInfo(d),k=d-peak;out.push({label:k%7===0?di.mo+'/'+di.da:'',date:di.mo+'/'+di.da,chars:days.get(d)||0,on:k===0});}
+    return out;
+  }
   function openingMessages(chat,firstMessage,valid){
     if(!firstMessage)return [];
     const msgs=chat.msgs,P=chat.people,label={photo:'사진',emoticon:'이모티콘',video:'동영상',file:'파일',media:'미디어'};
@@ -817,7 +824,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=52;
+  const SNAPSHOT_VERSION=53;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
