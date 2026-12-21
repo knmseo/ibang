@@ -1,0 +1,152 @@
+{
+ "index-ko@1280": {
+  "text": "09d62ff2a191e7ab",
+  "svg": "ed613ea199e3cfcd",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "index-en@1280": {
+  "text": "f860273a23bb1679",
+  "svg": "44acaa174185072e",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "how@1280": {
+  "text": "81c7fbfa3151f4b0",
+  "svg": "521919a6810e3343",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "inside@1280": {
+  "text": "29c19562fb888bd6",
+  "svg": "5e1c9e22305134a9",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "privacy@1280": {
+  "text": "018d558bf65ded6c",
+  "svg": "245c7e35fb896229",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "terms@1280": {
+  "text": "67d5102eb3ff93e8",
+  "svg": "245c7e35fb896229",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "guide@1280": {
+  "text": "84041844ed2ea0e9",
+  "svg": "7c363e46b71d2975",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "guide-kakao@1280": {
+  "text": "6606667f0ee15549",
+  "svg": "7c363e46b71d2975",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "stats-group@1280": {
+  "text": "9eade6c56d008ea5",
+  "svg": "247cfe4c457c56f8",
+  "counts": "{\"card\":27,\"box\":0,\"canvas\":0}"
+ },
+ "stats-duo@1280": {
+  "text": "c969d90293a743b6",
+  "svg": "4c86047eb76a6352",
+  "counts": "{\"card\":24,\"box\":0,\"canvas\":0}"
+ },
+ "certs-group@1280": {
+  "text": "d4701ab93fb385b2",
+  "svg": "6b4934bdf2c1416c",
+  "counts": "{\"card\":0,\"box\":5,\"canvas\":0}"
+ },
+ "certs-group-me@1280": {
+  "text": "f9e10fd5af20bafe",
+  "svg": "dd735a628fba7c47",
+  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
+ },
+ "certs-duo@1280": {
+  "text": "6488d1d70d98aaa8",
+  "svg": "0646739c086d8ad6",
+  "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
+ },
+ "lab@1280": {
+  "text": "03d9eb71b87102d9",
+  "svg": "191112b4d5b067fc",
+  "counts": "{\"card\":0,\"box\":1,\"canvas\":0}"
+ },
+ "lab-pack@1280": {
+  "text": "36947be0800327c5",
+  "svg": "e280a9d72f58b0d6",
+  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
+ },
+ "index-ko@390": {
+  "text": "2a5e948703d69c54",
+  "svg": "ef3cd0ccc1fcc264",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "index-en@390": {
+  "text": "aeec71d537f36872",
+  "svg": "09b6998d6d0f6370",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "how@390": {
+  "text": "24cd523bd2a2f2b3",
+  "svg": "521919a6810e3343",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "inside@390": {
+  "text": "ad8362ecc4a0386b",
+  "svg": "5e1c9e22305134a9",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "privacy@390": {
+  "text": "018d558bf65ded6c",
+  "svg": "245c7e35fb896229",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "terms@390": {
+  "text": "67d5102eb3ff93e8",
+  "svg": "245c7e35fb896229",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "guide@390": {
+  "text": "84041844ed2ea0e9",
+  "svg": "7c363e46b71d2975",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "guide-kakao@390": {
+  "text": "6606667f0ee15549",
+  "svg": "7c363e46b71d2975",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
+ },
+ "stats-group@390": {
+  "text": "9eade6c56d008ea5",
+  "svg": "247cfe4c457c56f8",
+  "counts": "{\"card\":27,\"box\":0,\"canvas\":0}"
+ },
+ "stats-duo@390": {
+  "text": "c969d90293a743b6",
+  "svg": "4c86047eb76a6352",
+  "counts": "{\"card\":24,\"box\":0,\"canvas\":0}"
+ },
+ "certs-group@390": {
+  "text": "7149d5e0fea2bc79",
+  "svg": "93b90fc6d807d588",
+  "counts": "{\"card\":0,\"box\":5,\"canvas\":0}"
+ },
+ "certs-group-me@390": {
+  "text": "f9e10fd5af20bafe",
+  "svg": "dd735a628fba7c47",
+  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
+ },
+ "certs-duo@390": {
+  "text": "59fdefde57212151",
+  "svg": "0646739c086d8ad6",
+  "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
+ },
+ "lab@390": {
+  "text": "03d9eb71b87102d9",
+  "svg": "191112b4d5b067fc",
+  "counts": "{\"card\":0,\"box\":1,\"canvas\":0}"
+ },
+ "lab-pack@390": {
+  "text": "0b00238011c406db",
+  "svg": "e280a9d72f58b0d6",
+  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
+ }
+}
