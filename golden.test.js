@@ -26,11 +26,9 @@ function pipeline(chat){
  const db={serials:{},counter:38411};
  const computed=E.compute(chat),cards=E.statsCards(chat,computed);
  const result=E.runRecap(chat,TD,db,{computed,deadline:Infinity,withQuotes:true});
- const extra=E.funnyQuote?E.funnyQuote(result,result.quotes):null;
- const shown=E.insertStat?E.insertStat(cards,extra):cards;
  const snapshot=E.snapshot(result,cards);
  const issued=result.people.map((p,i)=>E.issuePerson(result,TD,db,i));
- return {cards:shown,snapshot,issued,quotes:result.quotes||null,citations:result.citations||null,battle:result.battle||null,db};
+ return {cards,snapshot,issued,quotes:result.quotes||null,citations:result.citations||null,battle:result.battle||null,db};
 }
 
 const cases={};

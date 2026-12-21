@@ -150,12 +150,6 @@
       return { title: p[1] || '', cards: p[2].filter(ok).map(fromV2), personal: Array.isArray(p[3]) ? p[3].filter(ok).map(fromV2) : [], id: id.toString(36) };
     }).catch(function () { return null; });
   };
-    /* lock: true면 브라우저에 저장하고 다른 이름을 잠금. 지금은 꺼 둠(Hans 12-21): 이 페이지 안에서만 기억하고 언제든 바꿀 수 있음 */
-  IB.mePick = {
-    lock: false, mem: {},
-    get: function (key) { if (!this.lock) return key in this.mem ? this.mem[key] : null; try { var v = localStorage.getItem('ibang-me:' + key); return v == null ? null : v; } catch (e) { return null; } },
-    set: function (key, v) { this.mem[key] = String(v); if (!this.lock) return; try { localStorage.setItem('ibang-me:' + key, String(v)); } catch (e) {} }
-  };
   /* 팩 공유: 짧은 주소(1.5초 안에 되면) → 아니면 긴 주소 */
   IB.sharePack = function () {
     if (!IB.packLinkFor) return Promise.reject(new Error('no pack'));

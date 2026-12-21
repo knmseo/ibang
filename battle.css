@@ -9,8 +9,6 @@
 .bt-title{margin-top:16px}.bt-title h3{margin:0;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:36px;line-height:1.1}
 .bt-title p{margin:4px 0 0;font-size:13px;color:#BDBDBD}
 .bt-arena{position:relative;flex:1;min-height:330px;margin-top:18px}
-.bt-line{margin:14px 0 0;font-size:15px;font-weight:700;opacity:0;transform:translateY(6px);transition:opacity .4s 1.7s,transform .4s 1.7s}
-.go .bt-line{opacity:1;transform:none}
 /* 숫자 경쟁 · 막대 */
 .bt-race{display:grid;grid-template-columns:1fr 1fr;gap:22px;height:330px;border-bottom:2.5px solid #272727}
 .bt-col{display:flex;flex-direction:column;align-items:center;gap:10px;transition:opacity .35s 1.65s}
@@ -49,9 +47,6 @@
 .bt-split{display:flex;height:10px;border-radius:5px;overflow:hidden;border:1.5px solid #272727;background:var(--b)}
 .bt-split i.a{display:block;height:100%;width:50%;background:var(--a);transition:width 1.2s cubic-bezier(.2,.7,.2,1) .3s}
 .go .bt-split i.a{width:var(--w)}
-.bt-vals{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;text-align:center}
-.bt-vals em{display:block;font-style:normal;font-family:'Unbounded',sans-serif;font-weight:800;font-size:26px}
-.bt-vals .a em{color:var(--al)}.bt-vals .b em{color:var(--bl)}.bt-vals small{color:#9A9A9A;font-size:12px}
 .bt-skipped{height:100%;min-height:300px;display:grid;place-items:center;text-align:center;color:#8A8A8A;font-size:16px;font-weight:700;line-height:1.6;border:1.5px dashed #333;border-radius:16px}
 /* VS */
 .bt-vs{position:relative;flex:1;min-height:440px;margin-top:16px;border:2.5px solid #272727;border-radius:18px;overflow:hidden}
@@ -68,7 +63,6 @@
 .bt-vsb{position:absolute;left:50%;top:50%;padding:6px 22px 10px;background:#FFE45C;color:#272727;border:3px solid #272727;box-shadow:6px 6px 0 #272727;font-family:'Unbounded',sans-serif;font-weight:800;font-size:54px;letter-spacing:-2px;opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2.4)}
 .go .bt-vsb{animation:btVs .45s cubic-bezier(.2,.8,.2,1) .7s forwards}
 @keyframes btVs{70%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(.9)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
-.bt-hint{margin:14px 0 0;text-align:center;font-size:12px;color:#9A9A9A}
 /* 최종 */
 .bt-final{text-align:center;margin-top:14px}
 .bt-big{font-family:'Unbounded',sans-serif;font-weight:800;font-size:64px;letter-spacing:-2px;line-height:1}

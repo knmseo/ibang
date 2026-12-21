@@ -263,6 +263,6 @@
     for (const [f, S] of Object.entries(CORES)) { const deg = DEGREE[f].reduce((a, d) => a + d[1].length, 0); for (const s of Object.values(S)) cards += L(s).length * deg * OPEN[f].length * (CLOSE['*'].length + CLOSE[f].length); }
     return { ...REPORT.count(), trivia: TRIVIA.count(), cores: cores.size, names: shapes.reduce((a, [, S]) => a + Object.values(S).reduce((b, s) => b + L(s).length, 0), 0) + named, lines: lines.size, cards };
   }
-  const api = { proven, conceptName: REPORT.conceptName, write, names, tierOf, josa, fill, code, fnv, count, groupOf: t => GROUP[t] || '', DEGREE, CAUGHT, CORES, OPEN, CLOSE };
+  const api = { proven, conceptName: REPORT.conceptName, write, names, tierOf, josa, fill, code, fnv, count, groupOf: t => GROUP[t] || '', DEGREE, CORES, OPEN, CLOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.IssueText = api;
 })(typeof self !== 'undefined' ? self : globalThis);

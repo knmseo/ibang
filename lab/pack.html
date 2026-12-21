@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex,nofollow">
 <title>팩 열기 미리보기 · 카드 디자인 실험실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../common.css?v=20261217-cls1">
-<link rel="stylesheet" href="../ticket.css?v=20261220-me1">
-<link rel="stylesheet" href="../card-fx.css?v=1">
-<link rel="stylesheet" href="lab.css?v=28">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../common.css?v=b6fc942d">
+<link rel="stylesheet" href="../ticket.css?v=a03288ef">
+<link rel="stylesheet" href="../card-fx.css?v=5aa791c9">
+<link rel="stylesheet" href="lab.css?v=c77a99ea">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
    PICTURE 대표 인증서 티켓 한 장. COLOUR 코발트 띠 + 흰 바탕, 주황은 행동 버튼, 노랑은 강조. TYPE Noto Sans KR 900 제목, Unbounded 숫자.
@@ -27,24 +27,17 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 </style>
 <style>
 /* User-requested layout; reuse the existing ticket styling. */
-.issuer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
-.issuer-grid .it{min-width:0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
-.issuer-grid .it button{margin-top:auto}
 main.wrap>section{margin-block:24px}
-@media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* 기관 로고 정사각형이 곧 신청 버튼 */
-.issuer-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px}
 .iss{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:0;padding:18px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:14px;font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}
 .iss .ib-badge{margin-bottom:8px;transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
 .iss:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
 .iss:hover .ib-badge{transform:rotate(-6deg) scale(1.06)}
 .iss:active{transform:none;box-shadow:none}
-.iss-n{font-weight:900;font-size:16px;letter-spacing:-.4px}
-.iss-t{font-size:12.5px;line-height:1.5;color:var(--sub)}
-.iss-s{margin-top:auto;padding-top:6px;font-size:12px;font-weight:700;color:var(--orange)}
-.iss.done{border-color:var(--line)}.iss.done .iss-s{color:var(--ok)}
+.iss.done{border-color:var(--line)}
 .iss.sel{box-shadow:4px 4px 0 var(--orange)}
-@media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.iss{padding:14px}.iss .ib-badge{width:52px!important;height:52px!important}.iss-t{display:none}}
+@media(max-width:620px){.iss{padding:14px}.iss .ib-badge{width:52px!important;height:52px!important}}
 </style>
 <style>
 .top{background:var(--cobalt);color:#fff;padding:28px 0 26px}
@@ -71,9 +64,6 @@ main.wrap>section{margin-block:24px}
 .combo{background:var(--yellow);color:#272727;border:2px solid #000;padding:10px 16px}
 .combo small{display:block;font-size:12px;font-weight:700}.combo b{font-weight:900;font-size:24px}
 .rounds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.rd{border:1px solid #333;padding:8px 10px;font-size:13px;min-width:120px}
-.rd b{display:block;font-size:12px;color:#aaa;font-weight:500}.rd.A{border-color:#8FA2FF}.rd.B{border-color:#FF8A5C}
-.rd .w{font-weight:900}
 </style>
 <style>
 .people{display:flex;gap:8px;overflow-x:auto;padding:22px 0 6px}
@@ -82,7 +72,6 @@ main.wrap>section{margin-block:24px}
 .people small{font-weight:400;opacity:.7;margin-left:6px}
 .main{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding:18px 0 32px;align-items:start}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
-.lbl{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 10px}
 .why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
 </style>
 <style>
@@ -95,15 +84,12 @@ main.wrap>section{margin-block:24px}
 <style>
 .it{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:10px}
 .it .h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
-.chip{font-size:12px;font-weight:700;padding:2px 8px;border:1.5px solid currentColor;border-radius:999px;white-space:nowrap}
 .it .t{font-weight:900;font-size:17px}
 .it .m{font-size:13px;color:var(--sub);margin-top:4px}
 .it .r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
 .it button{background:var(--orange);color:#272727;border:2px solid #272727;font-weight:900;padding:0 14px;min-height:40px;font-size:14px}
 .it details{margin-top:8px;font-size:13px}.it summary{cursor:pointer;color:var(--sub);min-height:32px}
 .bar{height:8px;background:var(--line);margin-top:6px;display:flex}.bar i{display:block;height:100%}
-.dbg{display:none;font-size:12px;color:var(--sub);margin-top:6px}
-body.debug .dbg{display:block}
 /* Uniform 340px ticket width; 374px outer cell includes padding and border. */
 .shared{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,374px),374px));gap:34px 14px;justify-content:start;align-items:start}
 /* Personal certificates stay in one row; only this region scrolls horizontally. */
@@ -125,10 +111,6 @@ body.debug .dbg{display:block}
 
 </style>
 <style>
-.dsec{display:none;border-top:1px solid var(--line);padding:28px 0 60px}
-body.debug .dsec{display:block}
-.dsec h2{margin:0 0 6px;font-size:24px;font-weight:900}
-.dsec p{color:var(--sub);font-size:14px;margin:0 0 14px;max-width:80ch}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card)}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -137,7 +119,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
 .pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pend span{font-size:12px;border:1px solid var(--line);padding:3px 8px;background:var(--card)}
 </style>
-<link rel="stylesheet" href="../certs-ui.css?v=20261213-replay1">
+<link rel="stylesheet" href="../certs-ui.css?v=3007a29c">
 </head>
 <body>
 <!-- 실험실 카드로 실제 인증서 페이지의 카드팩 흐름(../pack.js)을 그대로 돌려 보는 페이지 -->
@@ -154,19 +136,19 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   <section hidden><div class="shared" id="diagnoses"></div></section>
   <section hidden><div class="shared" id="personalExtras"></div></section>
 </main>
-<script src="../data.js?v=20261211-11a"></script>
-<script src="../common.js?v=20261216-chat1"></script>
-<script src="../card-fx.js?v=2"></script>
-<script src="../ticket.js?v=20261220-me1"></script>
-<script src="../capture.js?v=20261220-me1"></script>
-<script src="abstract-math.js?v=32"></script>
-  <script src="selected-geometry.js?v=32"></script>
-  <script src="keyword-shapes.js?v=31"></script>
-  <script src="colour.js?v=5"></script>
-  <script src="shape-pools.js?v=10"></script>
-  <script src="design.js?v=41"></script>
-  <script src="lab.js?v=44"></script>
-<script src="../pack.js?v=20261217-gather1"></script>
-<script src="lab-pack.js?v=5"></script>
+<script src="../data.js?v=0a2a6aa6"></script>
+<script src="../common.js?v=f6dbbfe6"></script>
+<script src="../card-fx.js?v=8b7d723b"></script>
+<script src="../ticket.js?v=7b8f9a8c"></script>
+<script src="../capture.js?v=c19b6f07"></script>
+<script src="abstract-math.js?v=0c33abb2"></script>
+  <script src="selected-geometry.js?v=d3b37b07"></script>
+  <script src="keyword-shapes.js?v=be4383e3"></script>
+  <script src="colour.js?v=1fe18d9b"></script>
+  <script src="shape-pools.js?v=d6450e5a"></script>
+  <script src="design.js?v=d7f5d4e0"></script>
+  <script src="lab.js?v=9e03e133"></script>
+<script src="../pack.js?v=3a879c9a"></script>
+<script src="lab-pack.js?v=0020ef86"></script>
 </body>
 </html>

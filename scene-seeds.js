@@ -90,7 +90,7 @@
 
     for (const [i, row] of rows.entries()) {
       if ((i & 511) === 0 && expired()) return { complete: false, candidates: [] };
-      const { day, time, actor, text } = row;
+      const { day, time, text } = row;
       const joined = SYSTEM_JOIN.exec(text);
       const left = SYSTEM_LEAVE.exec(text);
       if (joined) {

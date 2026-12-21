@@ -59,7 +59,7 @@
   const sure = (shape, topic, a, b) => { const r = SURE[shape], t = TOPRE.get(topic); return !!r && !!t && t.test(a) && (t.test(b) || shape === '조언') && r[0].test(a) && r[1].test(b) && !MAYBE.test(a) && !MAYBE.test(b); };
 
   const span = m => m < 60 ? Math.max(1, Math.round(m)) + '분' : m < DAY ? Math.round(m / 60) + '시간' : Math.round(m / DAY) + '일';
-  const dayOf = m => Math.floor(m.t / DAY), num = n => new Intl.NumberFormat('ko-KR').format(n);
+  const num = n => new Intl.NumberFormat('ko-KR').format(n);
   const dateLabel = m => { const d = new Date(BASE + m.t * 60000); return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일'; };
   const pad = n => String(n).padStart(2, '0');
   const stampOf = m => { const d = new Date(BASE + m.t * 60000 + (m.second || 0) * 1000); return pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()); };
@@ -259,7 +259,7 @@
       if (p) { v.pk = '‘' + p[0] + '’'; v.p1 = num(p[1][0]); v.p2 = num(p[1][1]); }
       return mode || p ? { mode, pk: !!p, v } : null;
     }
-    const lastKb = new Map(), VA = new Set(KB.violate.map(v => v[1]));
+    const lastKb = new Map();
     for (let i = 0; i < N; i++) {
       if ((i & 255) === 0 && late()) break;
       const x = M[i].x, a = M[i].a; if (!usable(i) || x.includes('?')) continue; const I = mine.get(a), ot = other(i);
@@ -392,6 +392,6 @@
     return cards;
   }
   const LABELS = { ...Object.fromEntries(Object.entries(GATHER ? GATHER.text.LABELS : {}).map(([k, v]) => ['moment:' + k, v])), 'moment:들킴': ['두 발언 사이', { setup: '첫 발언', payoff: '다음 발언' }], 'moment:상습': ['발언 달력', { setup: '첫 발언', reply: '중간 발언', payoff: '최근 발언' }], 'moment:잠수': ['부재 기록', { setup: '사라지기 전', payoff: '돌아온 첫마디', reaction: '이어서 한 말' }], 'moment:무시당함': ['요청과 그 주변', { setup: '첫 요청', reply: '다시 요청', payoff: '마지막 요청' }], 'moment:유행어': ['방 안 사용량', { setup: '사용 예', reply: '사용 예', payoff: '사용 예' }], 'moment:폭주': ['90분의 기록', { setup: '첫마디', payoff: '마지막 말' }] };
-  const api = { find, choose, issue, logits, labels: LABELS, text: TEXT, model: MODEL.v };
+  const api = { find, choose, issue, labels: LABELS, text: TEXT, model: MODEL.v };
   if (node) module.exports = api; else root.Moments = api;
 })(typeof self !== 'undefined' ? self : globalThis);

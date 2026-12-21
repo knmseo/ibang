@@ -41,7 +41,7 @@
   };
   const NAME = { 고칼로리: '고열량 음식', 비싼것: '큰 지출', 살: '체중 관리', 놀기: '놀이', 연락: '연락', SNS: 'SNS' };
   const KIND = {}; // 종류 안의 갈래마다 따로 쓰는 판단 (gather-text.js)
-  const api = { M, KNOW, NAME, KIND };
+  const api = { M, KIND };
   /* 하나의 카드 설명. 돌려주는 값: [{ h: 소제목, t: 글, q: 인용이 들어 있나 }] 와 쓴 문장 코드 */
   function write(m, seed, used, T) {
     const set = M[m.family], f = m.f || {}, v = Object.assign({}, m.vars, m.quotes, m.say), here = new Set(), codes = []; let turn = seed >>> 0;

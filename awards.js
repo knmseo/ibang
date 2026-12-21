@@ -15,7 +15,6 @@
   const pct = (a, b) => Math.round(100 * a / Math.max(1, b));
   const clock = tod => { const m = Math.round(((tod % DAY) + DAY) % DAY), h = Math.floor(m / 60), mi = m % 60; return (h < 6 ? '새벽 ' : h < 12 ? '오전 ' : h < 18 ? '오후 ' : '밤 ') + (h % 12 || 12) + ':' + String(mi).padStart(2, '0'); };
   const hourWord = tod => { const h = Math.floor((((tod % DAY) + DAY) % DAY) / 60); return (h < 6 ? '새벽 ' : h < 12 ? '아침 ' : '밤 ') + (h % 12 || 12) + '시'; };
-  const dur = m => m < 1 ? Math.max(1, Math.round(m * 60)) + '초' : m < 60 ? Math.round(m) + '분' : m < DAY ? Math.round(m / 60) + '시간' : Math.round(m / DAY) + '일';
 
   /* 이름 부르기: 세 글자 한국 이름은 성을 뺀 두 글자도 (민준아 · 민준이) */
   function nicks(name) {
@@ -341,6 +340,6 @@
     return { awards: out, titles };
   }
 
-  const api = { compute, issue, nicks, signatureTokens: tokens };
+  const api = { compute, issue};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Awards = api;
 })(typeof self !== 'undefined' ? self : this);

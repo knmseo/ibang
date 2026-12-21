@@ -299,6 +299,6 @@
     }
     return {assigned,rows};
   }
-  const api={catalog,analyze,assignRoom,memeCommon:COMMON,phraseKey,phraseAbbr,phraseParts};
+  const api={catalog,analyze,assignRoom,memeCommon:COMMON,phraseKey,phraseAbbr};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Recap=api;
 })(typeof self!=='undefined'?self:globalThis);
