@@ -394,8 +394,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   if(document.fonts)Promise.race([Promise.all(["800 48px 'Noto Sans KR'","700 15px 'Noto Sans KR'","500 14px 'Noto Sans KR'"].map(f=>document.fonts.load(f,sample))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>{fontsDone=true;ready();});
   function ready(){
     if(!rendered||!finished)return;
-    /* 분석 화면은 적어도 2초, 그중 신경망 단계도 적어도 1.2초 */
-    var now=performance.now(),wait=Math.max(NN_MIN-(now-progT0),nnPh2?nnPh2At+1200-now:300);
+    /* 분석 화면은 적어도 2초, 그중 신경망 단계도 적어도 1.5초 */
+    var now=performance.now(),wait=Math.max(NN_MIN-(now-progT0),nnPh2?nnPh2At+1500-now:300);
     if(!shown&&(wait>0||!nnPh2)){setTimeout(ready,Math.max(50,wait));return;}
     if(!shown&&!fontsDone)return;
     progDone=true;bar.style.transition='width .35s ease-out';
