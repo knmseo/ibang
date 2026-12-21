@@ -580,3 +580,4 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 ## 이름 고르기 없앰 (12-21 밤)
 - certs.html?view=me = 우리 방 칭호: 모든 사람의 칭호를 메시지 많은 순으로. 오버레이 · 이름 칩 · 저장 없음. 링크 페이지(certificate.html)도 #packMine에 모든 칭호.
 - [func] 짧은 공유 주소 v2(Hans: 최대한 짧게): `thisbang.com/#<코드 6자><열쇠 12자>`(base62). 내용은 deflate-raw로 압축 후 AES-GCM(열쇠는 PBKDF2 2만 번), 서버엔 암호문만 · 열쇠는 # 뒤에만. 팩도 압축돼 짧은 주소로(암호문 최대 16,000자). 첫 화면(index.html)이 18자 해시를 인증서 화면으로 넘김. 예전 `#t=` 주소도 계속 열림. Supabase: 함수 certificate-links(6자 코드 · 겹치면 다시 뽑음 · 허용 출처 thisbang.com + github.io), 이전 스크립트 20261221000100_short_links_v2.sql — 둘 다 대시보드에서 올려야 적용(그 전엔 예전처럼 긴 주소로 떨어짐).
+- [func] 정리 1단계 기준선: golden.test.js(샘플 두 방 + 카카오톡 글로 바꾼 두 방의 통계 카드 · 발급 · 인증서 · 대결 해시) · golden-browser.test.js(페이지 15개 × 1280/390의 글 · SVG · 카드 수 해시, 무작위 id는 순서대로 바꿔 비교). 정리 중엔 두 기준선이 그대로여야 함. 태그 baseline-2.0.50.

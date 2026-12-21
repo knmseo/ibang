@@ -6,9 +6,9 @@ const all=flags.has('--all'),sql=all||flags.has('--sql'),browser=all||flags.has(
 const checks=[
  ['test.js'],['parse.test.js'],['zip.test.js'],['folder.test.js'],['kakao-formats.test.js'],
  ['short-links.test.js',...(sql?['--sql']:[])],['issuance.test.js'],
- ['economics.test.js',...(sql?['--sql']:[])],['recap.test.js'],['moments.test.js'],['gather.test.js'],['scenes.test.js'],['site-pages.test.js'],['names.test.js'],['worker-version.test.js'],['members.test.js'],['scene-selector.test.js'],['scene-context.test.js']
+ ['economics.test.js',...(sql?['--sql']:[])],['recap.test.js'],['moments.test.js'],['gather.test.js'],['scenes.test.js'],['site-pages.test.js'],['names.test.js'],['worker-version.test.js'],['members.test.js'],['scene-selector.test.js'],['scene-context.test.js'],['golden.test.js']
 ];
-if(browser)checks.push(['android-share.test.js'],['browser-regression.test.js']);
+if(browser)checks.push(['android-share.test.js'],['browser-regression.test.js'],['golden-browser.test.js']);
 for(const check of checks){
  console.log('\n'+check.join(' '));
  const result=spawnSync(process.execPath,check,{cwd:__dirname,stdio:'inherit'});

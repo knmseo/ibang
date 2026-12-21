@@ -23,4 +23,5 @@
 - `node run-regressions.js`는 엔진, 파서, ZIP Worker, 장면 발급, 짧은 링크, 발급 원장 분리, 광고 집계를 검사합니다.
 - `node run-regressions.js --browser`는 Playwright와 Chromium이 필요합니다. 기본 실행 파일은 `/usr/bin/chromium`이며 `IBANG_CHROMIUM`으로 지정할 수 있습니다. 1280px/390px 흐름, 서버 호출 제한, Android 공유용 POST, 로컬 저장과 링크 폴백을 확인합니다.
 - `node run-regressions.js --sql`은 `@electric-sql/pglite`로 폐기 가능한 PostgreSQL 환경에서 마이그레이션, 권한, 쓰기 한도와 집계를 검증합니다.
+- `golden.test.js` · `golden-browser.test.js`는 정리 작업의 기준선입니다. 같은 샘플 대화의 통계 카드 · 발급 · 인증서와 페이지 15개(1280px · 390px)의 글 · 그림이 그대로인지 해시로 봅니다. 결과를 일부러 바꿨을 때만 `--write`로 다시 씁니다.
 - `node run-regressions.js --all`은 전체를 실행합니다.
