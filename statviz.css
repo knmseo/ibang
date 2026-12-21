@@ -1,8 +1,8 @@
 /* 이방뭐야 통계 인포그래픽 키트 (statviz.js 짝). 디자인 담당
    한 벌의 규칙: 데이터 색 --vz (밝은 패널은 글자색, 어두운 패널은 노랑) · 바탕 칸 --vz-trk · 강조 아닌 값은 45%
    막대 두께 10px 알약 · 칸 모서리 4px · 글자 11–12px 굵게 · 숫자 고정폭 · 움직임 곡선 하나 (--vz-e) */
-.card{--vz:#F4F1EA;--vz-trk:color-mix(in srgb,var(--ink,currentColor) 15%,transparent);--vz-dim:.45;--vz-e:cubic-bezier(.2,.8,.2,1);--vz-pop:cubic-bezier(.3,1.6,.55,1);--vz-b:.3s}
-.card.dk{--vz:#F4F1EA} /* 기본 강조 색: 글자색. 카드 색이 있으면 그 색(stats.html이 --vz로 줌) */
+.card{--vz:#4A86FF;--vz-trk:color-mix(in srgb,var(--ink,currentColor) 15%,transparent);--vz-dim:.45;--vz-e:cubic-bezier(.2,.8,.2,1);--vz-pop:cubic-bezier(.3,1.6,.55,1);--vz-b:.3s}
+.card.dk{--vz:#4A86FF} /* 기본 강조 색: 이방뭐야 파랑. 색 테두리 카드는 그 색(stats.html이 --vz로 줌) */
 .cf .vz{margin-top:18px;font-size:12px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
 .vz-cap{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:11.5px;font-weight:700;opacity:.75}
 .vz-cap span:last-child{text-align:right}

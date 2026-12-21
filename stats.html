@@ -223,6 +223,15 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .flip-btn::after{content:' →'!important}
 @media (prefers-reduced-motion:reduce){.dw-bg,.dw-p,.track>.card[data-kind]:not(.sk){transition:none}}
 .card[data-kind]{cursor:pointer}.card[data-kind] .op-chat{cursor:pointer}
+/* 색 테두리 카드(.cc): 고른 강조 색을 제목 · 큰 숫자 · 버튼 · 목록 번호 · 구분선 · 대화 상자 테두리에도 */
+.card.cc .cf .k{color:var(--vz)}
+.card.cc .cf .big{color:var(--vz)}
+.card.cc .save,.card.cc .flip-btn{background:color-mix(in srgb,var(--vz) 16%,transparent)!important;color:var(--vz)!important}
+.card.cc .save:hover,.card.cc .flip-btn:hover{background:color-mix(in srgb,var(--vz) 28%,transparent)!important}
+.card.cc .rec li::before,.card.cc .rec em{color:var(--vz)}
+.card.cc .rec li{border-bottom-color:color-mix(in srgb,var(--vz) 40%,transparent)}
+.card.cc .op-chat .ibc{border-color:color-mix(in srgb,var(--vz) 55%,transparent)}
+.card.cc .vz-cap span:last-child,.card.cc .smt{color:var(--vz)}
 </style>
 <style>
 /* 새 통계 (단골 단어 · 답장 속도 · 대화량 순위 · 웃긴 대화 · 히트맵) */
@@ -281,7 +290,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="engine.js?v=20261221-mm1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
-<link rel="stylesheet" href="statviz.css?v=20261221-nb1">
+<link rel="stylesheet" href="statviz.css?v=20261221-ac1">
 <script src="statviz.js?v=20261221-ln1"></script>
 <script src="capture.js?v=20261220-me1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
@@ -428,10 +437,10 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   var cards=[];
   function card(n,inner,kind){
     /* 카드는 모두 어두운 바탕 · 카드 색은 테두리(바탕과 사이를 띄운 선). 검정 칸 카드는 옅은 미색 테두리 */
-    /* 색 테두리 카드는 그 색이 강조 색(--vz). 회색 테두리 카드는 글자색(미색)이 강조 색: 파랑 강조는 쓰지 않음 */
-    var i=n%COL.length,dark=true,grey=COL[i]==='#1C1C1C',oc=grey?'rgba(244,241,234,.26)':COL[i],hl=grey?'#F4F1EA':COL[i];
+    /* 기본 강조 색은 이방뭐야 파랑(회색 테두리 카드). 색 테두리 카드는 그 색이 '고른 강조 색'으로 카드 곳곳에 쓰임(.cc). 테두리 색에는 파랑이 없음 */
+    var i=n%COL.length,dark=true,grey=COL[i]==='#1C1C1C',oc=grey?'rgba(244,241,234,.26)':COL[i],hl=grey?'#4A86FF':COL[i];
     var save='<button class="save" type="button">사진 저장</button>';
-    cards.push('<article class="card'+(dark?' dk':'')+(SIZE[kind]?' '+SIZE[kind]:'')+'" data-i="'+n+'" data-kind="'+kind+'" style="--paper:#1C1C1C;--ink:#F4F1EA;--oc:'+oc+';--vz:'+hl+';background:#1C1C1C;color:#F4F1EA" aria-roledescription="카드"><div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div></article>');
+    cards.push('<article class="card'+(dark?' dk':'')+(grey?'':' cc')+(SIZE[kind]?' '+SIZE[kind]:'')+'" data-i="'+n+'" data-kind="'+kind+'" style="--paper:#1C1C1C;--ink:#F4F1EA;--oc:'+oc+';--vz:'+hl+';background:#1C1C1C;color:#F4F1EA" aria-roledescription="카드"><div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div></article>');
   }
   var mins=m=>m<1?'1분 안':m<60?Math.round(m)+'분':(Math.floor(m/60)+'시간'+(Math.round(m%60)?' '+Math.round(m%60)+'분':'')),one2=n=>(Math.round(n*10)/10).toLocaleString('ko-KR');
   var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=()=>'';
@@ -567,7 +576,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   /* 상세보기 패널: 하나를 만들어 두고 카드마다 내용 · 강조 색만 바꿔 씀. Esc · 바탕 누르기 · ✕로 닫고, 연 버튼으로 초점을 돌려줌 */
   var dw=document.createElement('div');dw.className='dw';dw.hidden=true;dw.innerHTML='<div class="dw-bg" data-close></div><aside class="dw-p" role="dialog" aria-modal="true" aria-label="상세보기"><button class="dw-x" type="button" data-close aria-label="닫기">✕</button><div class="dw-c"></div></aside>';document.body.appendChild(dw);
   var dwFrom=null,dwT=0;
-  function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];dw.querySelector('.dw-c').innerHTML=back(it);dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#F4F1EA');dw.hidden=false;document.documentElement.style.overflow='hidden';if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');});});dw.querySelector('.dw-x').focus({preventScroll:true});}
+  function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];dw.querySelector('.dw-c').innerHTML=back(it);dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#4A86FF');dw.hidden=false;document.documentElement.style.overflow='hidden';if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');});});dw.querySelector('.dw-x').focus({preventScroll:true});}
   function closeDetail(){if(dw.hidden)return;dw.classList.remove('open');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:380);}
   dw.addEventListener('click',function(e){if(e.target.closest('[data-close]'))closeDetail();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!dw.hidden)closeDetail();});
