@@ -1,4 +1,4 @@
-self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=2283d4cb','../core/storage.js?v=616e46ec','data.js?v=0a2a6aa6','awards.js?v=49e69903','engine-sample.js?v=4c8a54de','engine-stats.js?v=d9006171','engine-records.js?v=33963448','engine-battle.js?v=a9fd02b2','engine.js?v=6e294d40','../scenes/scene-seeds.js?v=3fdc7f65','../scenes/scene-selector.js?v=f81b1a5d','../scenes/scene-awards.js?v=8b34e987','../scenes/scene-bank.js?v=38148b93','../scenes/moment-rules.js?v=19b22368','../scenes/moment-model.js?v=5178497e','../scenes/trivia.js?v=1f599bdd','../scenes/one-liner.js?v=cf3c541f','../scenes/issue-report.js?v=5d2e5564','../scenes/gather-text.js?v=119f3e8d','../scenes/issue-text.js?v=2bbf36ad','../scenes/gather.js?v=ef4fb4c1','../scenes/moments.js?v=b33e510b','../scenes/recap.js?v=87535099');
+self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=2283d4cb','../core/storage.js?v=616e46ec','data.js?v=0a2a6aa6','awards.js?v=49e69903','engine-sample.js?v=4c8a54de','engine-stats.js?v=c1ce993f','engine-battle.js?v=a9fd02b2','engine.js?v=4ae8f79d','../scenes/scene-seeds.js?v=3fdc7f65','../scenes/scene-selector.js?v=f81b1a5d','../scenes/scene-awards.js?v=8b34e987','../scenes/scene-bank.js?v=38148b93','../scenes/moment-rules.js?v=19b22368','../scenes/moment-model.js?v=5178497e','../scenes/trivia.js?v=1f599bdd','../scenes/one-liner.js?v=cf3c541f','../scenes/issue-report.js?v=5d2e5564','../scenes/gather-text.js?v=119f3e8d','../scenes/issue-text.js?v=2bbf36ad','../scenes/gather.js?v=ef4fb4c1','../scenes/moments.js?v=b33e510b','../scenes/recap.js?v=87535099');
 
 self.onmessage=async({data})=>{
   try{
@@ -20,7 +20,8 @@ self.onmessage=async({data})=>{
     self.postMessage({stage:2});
     const stage=n=>{if(n>1)self.postMessage({stage:n});};
     const result=Engine.runRecap(chat,TD,data.db,{computed,deadline,stage,withQuotes:true});
-    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'?{snapshot:Engine.snapshot(result,cards)}:{}),
-      ...(data.key==='upload'&&result.quotes?{quotes:result.quotes,citations:result.citations}:{})});
+    /* 결과(스냅숏)와 인용은 샘플 방도 보냄: 통계 페이지 끝의 '최고의 순간' 카드를 그 자리에서 발급 */
+    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,snapshot:Engine.snapshot(result,cards),
+      ...(result.quotes?{quotes:result.quotes,citations:result.citations}:{})});
   }catch(e){self.postMessage({error:e.message||'심사 오류'});}
 };

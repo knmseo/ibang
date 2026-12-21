@@ -179,7 +179,7 @@
   const STATS={
     order:['chars','milestone','laugh','photos','talker','personRank','replySpeed','initiative','styleMatch','hours','mood','burst','drip','photoDay','percentile','continuous','meetups','word','memes','shortLong','longest','echo','silence','settlement','tagged','english'],
     on:{opening:true,peakPeriod:true,total:true,chars:true,laugh:true,photos:true,talker:true,hours:true,burst:true,drip:true,photoDay:true,percentile:true,continuous:true,
-      word:true,milestone:true,initiative:true,styleMatch:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,shortLong:true,longest:true,echo:true,silence:true,settlement:true,tagged:true,english:true,records:true}
+      word:true,milestone:true,initiative:true,styleMatch:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,shortLong:true,longest:true,echo:true,silence:true,settlement:true,tagged:true,english:true}
   };
   /* ---------- 복잡한 통계 (개편안 1–7). 모두 기기 안에서, 규칙과 셈으로 ---------- */
   const BOOKS=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */

@@ -36,7 +36,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 main.wrap>section{margin-block:24px}
 </style>
 <script src="assets/js/core/i18n-content.js?v=8ac52ee6"></script>
-<script src="assets/js/core/i18n.js?v=56b1ea2d"></script>
+<script src="assets/js/core/i18n.js?v=e21818b0"></script>
 </head>
 <body>
 
@@ -67,21 +67,14 @@ main.wrap>section{margin-block:24px}
 .combo small{display:block;font-size:12px;font-weight:700}.combo b{font-weight:900;font-size:24px}
 .rounds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 </style>
-<section class="battle" id="battle" hidden><div class="wrap" id="battleIn"></div></section>
 
-<link rel="stylesheet" href="assets/css/pages/certs.css?v=cf42e2bd">
+<link rel="stylesheet" href="assets/css/pages/certs.css?v=df6ad701">
 <main class="wrap">
-  <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
-  <section class="next-me" id="nextMe" hidden>
-    <a class="ps-btn nm-btn" id="nextMeLink" href="#">다음 · 우리 방 칭호 보기 →</a>
-    <p class="ps-note">이 방에서 각자 어떻게 불리는지 알려 드려요</p>
-  </section>
   <section class="pack-share" id="packShare" hidden>
     <button type="button" class="ps-btn" id="packLink">팩 전체 링크 공유</button>
-    <p class="ps-note">최고의 순간과 모든 사람의 인증서가 링크 하나에 담겨요</p>
+    <p class="ps-note">최고의 순간과 모든 사람의 칭호가 링크 하나에 담겨요</p>
   </section>
   <section class="me" id="me" aria-labelledby="meLbl" hidden>
-    <a class="me-back" id="meBack" href="#">← 최고의 순간으로</a>
     <h2 id="meLbl">우리 방 칭호</h2>
     <p class="me-sub">이 방에서 각자 어떻게 불리는지 (메시지 많은 순)</p>
     <div class="shared" id="mine" aria-live="polite"></div>
@@ -90,6 +83,7 @@ main.wrap>section{margin-block:24px}
   <section id="otherPersonal" aria-label="추가 개인 문서" hidden><h2>기타 발급 문서</h2><div class="shared" id="personalExtras"></div></section>
   <section aria-label="올해의 시상" hidden><h2 id="awardLbl">2026 이 방 시상식</h2><div class="shared" id="awards"></div></section>
 </main>
+<section class="battle" id="battle" hidden><div class="wrap" id="battleIn"></div></section>
 
 <style>
 /* 발급 문서: 사람별로 묶고 티켓을 격자로 */
@@ -108,10 +102,9 @@ main.wrap>section{margin-block:24px}
 <script src="assets/js/engine/awards.js?v=49e69903"></script>
 <script src="assets/js/cards/award-show.js?v=9d938f2e"></script>
 <script src="assets/js/engine/engine-sample.js?v=4c8a54de"></script>
-<script src="assets/js/engine/engine-stats.js?v=d9006171"></script>
-<script src="assets/js/engine/engine-records.js?v=33963448"></script>
+<script src="assets/js/engine/engine-stats.js?v=c1ce993f"></script>
 <script src="assets/js/engine/engine-battle.js?v=a9fd02b2"></script>
-<script src="assets/js/engine/engine.js?v=6e294d40"></script>
+<script src="assets/js/engine/engine.js?v=4ae8f79d"></script>
 <script src="assets/js/scenes/scene-seeds.js?v=3fdc7f65"></script>
 <script src="assets/js/scenes/scene-selector.js?v=f81b1a5d"></script>
 <script src="assets/js/scenes/scene-awards.js?v=8b34e987"></script>
@@ -138,12 +131,12 @@ main.wrap>section{margin-block:24px}
 <script src="assets/js/cards/art/design.js?v=d7f5d4e0"></script>
 <script src="assets/js/cards/card-fx.js?v=5b2fed4e"></script>
 <script src="assets/js/cards/ticket.js?v=8082af00"></script>
+<script src="assets/js/cards/issued.js?v=902fa9e9"></script>
 <script src="assets/js/cards/battle.js?v=97a01838"></script>
 <script src="assets/js/cards/capture.js?v=c19b6f07"></script>
 <script src="assets/js/cards/cert-links.js?v=144c4928"></script>
-<script src="assets/js/pages/certs.js?v=017d32b3"></script>
+<script src="assets/js/pages/certs.js?v=6765b040"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="assets/js/cards/pack.js?v=0344b3d8"></script>
 <script src="assets/js/core/site.js?v=e767bf12"></script>
 </body>
 </html>

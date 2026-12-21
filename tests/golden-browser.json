@@ -41,27 +41,27 @@
  },
  "stats-group@1280": {
   "text": "35bce26411d8a3e5",
-  "svg": "8f90cad105bbb691",
-  "counts": "{\"card\":27,\"box\":0,\"canvas\":0}"
+  "svg": "25e8510b2948eca6",
+  "counts": "{\"card\":26,\"box\":5,\"canvas\":0}"
  },
  "stats-duo@1280": {
   "text": "285f116b013cffd0",
-  "svg": "87da63fb4a035a51",
-  "counts": "{\"card\":24,\"box\":0,\"canvas\":0}"
+  "svg": "78725a2356d956a5",
+  "counts": "{\"card\":23,\"box\":2,\"canvas\":0}"
  },
  "certs-group@1280": {
-  "text": "9e200aad7c61e478",
-  "svg": "a09adc8bc2b27fb6",
-  "counts": "{\"card\":0,\"box\":5,\"canvas\":0}"
+  "text": "eb70a3bdb255eff8",
+  "svg": "917cafe4135b6ba5",
+  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-group-me@1280": {
-  "text": "28ef2f7afc0c60c0",
-  "svg": "923f59071db47bf9",
+  "text": "eb70a3bdb255eff8",
+  "svg": "917cafe4135b6ba5",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-duo@1280": {
-  "text": "7ce00c71607d6d1e",
-  "svg": "48ed91b1ad24087c",
+  "text": "0b7e995463cdbc6d",
+  "svg": "ca39cdc475ecfba3",
   "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
  },
  "lab@1280": {
@@ -116,27 +116,27 @@
  },
  "stats-group@390": {
   "text": "35bce26411d8a3e5",
-  "svg": "8f90cad105bbb691",
-  "counts": "{\"card\":27,\"box\":0,\"canvas\":0}"
+  "svg": "25e8510b2948eca6",
+  "counts": "{\"card\":26,\"box\":5,\"canvas\":0}"
  },
  "stats-duo@390": {
   "text": "285f116b013cffd0",
-  "svg": "87da63fb4a035a51",
-  "counts": "{\"card\":24,\"box\":0,\"canvas\":0}"
+  "svg": "78725a2356d956a5",
+  "counts": "{\"card\":23,\"box\":2,\"canvas\":0}"
  },
  "certs-group@390": {
-  "text": "d94ffc02246895e5",
-  "svg": "a09adc8bc2b27fb6",
-  "counts": "{\"card\":0,\"box\":5,\"canvas\":0}"
+  "text": "eb70a3bdb255eff8",
+  "svg": "917cafe4135b6ba5",
+  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-group-me@390": {
-  "text": "28ef2f7afc0c60c0",
-  "svg": "923f59071db47bf9",
+  "text": "eb70a3bdb255eff8",
+  "svg": "917cafe4135b6ba5",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-duo@390": {
-  "text": "5cf6afeea4ffba6c",
-  "svg": "48ed91b1ad24087c",
+  "text": "7a9991617615e397",
+  "svg": "ca39cdc475ecfba3",
   "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
  },
  "lab@390": {

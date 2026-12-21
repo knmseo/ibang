@@ -17,7 +17,7 @@
 .ps-btn.nm-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;background:#FFE45C}
 #me{overflow-x:clip} /* 칭호 카드 색종이가 옆으로 튀어 휴대폰 화면이 가로로 밀리던 것 */
 .me-back{display:inline-flex;min-height:40px;align-items:center;font-weight:800;font-size:14px;color:var(--sub);text-decoration:none}
-body.me-view main>section:not(#me):not(#packShare){display:none!important}
+body.me-view main>section:not(#me):not(#packShare):not([aria-label="올해의 시상"]){display:none!important}
 body.me-view main{display:flex;flex-direction:column}body.me-view #me{order:-1}
 body.me-view #me{margin-top:8px}
 

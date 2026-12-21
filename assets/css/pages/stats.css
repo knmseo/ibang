@@ -79,7 +79,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 #nnBox{display:flex;justify-content:center;padding:26px 20px}
 #nnBox:empty{display:none}
 #nnBox .card.nn{width:min(780px,calc(100vw - 32px))!important;height:auto;min-height:min(620px,calc(100svh - 140px));display:flex;flex-direction:column}
-.shell.feed-off #feedHead,.shell.feed-off #track,.shell.feed-off #go,.shell.feed-off #bottomAd{display:none}
+.shell.feed-off #feedHead,.shell.feed-off #track,.shell.feed-off #go,.shell.feed-off #bottomAd,.shell.feed-off #moments{display:none}
 /* 방 이름 화면 */
 .rs{max-width:560px;margin:0 auto;min-height:calc(100svh - 90px);box-sizing:border-box;padding:40px 24px 48px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .rs[hidden]{display:none}

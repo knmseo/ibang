@@ -17,7 +17,7 @@
 2. **사람별 인증서 팩**: 방의 실제 대화에서 찾은 장면으로 한 사람당 최대 5장. 남은 장면이 없는 참여자는 대화 참여 인증서.
 3. **1:1 대결**: 두 사람 방에서만.
 
-화면 흐름: `index.html` (메인) → `stats.html?room=…` (통계) → `certs.html?room=…` (인증서) → 공유 시 `certificate.html#…`
+화면 흐름: `index.html` (메인) → `stats.html?room=…` (방 이름 → 통계 → 끝에 통계적으로 뽑은 최고의 순간) → `certs.html?room=…` (시상식 전체 화면 → 사람별 칭호) → 공유 시 `certificate.html#…`
 
 배포: GitHub Pages, main 브랜치 루트. 빌드 단계 없는 정적 사이트입니다.
 
@@ -36,7 +36,7 @@ assets/
   css/pages/      페이지마다의 스타일 (예전 <style> 안)
   js/core/        설정(config) · 공통 함수(util · common) · 번역(i18n) · 저장(storage) · 분석 태그 · 바닥글 · 뒤로 버튼
   js/parse/       대화 파일 읽기(parse · zip) · 파서 워커 · 공유 받은 파일
-  js/engine/      엔진(engine + engine-sample · stats · records · battle) · data · 시상식(awards) · 분석 워커
+  js/engine/      엔진(engine + engine-sample · stats · battle) · data · 시상식(awards) · 분석 워커
   js/scenes/      장면 찾기 · 인증서 글(recap · scene-* · moment-* · moments · gather* · issue-* · one-liner · trivia)
   js/cards/       인증서 카드 · 팩 · 캡처 · 공유 링크 · 대결 · 시상식 화면, art/ 카드 그림
   js/stats/       통계 그래프(statviz) · 광고와 분석 집계
@@ -168,7 +168,6 @@ Android 설치 앱은 범위 내 `share-target`에 파일 POST를 받고, 무작
 
 `snapshot.version=19`: 개인 팩과 발급 목록이 바뀌어 이전 업로드는 다시 분석이 필요합니다. 통계 카드에는 집계 수치·시각·참여자 등 화면에 필요한 메타데이터만 보관합니다. 발췌 원문(`excerpt`), 단골 단어(`word`), 사이트 호스트명(`domain`)을 생성 결과와 스냅샷에서 제외합니다. 분석 완료 후 전체 대화는 기존대로 삭제합니다. 광고 자리는 별도 승인 후 실제 연동합니다.
 
-기록실 카드(`kind:'records'`): `Engine.records(chat, c, SPEC)`가 이전 120종 중 대화 기록만으로 판정되는 항목을 같은 기준(메시지 100개 · 활동 3일)으로 계산해 `{ id, name, type, who, value, stats }` 목록을 돌려줍니다. 인증서로 발급하지 않고 통계 카드 마지막 장에 상위 6개(한 사람 최대 2줄), 뒷면에 최대 40개를 보여 줍니다. `statsCards`는 `options.spec` 또는 전역 `SPEC`이 있을 때만 이 카드를 붙입니다.
 
 opening 카드의 `messages`(첫 메시지부터 다섯 개: `who`, `at`, `text` 또는 `media`)는 통계 화면에서만 씁니다. `Engine.snapshot`이 지우므로 저장 · 공유에는 남지 않습니다.
 
