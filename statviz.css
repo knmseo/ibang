@@ -188,10 +188,11 @@
 .card .vz-skt i{transition:transform .5s cubic-bezier(.34,1.45,.6,1) calc(var(--vz-b) + var(--d)),opacity .15s calc(var(--vz-b) + var(--d))}
 .card:not(.in) .vz-skt i{transform:translateY(-90px);opacity:0}
 .card .vz-skr{transition:opacity .4s calc(var(--vz-b) + 1s)}.card:not(.in) .vz-skr{opacity:0}
-.card .vz-tkp path{transition:stroke-dashoffset var(--t) linear calc(var(--vz-b) + var(--d))}
+/* 트랙은 statviz.js runTrack이 프레임마다 그림(한 번의 ease-in-out). 여기는 시작 전 모습과 러너 등장만 */
 .card:not(.in) .vz-tkp path{stroke-dashoffset:1}
-.card .vz-runner{transition:opacity .2s calc(var(--vz-b) + var(--d)),scale .45s var(--vz-pop) calc(var(--vz-b) + var(--d))}
-.card:not(.in) .vz-runner{opacity:0;scale:0}
+.card .vz-runner{transition:opacity .3s var(--vz-b)}
+.card:not(.in) .vz-runner{opacity:0}
+.vz-runner{will-change:transform}
 .card .vz-tkc{transition:opacity .5s calc(var(--vz-b) + .2s)}.card:not(.in) .vz-tkc{opacity:0}
 .card .vz-rlt i{transition:width 1.3s cubic-bezier(.4,0,.6,1) var(--vz-b)}
 .card:not(.in) .vz-rlt i{width:0}

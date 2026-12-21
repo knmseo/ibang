@@ -164,29 +164,66 @@
     return box('vz-stack', '<div class="vz-sk"><div class="vz-skt">' + s + '</div><div class="vz-skr"><b>' + esc(o.top || '') + '</b><span>' + esc(o.base || '') + '</span></div></div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
   }
   /* 트랙: 400m 트랙 그림. 바퀴마다 레인 하나(바깥부터), 레인을 따라 선이 그려지고 끝에 러너 점 */
+  /* 트랙: 400m 트랙 그림. 바퀴마다 레인 하나(바깥부터). 카드가 들어오면 바퀴 전체를 한 번의 부드러운 움직임
+     (천천히 출발 → 빨라짐 → 천천히 멈춤)으로 이어 그리고, 러너 점이 레인을 따라 달림 (runTrack, requestAnimationFrame).
+     움직임 없이 그려질 때(사진 저장 · 움직임 줄이기)는 끝 모습 그대로 */
+  var TG = 10;
+  function trackLane(k) { var a = 10 + k * TG, b = 290 - k * TG, t = 10 + k * TG, bt = 150 - k * TG, r = (bt - t) / 2, cx = 150; return { d: 'M' + cx + ' ' + bt + 'L' + (b - r) + ' ' + bt + 'A' + r + ' ' + r + ' 0 0 0 ' + (b - r) + ' ' + t + 'L' + (a + r) + ' ' + t + 'A' + r + ' ' + r + ' 0 0 0 ' + (a + r) + ' ' + bt + 'Z', a: a, b: b, t: t, bt: bt, r: r }; }
+  function trackPoint(l, f) { /* 레인 위 f(0–1) 지점: 출발선(아래 가운데)에서 시계 반대 방향 */
+    var st = l.b - l.r - 150, arc = Math.PI * l.r, top = l.b - l.a - 2 * l.r, tot = 2 * st + 2 * arc + top, d = clamp(f, 0, 1) * tot;
+    if (d <= st) return [150 + d, l.bt]; d -= st;
+    if (d <= arc) { var q = d / l.r; return [l.b - l.r + l.r * Math.sin(q), l.t + l.r + l.r * Math.cos(q)]; } d -= arc;
+    if (d <= top) return [l.b - l.r - d, l.t]; d -= top;
+    if (d <= arc) { var q2 = d / l.r; return [l.a + l.r - l.r * Math.sin(q2), l.t + l.r - l.r * Math.cos(q2)]; } d -= arc;
+    return [l.a + l.r + d, l.bt];
+  }
+  /* 전체 진행 p(0 → n바퀴)에서 러너 위치. 새 레인에 들어설 때는 처음 6%에 걸쳐 안쪽으로 미끄러지듯 */
+  function trackRunner(p, n, L) {
+    var k = Math.min(L - 1, Math.floor(p)), f = p - k;
+    if (p >= n) { k = Math.min(L - 1, Math.ceil(n) - 1); f = n - k; }
+    var here = trackPoint(trackLane(k), f >= 1 ? .99999 : f);
+    if (k > 0 && f < .06) { var prev = trackPoint(trackLane(k - 1), .99999), s = f / .06, e = s * s * (3 - 2 * s); here = [prev[0] + (here[0] - prev[0]) * e, prev[1] + (here[1] - prev[1]) * e]; }
+    return here;
+  }
   function track(laps, o) {
     o = o || {};
-    var u = unitFor(laps, 6), n = laps / u, L = Math.max(1, Math.min(6, Math.ceil(n))), g = 10, base = '', prog = '', dot = '', at = 0;
-    function lane(k) { var a = 10 + k * g, b = 290 - k * g, t = 10 + k * g, bt = 150 - k * g, r = (bt - t) / 2, cx = 150; return { d: 'M' + cx + ' ' + bt + 'L' + (b - r) + ' ' + bt + 'A' + r + ' ' + r + ' 0 0 0 ' + (b - r) + ' ' + t + 'L' + (a + r) + ' ' + t + 'A' + r + ' ' + r + ' 0 0 0 ' + (a + r) + ' ' + bt + 'Z', a: a, b: b, t: t, bt: bt, r: r }; }
-    function point(l, f) { /* 레인 위 f(0–1) 지점 */
-      var st = l.b - l.r - 150, arc = Math.PI * l.r, top = l.b - l.a - 2 * l.r, segs = [st, arc, top, arc, st], tot = segs.reduce(function (x, y) { return x + y; }), d = f * tot;
-      if (d <= st) return [150 + d, l.bt]; d -= st;
-      if (d <= arc) { var q = d / l.r; return [l.b - l.r + l.r * Math.sin(q), l.t + l.r + l.r * Math.cos(q)]; } d -= arc;
-      if (d <= top) return [l.b - l.r - d, l.t]; d -= top;
-      if (d <= arc) { var q2 = d / l.r; return [l.a + l.r - l.r * Math.sin(q2), l.t + l.r - l.r * Math.cos(q2)]; } d -= arc;
-      return [l.a + l.r + d, l.bt];
-    }
+    var u = unitFor(laps, 6), n = laps / u, L = Math.max(1, Math.min(6, Math.ceil(n))), base = '', prog = '';
+    n = Math.min(n, L);
     for (var k = 0; k < L; k++) {
-      var l = lane(k), f = clamp(n - k, 0, 1), dur = Math.round(250 + 650 * f);
+      var l = trackLane(k), f = clamp(n - k, 0, 1);
       base += '<path d="' + l.d + '"/>';
-      if (f > 0) {
-        prog += '<path class="on" pathLength="1" d="' + l.d + '" style="--f:' + f.toFixed(3) + ';--d:' + at + 'ms;--t:' + dur + 'ms"/>';
-        if (k === L - 1 || f < 1 || k === Math.ceil(n) - 1) { var pt = point(l, f >= 1 ? .9999 : f); dot = '<span class="vz-runner" style="left:' + r1(pt[0] / 3) + '%;top:' + r1(pt[1] / 1.6) + '%;--d:' + (at + dur) + 'ms"></span>'; }
-        at += dur;
-      }
+      if (f > 0) prog += '<path class="on" pathLength="1" d="' + l.d + '" data-k="' + k + '" style="--f:' + f.toFixed(4) + '"/>';
     }
-    var mid = lane(L - 1), start = '<path class="vz-start" d="M150 ' + (mid.bt - 5) + 'V156"/>';
-    return box('vz-track', '<div class="vz-tk"><svg viewBox="0 0 300 160" aria-hidden="true"><g class="vz-tkb">' + base + '</g>' + start + '<g class="vz-tkp">' + prog + '</g></svg>' + dot + '<div class="vz-tkc"><b>' + esc(o.big || '') + '</b><span>' + esc(o.small || '') + '</span></div></div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
+    var pt = trackRunner(n, n, L), dot = '<span class="vz-runner" style="left:' + r1(pt[0] / 3) + '%;top:' + r1(pt[1] / 1.6) + '%"></span>';
+    var start = '<path class="vz-start" d="M150 ' + (trackLane(L - 1).bt - 5) + 'V156"/>';
+    return box('vz-track', '<div class="vz-tk" data-n="' + n.toFixed(4) + '" data-l="' + L + '"><svg viewBox="0 0 300 160" aria-hidden="true"><g class="vz-tkb">' + base + '</g>' + start + '<g class="vz-tkp">' + prog + '</g></svg>' + dot + '<div class="vz-tkc"><b>' + esc(o.big || '') + '</b><span>' + esc(o.small || '') + '</span></div></div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
+  }
+  function runTrack(tk) {
+    if (tk.dataset.ran) return; tk.dataset.ran = '1';
+    var n = +tk.dataset.n, L = +tk.dataset.l, paths = [].slice.call(tk.querySelectorAll('.vz-tkp path')), dot = tk.querySelector('.vz-runner');
+    var T = Math.min(4000, 1500 + 600 * n), wait = 300, t0 = null, w = 0, h = 0;
+    var ease = function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    function draw(p) {
+      paths.forEach(function (pa) { var k = +pa.dataset.k; pa.style.strokeDashoffset = 1 - clamp(p - k, 0, Math.min(1, n - k)); });
+      if (dot) { var q = trackRunner(p, n, L); dot.style.left = '0'; dot.style.top = '0'; dot.style.transform = 'translate3d(' + (q[0] / 300 * w).toFixed(1) + 'px,' + (q[1] / 160 * h).toFixed(1) + 'px,0)'; }
+    }
+    var L0 = dot && dot.style.left, T0 = dot && dot.style.top; /* 끝 위치(%)는 그대로 돌려놓음: 사진 저장 때 폭이 달라도 맞게 */
+    function done() { paths.forEach(function (pa) { pa.style.strokeDashoffset = ''; }); if (dot) { dot.style.transform = ''; dot.style.left = L0; dot.style.top = T0; } }
+    var r = tk.getBoundingClientRect(); w = r.width; h = r.width * 160 / 300;
+    draw(0);
+    requestAnimationFrame(function step(ts) {
+      if (t0 == null) t0 = ts + wait;
+      var t = clamp((ts - t0) / T, 0, 1);
+      draw(ease(t) * n);
+      if (t < 1) requestAnimationFrame(step); else done();
+    });
+  }
+  /* 카드에 .in이 붙는 순간(그리기 전, 마이크로태스크) 트랙을 출발선으로 되돌리고 달리기 시작 */
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!still) new MutationObserver(function (list) {
+      list.forEach(function (m) { var c = m.target; if (c.classList && c.classList.contains('in')) [].forEach.call(c.querySelectorAll('.vz-tk:not([data-ran])'), runTrack); });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'], subtree: true });
   }
   /* 거리 선: 값까지 선이 뻗어 가며 기준점(ms)을 지남. 지난 기준점은 켜지고, 끝에 값 표시 */
   function ruler(v, o) {
