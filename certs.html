@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script src="analytics.js?v=11e6a168"></script>
+<script src="assets/js/core/analytics.js?v=11e6a168"></script>
 <meta name="google-adsense-account" content="ca-pub-4991202420947732">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,15 +9,15 @@
 <meta name="claude:search" content="채팅 대화 분석 서비스의 인증서 발급 규칙을 샘플 단톡방과 1:1 대화에 돌려 보는 시뮬레이터. 사람별 대표 인증서 한 장과 발급 가능 목록, 1:1 대결 판정, 발급 순번을 보여 주고, 디버그 보기로 항목별 판정 근거와 강도 점수를 확인한다. 티켓 모양 카드와 표가 있는 내부 검토용 도구.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004BFA">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="icon" href="assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Black+Han+Sans&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=b6fc942d">
-<link rel="stylesheet" href="ticket.css?v=a03288ef">
-<link rel="stylesheet" href="card-fx.css?v=5aa791c9">
-<link rel="stylesheet" href="battle.css?v=56fd991e">
-<link rel="stylesheet" href="certs-ui.css?v=3007a29c">
+<link rel="stylesheet" href="assets/css/common.css?v=b6fc942d">
+<link rel="stylesheet" href="assets/css/ticket.css?v=a03288ef">
+<link rel="stylesheet" href="assets/css/card-fx.css?v=5aa791c9">
+<link rel="stylesheet" href="assets/css/battle.css?v=56fd991e">
+<link rel="stylesheet" href="assets/css/certs-ui.css?v=3007a29c">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
    PICTURE 대표 인증서 티켓 한 장. COLOUR 코발트 띠 + 흰 바탕, 주황은 행동 버튼, 노랑은 강조. TYPE Noto Sans KR 900 제목, Unbounded 숫자.
@@ -35,8 +35,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 <style>
 main.wrap>section{margin-block:24px}
 </style>
-<script src="i18n-content.js?v=8ac52ee6"></script>
-<script src="i18n.js?v=56b1ea2d"></script>
+<script src="assets/js/core/i18n-content.js?v=8ac52ee6"></script>
+<script src="assets/js/core/i18n.js?v=56b1ea2d"></script>
 </head>
 <body>
 
@@ -69,37 +69,7 @@ main.wrap>section{margin-block:24px}
 </style>
 <section class="battle" id="battle" hidden><div class="wrap" id="battleIn"></div></section>
 
-<style>
-.people{display:flex;gap:8px;overflow-x:auto;padding:22px 0 6px}
-.people button{flex:none;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 16px;font-weight:700;border-radius:999px}
-.people button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
-.people small{font-weight:400;opacity:.7;margin-left:6px}
-.main{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding:18px 0 32px;align-items:start}
-@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
-.why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
-/* 나는 누구? · 팩 공유 */
-.me{padding-top:8px}
-.me h2,main h2{font-weight:900;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;margin:0}
-.me-sub{margin:4px 0 0;color:var(--sub);font-size:14px}
-.me .people{position:static;margin:0;padding:16px 0 18px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap}
-#repLbl{padding-right:128px}
-@media(max-width:640px){#mine{grid-template-columns:minmax(0,300px)!important;justify-content:center}}
-#mine:empty{display:none}
-.next-me{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 34px}
-.ps-btn.nm-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;background:#FFE45C}
-#me{overflow-x:clip} /* 칭호 카드 색종이가 옆으로 튀어 휴대폰 화면이 가로로 밀리던 것 */
-.me-back{display:inline-flex;min-height:40px;align-items:center;font-weight:800;font-size:14px;color:var(--sub);text-decoration:none}
-body.me-view main>section:not(#me):not(#packShare){display:none!important}
-body.me-view main{display:flex;flex-direction:column}body.me-view #me{order:-1}
-body.me-view #me{margin-top:8px}
-
-body.me-view #pkReplay{display:none!important}
-#mine{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),360px))}
-.pack-share{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 30px}
-.ps-btn{width:min(380px,100%);min-height:60px;background:var(--orange);color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font-weight:900;font-size:19px}
-.ps-btn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #272727}
-.ps-note{margin:0;font-size:13px;color:var(--sub);text-align:center}
-</style>
+<link rel="stylesheet" href="assets/css/pages/certs.css?v=cf42e2bd">
 <main class="wrap">
   <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
   <section class="next-me" id="nextMe" hidden>
@@ -129,225 +99,51 @@ body.me-view #pkReplay{display:none!important}
 .it:has(.tk3d) .r button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:700;min-height:40px;border-radius:999px}
 </style>
 
-<style>
-.it{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:10px}
-.it .h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
-.it .t{font-weight:900;font-size:17px}
-.it .m{font-size:13px;color:var(--sub);margin-top:4px}
-.it .r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
-.it button{background:var(--orange);color:#272727;border:2px solid #272727;font-weight:900;padding:0 14px;min-height:40px;font-size:14px}
-.it details{margin-top:8px;font-size:13px}.it summary{cursor:pointer;color:var(--sub);min-height:32px}
-/* Uniform 340px ticket width; 374px outer cell includes padding and border. */
-.shared{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,374px),374px));gap:34px 14px;justify-content:start;align-items:start}
-/* Personal certificates stay in one row; only this region scrolls horizontally. */
-#rep{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:374px;justify-content:start;align-items:start;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
-#rep>.it{scroll-snap-align:start;min-width:0}
-/* 한 팩으로 받은 뒤 펼친 화면: 여러 줄로 */
-#rep.all{grid-auto-flow:row!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))!important;overflow:visible!important}
-@media (hover:none),(max-width:640px){#rep.all{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-#rep:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
-@media(max-width:410px){#rep{grid-auto-columns:min(374px,100%)}}
-/* 모바일: 인증서 카드는 작게(누르면 3D 보기), 버튼은 3D 보기 안에서 */
-@media (hover:none),(max-width:640px){
-  #rep{grid-auto-columns:44vw!important;gap:12px;padding:14px 16px 18px;margin:-14px -16px -6px}
-  .shared:not(#rep){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px 12px}
-  .it:has(.tk-tap) .r{display:none}
-}
-/* 기울어진 티켓이 스크롤 영역 끝에서 잘리지 않도록 여유 공간 */
-#rep{padding:26px 16px 34px;margin:-26px -16px -22px;scroll-padding-inline:16px}
-/* 인증서 3장은 항상 한 줄에 나란히: 640px 이상은 3칸으로 나누고 티켓이 칸에 맞게 줄어듦, 그보다 좁으면 옆으로 넘김 */
-@media(min-width:640px){#rep{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;overflow:visible;padding:0;margin:0}#rep>.it{align-items:stretch}#rep .tk3d{max-width:none}}
-.shared>.it{box-sizing:border-box;width:100%;min-width:0;margin-bottom:0}
-
-</style>
+<link rel="stylesheet" href="assets/css/pages/certs-list.css?v=d8f32a4e">
 
 
-<script src="util.js?v=98ae9871"></script>
-<script src="config.js?v=2283d4cb"></script>
-<script src="data.js?v=0a2a6aa6"></script>
-<script src="awards.js?v=eb5824b5"></script>
-<script src="award-show.js?v=9d938f2e"></script>
-<script src="engine-sample.js?v=4c8a54de"></script>
-<script src="engine-stats.js?v=38563343"></script>
-<script src="engine-records.js?v=33963448"></script>
-<script src="engine-battle.js?v=a9fd02b2"></script>
-<script src="engine.js?v=23583310"></script>
-<script src="scene-seeds.js?v=3fdc7f65"></script>
-<script src="scene-selector.js?v=f81b1a5d"></script>
-<script src="scene-awards.js?v=8b34e987"></script>
-<script src="scene-bank.js?v=7e088a2a"></script>
-<script src="moment-rules.js?v=19b22368"></script>
-<script src="moment-model.js?v=5178497e"></script>
-<script src="trivia.js?v=1f599bdd"></script>
-<script src="one-liner.js?v=cf3c541f"></script>
-<script src="issue-report.js?v=5d2e5564"></script>
-<script src="gather-text.js?v=119f3e8d"></script>
-<script src="issue-text.js?v=c7391521"></script>
-<script src="gather.js?v=ef4fb4c1"></script>
-<script src="moments.js?v=b33e510b"></script>
-<script src="recap.js?v=87535099"></script>
-<script src="storage.js?v=616e46ec"></script>
-<script src="common.js?v=d9fde67b"></script>
-<script src="recap-viz.js?v=9027d340"></script>
-<script src="lab-artwork.js?v=508929b9"></script>
-<script src="lab/abstract-math.js?v=0c33abb2"></script>
-<script src="lab/selected-geometry.js?v=d3b37b07"></script>
-<script src="lab/keyword-shapes.js?v=be4383e3"></script>
-<script src="lab/colour.js?v=1fe18d9b"></script>
-<script src="lab/shape-pools.js?v=d6450e5a"></script>
-<script src="lab/design.js?v=d7f5d4e0"></script>
-<script src="card-fx.js?v=5b2fed4e"></script>
-<script src="ticket.js?v=8082af00"></script>
-<script src="battle.js?v=97a01838"></script>
-<script src="capture.js?v=c19b6f07"></script>
-<script src="cert-links.js?v=43755a20"></script>
-<script>
-(async function(){
-  const E = window.Engine, TD = window.TD, esc = IB.esc;
-  document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
-  const st = { room: IB.room() };
-  /* 두 화면: main = 시상식 → 최고의 순간(팩) → '다음' / me = 이름 고르기 오버레이 → 내 칭호 (Hans 12-21) */
-  const VIEW = new URLSearchParams(location.search).get('view') === 'me' ? 'me' : 'main';
-  document.body.classList.toggle('me-view', VIEW === 'me');
-  let pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, fewMoments = false, activePerson = null, privateQuotes = null, privateCitations = null;
-  async function exec() {
-    if (st.room === 'upload') {
-      const row = await IB.readSession();
-      if (!row.snapshot) { showRecovery('아직 인증서 심사가 완료되지 않았습니다.', 'stats.html?room=upload', '통계에서 심사 다시 시작'); return false; }
-      if (row.snapshot.version !== E.SNAPSHOT_VERSION || !row.snapshot.result) { showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.'); return false; }
-      pool = IB.issuancePool(st.room, row.pool);
-      R = row.snapshot.result; roomCard = (row.snapshot.cards || []).find(c => c.kind === 'roomName') || null;
-      // 인용은 이 기기의 분석 세션에만 있음 (24시간 뒤 함께 지워짐)
-      privateQuotes = row.local?.quotes || null;
-      privateCitations = row.local?.citations || null;
-    } else {
-      pool = 'test';
-      const chat = E.gen(E.ROOMS[st.room] || E.ROOMS.group);
-      await IB.withIssuanceDB(pool, ledger => {
-        const computed = E.compute(chat);
-        R = E.runRecap(chat, TD, ledger, { computed, deadline: performance.now() + 9000, withQuotes: true });
-        roomCard = E.statsCards(chat, computed).find(c => c.kind === 'roomName') || null;
-        privateQuotes = R.quotes; privateCitations = R.citations;
-        if (!IB.saveDB(ledger, pool)) throw Error('발급 기록을 저장할 수 없습니다.');
-      });
-    }
-    activePerson = null;
-    return true;
-  }
-  function inlineTicket(x, name) {
-    const m = x.main, rid = m ? m.s.id : x.rid || '';
-    const doc = m ? { title: m.s.name, type: m.s.type, issuer: x.issuer, stats: m.stats, copy: m.s.copy } : { title: x.title, type: x.type, issuer: x.issuer, stats: x.stats, copy: x.copy };
-    // 상세보기: 판단 기준 · 통계 · 기기 안에서만 보이는 인용과 수여 사유
-    const criterion = m ? (m.s.crit || '발급 기준') : (x.reason || '기본 발급');
-    const detail = { crit: m?.s.category ? m.s.category + ' · ' + criterion : criterion, score: m && Number.isFinite(m.score) ? m.score : null, stats: doc.stats.map(([k, v]) => [k, E.fmt(v)]), est: m?.it?.est || '' };
-    const quoteKey = rid + '/' + (m?.target ?? activePerson?.i);
-    if (rid === 'C00') detail.privateTitle = name + '의 대화 참여 인증서';
-    if (privateQuotes?.[quoteKey]?.length) detail.quotes = privateQuotes[quoteKey];
-    const why = privateCitations?.[quoteKey]; if (Array.isArray(why)) { detail.report = why.filter(r => r.h !== '이름'); const own = why.find(r => r.h === '이름'); if (own) detail.privateTitle = own.t; } else if (why) detail.privateCopy = why;
-    if (m?.s.sceneType) { detail.sceneType = m.s.sceneType; detail.steps = m.s.steps; if (m.s.viz) detail.viz = m.s.viz; if (m.s.fact) detail.fact = m.s.fact; if (m.s.carry) detail.carry = m.s.carry; }
-    const room = R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
-    return '<div class="it" data-ib-box>' + IB.ticket({ look: x.look, type: doc.type, issuer: doc.issuer, title: doc.title, name, room, rid, copy: doc.copy, sub: m?.s.sub || x.sub || '', carry: m?.s.carry || '', detail, shareCopy: m?.s.shareCopy,
-      titleFirst: true, stats: (doc.stats || []).map(s => [s[0], E.fmt(s[1])]) }) +
-      '<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
-  }
-  function renderTop() {
-    const B = document.getElementById('battle');
-    if (R.battle) {
-      const b = R.battle, n = R.chat.people, bIn = document.getElementById('battleIn'), bKey = [n[0], n[1], b.sa, b.sb, b.combo, R.fp].join('|');
-      if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map(p => p.msgs) }); }
-      B.hidden = false;
-    } else B.hidden = true;
-  }
-  /* 새 흐름: 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간(방 전체 3–5장). 그 아래 '나는 누구?'에서 내 인증서 한 장 */
-  async function issueAll() {
-    const result = R, scope = pool;
-    const out = await IB.withIssuanceDB(scope, ledger => {
-      if (result !== R) return null;
-      const m = E.issueMoments(result, TD, ledger);
-      const room = E.issueRoom(result, TD, ledger, roomCard);
-      const aw = E.issueAwards(result, TD, ledger, privateQuotes && privateQuotes._awards);
-      if (!IB.saveDB(ledger, scope)) throw Error('발급 기록을 저장할 수 없습니다.');
-      return { m, room, aw };
-    });
-    if (!out || result !== R) return;
-    issuedAll = out.m.people; moments = out.m.moments; personal = out.m.personal; fewMoments = out.m.few; roomCert = out.room;
-    awardCards = out.aw.awards; titleCards = out.aw.titles;
-    /* 칭호가 있는 사람만 고를 수 있음 (메시지 1개 이상) */
-    personal = R.people.map((p, i) => titleCards[i] ? { i, name: p.name, card: titleCards[i], person: personFor(i) } : null).filter(Boolean);
-  }
-  const personFor = i => issuedAll.find(p => p.i === i) || null;
-  function ticketFor(x, name, person) { activePerson = person; const h = inlineTicket(x, name); activePerson = null; return h; }
-  function renderPerson() {
-    for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
-    /* 1. 시상식: 카드가 아니라 한 장씩 전체 화면(award-show.js). 처음 한 번 자동으로, 아래에서 다시 보기 */
-    const show = IB.awardShow({ awards: R.awards || {}, text: privateQuotes && privateQuotes._awards, people: R.chat.people });
-    const awEl = document.getElementById('awards');
-    awEl.className = 'aw-replay';
-    awEl.innerHTML = show.list.map((p, k) => '<button type="button" class="aw-chip" data-aw="' + k + '">' + esc(p.title) + '<small>' + esc(p.who) + '</small></button>').join('');
-    awEl.onclick = ev => { const b = ev.target.closest('[data-aw]'); if (b) show.open(null, Number(b.dataset.aw)); };
-    awEl.closest('section').hidden = !show.count;
-    awardShow = show;
-    document.querySelector('header h1').textContent = moments.length || roomCert || awardCards.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
-    const parts = [];
-    /* 톡방 이름 카드는 팩에서 뺌 (Hans): 이름은 통계 첫 화면과 팩 겉면에만 */
-    for (const it of moments) parts.push(ticketFor(it.x, it.name, personFor(it.i)));
-    window.IB_PACK_NAME = roomCert ? roomCert.title : (R.chat.room && R.chat.room.name || '');
-    document.getElementById('repLbl').textContent = '통계적으로 뽑은 2026 최고의 순간';
-    document.getElementById('repWhy').textContent = fewMoments ? '대화가 길수록 더 좋은 순간이 나와요' : '';
-    const rep = document.getElementById('rep'); rep.classList.add('all');
-    /* 칭호 화면에서는 팩을 다시 열지 않게 최고의 순간을 그리지 않음 */
-    rep.innerHTML = VIEW === 'me' ? '' : parts.join('');
-    rep.closest('section').hidden = VIEW === 'me' || !parts.length;
-    document.getElementById('me').hidden = VIEW !== 'me' || !personal.length;
-    document.getElementById('nextMe').hidden = VIEW === 'me' || !personal.length;
-    document.getElementById('nextMeLink').href = '?room=' + encodeURIComponent(st.room) + '&view=me';
-    document.getElementById('meBack').href = '?room=' + encodeURIComponent(st.room);
-    if (VIEW === 'me') document.querySelector('header h1').textContent = '나의 2026 칭호';
-    document.getElementById('packShare').hidden = !(parts.length || personal.length);
-    if (VIEW === 'me') renderMine();
-  }
-  /* 우리 방 칭호: 모든 사람의 칭호를 메시지 많은 순으로 (이름 고르기 없음, Hans 12-21) */
-  function renderMine() {
-    const list = personal.slice().sort((a, b) => (R.people[b.i].msgs || 0) - (R.people[a.i].msgs || 0));
-    document.getElementById('mine').innerHTML = list.map(x => ticketFor(x.card, x.name, x.person)).join('');
-  }
-  let awardsPlayed = false, awardShow = null;
-  /* 팩 전체 링크: 방 이름 + 최고의 순간 + 모든 사람의 인증서 (같은 카드는 한 번) */
-  IB.packLinkFor = function () {
-    const seen = new Set(), cards = [];
-    const add = (x, name, person) => {
-      if (!x || seen.has(x)) return; seen.add(x);
-      const host = document.createElement('div'); host.innerHTML = ticketFor(x, name, person);
-      const t = host.querySelector('.tk3d'), o = t && IB._t[t.dataset.tid]; if (o) cards.push(o);
-    };
-    for (const it of moments) add(it.x, it.name, personFor(it.i));
-    /* 개인 인증서는 따로: 링크를 받은 사람이 자기 이름을 골라야 보임 */
-    const mine = personal.map(x => { const host = document.createElement('div'); host.innerHTML = ticketFor(x.card, x.name, x.person); const t = host.querySelector('.tk3d'); return t && IB._t[t.dataset.tid]; }).filter(Boolean);
-    return IB.packLink(cards, roomCert ? roomCert.title : '', mine);
-  };
-  document.getElementById('packLink').addEventListener('click', ev => {
-    const b = ev.currentTarget; b.disabled = true;
-    IB.sharePack().then(r => { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(() => IB.toast('링크를 만들 수 없어요')).then(() => { b.disabled = false; });
-  });
-  function renderAll() {
-    history.replaceState(null, '', '?room=' + st.room + (VIEW === 'me' ? '&view=me' : ''));
-    renderTop(); renderPerson();
-  }
-  function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
-  // Explicit recovery: never bounce back to stats without user action.
-  function showRecovery(msg, url = 'index.html', label = '대화 다시 올리기') {
-    R = null; toast(msg);
-    const t = document.getElementById('toast'), link = document.createElement('a');
-    link.href = url; link.textContent = label; link.style.color = 'inherit'; link.style.display = 'block'; t.appendChild(link);
-    document.querySelector('header h1').textContent = '인증서를 불러올 수 없어요';
-    document.querySelector('main').hidden = true; document.getElementById('battle').hidden = true;
-  }
-  function playAwards() { if (awardsPlayed || !awardShow || !awardShow.count) return; awardsPlayed = true; awardShow.open(); }
-  try { if (await exec()) { await issueAll(); renderAll(); if (VIEW !== 'me') playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
-})();
-</script>
+<script src="assets/js/core/util.js?v=98ae9871"></script>
+<script src="assets/js/core/config.js?v=2283d4cb"></script>
+<script src="assets/js/engine/data.js?v=0a2a6aa6"></script>
+<script src="assets/js/engine/awards.js?v=49e69903"></script>
+<script src="assets/js/cards/award-show.js?v=9d938f2e"></script>
+<script src="assets/js/engine/engine-sample.js?v=4c8a54de"></script>
+<script src="assets/js/engine/engine-stats.js?v=d9006171"></script>
+<script src="assets/js/engine/engine-records.js?v=33963448"></script>
+<script src="assets/js/engine/engine-battle.js?v=a9fd02b2"></script>
+<script src="assets/js/engine/engine.js?v=6e294d40"></script>
+<script src="assets/js/scenes/scene-seeds.js?v=3fdc7f65"></script>
+<script src="assets/js/scenes/scene-selector.js?v=f81b1a5d"></script>
+<script src="assets/js/scenes/scene-awards.js?v=8b34e987"></script>
+<script src="assets/js/scenes/scene-bank.js?v=38148b93"></script>
+<script src="assets/js/scenes/moment-rules.js?v=19b22368"></script>
+<script src="assets/js/scenes/moment-model.js?v=5178497e"></script>
+<script src="assets/js/scenes/trivia.js?v=1f599bdd"></script>
+<script src="assets/js/scenes/one-liner.js?v=cf3c541f"></script>
+<script src="assets/js/scenes/issue-report.js?v=5d2e5564"></script>
+<script src="assets/js/scenes/gather-text.js?v=119f3e8d"></script>
+<script src="assets/js/scenes/issue-text.js?v=2bbf36ad"></script>
+<script src="assets/js/scenes/gather.js?v=ef4fb4c1"></script>
+<script src="assets/js/scenes/moments.js?v=b33e510b"></script>
+<script src="assets/js/scenes/recap.js?v=87535099"></script>
+<script src="assets/js/core/storage.js?v=616e46ec"></script>
+<script src="assets/js/core/common.js?v=d9fde67b"></script>
+<script src="assets/js/cards/recap-viz.js?v=9027d340"></script>
+<script src="assets/js/cards/lab-artwork.js?v=508929b9"></script>
+<script src="assets/js/cards/art/abstract-math.js?v=0c33abb2"></script>
+<script src="assets/js/cards/art/selected-geometry.js?v=d3b37b07"></script>
+<script src="assets/js/cards/art/keyword-shapes.js?v=be4383e3"></script>
+<script src="assets/js/cards/art/colour.js?v=1fe18d9b"></script>
+<script src="assets/js/cards/art/shape-pools.js?v=d6450e5a"></script>
+<script src="assets/js/cards/art/design.js?v=d7f5d4e0"></script>
+<script src="assets/js/cards/card-fx.js?v=5b2fed4e"></script>
+<script src="assets/js/cards/ticket.js?v=8082af00"></script>
+<script src="assets/js/cards/battle.js?v=97a01838"></script>
+<script src="assets/js/cards/capture.js?v=c19b6f07"></script>
+<script src="assets/js/cards/cert-links.js?v=144c4928"></script>
+<script src="assets/js/pages/certs.js?v=017d32b3"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="pack.js?v=0344b3d8"></script>
-<script src="site.js?v=f14434ce"></script>
+<script src="assets/js/cards/pack.js?v=0344b3d8"></script>
+<script src="assets/js/core/site.js?v=e767bf12"></script>
 </body>
 </html>
