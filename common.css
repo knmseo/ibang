@@ -59,3 +59,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #FFE45C;outline-offset:2p
 @media (prefers-reduced-motion:reduce){.ib-sk::after{animation:none}}
 /* 한국어는 낱말 중간에서 줄을 바꾸지 않음 (한서야 → 한서/야 방지) */
 html[lang|=ko] body{word-break:keep-all;overflow-wrap:break-word}
+/* iOS Safari가 글자를 멋대로 키워 카드 글이 잘리던 것 방지 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

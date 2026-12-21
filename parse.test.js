@@ -256,7 +256,8 @@ console.log('KakaoTalk room name fixtures passed');
  const chat={room:{name:'합성 방'},people:['김민수','지영'],msgs},cards=E.statsCards(chat),get=k=>cards.find(c=>c.kind===k);
  assert.equal(get('initiative').people[0].name,'김민수');
  const meet=get('meetups');assert.equal(meet.count,5);assert.equal(meet.estimated,true);
- const call=get('callNames').changes[0];assert.equal(call.from,'민수씨');assert.equal(call.to,'민수야');assert.ok(call.closer>0);
+ /* 12-21: 호칭 변화 카드는 꺼 둠 (STATS.on.callNames=false) */
+ assert.equal(get('callNames'),undefined);
  assert.equal(get('memes').memes[0].word,'구름콕');
  assert.ok(get('milestone').next&&get('milestone').books.length>=5);
  assert.ok(get('styleMatch')&&get('mood'));
