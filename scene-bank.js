@@ -305,7 +305,18 @@
       const Q = {}; rows.forEach((r, k) => { if (TX[r]) { Q['Q' + (k + 1)] = inline(TX[r]); const p = ONE && ONE.clean ? ONE.clean(TX[r]) : null; if (p) Q['P' + (k + 1)] = p; } }); /* P1… = 「」 없이 문장에 넣을 원문 */
       if (fam === 'laugh_record' && !Q.P1) return; /* 웃게 만든 말이 없으면 내지 않음 (Hans: 무엇 때문에 웃었는지가 있어야 함) */
       const v = Object.assign({}, vars, Q), tx = texts(fam, variant, v, id + '|' + target + '|' + rows[0]);
-      const quotes = rows.map((r, k) => TX[r] ? q(r, roles[k]) : null).filter(Boolean);
+      /* 앞뒤 맥락(Hans 12-21): 첫 줄 앞 3개(15분 안), 다른 장면 줄 앞 2개(10분 안), 장면 줄 사이(6개 이하면 전부), 마지막 줄 뒤 2개(10분 안) */
+      const roleOf = new Map(); rows.forEach((r, k) => { if (!roleOf.has(r)) roleOf.set(r, roles[k]); });
+      const main = [...roleOf.keys()].sort((x, y) => x - y), pick = new Set(main);
+      main.forEach((r, k) => {
+        for (let j = r - 1, c = 0; j >= 0 && c < (k ? 2 : 3) && timeOf(msgs[r]) - timeOf(msgs[j]) <= (k ? 10 : 15); j--) if (TX[j] && !pick.has(j)) { pick.add(j); c++; }
+        const nx = main[k + 1]; if (nx != null && nx - r <= 7) for (let j = r + 1; j < nx; j++) if (TX[j]) pick.add(j);
+      });
+      const last = main[main.length - 1];
+      for (let j = last + 1, c = 0; j < N && c < 2 && timeOf(msgs[j]) - timeOf(msgs[last]) <= 10; j++) if (TX[j]) { pick.add(j); c++; }
+      /* 너무 길면 장면 줄에서 가까운 맥락만 10줄까지 */
+      if (pick.size > 10) { const dist = j => Math.min(...main.map(r => Math.abs(r - j))); [...pick].filter(j => !roleOf.has(j)).sort((x, y) => dist(y) - dist(x)).slice(0, pick.size - Math.max(10, main.length)).forEach(j => pick.delete(j)); }
+      const quotes = [...pick].sort((x, y) => x - y).map(r => TX[r] ? q(r, roleOf.has(r) ? roleOf.get(r) : 'context') : null).filter(Boolean);
       out.push({ id, family: fam, kind: def.kind, sceneType: 'bank:' + fam, steps: [...new Set(roles)], target, score: Math.min(.995, score), rows: [...new Set(rows)], quotes, stats,
         title: tx.title, copy: tx.copy, cite: tx.cite, category: def.name, sequence: rows[0] });
       people.add(target);

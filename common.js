@@ -55,7 +55,7 @@ window.IB = Object.assign(window.IB || {}, {
       if (day) prevDay = day;
       if (r.event && !r.text) { out += '<p class="ibc-ev">' + e((r.who ? r.who + ' · ' : '') + (ev[r.event] || '기록')) + (r.count ? ' × ' + e(r.count) : '') + (time ? ' · ' + time : '') + '</p>'; prevWho = null; return; }
       var who = r.who || '', me = opt.me && who === opt.me, cont = who === prevWho, role = opt.roles && r.role && opt.roles[r.role];
-      out += '<div class="ibc-row ' + (me ? 'ibc-r' : 'ibc-l') + (cont ? ' ibc-cont' : '') + '">' +
+      out += '<div class="ibc-row ' + (me ? 'ibc-r' : 'ibc-l') + (cont ? ' ibc-cont' : '') + (r.role === 'context' ? ' ibc-ctx' : '') + '">' +
         (me ? '' : '<span class="ibc-av" aria-hidden="true" style="--h:' + hue(who) + '">' + e(Array.from(who)[0] || '?') + '</span>') +
         '<div class="ibc-col">' + (!me && !cont && who ? '<b class="ibc-name">' + e(who) + '</b>' : '') + (role ? '<span class="ibc-role">' + e(role) + '</span>' : '') +
         '<div class="ibc-line"><p class="ibc-b' + (r.text ? '' : ' ibc-media') + '">' + e(r.text || r.media || '미디어') + '</p>' + (time ? '<time>' + time + '</time>' : '') + '</div></div></div>';

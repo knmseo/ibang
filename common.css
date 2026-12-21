@@ -64,3 +64,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* 저작권 줄 옆 버전 번호 */
 .ft-ver{margin-left:8px;font-size:.88em;opacity:.6;font-variant-numeric:tabular-nums}
 .ft-ver:empty{display:none}
+/* 장면 앞뒤 맥락 줄은 조금 흐리게 */
+.ibc-ctx .ibc-b{opacity:.72}
