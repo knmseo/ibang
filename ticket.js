@@ -278,7 +278,7 @@
         '<div class="tk-sheen"></div><div class="tk-glare"></div>' + artHtml +
         (o.titleFirst
           /* 실험용: 문서 이름이 크게, 받는 사람 이름이 아래 작게 */
-          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (title.length > 12 ? 23 : title.length > 8 ? 27 : title.length > 5 ? 31 : 35) + 'px">' + titleHtml + '</div><div class="tc-title tk-name">' + esc(name) + '</div>' + subHtml + quoteHtml
+          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (title.length > 22 ? 19 : title.length > 17 ? 21 : title.length > 12 ? 23 : title.length > 8 ? 27 : title.length > 5 ? 31 : 35) + 'px">' + titleHtml + '</div><div class="tc-title tk-name">' + esc(name) + '</div>' + subHtml + quoteHtml
           : '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div><div class="tc-title tk-title">' + titleHtml + '</div>' + quoteHtml) +
         (o.foot2
           /* 실험용 아래 줄: 왼쪽 이방뭐야 · 발급번호, 오른쪽 기관 로고만 */
