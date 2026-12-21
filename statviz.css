@@ -150,6 +150,16 @@
 .vz-tmx{position:relative;height:14px;margin-top:6px}
 .vz-tmx span{position:absolute;transform:translateX(-50%);font-size:10.5px;font-weight:700;opacity:.65}
 .vz-time .vz-cap{margin-top:0}
+/* map */
+.vz-mp{position:relative;aspect-ratio:3/2;max-width:560px;margin:0 auto;border-radius:10px;background:radial-gradient(circle at 50% 50%,var(--vz-trk) 0 1px,transparent 1.5px) 0 0/25px 25px}
+.vz-mp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;margin:0!important}
+.vz-mp path{fill:none;stroke:var(--vz);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;opacity:var(--vz-dim);stroke-dasharray:1 1;stroke-dashoffset:0}
+.vz-mp path.on{stroke-width:2.6;opacity:1}
+.vz-mp circle{fill:var(--vz);opacity:var(--vz-dim);transform-box:fill-box;transform-origin:center}
+.vz-mp circle.on{opacity:1}
+.vz-mp circle.st{fill:var(--paper);stroke:var(--vz);stroke-width:1.4}
+.vz-mp circle.end{stroke:var(--paper);stroke-width:2}
+.vz-mp .vz-tag{transform:translate(-50%,-50%)}.vz-mp .vz-tag.l{transform:translate(-8px,-50%)}.vz-mp .vz-tag.r{transform:translate(calc(-100% + 8px),-50%)}
 /* 움직임: .card.in 전에는 시작 모습, 들어오면 차례로 (--d). 곡선은 하나 */
 .card .vz-trk i{transition:width .9s var(--vz-e) calc(var(--vz-b) + var(--d,0ms))}
 .card:not(.in) .vz-trk i{width:0}
@@ -193,4 +203,6 @@
 .card .vz-tmh i{transition:transform .45s var(--vz-pop) calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-tmh i{transform:scaleY(0)}
 .card .vz-tmt b.e{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + 1.2s)}.card:not(.in) .vz-tmt b.e{scale:0}
 .card .vz-tmx span{transition:opacity .3s calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-tmx span{opacity:0}
+.card .vz-mp path{transition:stroke-dashoffset 1.3s cubic-bezier(.45,0,.3,1) calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-mp path{stroke-dashoffset:1}
+.card .vz-mp circle{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-mp circle{scale:0}
 @media (prefers-reduced-motion:reduce){.card .vz *,.card .vz-plot svg{transition:none!important}}

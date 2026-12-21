@@ -12,6 +12,7 @@
      track  400m 트랙           → 바퀴마다 레인을 따라 선이 달리고, 끝에 러너 점
      ruler  거리 선 + 기준점    → 선이 뻗으며 지나간 기준점이 차례로 켜지고, 끝에 값
      timeline 시작 → 끝         → 선이 시간 순서로 뻗고, 지나는 자리마다 메시지 양 막대가 솟음
+     map    2차원 지도 · 지나온 길 → 사람마다 길이 차례로 그려지고, 지금 위치 점 · 이름이 뜸
      bell   분포 곡선           → 곡선이 그려지고, 상위 구간이 칠해진 뒤 핀이 꽂힘
    움직임은 모두 .card.in 이 붙을 때의 transition이라 사진 저장 때는 끝 모습 그대로. 순서는 --d(ms).
    IB.statViz(card, ctx) → 카드 종류별 그래프. 카드가 이미 가진 숫자만 씀. */
@@ -214,7 +215,31 @@
     var ticks = (o.ticks || []).map(function (t) { return '<span style="left:' + r1(t.at) + '%;--d:' + Math.round(t.at / 100 * dur) + 'ms">' + esc(t.label) + '</span>'; }).join('');
     return box('vz-time', '<div class="vz-tmh">' + bars + '</div><div class="vz-tmt"><i></i><b class="s"></b><b class="e"></b></div><div class="vz-tmx">' + ticks + '</div>' + cap(o.a, o.b), o.label);
   }
-  IB.viz = { bars: bars, stack: stack, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
+  /* 지도: 사람마다 기간 순서대로 지나온 길(300 × 200 칸, 가로 · 세로 같은 비율). 가까울수록 닮음.
+     people [{name, pts:[[x,y]|null], on}] → 길이 그려지고, 지금 위치 점 · 이름이 뜸 */
+  function map(people, o) {
+    o = o || {};
+    var paths = '', dots = '', tags = [], order = people.map(function (p, k) { return k; }).sort(function (a, b) { return (people[a].on ? 1 : 0) - (people[b].on ? 1 : 0); });
+    order.forEach(function (k, n) {
+      var p = people[k], pts = p.pts.filter(Boolean), d0 = n * 120;
+      if (!pts.length) return;
+      if (pts.length > 1) paths += '<path class="' + (p.on ? 'on' : '') + '" pathLength="1" d="M' + pts.map(function (q) { return q[0] + ' ' + q[1]; }).join('L') + '" style="--d:' + d0 + 'ms"/>';
+      pts.slice(0, -1).forEach(function (q, i) { dots += '<circle class="' + (p.on ? 'on ' : '') + (i ? 'mid' : 'st') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i ? 1.8 : 3) + '" style="--d:' + (d0 + i / Math.max(1, pts.length - 1) * 1300) + 'ms"/>'; });
+      var e = pts[pts.length - 1];
+      dots += '<circle class="end' + (p.on ? ' on' : '') + '" cx="' + e[0] + '" cy="' + e[1] + '" r="' + (p.on ? 6 : 4.5) + '" style="--d:' + (d0 + 1300) + 'ms"/>';
+      tags.push({ x: e[0], y: e[1], t: p.name, on: p.on, d: d0 + 1350 });
+    });
+    /* 이름표 겹침 피하기: 위 · 아래 번갈아, 가까우면 아래로 */
+    tags.sort(function (a, b) { return a.y - b.y; });
+    var placed = [];
+    var tagHtml = tags.map(function (t) {
+      var dy = -11; placed.forEach(function (q) { if (Math.abs(q.x - t.x) < 40 && Math.abs(q.y - (t.y + dy)) < 11) dy = 13; }); placed.push({ x: t.x, y: t.y + dy });
+      var side = t.x > 255 ? ' r' : t.x < 45 ? ' l' : '';
+      return '<span class="vz-tag' + (t.on ? ' on' : '') + side + '" style="left:' + r1(t.x / 3) + '%;top:' + r1((t.y + dy) / 2) + '%;--d:' + t.d + 'ms">' + esc(t.t) + '</span>';
+    }).join('');
+    return box('vz-map', '<div class="vz-mp"><svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">' + paths + dots + '</svg>' + tagHtml + '</div>' + cap(o.a || '○ 처음 → ● 지금', o.b || '가까울수록 말투가 닮음'), o.label);
+  }
+  IB.viz = { bars: bars, stack: stack, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
 
   /* 카드 종류별 그래프 (통계 카드가 이미 가진 숫자만) */
   var tileCount = function (x, glyph, unit, total) { var u = unitFor(x, 30); return tiles(x / u, { glyph: glyph, a: '1칸 = ' + unit.replace('{n}', fmt(u)), b: total, label: total }); };
