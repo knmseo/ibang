@@ -118,6 +118,7 @@
     var bagP = which === 'review' ? g.rBag : g.sBag, stP = which === 'review' ? g.rStack : g.sStack;
     [back, front].forEach(function (b) { place(b, bagP, g.PW, g.PH); });
     place(stack, stP, g.CW, g.CH);
+    fitFace();
     var sh = g.PH * 0.075; strip.style.height = sh + 'px'; body.style.top = sh + 'px'; body.style.height = (g.PH - sh) + 'px';
     strip.style.clipPath = teeth(g.PW, sh, 'bottom'); body.style.clipPath = teeth(g.PW, g.PH - sh, 'top');
     stack.querySelectorAll('.tkx').forEach(function (x) { x.style.zoom = Math.min(1, g.CW / 360).toFixed(4); });
@@ -129,10 +130,20 @@
 
   /* ---------- 팩 겉면 · 카드 복사본 ---------- */
   function drawFace(name, n) {
-    face.innerHTML = '<div class="pk-mark">' + (window.IB && IB.mark ? IB.mark(44) : '') + '</div>' +
+    face.innerHTML = '<div class="pk-fin"><div class="pk-mark">' + (window.IB && IB.mark ? IB.mark(44) : '') + '</div>' +
       '<b class="pk-brand">이방뭐야</b><span class="pk-ed">2026 CHAT WRAPPED</span>' +
       '<div class="pk-who"><span class="pk-name">' + esc(name) + '</span><span class="pk-cnt">' + n + '장</span></div>' +
-      '<span class="pk-cue">눌러서 열기</span>';
+      '<span class="pk-cue">눌러서 열기</span></div>';
+    fitFace(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFace);
+  }
+  /* 겉면 글이 팩보다 크면(휴대폰 · 두 줄 방 이름) 통째로 줄여 맞춤: '눌러서 열기'가 잘리지 않게 */
+  function fitFace() {
+    var fin = face.querySelector('.pk-fin'); if (!fin) return;
+    fin.style.transform = '';
+    var cs = getComputedStyle(face), aw = face.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = face.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (!aw || !ah) return;
+    var k = Math.min(1, aw / fin.scrollWidth, ah / fin.scrollHeight);
+    if (k < 1) fin.style.transform = 'scale(' + k.toFixed(3) + ')';
   }
   function cloneOf(real) {
     var c = real.cloneNode(true);

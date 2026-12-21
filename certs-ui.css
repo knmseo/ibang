@@ -155,6 +155,8 @@ body.pk-on main.wrap,body.pk-on #battle{display:none!important}
 .pk-bagfront:hover .pk-cue,.pk-bagfront:focus-visible .pk-cue{transform:scale(1.06)}
 .pk-bagfront:focus-visible{outline:3px solid #FFE45C;outline-offset:6px}
 .pk-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#FFEEDB;text-align:center;padding:18px}
+.pk-fin{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none;max-width:100%;transform-origin:50% 50%}
+.pk-name{word-break:keep-all}
 .pk-mark{width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,238,219,.75);display:grid;place-items:center;margin-bottom:6px}
 .pk-mark svg{width:46px;height:46px}
 .pk-brand{font-size:30px;font-weight:900;letter-spacing:-.03em}
