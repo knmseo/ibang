@@ -355,6 +355,7 @@
       for(const [ab,full] of abbr){const a=lex.get(ab),f=lex.get(full);if(!a||!f||a===f)continue;
         f.count+=a.count;f.whole+=a.whole;f.solo+=a.solo;f.born=Math.min(f.born,a.born);a.days.forEach(d=>f.days.add(d));a.people.forEach((v,p)=>f.people.set(p,(f.people.get(p)||0)+v));a.months.forEach((v,k)=>f.months[k]+=v);a.forms.forEach((v,fm)=>f.forms.set(fm,(f.forms.get(fm)||0)+v));a.wforms.forEach((v,fm)=>f.wforms.set(fm,(f.wforms.get(fm)||0)+v));a.weeks.forEach((v,wk)=>f.weeks.set(wk,(f.weeks.get(wk)||0)+v));
         if(a.first&&(!f.first||a.first.t<f.first.t))f.first=a.first;if(a.last&&(!f.last||a.last.t>f.last.t))f.last=a.last;lex.delete(ab);}
+      const PARTICLE_END=/(?:이랑|에서|으로|하고|은|는|이|가|을|를|도|만|의|에|로|랑)$/u;
       const minCount=strict?15:8,picked=[];
       const cands=[...lex].filter(([w,r])=>{
         const whole=r.whole>=r.count*.5,born=r.born/n,active=r.months.filter(v=>v>0);
@@ -368,7 +369,9 @@
       for(const [w,r] of cands){if(picked.length>=5)break;if(picked.some(p=>p.key.startsWith(w)||w.startsWith(p.key)||p.all.some(f=>f.replace(/\s/g,'').includes(w))))continue;
         const forms=[...r.forms].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),wf=[...r.wforms].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),peak=r.months.indexOf(Math.max(...r.months));
         /* 통째 말이면 가장 많이 쓴 모양, 낱말 신조어면 그 앞부분. '같은 말'은 통째로 쓴 다른 모양만 */
-        const word=r.whole>=r.count*.5&&wf.length?wf[0]:w;
+        /* 낱말 앞부분은 잘린 채 보이지 않게 늘림: 그 앞부분으로 시작한 낱말의 75% 이상이 같은 더 긴 앞부분을 쓰면 그만큼 늘림(과메 → 과메기, 조사 붙은 과메기가 · 과메기는도 과메기) */
+        const grow=k=>{let best=k,tot=0;r.forms.forEach(v=>{tot+=v;});for(let L=k.length+1;L<=8;L++){const c=new Map();r.forms.forEach((v,f)=>{const t=f.replace(/\s/g,'');if(t.startsWith(best)&&t.length>=L)c.set(t.slice(0,L),(c.get(t.slice(0,L))||0)+v);});const top=[...c].sort((x,y)=>y[1]-x[1])[0];if(!top||top[1]<tot*.75)break;best=top[0];}return PARTICLE_END.test(best)&&best.length>k.length?best.replace(PARTICLE_END,'')||best:best;};
+        const word=r.whole>=r.count*.5&&wf.length?wf[0]:grow(w);
         picked.push({key:w,all:forms,weeks:r.weeks,word,variants:wf.filter(f=>f!==word).slice(0,3),starter:P[r.first.a],born:{mo:month(r.first.t),da:dayInfo(day(r.first.t)).da},peak:peak+1,last:{mo:month(r.last.t),da:dayInfo(day(r.last.t)).da},users:r.people.size,count:r.count,monthly:r.months});}
       /* 자세한 그래프: 주 단위, 가장 먼저 생긴 유행어 2주 전부터 마지막 메시지까지 */
       let chart=null;
