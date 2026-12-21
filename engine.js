@@ -298,9 +298,6 @@
   const MEET_WORDS=/보자|만나|언제\s?와|언제\s?(?:와|올|도착)|만나자|만날래|만날까|만나서|몇\s?시에|어디서\s?볼까|어디서\s?봐|이따\s?봐|(?:내일|이따|그때|거기서|주말에?|[월화수목금토일]요일에?)\s?보자|어디야|어디쯤|도착|다\s?왔어|다\s?옴|거의\s?다|몇\s?번\s?출구|앞이야|앞인데|출발|가는\s?중|가고\s?있어|곧\s?가|지금\s?감|늦을\s?듯|늦을\s?것\s?같|기다려|나와/u;
   const AFTER_WORDS=/잘\s?들어가|오늘\s?재밌었|오늘\s?즐거웠|사진\s?보내|집\s?도착|들어갔어/u;
   const MOOD={laugh:/ㅋㅋ|ㅎㅎ/u,sad:/[ㅠㅜ]/u,complain:/짜증|힘들|피곤|미치겠|망했|우울|스트레스|빡치|지친/u,deadline:/시험|마감|야근|과제|중간고사|기말|발표|출근/u,happy:/좋다|좋아|행복|최고|맛있|신난|재밌/u};
-  const STYLE=[t=>/ㅋ/.test(t),t=>/ㅎ/.test(t),t=>/[ㅠㅜ]/.test(t),t=>/~/.test(t),t=>/!/.test(t),t=>/\?/.test(t),t=>/…|\.\.\./.test(t),t=>/^[ㄱ-ㅎ\s]+$/.test(t),
-    t=>/요[.!?~]*$/.test(t),t=>/임[.!?~]*$/.test(t),t=>/음[.!?~]*$/.test(t),t=>/ㄱㄱ/.test(t),t=>/다[.!?~]*$/.test(t),t=>/지[.!?~]*$/.test(t),t=>/냐[.!?~]*$/.test(t),t=>/야[.!?~]*$/.test(t),
-    t=>/어[.!?~]*$/.test(t),t=>/네[.!?~]*$/.test(t),t=>/ㅇㅇ/.test(t),t=>/[A-Za-z]{3,}/.test(t),t=>t.length<=5,t=>t.length>5&&t.length<=20,t=>t.length>20&&t.length<=60,t=>t.length>60];
   const CALL_SUFFIX=[['님',0],['씨',1],['선배',1],['쌤',1],['형',4],['누나',4],['언니',4],['오빠',4],['아',3],['야',3],['이',3]];
   function complexStats(chat,strict,stop){
     const msgs=chat.msgs,P=chat.people,N=P.length,n=msgs.length,out=[];
@@ -382,53 +379,73 @@
       }
       out.push(['memes','language',66,picked.length>=1,{memes:picked.map(({key,all,weeks,...x})=>x),chart},picked.length>=1]);
     }
-    /* 4. 말투 유사도: 가장 많이 말한 6명, 짝마다 기간별 말투 벡터의 (방 평균을 뺀) 코사인 */
+    /* 4. 말투 유사도: 가장 많이 말한 6명, 기간마다 버로스 델타 + 2차원 말투 지도 */
     {
       const counts=Array(N).fill(0);for(const m of msgs)counts[m.a]++;
       const top=counts.map((v,i)=>[v,i]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6).map(x=>x[1]);
       const monthly=top.map(i=>{const c=Array(12).fill(0);for(const m of msgs)if(m.a===i)c[month(m.t)-1]++;return c;});
       const busy=monthly.map(c=>median2(c.filter(v=>v>0)));
       const quarter=busy.filter(v=>v>=30).length<2, /* 달마다 그리려면 두 명 이상이 한 달 30개쯤 말해야 함 (아니면 분기) */per=quarter?4:12,bin=t=>quarter?Math.floor((month(t)-1)/3):month(t)-1;
-      const D=STYLE.length,vec=new Map(),num=new Map();
-      for(const m of msgs){if(!isText(m)||!top.includes(m.a))continue;const k=m.a+'|'+bin(m.t);let v=vec.get(k);if(!v){v=Array(D).fill(0);vec.set(k,v);num.set(k,0);}
-        const t=m.text.trim();for(let d=0;d<D;d++)if(STYLE[d](t))v[d]++;num.set(k,num.get(k)+1);}
-      const minN=strict?50:5,rate=(a,b)=>{const k=a+'|'+b,c=num.get(k)||0;return c>=minN?vec.get(k).map(x=>x/c):null;};
+      /* 문체 계량(stylometry) · 버로스 델타(Burrows' Delta): 방 전체에서 자주 나온 글자 2개 묶음(2-그램) 250가지를
+         사람 · 기간마다 빈도로 세고, 특징마다 z점수로 바꾼 뒤 두 사람의 평균 절댓값 차이(맨해튼)를 거리로 씀.
+         메시지 앞뒤 표시(^ $)를 붙여 말끝(-요$ · -임$ · ㅋㅋ$)도 잡음. 같은 글자 반복은 3개까지만(ㅋㅋㅋㅋ → ㅋㅋㅋ).
+         멤버 이름에서 나오는 묶음은 특징에서 뺌(서로 부르는 말이 말투로 잡히지 않게) */
+      const K=250,minN=strict?50:5;
+      const grams=t=>{const a=Array.from('^'+t.toLowerCase().replace(/\s+/g,' ').replace(/(.)\1{3,}/gu,'$1$1$1')+'$'),g=[];for(let i=0;i+1<a.length;i++)g.push(a[i]+a[i+1]);return g;};
+      const nameGrams=new Set();for(const nm of P){const a=Array.from(String(nm).toLowerCase());for(let i=0;i+1<a.length;i++)nameGrams.add(a[i]+a[i+1]);}
+      const raw=new Map(),allG=new Map();
+      for(const m of msgs){if(!isText(m)||!top.includes(m.a))continue;const t=m.text.trim();if(!t)continue;const k=m.a+'|'+bin(m.t);let pf=raw.get(k);if(!pf)raw.set(k,pf={n:0,tot:0,c:new Map()});
+        pf.n++;for(const g of grams(t)){pf.c.set(g,(pf.c.get(g)||0)+1);pf.tot++;allG.set(g,(allG.get(g)||0)+1);}}
+      const feats=[...allG].filter(([g])=>!nameGrams.has(g)&&g!=='^$'&&g.trim().length>0).sort((x,y)=>y[1]-x[1]).slice(0,K).map(x=>x[0]);
+      /* 달마다면 앞뒤 달을 합친 3개월 구간(잡음 줄이기), 분기면 그대로. 구간에 메시지 minN개 · 묶음 150개 미만이면 비움 */
+      const win=quarter?0:1,PR=[];
+      for(const i of top)for(let b2=0;b2<per;b2++){
+        if(!raw.get(i+'|'+b2))continue;
+        let n=0,tot=0;const f=feats.map(()=>0);
+        for(let w=b2-win;w<=b2+win;w++){const r=raw.get(i+'|'+w);if(!r)continue;n+=r.n;tot+=r.tot;feats.forEach((g,d)=>{f[d]+=r.c.get(g)||0;});}
+        if(n>=minN&&tot>=150)PR.push({a:i,b:b2,n,f:f.map(v=>v/tot)});
+      }
+      const mu=feats.map((_,d)=>PR.reduce((x,pf)=>x+pf.f[d],0)/Math.max(1,PR.length));
+      const sd=feats.map((_,d)=>Math.sqrt(PR.reduce((x,pf)=>x+(pf.f[d]-mu[d])**2,0)/Math.max(1,PR.length)));
+      const use=feats.map((_,d)=>d).filter(d=>sd[d]>0);
+      PR.forEach(pf=>{pf.z=use.map(d=>(pf.f[d]-mu[d])/sd[d]);});
+      const delta=(p,q)=>{let s2=0;for(let d=0;d<use.length;d++)s2+=Math.abs(p.z[d]-q.z[d]);return use.length?s2/use.length:0;};
+      /* 닮은 정도(%)는 방 안에서 잡음: 같은 사람의 겹치지 않는 시기끼리 거리(중앙값) = 100%,
+         다른 사람끼리 거리의 상위 10% = 0% */
+      const same=[],cross=[];
+      for(let x=0;x<PR.length;x++)for(let y=x+1;y<PR.length;y++){const p=PR[x],q=PR[y],dl=delta(p,q);if(p.a===q.a){if(Math.abs(p.b-q.b)>2*win)same.push(dl);}else cross.push(dl);}
+      const q=(a,r)=>{if(!a.length)return null;const s3=a.slice().sort((x,y)=>x-y);return s3[Math.min(s3.length-1,Math.floor(r*(s3.length-1)))];};
+      const far=q(cross,.9)||1.128,near=Math.min(q(same,.5)!=null?q(same,.5):(q(cross,.1)||0),far*.9);
+      const simOf=dl=>Math.max(0,Math.min(100,Math.round(100*(far-dl)/Math.max(1e-6,far-near))));
+      const byKey=new Map(PR.map(pf=>[pf.a+'|'+pf.b,pf]));
       const pairs=[];
       for(let x=0;x<top.length;x++)for(let y=x+1;y<top.length;y++){
         const a=top[x],b=top[y],series=[];
-        for(let b2=0;b2<per;b2++){
-          const va=rate(a,b2),vb=rate(b,b2);if(!va||!vb){series.push(null);continue;}
-          /* 말버릇 비율이 겹치는 정도: 1 − Σ|a−b| / Σ(a+b). 두 명뿐인 방에서도 그대로 씀 */
-          let diff=0,sum=0;for(let d=0;d<D;d++){diff+=Math.abs(va[d]-vb[d]);sum+=va[d]+vb[d];}
-          series.push(sum?Math.round((1-diff/sum)*100):100);
-        }
+        for(let b2=0;b2<per;b2++){const pa=byKey.get(a+'|'+b2),pb=byKey.get(b+'|'+b2);series.push(pa&&pb?simOf(delta(pa,pb)):null);}
         const vals=series.filter(v=>v!=null);if(!vals.length)continue;
-        pairs.push({a:P[a],b:P[b],series,first:vals[0],last:vals[vals.length-1],rise:vals[vals.length-1]-vals[0]});
+        /* 처음 · 지금은 앞 · 뒤 세 기간 평균(한 달 튀는 값에 흔들리지 않게) */
+        const avg=a2=>Math.round(a2.reduce((x,v)=>x+v,0)/a2.length),k3=Math.min(3,Math.max(1,Math.floor(vals.length/2))),first=avg(vals.slice(0,k3)),last=avg(vals.slice(-k3));
+        pairs.push({a:P[a],b:P[b],series,first,last,rise:last-first});
       }
-      /* 사람마다 선 하나: 기간마다 위 퍼센트와 같은 거리(1 − 겹침)로 사람들을 한 줄에 늘어놓음(고전 MDS 1차원).
-         선 사이가 가까우면 말투가 닮은 것. 기간끼리는 같은 방향이 되게 뒤집어 맞춤 */
-      const overlap=(va,vb)=>{let diff=0,sum=0;for(let d=0;d<D;d++){diff+=Math.abs(va[d]-vb[d]);sum+=va[d]+vb[d];}return sum?1-diff/sum:1;};
-      const coord=top.map(()=>Array(per).fill(null));let prev=null;
-      for(let b2=0;b2<per;b2++){
-        const here=top.map((i,k)=>[k,rate(i,b2)]).filter(x=>x[1]);
-        if(!here.length)continue;
-        if(here.length===1){coord[here[0][0]][b2]=prev&&prev[here[0][0]]!=null?prev[here[0][0]]:0;continue;}
-        const m=here.length,D2=here.map(a=>here.map(b=>(1-overlap(a[1],b[1]))**2));
-        const rowM=D2.map(r=>r.reduce((x,y)=>x+y,0)/m),all=rowM.reduce((x,y)=>x+y,0)/m;
-        const B=D2.map((r,a)=>r.map((v,b)=>-.5*(v-rowM[a]-rowM[b]+all)));
-        let e=here.map((_,k)=>k+1),lam=0;
-        for(let it=0;it<60;it++){const nx=B.map(r=>r.reduce((x,v,b)=>x+v*e[b],0)),nn=Math.hypot(...nx)||1;lam=nn/(Math.hypot(...e)||1);e=nx.map(v=>v/nn);}
-        let xs=e.map(v=>v*Math.sqrt(Math.max(0,lam)));
-        if(prev){let dot=0;here.forEach(([k],a)=>{if(prev[k]!=null)dot+=prev[k]*xs[a];});if(dot<0)xs=xs.map(v=>-v);}
-        const now=top.map(()=>null);here.forEach(([k],a)=>{coord[k][b2]=xs[a];now[k]=xs[a];});
-        prev=prev?prev.map((v,k)=>now[k]!=null?now[k]:v):now;
+      /* 말투 지도: 모든 (사람, 기간)을 한 번에 고전 MDS로 2차원에 놓음 → 기간이 바뀌어도 같은 좌표계라 사람마다 움직인 길이 그려짐.
+         좌표는 300 × 200 지도 칸 안에 가로 · 세로 같은 비율로 맞춤 */
+      let map=null;
+      if(PR.length>=2){
+        const m2=PR.length,D2=PR.map(p=>PR.map(q=>delta(p,q)**2));
+        const rowM=D2.map(r=>r.reduce((x,v)=>x+v,0)/m2),allM=rowM.reduce((x,v)=>x+v,0)/m2;
+        const B=D2.map((r,i)=>r.map((v,j)=>-.5*(v-rowM[i]-rowM[j]+allM)));
+        const eig=(M2,not)=>{let e=M2.map((_,i)=>Math.sin(i*1.7+1)),lam=0;for(let it=0;it<120;it++){let nx=M2.map(r=>r.reduce((x,v,j)=>x+v*e[j],0));if(not){const dt=nx.reduce((x,v,i)=>x+v*not[i],0);nx=nx.map((v,i)=>v-dt*not[i]);}const nn=Math.hypot(...nx)||1;lam=nn;e=nx.map(v=>v/nn);}return {e,lam};};
+        const e1=eig(B),e2=eig(B,e1.e);
+        const pts=PR.map((_,i)=>[e1.e[i]*Math.sqrt(Math.max(0,e1.lam)),e2.e[i]*Math.sqrt(Math.max(0,e2.lam))]);
+        /* 크기는 가운데 90%가 칸을 채우게(한두 점이 멀리 튀어도 나머지가 뭉치지 않게), 튄 점은 가장자리에 붙임 */
+        const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=q(xs,.05),x1=q(xs,.95),y0=q(ys,.05),y1=q(ys,.95),cx=(x0+x1)/2,cy=(y0+y1)/2;
+        const sc=Math.min(230/Math.max(1e-6,x1-x0),140/Math.max(1e-6,y1-y0)),cl=(v,a2,b2)=>Math.max(a2,Math.min(b2,v));
+        const at=new Map(PR.map((pf,i)=>[pf.a+'|'+pf.b,[Math.round(cl(150+(pts[i][0]-cx)*sc,12,288)),Math.round(cl(100+(pts[i][1]-cy)*sc,12,188))]]));
+        map={people:top.map(i=>({name:P[i],pts:Array.from({length:per},(_,b2)=>at.get(i+'|'+b2)||null)})).filter(q=>q.pts.some(Boolean)),features:use.length};
       }
-      /* 높이는 거리 그대로(겹침 차이 0.5 = 그래프 높이 전체가 최소 눈금): 두 명뿐이어도 늘 맨 위 · 맨 아래로 벌어지지 않게 */
-      const flat=coord.flat().filter(v=>v!=null),lo=Math.min(...flat),hi=Math.max(...flat),span=Math.max(.5,hi-lo),mid=(lo+hi)/2;
-      const lines=flat.length?top.map((i,k)=>({name:P[i],series:coord[k].map(v=>v==null?null:Math.round(50+(v-mid)/span*100))})).filter(l=>l.series.some(v=>v!=null)):[];
       /* 많이 닮아진 짝(5%p 이상)이 있으면 그 짝, 없으면 가장 닮은 짝 */
       pairs.sort((p,q)=>(q.rise>=5)-(p.rise>=5)||(q.rise>=5?q.rise-p.rise:q.last-p.last));
-      out.push(['styleMatch','people',62,pairs.length>=1&&pairs[0].rise>=10,{pairs,lines,unit:quarter?'quarter':'month'},pairs.length>=1]);
+      out.push(['styleMatch','people',62,pairs.length>=1&&pairs[0].rise>=10,{pairs,map,unit:quarter?'quarter':'month'},pairs.length>=1]);
     }
     /* 5. 호칭 변화: 다른 사람이 그 사람을 부르는 말. 이름(세 글자면 뒤 두 글자) + 씨 · 님 · 아 · 야 · 형 …, 끝 글자 애칭(빈아 · 빈이),
        두 명 방이면 자기 · 여보 · 애기도. 몇 번만 불러도 셈: 처음과 마지막을 비교하고, 바뀐 게 없으면 가장 많이 부른 말 */
@@ -818,13 +835,13 @@
     const {chat,c,fp,people,battle,evals,isDuo,deferred,recap}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
-      version:SNAPSHOT_VERSION,cards:cards.filter(c=>c.kind!=='memes'&&c.kind!=='callNames'&&c.kind!=='quote').map(({excerpt,word,words,lines,domain,messages,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
+      version:SNAPSHOT_VERSION,cards:cards.filter(c=>c.kind!=='memes'&&c.kind!=='callNames'&&c.kind!=='quote').map(({excerpt,word,words,lines,map,domain,messages,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
       c:{room:{total:c.room.total}},fp,people,battle:cleanBattle,evals,isDuo,deferred,recap}
     }));
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=53;
+  const SNAPSHOT_VERSION=54;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
