@@ -425,8 +425,11 @@
         const vals=series.filter(v=>v!=null);if(!vals.length)continue;
         /* 처음 · 지금은 앞 · 뒤 세 기간 평균(한 달 튀는 값에 흔들리지 않게) */
         const avg=a2=>Math.round(a2.reduce((x,v)=>x+v,0)/a2.length),k3=Math.min(3,Math.max(1,Math.floor(vals.length/2))),first=avg(vals.slice(0,k3)),last=avg(vals.slice(-k3));
-        pairs.push({a:P[a],b:P[b],series,first,last,rise:last-first});
+        pairs.push({a:P[a],b:P[b],series,first,last,rise:last-first,periods:vals.length});
       }
+      /* 제목 짝 = 지금 가장 닮은 짝(지금 %가 가장 높은 짝, 함께 말한 기간이 두 번 이상인 짝 먼저). 같으면 더 많이 닮아진 짝 */
+      const closest=(p,q)=>(q.periods>=2)-(p.periods>=2)||q.last-p.last||q.rise-p.rise;
+      const rising=pairs.filter(x=>x.rise>=5&&x.periods>=2).sort((p,q)=>q.rise-p.rise)[0]||null;
       /* 말투 지도: 모든 (사람, 기간)을 한 번에 고전 MDS로 2차원에 놓음 → 기간이 바뀌어도 같은 좌표계라 사람마다 움직인 길이 그려짐.
          좌표는 300 × 200 지도 칸 안에 가로 · 세로 같은 비율로 맞춤 */
       let map=null;
@@ -440,8 +443,8 @@
         /* 2차원에 누르면 거리가 틀어짐 → 가중 스트레스 최소화로 다듬음(고전 MDS에서 출발).
            같은 기간의 다른 사람끼리(지도에서 서로 비교하는 거리)는 8배, 같은 사람의 이웃 기간은 3배로 맞춤 */
         {
-          /* 카드 제목의 두 사람(아래 정렬과 같은 기준)은 같은 기간 거리를 40배로: 제목 · %와 지도가 어긋나지 않게 */
-        const hot=pairs.slice().sort((p,q)=>(q.rise>=5)-(p.rise>=5)||(q.rise>=5?q.rise-p.rise:q.last-p.last))[0],hotSet=new Set(hot?[P.indexOf(hot.a),P.indexOf(hot.b)]:[]);
+          /* 카드 제목의 두 사람(지금 가장 닮은 짝)은 같은 기간 거리를 40배로: 제목 · %와 지도가 어긋나지 않게 */
+        const hot=pairs.slice().sort(closest)[0],hotSet=new Set(hot?[P.indexOf(hot.a),P.indexOf(hot.b)]:[]);
         /* 목표 거리는 '같은 사람 수준'(near)을 뺀 만큼: 100%면 지도에서 거의 붙어 보이게 */
         const D1=PR.map(p=>PR.map(q=>p===q?0:Math.max(0,delta(p,q)-near))),W=PR.map(p=>PR.map(q=>p===q?0:p.b===q.b?(hotSet.has(p.a)&&hotSet.has(q.a)?40:8):p.a===q.a&&Math.abs(p.b-q.b)===1?3:1));
           const ws=W.map(r=>r.reduce((x,v)=>x+v,0));
@@ -456,9 +459,8 @@
         const at=new Map(PR.map((pf,i)=>[pf.a+'|'+pf.b,[Math.round(cl(150+(pts[i][0]-cx)*sc,12,288)),Math.round(cl(100+(pts[i][1]-cy)*sc,12,188))]]));
         map={people:top.map(i=>({name:P[i],pts:Array.from({length:per},(_,b2)=>at.get(i+'|'+b2)||null)})).filter(q=>q.pts.some(Boolean)),features:use.length};
       }
-      /* 많이 닮아진 짝(5%p 이상)이 있으면 그 짝, 없으면 가장 닮은 짝 */
-      pairs.sort((p,q)=>(q.rise>=5)-(p.rise>=5)||(q.rise>=5?q.rise-p.rise:q.last-p.last));
-      out.push(['styleMatch','people',62,pairs.length>=1&&pairs[0].rise>=10,{pairs,map,unit:quarter?'quarter':'month'},pairs.length>=1]);
+            pairs.sort(closest);
+      out.push(['styleMatch','people',62,pairs.length>=1&&(pairs[0].last>=70||!!rising&&rising.rise>=10),{pairs,rising:rising&&{a:rising.a,b:rising.b,first:rising.first,last:rising.last,rise:rising.rise},map,unit:quarter?'quarter':'month'},pairs.length>=1]);
     }
     /* 5. 호칭 변화: 다른 사람이 그 사람을 부르는 말. 이름(세 글자면 뒤 두 글자) + 씨 · 님 · 아 · 야 · 형 …, 끝 글자 애칭(빈아 · 빈이),
        두 명 방이면 자기 · 여보 · 애기도. 몇 번만 불러도 셈: 처음과 마지막을 비교하고, 바뀐 게 없으면 가장 많이 부른 말 */
@@ -854,7 +856,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=54;
+  const SNAPSHOT_VERSION=55;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
