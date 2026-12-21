@@ -15,6 +15,7 @@
 
   // ---------- 사전 ----------
   const TYPOS = [['됬', '됐'], ['몇일', '며칠'], ['할께', '할게'], ['어의없', '어이없'], ['금새', '금세'], ['왠만', '웬만'], ['오랫만', '오랜만'], ['희안', '희한'], ['역활', '역할'], ['어떻해', '어떡해'], ['설겆이', '설거지'], ['않되', '안 돼']];
+  const EMOTE_WORDS = new Set(['이모티콘','이모지','스티커','움짤','emoticon','emoticons','emoji','sticker','stickers','omitted','gif','スタンプ','絵文字']);
   const EVERYDAY = ['그럼','그래','그래도','그런데','그러니까','그러면','그렇게','이렇게','저렇게','어떻게','왜냐면','우리','너무','지금','이제','나도','너도','아니야','아니면','진짜로','완전','정말','엄청','조금','약간','많이','다들','같이','혼자',
     '언제','어디','뭐야','뭐해','뭐지','뭐가','뭔가','무슨','그게','이게','저게','이건','그건','저건','여기','거기','저기','이번','다음','저번','오늘은','내일은','지금은','아까','이따','나중에','먼저','빨리','천천히',
     '맞아','맞아요','맞지','그치','그쵸','응응','웅웅','ㅇㅇ','네네','넵넵','알겠어','알았어','알겠습니다','감사합니다','고마워','고맙습니다','미안','미안해','죄송합니다','괜찮아','괜찮아요','좋아','좋다','좋아요','싫어',
@@ -288,7 +289,7 @@
     thresholds:false,
     order:['chars','milestone','laugh','photos','talker','personRank','replySpeed','initiative','styleMatch','callNames','hours','mood','burst','drip','quote','photoDay','percentile','continuous','meetups','word','memes','shortLong','longest','median','echo','silence','settlement','tagged','domain','linker','english'],
     on:{opening:true,peakPeriod:true,total:true,chars:true,laugh:true,photos:true,talker:true,hours:true,burst:true,drip:true,photoDay:true,percentile:true,continuous:true,
-      word:true,milestone:true,initiative:true,styleMatch:true,callNames:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,quote:false,shortLong:true,longest:true,median:true,echo:true,silence:true,settlement:true,tagged:true,domain:false,linker:false,english:true,records:true}
+      word:true,milestone:true,initiative:true,styleMatch:true,callNames:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,quote:false,shortLong:true,longest:true,median:false,echo:true,silence:true,settlement:true,tagged:true,domain:false,linker:false,english:true,records:true}
   };
   /* ---------- 복잡한 통계 (개편안 1–7). 모두 기기 안에서, 규칙과 셈으로 ---------- */
   const BOOKS=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */
@@ -593,8 +594,9 @@
       for(const match of lower.matchAll(/@([\p{L}\p{N}_][\p{L}\p{N}_.-]*)/gu)){
         const target=tagNames.get(match[1]);if(target!==undefined&&target!==null&&target!==m.a)tags[target]++;
       }
-      for(const token of lower.match(/[\p{L}]{2,}/gu)||[]){
-        if(token.length<=24&&!stop.has(token)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(token)){add(words,token);add(wordsBy[m.a],token);}
+      /* 이모티콘은 단골 단어에서 뺌: 카톡 글자 이모티콘 '(하트)' · '(굿)', 스티커 · 이모티콘 표시 */
+      for(const token of lower.replace(/\([^()\s]{1,8}\)/gu,' ').match(/[\p{L}]{2,}/gu)||[]){
+        if(token.length<=24&&!stop.has(token)&&!EMOTE_WORDS.has(token)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(token)){add(words,token);add(wordsBy[m.a],token);}
       }
       if(isEmoticonText(s)||isInvitation(s)||!s.trim()){echoStart=i+1;echoMembers=new Set();}
       else{
@@ -639,11 +641,15 @@
     const rank=names.map(({name,i})=>{const perDay=perMsgs[i]/spanDays;return {name,perDay,topPercent:perDay>0?topPercentOf(perDay):100};}).filter(x=>x.perDay>0).sort((a,b)=>a.topPercent-b.topPercent);
     candidate('personRank','people',58,rank.length>=2&&n>=100,{people:rank,days:spanDays,assumedMedian:RANK_MEDIAN,estimated:true},rank.length>=1);
     candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),peak.count>=20,{...peak,label:when(peak.start)},peak.count>1);
-    candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),!!drip&&N>=3,{...(drip||{}),label:drip?when(drip.t):''},!!drip);
+    /* 올해 드립: 드립 한 줄 + 2분 안의 반응을 상자에 (사진 · 링크 저장 때는 빠짐) */
+    const dripMsgs=drip?openingMessages(chat,msgs[drip.i],m=>m.t>=msgs[drip.i].t&&m.t-msgs[drip.i].t<=2).map(x=>({...x,text:x.text&&maskLine(x.text)})):[];
+    candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),!!drip&&N>=3,{...(drip||{}),label:drip?when(drip.t):'',messages:dripMsgs},!!drip);
     candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),photos>=10&&photoDay?.[1]>=10,{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos)},!!photoDay);
     // Global percentile requires a real population baseline; never fabricate.
     const reference=options.reference;
     if(reference?.length>=100){const valid=reference.filter(v=>Number.isFinite(v)&&v>=0);if(valid.length>=100)candidate('percentile','volume',85,true,{topPercent:100*valid.filter(v=>v>=n).length/valid.length,sampleSize:valid.length,metric:'messageCount'});}
+    /* 최장 대화 타임라인: 구간을 24칸으로 나눠 칸마다 메시지 수 */
+    if(continuous){const B=24,w=Math.max(1,continuous.minutes/B),h=new Array(B).fill(0);for(const m of msgs){if(m.t<continuous.start)continue;if(m.t>continuous.end)break;h[Math.min(B-1,Math.floor((m.t-continuous.start)/w))]++;}continuous.hist=h;}
     candidate('continuous','time',40+15*Math.log10(Math.max(1,continuous?.minutes||0)),!!continuous,{...continuous,label:continuous?.startLabel||''},!!continuous);
     /* 단골 단어: 방 전체 + 사람마다 (공유는 본인 선택, Hans 결정 — 스냅숏에서는 빠짐) */
     const personWords=names.map(({name,i})=>{const top=sorted(wordsBy[i])[0];return top&&top[1]>=(strict?3:1)?{name,word:top[0],count:top[1]}:null;}).filter(Boolean);
@@ -811,7 +817,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=51;
+  const SNAPSHOT_VERSION=52;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
