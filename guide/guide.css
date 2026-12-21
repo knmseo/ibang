@@ -14,3 +14,4 @@ li{margin:4px 0}b{color:#fff}
 .g-list b{display:block;font-size:17px}.g-list span{font-size:14px;color:#bdb0a1}
 .g-more{margin-top:48px;padding-top:12px;border-top:1px solid #333}.g-more h2{font-size:16px}
 .g-ft{border-top:1px solid #2c2c2c;justify-content:flex-start}
+.g-ft small{opacity:.7;font-size:12.5px}.g-ft .ft-ver{margin-left:6px;opacity:.75}

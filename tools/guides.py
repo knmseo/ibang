@@ -26,7 +26,7 @@ HEAD = '''<!DOCTYPE html>
 <link rel="canonical" href="{site}/guide/{slug}">
 <meta name="google-adsense-account" content="{client}">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={client}" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="guide.css?v=1">
+<link rel="stylesheet" href="guide.css?v=2">
 </head>
 <body>
 <header class="g-hd"><a class="g-brand" href="../index.html">이방뭐야</a><nav><a href="index.html">가이드</a><a href="../index.html">내 대화로 발급받기</a></nav></header>
@@ -37,7 +37,8 @@ HEAD = '''<!DOCTYPE html>
 FOOT = '''
 <aside class="g-more"><h2>다른 가이드</h2><ul>{more}</ul></aside>
 </main>
-<footer class="g-ft"><a href="../index.html">이방뭐야 홈</a><a href="../terms.html">이용약관</a><a href="../privacy.html">개인정보처리방침</a><a href="../privacy.html#cookies">쿠키</a><a href="about.html">만든 사람</a></footer>
+<footer class="g-ft"><a href="../index.html">이방뭐야 홈</a><a href="../terms.html">이용약관</a><a href="../privacy.html">개인정보처리방침</a><a href="../privacy.html#cookies">쿠키</a><a href="about.html">만든 사람</a><small>© 2026 악마컴퍼니<span class="ft-ver" data-site-ver></span></small></footer>
+<script>fetch('../version.json',{{cache:'no-cache'}}).then(r=>r.ok?r.json():null).then(j=>{{if(j&&j.version)document.querySelectorAll('[data-site-ver]').forEach(e=>e.textContent=' v'+j.version)}}).catch(()=>{{}});</script>
 </body>
 </html>
 '''

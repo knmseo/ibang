@@ -61,3 +61,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #FFE45C;outline-offset:2p
 html[lang|=ko] body{word-break:keep-all;overflow-wrap:break-word}
 /* iOS Safari가 글자를 멋대로 키워 카드 글이 잘리던 것 방지 */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* 저작권 줄 옆 버전 번호 */
+.ft-ver{margin-left:8px;font-size:.88em;opacity:.6;font-variant-numeric:tabular-nums}
+.ft-ver:empty{display:none}
