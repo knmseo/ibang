@@ -184,7 +184,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .dr-chat{flex:none}
 /* 어두운 패널: 그래프 · 막대는 노랑 */
 .card.dk .op-chat .ibc{--ibc-bg:rgba(255,255,255,.08)}
-.track>.card:not(.sk){translate:0 28px}
+.track>.card:not(.sk){translate:0 16px;transition:opacity .35s ease,translate .45s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
 .track>.card.in{translate:0 0}
 /* PC: 벤토 격자 (3칸, 빈칸은 뒤 위젯이 채움). 광고도 한 칸씩 */
 @media (min-width:900px){
@@ -247,6 +247,18 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .card.cc .op-chat .ibc{border-color:color-mix(in srgb,var(--vz) 55%,transparent)}
 .card.cc .vz-cap span:last-child,.card.cc .smt{color:var(--vz)}
 .dw-sec{margin-top:22px}
+.mth-l{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.mth-l li{position:relative;display:flex;align-items:stretch;background:#141414;border:2px solid #2C2C2C;border-radius:14px;overflow:hidden}
+.mth-l li+li::before{content:'';position:absolute;left:19px;top:-12px;width:2px;height:10px;background:#4A4A4A}
+.mth-n{flex:none;width:40px;display:grid;place-items:center;font-family:'Unbounded','JetBrains Mono',monospace;font-weight:800;font-size:13px;color:#141414}
+.mth-1 .mth-n{background:#004BFA;color:#fff}.mth-2 .mth-n{background:#F86227}.mth-3 .mth-n{background:#FFE45C}
+.mth-l p{margin:0;padding:8px 12px;font-size:13px;font-weight:600;line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
+/* 휴대폰: 오른쪽 전체 높이 패널 대신 내용만큼만 올라오는 아래 시트 */
+@media(max-width:640px){
+ .dw-p{top:auto;left:0;right:0;width:100%;height:auto;max-height:88dvh;padding:14px 18px calc(22px + env(safe-area-inset-bottom));border-left:0;border-top:3px solid var(--vz,#4A86FF);border-radius:22px 22px 0 0;box-shadow:0 -20px 40px rgba(0,0,0,.45);transform:translateY(100%)}
+ .dw-c{flex:0 1 auto}
+ .dw-x{width:36px;height:36px}
+}
 .dw-sec h4{margin:0 0 4px;font-size:12px;font-weight:800;letter-spacing:.02em;opacity:.65}
 .dw-note{margin:8px 0 0;font-size:11.5px;line-height:1.5;opacity:.6}
 .dw-sms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 16px}
@@ -648,7 +660,17 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       default:{const v=IB.statViz?IB.statViz(c,{people:N}):'';return v?sec('그림으로 보기',v):'';}
     }
   }
-  function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3>'+detailViz(item)+'<section class="dw-sec"><h4>숫자로 보기</h4><div class="rows">'+d.rows.map(function(r){return '<div class="row"><span>'+esc(r[0])+'</span><i></i><b>'+esc(r[1])+'</b></div>';}).join('')+'</div></section>'+(d.method?'<div class="how"><strong>계산 방법</strong>'+esc(d.method)+'</div>':'');}
+  /* 계산 방법: 문장 · '…해 / …한 뒤' 마디로 나눠 위에서 아래로 쌓은 단계 그림 (작동 방식 페이지처럼) */
+  function methodSteps(t){
+    var out=[];String(t).replace(/\s+/g,' ').trim().split(/(?<=[다요]\.|\.)\s+(?=[가-힣A-Za-z0-9@(])/).forEach(function(x){
+      var ps=x.split(/(?<=(?:해|하여|하고|한 뒤|고른 뒤|모아|나누어|비교해|정렬한|뺀)) (?=\S)/),buf='';
+      ps.forEach(function(q,k){buf+=(buf?' ':'')+q;if(Array.from(buf).length>=10||k===ps.length-1){out.push(buf);buf='';}});
+      if(buf)out.push(buf);
+    });
+    if(out.length>5)out=out.slice(0,4).concat([out.slice(4).join(' ')]);
+    return '<section class="dw-sec mth"><h4>계산 방법</h4><ol class="mth-l">'+out.map(function(x,k){return '<li class="mth-'+(k%3+1)+'"><span class="mth-n">'+String(k+1).padStart(2,'0')+'</span><p>'+esc(x)+'</p></li>';}).join('')+'</ol></section>';
+  }
+  function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3>'+detailViz(item)+'<section class="dw-sec"><h4>숫자로 보기</h4><div class="rows">'+d.rows.map(function(r){return '<div class="row"><span>'+esc(r[0])+'</span><i></i><b>'+esc(r[1])+'</b></div>';}).join('')+'</div></section>'+(d.method?methodSteps(d.method):'');}
   /* 상세보기 패널: 하나를 만들어 두고 카드마다 내용 · 강조 색만 바꿔 씀. Esc · 바탕 누르기 · ✕로 닫고, 연 버튼으로 초점을 돌려줌 */
   var dw=document.createElement('div');dw.className='dw';dw.hidden=true;dw.innerHTML='<div class="dw-bg" data-close></div><aside class="dw-p" role="dialog" aria-modal="true" aria-label="상세보기"><button class="dw-x" type="button" data-close aria-label="닫기">✕</button><div class="dw-c dv"></div></aside>';document.body.appendChild(dw);
   var dwFrom=null,dwT=0;
@@ -690,12 +712,12 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     if(card===cardEls[n-1]&&window.ibTrack)ibTrack('stats_finished');
   }
   if(still||!window.IntersectionObserver)cardEls.forEach(reveal);
-  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);reveal(e.target);}});},{threshold:.3});cardEls.forEach(function(c){io.observe(c);});}
+  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);reveal(e.target);}});},{threshold:0,rootMargin:'0px 0px 12% 0px'});cardEls.forEach(function(c){io.observe(c);});} /* 화면에 닿기 조금 전에 등장: 목록이 끝난 것처럼 보이지 않게 */
 
   rendered=true;ready();
 
 })();
 </script>
-<script src="site.js?v=20261221-ver1"></script>
+<script src="site.js?v=20261221-back1"></script>
 </body>
 </html>
