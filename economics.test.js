@@ -25,7 +25,7 @@ async function browserPlacements(){
  context.self=context;
  vm.runInNewContext(fs.readFileSync(__dirname+'/stats-monetization.js','utf8'),context);
  const ads=context.IBStatsMonetization,settings={adsenseClient:'ca-pub-1234567890123456',
-  statsCardUnits:['11','12','13'],bottomBannerUnit:'22',metricsPublicKey:'sb_publishable_fixture',measureStarts:true};
+  statsCardUnits:['11','12','13'],bottomBannerUnit:'22',metricsPublicKey:'sb_publishable_fixture',measureStarts:true,functions:{analysisStart:'https://fixture.supabase.co/functions/v1/analysis-start'}};
  const test=ads.create(settings,false),live=ads.create(settings,true);
  const card=element(),anotherCard=element(),third=element(),banner=element();
  test.placements([card,anotherCard,third],banner);

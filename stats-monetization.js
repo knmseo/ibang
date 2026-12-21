@@ -1,7 +1,6 @@
 /* Ads and measurement run only for production analysis sessions. */
 (function(root){
 'use strict';
-const metricsEndpoint='https://cbmilwqzeugfhniqnpxv.supabase.co/functions/v1/analysis-start';
 const validClient=value=>typeof value==='string'&&/^ca-pub-\d{16}$/.test(value);
 const validUnit=value=>typeof value==='string'&&/^\d{1,16}$/.test(value);
 
@@ -71,7 +70,7 @@ function create(config,live){
    if(previous==='sent')return;
    const id=previous||root.crypto.randomUUID();
    root.sessionStorage.setItem(key,id);
-   const response=await root.fetch(metricsEndpoint,{method:'POST',
+   const response=await root.fetch(config.functions.analysisStart,{method:'POST',
     headers:{'Content-Type':'application/json',apikey:config.metricsPublicKey},body:JSON.stringify({id}),credentials:'omit',
     referrerPolicy:'no-referrer',keepalive:true});
    if(response.ok)root.sessionStorage.setItem(key,'sent');

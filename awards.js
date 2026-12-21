@@ -6,8 +6,8 @@
    시상: 올해의 듀오(3명 이상) · 이방의 방장 · 생사확인필요(3명 이상, 지금 방에 있는 사람만) */
 (function (root) {
   'use strict';
-  const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
-  const DAY = 1440, median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+  const { fnv, median } = (typeof module !== 'undefined' && module.exports ? require('./util.js') : root.IBUtil);
+  const DAY = 1440;
   const mask = t => String(t || '').replace(/https?:\/\/\S+|www\.\S+/gi, '(링크)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(이메일)').replace(/01[016789][- ]?\d{3,4}[- ]?\d{4}/g, '(전화번호)').replace(/\d[\d -]{8,}\d/g, '(번호)').replace(/([ㅋㅎㅠㅜ])\1{3,}/g, '$1$1$1').replace(/\s+/g, ' ').trim();
   const cut = (t, n = 22) => { const a = Array.from(mask(t)); return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join(''); };
   const isText = m => m.type === 'text' && typeof m.text === 'string' && m.text.trim() && !/^(?:사진|이모티콘|동영상|파일|삭제된 메시지입니다\.?|메시지가 삭제되었습니다\.?)$/.test(m.text.trim());

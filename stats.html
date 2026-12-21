@@ -309,17 +309,17 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=0a2a6aa6"></script>
-<script src="engine.js?v=6cdf2a78"></script>
 <script src="storage.js?v=616e46ec"></script>
-<script src="common.js?v=f6dbbfe6"></script>
+<script src="util.js?v=98ae9871"></script>
+<script src="config.js?v=2283d4cb"></script>
+<script src="common.js?v=d9fde67b"></script>
 <link rel="stylesheet" href="statviz.css?v=a53c66f2">
-<script src="statviz.js?v=749601cf"></script>
+<script src="statviz.js?v=bc826905"></script>
 <script src="capture.js?v=c19b6f07"></script>
-<script src="stats-monetization-config.js?v=337495c3"></script>
-<script src="stats-monetization.js?v=b92adc2c"></script>
+<script src="stats-monetization.js?v=6e624f86"></script>
 <script>
 (async function () {
-  var E = window.Engine, esc = IB.esc, key = IB.room();
+  var esc = IB.esc, key = IB.room();
   const session=key==='upload'?IB.sessionId():null;
   // Each placement has one opportunity. Publisher settings control live requests.
   var bottomAd=document.getElementById('bottomAd'),shell=document.querySelector('.shell');
@@ -418,20 +418,20 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       if(navigating)return;
       navigating=true;btn.disabled=true;
       try{
-        if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}
+        if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==IB_CONFIG.snapshotVersion||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}
         await openCertificates();
       }catch(e){navigating=false;fail(e.message);}
     };
   }
   var pool=IB.issuancePool(key,ChatStorage.pool());
-  var adConfig=window.IB_STATS_MONETIZATION;
+  var adConfig=window.IB_CONFIG;
   var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost);
   var data;
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('analysis-worker.js?v=4f23938b');
+        worker=new Worker('analysis-worker.js?v=4dc279d4');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -440,16 +440,16 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
               if(d.stage===1){monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_start',{device:matchMedia('(pointer: coarse)').matches?'mobile':'pc'});}
               actualP=d.stage/5;stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];var ns=document.getElementById('nnStep');if(ns)ns.textContent=d.stage+'/5 · '+steps[d.stage-1];nnPhase(d.stage);
             }
-            if((d.cards||d.done)&&d.version!==E.SNAPSHOT_VERSION)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
+            if((d.cards||d.done)&&d.version!==IB_CONFIG.snapshotVersion)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(d.cards)liveCards=d.cards;
             if(!d.done)return;nnPhase(5);
             if(!d.cached){
               monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_done',{cards:(liveCards||[]).length});
-              if(key==='upload'&&(!d.snapshot||d.snapshot.version!==E.SNAPSHOT_VERSION||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
+              if(key==='upload'&&(!d.snapshot||d.snapshot.version!==IB_CONFIG.snapshotVersion||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
               if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
               if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null})))throw Error('분석 세션이 만료되었어요.');
             }
-            if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('분석 결과가 저장되지 않았습니다. 대화 파일을 다시 올려 주세요.');}
+            if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==IB_CONFIG.snapshotVersion||!row.snapshot.result)throw Error('분석 결과가 저장되지 않았습니다. 대화 파일을 다시 올려 주세요.');}
             worker.terminate();
             resolve(liveCards||[]);
             complete();finished=true;ready();

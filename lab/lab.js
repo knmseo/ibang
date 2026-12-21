@@ -14,16 +14,8 @@
   var nameOf = function (iss) { return ISSUER_NAMES[iss] || iss; };
   var W = 316, H = 270;
 
-  /* ---------- 해시 · 난수 ---------- */
-  function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function rngOf(s) { var a = fnv(s); return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  var pick = function (r, a) { return a[Math.floor(r() * a.length)]; };
-  var rr = function (r, a, b) { return a + r() * (b - a); };
-  var f1 = function (x) { return Math.round(x * 10) / 10; };
-
-  /* ---------- 색: 그 카드의 마감(이전과 같은 풀) ---------- */
-
-  /* ---------- 카드 종이 색: 크림만이 아니라 여러 가지 (어두운 종이는 글자를 밝게) ---------- */
+  /* 해시 · 난수 · 모양 그리기는 서비스와 같은 것(lab-artwork.js)을 씀 */
+  var LA = IB.labArtwork, fnv = LA.fnv, rngOf = LA.rng, pick = LA.pick, rr = LA.range, f1 = LA.round, pt = LA.point, SHAPE = LA.shape;
 
   /* ---------- 추상 기하 그림 (316×270) ----------
      아주 단순하게: 한 가지 색, 원 · 알약 · 사각 · 호 몇 개를 수학적으로(같은 크기 반복, 등간격, 등차, 대칭) 놓아
@@ -44,30 +36,6 @@
     return 'M' + f1(x1) + ' ' + f1(y1) + 'A' + R + ' ' + R + ' 0 1 0 ' + f1(x2) + ' ' + f1(y2) + 'A' + r + ' ' + r + ' 0 0 1 ' + f1(x1) + ' ' + f1(y1) + 'Z';
   }
   function grid(cols, rows, size, gap, skip, tone) { var w2 = cols * size + (cols - 1) * gap, h2 = rows * size + (rows - 1) * gap, x0 = (W - w2) / 2, y0 = (H - h2) / 2, o = ''; for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) { var k = j * cols + i; if (k === skip) continue; o += ab.rect(x0 + i * (size + gap), y0 + j * (size + gap), size, size, size * 0.18, k === tone ? T35 : 0); } return o; }
-  /* 인증서(문서 내용) 별 — 키는 MOTIF와 같음 */
-
-  /* ---------- 3. 수학: 대칭을 고르고 다항식 곡선이 모양 창의 테두리가 됨 ----------
-     선대칭: 가운데 세로축 기준 u=|x-가운데|/반폭, 윗변 y = p(u) → 좌우 대칭 (아치 · 지붕 · 물결 지붕)
-     점대칭: 윗변 y = p(u)(u는 -1~1), 아랫변은 윗변을 가운데 기준 180° 돌린 것. 자르는 곡선은 홀수 다항식
-     회전대칭: r(θ) = Rmin + (Rmax-Rmin)·정규화(p(cos nθ)) → n겹 꽃 · 톱니 · 별
-     곡선은 값 범위를 정규화해서 항상 그림 칸(316×270) 안에 맞게 늘이고 줄임 */
-  /* 정규화: 구간에서 곡선을 샘플해 0~1로 */
-  var pt = function (x, y) { return f1(x) + ' ' + f1(y); };
-  /* 좋았던 모양 쪽으로 가중치: 점대칭(렌즈 · 모래시계 · 나비넥타이 · S홈) > 선대칭(높은 아치 · 물결 지붕) > 회전대칭(별 터짐) */
-  /* 면적 검사: 모양이 그림 칸의 40% 미만이면 다시 뽑음(같은 난수 흐름이라 결과는 늘 같음). 조각은 8~30%를 목표로 */
-  /* ---------- 직접 디자인한 모양 (316×270) ----------
-     꽃처럼 보이는 회전대칭과 어색한 선대칭 대신, 손으로 그린 기하 모양. 해시로는 좌우 반전 · (일부) 상하 반전만 */
-  
-  function shapeMaskCss(sh) {
-    var inner = sh.inner || '<path fill-rule="evenodd" d="' + sh.path + '"/>', cover = sh.par && sh.par !== 'none';
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (sh.w || W) + ' ' + (sh.h || H) + '" preserveAspectRatio="' + (sh.par || 'none') + '"><g fill="#000"' + (sh.tf ? ' transform="' + sh.tf + '"' : '') + '>' + inner + '</g></svg>';
-    var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')", pos = ' 50% 50%/' + (cover ? 'cover' : '100% 100%') + ' no-repeat;';
-    return '-webkit-mask:' + u + pos + 'mask:' + u + pos;
-  }
-  var SHAPE = function (sh, fill, light) { var w = sh.w || W, h = sh.h || H;
-    return '<div class="lab-shape" style="background:' + fill + ';' + shapeMaskCss(sh) + '"><i class="tc-grain"></i></div>' +
-    (light ? '<svg class="lab-line" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (sh.par || 'none') + '" aria-hidden="true"><g fill="none" stroke="' + (light === 'dark' ? 'rgba(255,255,255,.4)' : 'rgba(39,39,39,.28)') + '" stroke-width="1.2"' + (sh.tf ? ' transform="' + sh.tf + '"' : '') + '>' + (sh.inner || '<path d="' + sh.path + '"/>') + '</g></svg>' : ''); };
-
   /* ---------- 5. 인증서별 모양: 8가지 묶음 ----------
      인증서마다 묶음 하나(+ 변형)를 정해 두고, 시드로 비율 · 간격 · 모서리 · 방향만 바꿈.
      그림은 늘 한 덩어리(마감 채움), 모서리는 볼록한 곳만 골라서 둥글게 */

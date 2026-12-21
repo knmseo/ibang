@@ -5,7 +5,7 @@
    화면: VS → 라운드 8개 (숫자 경쟁 · 줄다리기 · 도장) → 최종 판정 */
 (function () {
   var IB = window.IB = window.IB || {};
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var esc = function (s) { return IB.esc(s); };
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   
   var txt = function (r, side) { var k = side ? 'showB' : 'showA', v = side ? r.b : r.a; return r[k] != null ? String(r[k]) : r.show ? String(r.show(v)) : String(v); };

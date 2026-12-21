@@ -7,7 +7,7 @@
   var MAIN = F.slice(0, 50).map(function (f) { return f[0]; });
 
   /* ---------- 해시 · 난수 ---------- */
-  function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  var fnv = IBUtil.fnv;
   function rngOf(s) { var a = fnv(s); return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   var pick = function (r, a) { return a[Math.floor(r() * a.length)]; };
   var rr = function (r, a, b) { return a + r() * (b - a); };
@@ -149,5 +149,5 @@
   }
 
   IB.labArtwork = {fnv: fnv, rng: rngOf, pick: pick, range: rr, round: f1, point: pt,
-    math: mathShape, palette: finishAndPaper, render: styleShape, badge: badgeDesign};
+    math: mathShape, palette: finishAndPaper, render: styleShape, badge: badgeDesign, shape: SHAPE};
 })();

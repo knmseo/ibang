@@ -5,7 +5,7 @@ function browserPools(){
  const vm=require('node:vm'),local=new Map([['ibang-sim-db',JSON.stringify({serials:{old:9},counter:9})]]);
  const location=new URL('https://knmseo.github.io/ibang/');
  const env={location,localStorage:{getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,v)}};
- env.window=env;
+ env.window=env;env.IB_CONFIG=require('./config.js'); /* 페이지에선 config.js가 먼저 실림 */
  vm.runInNewContext(fs.readFileSync(__dirname+'/common.js','utf8'),env);
  const IB=env.window.IB;
  assert.equal(IB.issuancePool('group','live'),'test');

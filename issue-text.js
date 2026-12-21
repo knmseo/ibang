@@ -158,7 +158,7 @@
   }
   const fill = (s, v) => s.replace(/\{([A-Za-z]+\d?)(?::([가-힣]+))?\}/g, (all, k, j) => v[k] == null ? all : String(v[k]) + (j ? josa(v[k], j) : ''));
   const ready = (s, v) => !/\{/.test(fill(s, v));
-  function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  const { fnv } = (typeof module !== 'undefined' && module.exports ? require('./util.js') : root.IBUtil);
   const code = s => fnv(s).toString(36);
 
   /* 여러 말을 모은 카드(gather-text.js)의 말뭉치를 합침 */
