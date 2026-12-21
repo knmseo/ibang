@@ -40,6 +40,8 @@
 .vz-units i{display:block;width:12px;height:12px;border-radius:4px;background:var(--vz)}
 
 .vz-cols-d .vz-colrow{gap:0}
+.vz-cols-d .vz-col small:empty{display:block;height:13px}
+.vz-cols-d .vz-col small{overflow:visible}
 .vz-cols-d .vz-bar>i{width:100%;border-radius:0}
 .vz-cols-d .vz-col:first-child .vz-bar>i{border-top-left-radius:4px}.vz-cols-d .vz-col:last-child .vz-bar>i{border-top-right-radius:4px}
 /* heat */

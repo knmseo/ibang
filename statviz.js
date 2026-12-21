@@ -223,7 +223,7 @@
     switch (c.kind) {
       case 'opening': { var d = Math.min(365, c.dplus || 0); return tiles(d, { total: 365, dense: true, a: '1칸 = 하루', b: d + ' / 365일', label: '1년 365일 중 ' + d + '일' }); }
       case 'peakPeriod':
-        if (c.period === 'day' && c.around) return cols(c.around.map(function (r) { return { label: r.label, v: r.chars, on: r.on, title: r.label + ' · ' + fmt(r.chars) + '자' }; }), { dense: true, label: '최다 활동일 전후 글자 수' });
+        if (c.period === 'day' && c.around) return cols(c.around.map(function (r) { return { label: r.label, v: r.chars, on: r.on, title: (r.date || r.label) + ' · ' + fmt(r.chars) + '자' }; }), { dense: true, label: '최다 활동일 전후 4주 글자 수' });
         return cols((c.monthlyChars || []).map(function (v, i) { return { label: String(i + 1), v: v, on: c.label === (i + 1) + '월', title: (i + 1) + '월 · ' + fmt(v) + '자' }; }), { dense: true, label: '달마다 글자 수' });
       case 'total': { var fl = Math.max(1, Math.round(c.total * 0.0091 / 3)), u = unitFor(fl, 24); return stack(fl / u, { top: '약 ' + fmt(fl) + '층', base: '1층', a: '상자 1개 = ' + fmt(u) + '층', b: '아파트 약 ' + fmt(fl) + '층 높이', label: '말풍선을 쌓으면 아파트 약 ' + fmt(fl) + '층' }); }
       case 'chars': { var laps = (c.meters || c.total * 0.0053) / 400, lu = unitFor(laps, 6); return track(laps, { big: one(laps) + '바퀴', small: '400m 트랙', a: lu > 1 ? '레인 1줄 = ' + fmt(lu) + '바퀴' : '레인 1줄 = 1바퀴', b: '400m 트랙 약 ' + one(laps) + '바퀴', label: '400m 트랙 약 ' + one(laps) + '바퀴' }); }
