@@ -245,7 +245,7 @@
     var d = o.detail || {}, r = d.report && d.report[0], cut = function (x, n) { x = Array.from(String(x || '').replace(/\s+/g, ' ').trim()); return x.length > n ? x.slice(0, n - 1).join('') + '…' : x.join(''); };
     var line = r && r.h === '한 줄' && r.t ? IB.maskQuote((r.lead ? r.lead + ': ' : '') + r.t)
       /* 한 줄이 없으면 실제 대화 인용 두 줄 (이름: 말) */
-      : (d.quotes || []).filter(function (q) { return q && q.text; }).slice(0, 2).map(function (q) { return (q.who ? q.who + ': ' : '') + cut(IB.maskQuote(q.text), 30); }).join('\n');
+      : (d.quotes || []).filter(function (q) { return q && q.text && q.role !== 'context'; }).slice(0, 2).map(function (q) { return (q.who ? q.who + ': ' : '') + cut(IB.maskQuote(q.text), 30); }).join('\n');
     if (!line) return '';
     return Array.from(line).length > 90 ? Array.from(line).slice(0, 89).join('') + '…' : line;
   };
