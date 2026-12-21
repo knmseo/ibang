@@ -177,10 +177,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   .room#feedHead{max-width:1680px;padding:26px 32px 6px}
   .track{max-width:1680px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row dense;gap:16px;padding:18px 24px 10px}
   .card.w2{grid-column:span 2}
-  .card.h2{grid-row:span 2}
   .card .cf{height:100%}
   .cf .big{font-size:clamp(36px,3.6vw,52px)}
-  .card.h2 .op-chat{max-height:none;flex:1}
   /* PC에서는 위젯 여섯 개마다 가로 띠 광고 하나. 숨긴 칸은 불러오지 않음 */
   .track>.ad:not(.ad-pc){display:none!important}
   /* PC 광고: 격자 한 줄을 가로지르는 띠 (빈 칸은 dense가 위로 채움) */
@@ -193,7 +191,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 /* 카드: 카드 색은 테두리로, 바탕과 테두리 사이를 띄움(outline-offset). 테두리가 겹치지 않게 카드 사이를 넓힘 */
 .card[data-kind]{border:0!important;outline:4.5px solid var(--oc);outline-offset:5px}
 .track{gap:32px!important;padding:26px 24px 10px!important}
-@media (min-width:900px){.track{gap:34px!important;padding:28px 34px 10px!important}}
+/* PC: 조적식 배치. 줄 단위 4px, 카드마다 실제 높이로 몇 줄 차지할지 정함(stats.html 아래 ResizeObserver). 세로 간격은 그 계산에 포함 */
+@media (min-width:900px){.track{column-gap:34px!important;row-gap:0!important;grid-auto-rows:4px;align-items:start!important;padding:28px 34px 10px!important}.track>.card,.track>.ad{align-self:start}.card .cf{height:auto!important}.card.h2{grid-row:auto}}
 .card .ibc-r .ibc-b{background:var(--vz);color:#1C1C1C}
 /* 마우스를 올리면: 살짝 떠오르고 테두리가 바깥으로 벌어지며 또렷해짐 */
 .track>.card[data-kind]:not(.sk){top:0;transition:opacity .6s ease,translate .8s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1),outline-offset .3s cubic-bezier(.2,.8,.2,1),outline-color .3s,box-shadow .3s}
@@ -441,7 +440,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   var COL=['#EE66A6','#1C1C1C','#1C1C1C','#E8693A','#1C1C1C','#FFE45C','#B8C4FF','#1C1C1C','#5CD6A0','#1C1C1C','#FFEEDB','#1C1C1C']; /* 이방뭐야 파랑은 카드 색에서 뺌(강조가 겹쳐 보여서) → 민트 */
   var INK=['#272727','#F4F1EA','#F4F1EA','#272727','#F4F1EA','#272727','#272727','#F4F1EA','#FFFFFF','#F4F1EA','#272727','#F4F1EA'];
   /* PC 벤토: 넓은 것(2칸) · 긴 것(2줄) */
-  var SIZE={opening:'h2',peakPeriod:'w2',hours:'w2',records:'h2',continuous:'w2',settlement:'w2',memes:'w2',mood:'w2',styleMatch:'w2',initiative:'w2'};
+  var SIZE={peakPeriod:'w2',hours:'w2',continuous:'w2',settlement:'w2',memes:'w2',mood:'w2',styleMatch:'w2',initiative:'w2'}; /* 가로 2칸만 종류로. 높이는 내용으로(조적식) */
   var cards=[];
   function card(n,inner,kind){
     /* 카드는 모두 어두운 바탕 · 카드 색은 테두리(바탕과 사이를 띄운 선). 검정 칸 카드는 옅은 미색 테두리 */
@@ -577,6 +576,18 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   for (var z = 0; Object.keys(mob).length < target && z < slots; z++) mob[z] = 1;
   var pcEvery = slots <= AD_MIN ? 1 : Math.max(1, Math.min(6, Math.floor(slots / AD_MIN)));
   track.innerHTML = cards.map(function (h, i) { var m = mob[i], pc = !((i + 1) % pcEvery); return i < n - 1 && (m || pc) ? h + '<aside class="ad' + (m ? ' ad-m' : '') + (pc ? ' ad-pc' : '') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
+  /* 조적식 배치(PC): 카드 · 광고의 실제 높이 + 세로 간격(34px)을 4px 줄로 나눠 그만큼 차지. 글꼴 · 화면 폭 · 애니메이션으로 높이가 바뀌면 다시 셈 */
+  (function () {
+    var ROW = 4, GAP = 34, mq = window.matchMedia ? matchMedia('(min-width:900px)') : { matches: false };
+    var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card,.ad'); }); };
+    var fit = function (el) { if (!mq.matches) { el.style.gridRowEnd = ''; return; } var h = el.offsetHeight; if (!h) return; var n = 'span ' + Math.max(1, Math.ceil((h + GAP) / ROW)); if (el.style.gridRowEnd !== n) el.style.gridRowEnd = n; };
+    if (typeof ResizeObserver === 'undefined') return;
+    var ro = new ResizeObserver(function (es) { es.forEach(function (e) { fit(e.target); }); });
+    items().forEach(function (el) { ro.observe(el); });
+    var all = function () { items().forEach(fit); };
+    if (mq.addEventListener) mq.addEventListener('change', all);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+  })();
   track.removeAttribute('aria-busy');
   var cardEls = [].slice.call(track.querySelectorAll('.card'));
   document.getElementById('count').textContent = n + '개 통계';
