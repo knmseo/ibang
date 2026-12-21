@@ -159,7 +159,7 @@ main.wrap>section{margin-block:24px}
 
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261221-mm1"></script>
+<script src="engine.js?v=20261221-names1"></script>
 <script src="scene-seeds.js?v=1"></script>
 <script src="scene-selector.js?v=2"></script>
 <script src="scene-awards.js?v=5"></script>
@@ -286,7 +286,9 @@ main.wrap>section{margin-block:24px}
     const mine = document.getElementById('mine'), sel = personal.find(x => x.i === activePick), locked = activePick != null;
     for (const b of document.querySelectorAll('#whoPick button')) { const me = Number(b.dataset.i) === activePick; b.setAttribute('aria-pressed', String(me)); b.disabled = locked && !me; }
     document.getElementById('meNote').hidden = !locked;
-    mine.innerHTML = sel && sel.card ? ticketFor(sel.card, sel.name, sel.person) : '';
+    /* 개인 칭호(engine personTitles): 참여 인증서(C00)만 남은 사람은 칭호로 이름을 바꾸고, 모두에게 카드 위 한 줄로 보여 줌 */
+    const pt = sel && roomCard && (roomCard.titles || []).find(t => t.i === sel.i), myCard = sel && sel.card && pt && sel.card.rid === 'C00' ? Object.assign({}, sel.card, { title: pt.title }) : sel && sel.card;
+    mine.innerHTML = sel && myCard ? (pt ? '<p class="me-title" style="grid-column:1/-1;margin:0 0 8px;font-weight:800;font-size:20px">' + esc(pt.title) + '</p>' : '') + ticketFor(myCard, sel.name, sel.person) : '';
     if (animate && mine.firstElementChild) IB.revealCard(mine.firstElementChild);
   }
   let activePick = null;
