@@ -13,7 +13,6 @@
   const dateLabel = d => { const x = new Date(BASE + d * 86400000); return (x.getUTCMonth() + 1) + '월 ' + x.getUTCDate() + '일'; };
   const span = m => { m = Math.max(0, m); if (m < 1) return '1분 미만'; if (m < 60) return Math.round(m) + '분'; if (m < 1440) { const h = Math.floor(m / 60), r = Math.round(m % 60); return h + '시간' + (r ? ' ' + r + '분' : ''); } return Math.round(m / 1440) + '일'; };
   const clockOf = m => { const h = hourOf(m), mi = m.t % 60; return (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + '시 ' + pad(mi) + '분'; };
-  const num = n => new Intl.NumberFormat('ko-KR').format(n);
   const SAFE = /https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+82[- ]?|0)1[016789][- ]?\d{3,4}[- ]?\d{4}/giu;
   const excerpt = (s, n) => { const a = Array.from(s.trim().replace(SAFE, '[가림]')); return a.length > n ? a.slice(0, n).join('') + '…' : a.join(''); };
   const inline = (s, n = 38) => '「' + excerpt(s.replace(/\s+/g, ' ').replace(/[「」]/g, ''), n) + '」';
@@ -113,7 +112,6 @@
   const CAT = [];
   let next = 20;
   function family(key, def) { FAMILY[key] = def; def.key = key; def.ids = {}; for (const v of def.variants || ['']) { const id = 'C' + next++; def.ids[v] = id; CAT.push({ id, family: key, variant: v }); } }
-  const PLAN_STEPS = { setup: '제안', reply: '그 사이', payoff: '결말', reaction: '반응' };
   family('plan_cancel', {
     variants: GROUPS, type: '고발서', issuer: '말빚청산사무소', name: '계획 무산 통지서', kind: 'plan', score: .85,
     crit: '같은 화제의 제안 뒤 48시간 안에 다른 참여자가 취소 의사를 남긴 기록', label: ['제안부터 무산까지', { setup: '제안', payoff: '취소 통보', reaction: '반응' }],
@@ -581,6 +579,6 @@
     }
     return { certificates: CAT.length, topics: TOPICS.length, titles };
   };
-  const api = { entries: ENTRIES, labels: LABELS, find, topicOf, caps: CAPS, families: FAMILY, count };
+  const api = { entries: ENTRIES, labels: LABELS, find, caps: CAPS, families: FAMILY, count };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SceneBank = api;
 })(typeof self !== 'undefined' ? self : globalThis);

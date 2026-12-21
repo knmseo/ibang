@@ -15,7 +15,6 @@
   var done = new Set();
   var remember = function (k) { done.add(k); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var TYPE = { '질병': '진단서', '고발서': '고발장' };
 
   var header = document.querySelector('header.top'), main = document.querySelector('main.wrap');
   if (!header || !main) return;
@@ -56,7 +55,7 @@
   var back = stage.querySelector('.pk-bagback'), front = stage.querySelector('.pk-bagfront'), strip = stage.querySelector('.pk-strip'), body = stage.querySelector('.pk-body');
   var glow = stage.querySelector('.pk-glow'), face = stage.querySelector('.pk-face'), next = stage.querySelector('.pk-next'), skip = stage.querySelector('.pk-skip'), peopleSlot = stage.querySelector('.pk-people');
 
-  var phase = 'idle', curKey = '', reals = [], cards = [], total = 0, G = null, peopleHome = null;
+  var phase = 'idle', curKey = '', cards = [], total = 0, G = null, peopleHome = null;
 
   /* ---------- 진짜 카드 읽기 ---------- */
   function readReals() {
@@ -225,7 +224,7 @@
     else if (p.parentNode === peopleSlot) peopleHome.parent.insertBefore(p, peopleHome.next && peopleHome.next.parentNode === peopleHome.parent ? peopleHome.next : null);
   }
   function seal(list, key) {
-    phase = 'sealed'; curKey = key; reals = list;
+    phase = 'sealed'; curKey = key;
     document.body.classList.add('pk-on'); stage.hidden = false; stage.className = 'pk pk-sealed'; replay.hidden = true;
     movePeople(true);
     stack.innerHTML = ''; cards = list.map(cloneOf); total = cards.length;
@@ -390,7 +389,7 @@
     var list = readReals();
     if (!list.length) { replay.hidden = true; if (phase !== 'idle') { phase = 'idle'; stage.hidden = true; document.body.classList.remove('pk-on'); movePeople(false); } return; }
     var key = keyOf(list);
-    if (key === curKey && phase !== 'idle') { reals = list; return; }
+    if (key === curKey && phase !== 'idle') return;
     if (done.has(key)) { curKey = key; if (phase !== 'idle') lay(null); else showReplay(list); return; }
     seal(list, key);
     scrollTo(0, 0);

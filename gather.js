@@ -25,8 +25,8 @@
   const DATE = /(\d{1,2}) ?월 ?(?:(\d{1,2}) ?일?|초|중순|말|막주)|(?<![\d./])(1[0-2]|[1-9])\/([12]\d|3[01]|[1-9])(?![\d/])/gu;
 
   function find(x) {
-    const { chat, M, N, mine, at, group, G, hush, quote, inline, dateLabel, dayLabel, clock, span, longSpan, num, hourName, sayHour, late, fun, bin, months, small } = x, out = [];
-    const SLUR = /[미개잡씹썅쌍]친?년|년들|창녀|뚱녀|게이|레즈|장애|애미|느금|한남|김치녀|죽이고 ?싶|짱깨|흑인|병신/u, ok = i => !hush(i) && M[i].x.length <= 60 && !SLUR.test(M[i].x), dayOf = i => Math.floor(M[i].t / DAY), total = N, people = [...mine.keys()];
+    const { chat, M, N, mine, group, G, hush, quote, inline, dateLabel, dayLabel, clock, span, longSpan, num, hourName, sayHour, late, fun, bin, months, small } = x, out = [];
+    const SLUR = /[미개잡씹썅쌍]친?년|년들|창녀|뚱녀|게이|레즈|장애|애미|느금|한남|김치녀|죽이고 ?싶|짱깨|흑인|병신/u, ok = i => !hush(i) && M[i].x.length <= 60 && !SLUR.test(M[i].x), dayOf = i => Math.floor(M[i].t / DAY), people = [...mine.keys()];
     const key = s => s.replace(/[^가-힣a-zA-Z0-9ㄱ-ㅎ]/gu, '').replace(/(.)\1{2,}/gu, '$1$1');
     const secs = m => span(m), lasts = (a, b) => secs(G(a, b));
     /* 같은 사람이 1분 안에 이어 보낸 앞뒤 조각까지 한 말로 봄 (최대 3조각) */
@@ -173,7 +173,7 @@
     /* 협상: 2분 늦는다 → 5분..? */
     for (const [a, I] of mine) { let got = null; const H = [];
       for (const i of I) { const s = M[i].x, m = s.length <= 30 && MIN.exec(s); if (m && ok(i) && !/대[;요ㅋ.~]*$|엄마|아빠|누나|분에|분 ?(?:도착|출발|기차|버스|차|꺼|부터|까지|시작|영상|짜리)|시간|시 /u.test(s)) H.push([i, +m[1], LATE.test(s), s.length]); }
-      for (let k = 0; k < H.length; k++) { const [i, v0, l0] = H[k]; if (!l0 || v0 < 1 || v0 > 60 || /전에|전 |지났|됐|컵라면|몇/u.test(M[i].x)) continue; const R = [H[k]]; for (let z = k + 1; z < H.length && G(i, H[z][0]) <= 150; z++) { const [j, v, l, len] = H[z]; if (v > R[R.length - 1][1] && v <= 180 && (l || /^(?:아니|한|아|음|그럼|아마)? ?\d{1,3} ?분[.\s?!~ㅋㅎㅠㅜ정도쯤만뒤요]*$/u.test(M[j].x)) && !/전에|전 /u.test(M[j].x)) R.push(H[z]); } if (R.length < 2) continue; if (new Set(R.map(r => M[r[0]].x)).size < R.length) continue; const v = R.length * 2 + Math.log2(R[R.length - 1][1] / v0); if (!got || v > got.v) got = { R, v }; }
+      for (let k = 0; k < H.length; k++) { const [i, v0, l0] = H[k]; if (!l0 || v0 < 1 || v0 > 60 || /전에|전 |지났|됐|컵라면|몇/u.test(M[i].x)) continue; const R = [H[k]]; for (let z = k + 1; z < H.length && G(i, H[z][0]) <= 150; z++) { const [j, v, l] = H[z]; if (v > R[R.length - 1][1] && v <= 180 && (l || /^(?:아니|한|아|음|그럼|아마)? ?\d{1,3} ?분[.\s?!~ㅋㅎㅠㅜ정도쯤만뒤요]*$/u.test(M[j].x)) && !/전에|전 /u.test(M[j].x)) R.push(H[z]); } if (R.length < 2) continue; if (new Set(R.map(r => M[r[0]].x)).size < R.length) continue; const v = R.length * 2 + Math.log2(R[R.length - 1][1] / v0); if (!got || v > got.v) got = { R, v }; }
       if (!got) continue; const R = got.R.slice(0, 5), P = R.map(r => r[0]), v0 = R[0][1], v1 = R[R.length - 1][1];
       put({ family: '협상', degree: v1 - v0, vars: { a: v0, b: v1, n: R.length }, f: { n: R.length }, say: { span: lasts(P[0], P[P.length - 1]), diff: v1 - v0 }, stats: [['최초 견적', v0 + '분'], ['최종 견적', v1 + '분'], ['수정 횟수', (R.length - 1) + '번']],
         viz: { t: 'bars', v: R.map(r => r[1]), l: R.map(r => clock(M[r[0]].m)), u: '분', kpi: [['최초 견적', v0 + '분'], ['최종 견적', v1 + '분'], ['늘어난 시간', (v1 - v0) + '분']], note: '처음 말한 시간의 ' + (Math.round(v1 / v0 * 10) / 10) + '배가 되었다.' } }, a, P, .72, { joined: true }); }
@@ -189,7 +189,7 @@
     /* 호명: 남의 이름을 유독 자주 부름 */
     if (!small && group && people.length <= 60) {
       const given = chat.people.map(p => { const w = String(p).normalize('NFC').split(/[\s/_·()\-.\d]+/u).filter(s => /^[가-힣]{2,5}$/u.test(s))[0] || ''; return w.length >= 3 ? w.slice(-2) : w; }), dup = new Set(given.filter((g, i) => g && given.indexOf(g) !== i)), BAN = /^(?:오빠|언니|누나|엄마|아빠|선배|사람|하나|나은|우리|이제|하자|가자|보라|사랑|하루|지금|오늘|진짜|소리|나라|미소|이슬|은하|아라|가을|여름|겨울|다정|다운|유리|아름|한별|세상|시원|자유|정리|정도|정상|사진|동생|이상|지수|수지|수업|주연|도움|영화|자기|전화|고수|주인|주소|기사|수정|인정|정보|대표|시작)$/u;
-      const CALL = given.map(g => g && g.length === 2 && !dup.has(g) ? BAN.test(g) ? new RegExp(g + '(?:아|야|오빠|언니|누나|형|이(?=[가는도랑를한]))', 'u') : new RegExp(g, 'u') : null), tab = new Map(), sum = new Array(given.length).fill(0), reT = given.map(g => g ? 1 : 0);
+      const CALL = given.map(g => g && g.length === 2 && !dup.has(g) ? BAN.test(g) ? new RegExp(g + '(?:아|야|오빠|언니|누나|형|이(?=[가는도랑를한]))', 'u') : new RegExp(g, 'u') : null), tab = new Map(), sum = new Array(given.length).fill(0);
       for (let i = 0; i < N; i++) { const s = M[i].x; if (s.length > 60 || !/[가-힣]{2}/u.test(s)) continue; for (let b = 0; b < CALL.length; b++) { if (!CALL[b] || !CALL[b].test(s)) continue; sum[b]++; const k = M[i].a + '/' + b; if (!tab.has(k)) tab.set(k, []); tab.get(k).push(i); } }
       for (const a of people) { let got = null; for (let b = 0; b < CALL.length; b++) { if (b === a || !CALL[b]) continue; const I = tab.get(a + '/' + b); if (!I || I.length < 5) continue; const r = I.length / sum[b], exp = counts.get(a) / Math.max(1, N - (counts.get(b) || 0)); if (r < .22 || r / exp < (r < .35 ? 1.6 : 1.25)) continue; const v = I.length * r; if (!got || v > got.v) got = { b, I, v, r, lift: r / exp }; }
         if (!got) continue; const { b, I } = got, B = given[b], P = pickQ(I.filter(i => key(M[i].x).length > 3), 5, 4, 34); if (P.length < 3) continue; const back = (tab.get(b + '/' + a) || []).length, n = I.length, self = (tab.get(b + '/' + b) || []).length;

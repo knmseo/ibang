@@ -402,7 +402,6 @@
       }
       case 'shortLong': return split([{ label: '단답', v: c.short }, { label: '중간', v: c.middle }, { label: '장문', v: c.long }], { label: '메시지 길이별 비율' });
       case 'longest': { var sec = Math.round((c.v || 0) / 5), full = Math.max(60, Math.ceil(sec / 60) * 60), ts = function (s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }; return meter(sec / full * 100, { head: ['소리 내어 읽으면', ts(sec)], a: '0:00', b: ts(full), label: '소리 내어 읽으면 약 ' + ts(sec) }); }
-      case 'median': { var ratio = c.longest && c.median ? c.longest / c.median : 0; return ratio ? tileCount(ratio, 'bubble', '말풍선 {n}개', '가장 긴 말풍선 = 보통 말풍선 약 ' + one(ratio) + '개') : ''; }
       case 'silence': { var mv = (c.minutes || 0) / 181; return tileCount(mv, 'film', '영화 {n}편', '어벤져스: 엔드게임 약 ' + one(mv) + '편'); }
       case 'settlement': return tileCount(c.units || 0, 'chicken', '{n}마리', '뿌링클 순살 ' + fmt(c.units) + '마리');
       case 'tagged': return tileCount(c.count || 0, 'at', '{n}번', '불린 횟수 ' + fmt(c.count) + '번');

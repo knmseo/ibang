@@ -1,5 +1,5 @@
-self.window=self;importScripts('storage.js?v=20261216-local2','data.js?v=20261211-11a','awards.js?v=1','engine.js?v=ef2c0932c',
-  'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=5','scene-bank.js?v=6','moment-rules.js?v=2','moment-model.js?v=4','trivia.js?v=9','one-liner.js?v=15','issue-report.js?v=11','gather-text.js?v=9','issue-text.js?v=17','gather.js?v=12','moments.js?v=21','recap.js?v=16');
+self.window=self;importScripts('storage.js?v=616e46ec','data.js?v=0a2a6aa6','awards.js?v=22e09aa4','engine.js?v=6cdf2a78',
+  'scene-seeds.js?v=3fdc7f65','scene-selector.js?v=f81b1a5d','scene-awards.js?v=8b34e987','scene-bank.js?v=badea1ca','moment-rules.js?v=19b22368','moment-model.js?v=5178497e','trivia.js?v=1f599bdd','one-liner.js?v=cf3c541f','issue-report.js?v=5d2e5564','gather-text.js?v=119f3e8d','issue-text.js?v=0982f091','gather.js?v=ef4fb4c1','moments.js?v=b33e510b','recap.js?v=87535099');
 
 self.onmessage=async({data})=>{
   try{
@@ -11,8 +11,7 @@ self.onmessage=async({data})=>{
       if(row.snapshot){
         /* 기기 안에 남긴 첫 메시지를 첫 카드에 다시 붙임 */
         const cards=row.snapshot.cards.map((c,i)=>i===0&&c.kind==='opening'&&row.local?.opening?{...c,messages:row.local.opening}:c);
-        const q=Engine.funnyQuote(row.snapshot.result,row.local?.quotes);
-        self.postMessage({cards,version:Engine.SNAPSHOT_VERSION});self.postMessage({done:true,cached:true,extra:q?[q]:[],version:Engine.SNAPSHOT_VERSION});return;}
+        self.postMessage({cards,version:Engine.SNAPSHOT_VERSION});self.postMessage({done:true,cached:true,version:Engine.SNAPSHOT_VERSION});return;}
       chat=row.raw;
     }else chat=Engine.gen(Engine.ROOMS[data.key]);
     const deadline=performance.now()+9000;
@@ -22,9 +21,7 @@ self.onmessage=async({data})=>{
     self.postMessage({stage:2});
     const stage=n=>{if(n>1)self.postMessage({stage:n});};
     const result=Engine.runRecap(chat,TD,data.db,{computed,deadline,stage,withQuotes:true});
-    /* 올해 가장 웃긴 대화 카드는 장면 점수가 나온 뒤에 붙임 (스냅숏에는 넣지 않음) */
-    const q=Engine.funnyQuote(result,result.quotes);
-    self.postMessage({done:true,extra:q?[q]:[],version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'?{snapshot:Engine.snapshot(result,cards)}:{}),
+    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'?{snapshot:Engine.snapshot(result,cards)}:{}),
       ...(data.key==='upload'&&result.quotes?{quotes:result.quotes,citations:result.citations}:{})});
   }catch(e){self.postMessage({error:e.message||'심사 오류'});}
 };

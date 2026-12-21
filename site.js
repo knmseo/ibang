@@ -18,7 +18,7 @@
   /* 버전 번호(version.json, main에 합칠 때마다 자동으로 올라감)를 저작권 줄 옆에 작게 */
   var base = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
   /* 왼쪽 위 뒤로 버튼 (back.js) */
-  (function () { var sc = document.createElement('script'); sc.src = base + 'back.js?v=1'; sc.defer = true; document.head.appendChild(sc); })();
+  (function () { var sc = document.createElement('script'); sc.src = base + 'back.js?v=71cfcc01'; sc.defer = true; document.head.appendChild(sc); })();
   function ver() {
     var els = document.querySelectorAll('[data-site-ver]'); if (!els.length) return;
     fetch(base + 'version.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {

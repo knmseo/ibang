@@ -257,6 +257,7 @@ def main():
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, today) for u in urls) + '</urlset>\n'
     with open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n') as f: f.write(xml)
     print('guides', len(PAGES) + 1, 'sitemap', len(urls))
+    import stamp; stamp.stamp()  # ?v= 를 내용 해시로
 
 if __name__ == '__main__':
     main()

@@ -7,8 +7,7 @@
   var IB = window.IB = window.IB || {};
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  var SUB = {};
-  var josa = function (n, a, b) { var c = String(n).charCodeAt(String(n).length - 1) - 0xAC00; return n + (c >= 0 && c < 11172 && c % 28 ? a : b); };
+  
   var txt = function (r, side) { var k = side ? 'showB' : 'showA', v = side ? r.b : r.a; return r[k] != null ? String(r[k]) : r.show ? String(r.show(v)) : String(v); };
 
   var pctTxt = function (v) { return (Math.round(v * 10) / 10) + '%'; };

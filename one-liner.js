@@ -156,6 +156,6 @@
     if (m.family !== '집착') return ''; const w = clean(v.W); if (!nounish(w)) return '';
     const l = OWN[PLACE.test(w) ? 'place' : 'thing']; return l[(seed >>> 3) % l.length].replace('{w}', w);
   }
-  const api = { L, KIND, SUB, sub, IRONY, CARRY, irony, carry, weave, clean, ownName, nounish };
+  const api = { L, KIND, SUB, sub, irony, carry, weave, clean, ownName, nounish };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OneLiner = api;
 })(typeof self !== 'undefined' ? self : globalThis);

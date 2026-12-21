@@ -42,7 +42,6 @@
   };
   /* 기관 → 로고. data.js(TD.issuerMark)에 없는 기관도 같은 로고가 나오도록 여기에도 둠 */
   var ISSUER_MARK = { '국립칭호수여원': 'medal', '대화징계위원회': 'gavel', '채팅질병관리청': 'pill', '국립채팅언어원': 'bubble', 'ㅋㅋ학회': 'kieuk', '대화문화진흥원': 'spark', '이모티콘표준원': 'smile', '답장속도측정소': 'bolt', '읽씹피해자연대': 'scale', '선처요청본부': 'pen', '선톡진흥공사': 'arrow', '새벽대화보존회': 'moon', '채팅근로감독청': 'clock', '대화취향조사원': 'clipboard', '다정표창협회': 'star', '관계기상청': 'sun', '감정감정원': 'gem', '말빚청산사무소': 'envelope', '단톡민 청원게시판': 'megaphone', '단톡금융감독원': 'coin', '단톡방 인사처': 'dots', '쌍방인증원': 'rings', '우정보증보험': 'shield', '대화자산운용': 'bars', '디지털기록관리청': 'floppy' };
-  var ISSUER_ORDER = Object.keys(ISSUER_MARK);
   IB.issuerMarkOf = function (issuer) { return ISSUER_MARK[issuer] || (window.TD && TD.issuerMark && TD.issuerMark[issuer]) || 'eye'; };
   IB.issuerLogo = function (issuer, size, label) {
     var m = MARKS[IB.issuerMarkOf(issuer)] || MARKS.eye, s = size || 16;
@@ -107,19 +106,9 @@
   };
 
   /* ---------- 마감(색) · 반사광 ---------- */
-  var HL = {
-    W: ['rgba(255,255,255,.55)', 'rgba(255,255,255,.12)'], R: ['rgba(255,80,160,.32)', 'rgba(255,210,60,.32)', 'rgba(60,255,180,.32)', 'rgba(80,150,255,.32)', 'rgba(180,90,255,.28)'],
-    A: ['rgba(80,255,170,.34)', 'rgba(80,200,255,.3)', 'rgba(170,110,255,.24)'], G: ['rgba(255,240,180,.6)', 'rgba(255,200,90,.25)'], C: ['rgba(0,255,230,.32)', 'rgba(140,120,255,.28)', 'rgba(255,0,200,.26)'],
-    T: ['rgba(150,255,240,.45)', 'rgba(0,190,210,.2)'], P: ['rgba(255,200,225,.55)', 'rgba(255,120,180,.22)'], B: ['rgba(200,235,255,.55)', 'rgba(120,180,255,.22)'], V: ['rgba(220,190,255,.55)', 'rgba(150,120,255,.22)'],
-    E: ['rgba(190,255,215,.5)', 'rgba(60,220,140,.22)'], O: ['rgba(255,205,150,.55)', 'rgba(255,130,60,.22)'], S: ['rgba(255,170,120,.45)', 'rgba(255,90,140,.3)', 'rgba(170,90,255,.2)'],
-    F: ['rgba(255,235,130,.5)', 'rgba(255,130,40,.3)', 'rgba(230,40,70,.2)'], K: ['rgba(225,232,255,.55)', 'rgba(150,160,195,.2)'], L: ['rgba(235,255,130,.5)', 'rgba(140,225,40,.2)'],
-    Y: ['rgba(255,250,170,.6)', 'rgba(255,220,80,.2)'], Q: ['rgba(255,232,245,.6)', 'rgba(215,232,255,.42)', 'rgba(230,255,242,.28)']
-  };
-  var HMAP = { '블랙 크롬': 'A', '실버 크롬': 'K', '골드 포일': 'G', '로즈골드': 'P', '코퍼': 'O', '티타늄 블루': 'B', '건메탈': 'T', '바이올렛 크롬': 'V', '홀로그램': 'R', '오일 슬릭': 'C', '펄': 'Q', '크림 페이퍼': 'W', '크라프트': 'O', '민트': 'E', '라일락': 'V', '코발트': 'T', '시그널 오렌지': 'Y', '레드 스탬프': 'F', '네온 그린': 'L', '네온 핑크': 'P', '형광 옐로': 'W', '사선 스트라이프': 'K', '체커보드': 'W', '모눈종이': 'B', '도트': 'O', '기요셰 그린': 'E', '기요셰 블루': 'B', '듀오톤 선셋': 'S', '듀오톤 오션': 'A', '듀오톤 라임': 'L', '프로스트': 'K', '스모크': 'Q', '마블': 'Q', '버건디': 'G', '포레스트': 'L', '네이비 골드': 'G', '신문지': 'W', '블루프린트': 'T', '선플레어': 'F', '무지개 크롬': 'R', '에메랄드 크롬': 'E', '사파이어 크롬': 'B', '루비 크롬': 'F', '샴페인 골드': 'G', '아이스 블루': 'K', '피치 펄': 'S', '라벤더 홀로': 'Q', '카본': 'C', '체리': 'P', '올리브': 'Y', '앤티크 골드': 'G', '화이트 골드': 'Q', '골드 기요셰': 'G', '플래티넘': 'K', '브러시드 실버': 'W', '실버 기요셰': 'K', '실버 펄': 'Q' };
+  
   var PATBG = ['골드 기요셰', '실버 기요셰', '사선 스트라이프', '체커보드', '모눈종이', '도트', '기요셰 그린', '기요셰 블루', '마블', '신문지', '블루프린트'];
-  var POOL_AWARD = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
-  var isLight = function (hex) { var m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return false; var n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150; };
-  var finishIndex = function (name) { var F = (window.TD && TD.finishes) || []; for (var i = 0; i < F.length; i++) if (F[i][0] === name) return i; return 0; };
+  
 
   /* ---------- 테두리 10종 ---------- */
   var hole = function (x, y, r) { return 'radial-gradient(circle ' + r + 'px at ' + x + ' ' + y + ',#0000 98%,#000 100%)'; };
@@ -145,7 +134,6 @@
     '고발서': { name: '고 발 장', sub: 'COMPLAINT · 가상', reason: '고발 사실', stamp: '고발', kicker: '고발 내용', rule: '2px solid currentColor', track: '6px', size: 22, award: '피고발인 ', red: true, fk: '적용 조항', notice: '※ 오락용 가상 문서이며 실제 법적 효력이나 판정이 없습니다.' },
     '질병': { name: '진 단 서', sub: 'DIAGNOSIS · 가상', reason: '소견', stamp: '진단', kicker: '진단명', rule: '1px dashed currentColor', track: '6px', size: 24, award: '진단 대상 · ', fk: '분류 코드', notice: '※ 오락용 가상 진단이며 실제 의학적 판정이 아닙니다.' }
   };
-  var p2 = function (x) { return String(x).padStart(2, '0'); };
 
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : null; };
   var show = function (v, u) { var n = num(v); if (n == null) return '–'; var r = Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10; return r.toLocaleString('ko-KR') + (u || ''); };
@@ -166,15 +154,6 @@
     return '<section><div class="tk-mono tk-k tk-row"><span>연속 기록</span><span>최장 ' + R[bi].n + u + ' · 총 ' + (d.runTotal || R.length) + '번 이어짐</span></div><div class="tk-runs">' + out + '</div></section>';
   }
   /* 기준 대비 반원 게이지: 기준을 몇 배로 넘겼나 */
-  function gauge(d) {
-    var me = (d.ranks || []).filter(function (x) { return x.me; })[0], thr = num(d.thr), v = me ? num(me.v) : null;
-    if (thr == null || v == null || thr === 0) return '';
-    var ratio = d.lower ? (v ? thr / v : 3) : v / thr, t = Math.max(0, Math.min(1, ratio / 3)), ang = Math.PI * (1 - t);
-    var x = 60 + Math.cos(ang) * 44, y = 58 - Math.sin(ang) * 44, x1 = 60 + Math.cos(Math.PI * 2 / 3) * 44, y1 = 58 - Math.sin(Math.PI * 2 / 3) * 44;
-    return '<section class="tk-gauge"><svg viewBox="0 0 120 66" aria-hidden="true"><path d="M16 58A44 44 0 0 1 104 58" class="g0"/><path d="M16 58A44 44 0 0 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + '" class="g1"/>' +
-      '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + (60 + Math.cos(Math.PI * 2 / 3) * 34).toFixed(1) + '" y2="' + (58 - Math.sin(Math.PI * 2 / 3) * 34).toFixed(1) + '" class="g2"/>' +
-      '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5"/></svg><div><div class="tk-mono tk-k">기준 대비</div><b>' + (ratio >= 10 ? '10배+' : (Math.round(ratio * 10) / 10) + '배') + '</b><span>기준 ' + show(thr, d.unit) + (d.lower ? ' 이하' : ' 이상') + ' · 내 기록 ' + show(v, d.unit) + '</span></div></section>';
-  }
   /* 방 안에서의 위치: 모두의 기록 막대, 받는 사람 강조, 기준선 */
   function ranks(d, name) {
     var R = (d.ranks || []).filter(function (x) { return num(x.v) != null; }); if (R.length < 2) return '';
@@ -254,7 +233,6 @@
       o = Object.assign({}, o, IB.labArtwork.badge(o));
     }
     var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], type = DOCS[o.type] ? o.type : '인증서';
-    var fname = look.finish || '블랙 크롬', paper = !!look.paper, holo = look.holo || '';
     var bg = IB.finishFill(look);
     var serial = look.serial || 0, no = String(serial).padStart(7, '0'), rid = o.rid || '';
     var name = o.name || '', nameSize = name.length > 8 ? 24 : name.length > 5 ? 30 : 36;
@@ -331,7 +309,7 @@
   }
   /* 인증서: 기준선을 넘기는 막대 */
   function pass(o) {
-    var d = o.detail || {}, m = me(d), thr = num(d.thr), n = mainNum(o); if (thr == null || !n) return bigNum(o) + ranks(d, o.name);
+    var d = o.detail || {}, thr = num(d.thr), n = mainNum(o); if (thr == null || !n) return bigNum(o) + ranks(d, o.name);
     var v = n.v, ratio = d.lower ? (v ? thr / v : 3) : v / thr, scale = Math.max(v, thr) * 1.15 || 1;
     return '<div class="ti-viz ti-pass"><div class="ps-row"><b data-count>' + show(v, '') + '</b><span>' + esc(d.unit || n.u) + '</span><em class="ps-stamp">PASS</em></div>' +
       '<div class="ps-bar"><i style="--w:' + (Math.min(v, scale) / scale).toFixed(3) + '"></i><s style="left:' + (thr / scale * 100).toFixed(1) + '%"><span>' + T('기준') + ' ' + show(thr, d.unit) + '</span></s></div>' +

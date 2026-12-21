@@ -153,6 +153,6 @@ async function instagramThreads(input){
 async function kakaoEntries(input){
  return (await findEntries(input,name=>/\.(?:txt|csv)$/i.test(name)&&!/(?:^|\/)(?:\._|_chat\.txt$)/i.test(name),{allowZip64:true,maxEntries:250000})).filter(e=>!e.name.startsWith('/')&&!e.name.split('/').includes('..'));
 }
-const api={readChat,readEntry,instagramThreads,kakaoEntries,INSTAGRAM,crc32,MAX_TEXT};
+const api={readChat,readEntry,instagramThreads,kakaoEntries,crc32,MAX_TEXT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatZip=api;
 })(typeof self!=='undefined'?self:this);

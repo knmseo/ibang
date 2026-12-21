@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script src="analytics.js?v=2"></script>
+<script src="analytics.js?v=11e6a168"></script>
 <meta name="google-adsense-account" content="ca-pub-4991202420947732">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,11 +13,11 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Black+Han+Sans&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261221-ctx1">
-<link rel="stylesheet" href="ticket.css?v=20261221-fit2">
-<link rel="stylesheet" href="card-fx.css?v=1">
-<link rel="stylesheet" href="battle.css?v=20261211-pal1">
-<link rel="stylesheet" href="certs-ui.css?v=20261221-mob6">
+<link rel="stylesheet" href="common.css?v=b6fc942d">
+<link rel="stylesheet" href="ticket.css?v=a03288ef">
+<link rel="stylesheet" href="card-fx.css?v=5aa791c9">
+<link rel="stylesheet" href="battle.css?v=56fd991e">
+<link rel="stylesheet" href="certs-ui.css?v=3007a29c">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
    PICTURE 대표 인증서 티켓 한 장. COLOUR 코발트 띠 + 흰 바탕, 주황은 행동 버튼, 노랑은 강조. TYPE Noto Sans KR 900 제목, Unbounded 숫자.
@@ -35,8 +35,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 <style>
 main.wrap>section{margin-block:24px}
 </style>
-<script src="i18n-content.js?v=20261220-nl1"></script>
-<script src="i18n.js?v=20261221-all1"></script>
+<script src="i18n-content.js?v=8ac52ee6"></script>
+<script src="i18n.js?v=56b1ea2d"></script>
 </head>
 <body>
 
@@ -66,9 +66,6 @@ main.wrap>section{margin-block:24px}
 .combo{background:var(--yellow);color:#272727;border:2px solid #000;padding:10px 16px}
 .combo small{display:block;font-size:12px;font-weight:700}.combo b{font-weight:900;font-size:24px}
 .rounds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.rd{border:1px solid #333;padding:8px 10px;font-size:13px;min-width:120px}
-.rd b{display:block;font-size:12px;color:#aaa;font-weight:500}.rd.A{border-color:#8FA2FF}.rd.B{border-color:#FF8A5C}
-.rd .w{font-weight:900}
 </style>
 <section class="battle" id="battle" hidden><div class="wrap" id="battleIn"></div></section>
 
@@ -77,19 +74,15 @@ main.wrap>section{margin-block:24px}
 .people button{flex:none;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 16px;font-weight:700;border-radius:999px}
 .people button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .people small{font-weight:400;opacity:.7;margin-left:6px}
-.people .sk-chip{flex:none;width:150px;height:42px;border-radius:999px}
 .main{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding:18px 0 32px;align-items:start}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
-.lbl{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 10px}
 .why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
 /* 나는 누구? · 팩 공유 */
 .me{padding-top:8px}
 .me h2,main h2{font-weight:900;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;margin:0}
 .me-sub{margin:4px 0 0;color:var(--sub);font-size:14px}
-.me-note{margin:14px 0 0;color:var(--sub);font-size:13px}
 .me .people{position:static;margin:0;padding:16px 0 18px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap}
 #repLbl{padding-right:128px}
-.me-open{margin:16px 0 4px}
 @media(max-width:640px){#mine{grid-template-columns:minmax(0,300px)!important;justify-content:center}}
 #mine:empty{display:none}
 .next-me{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 34px}
@@ -139,7 +132,6 @@ body.me-view #pkReplay{display:none!important}
 <style>
 .it{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:10px}
 .it .h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
-.chip{font-size:12px;font-weight:700;padding:2px 8px;border:1.5px solid currentColor;border-radius:999px;white-space:nowrap}
 .it .t{font-weight:900;font-size:17px}
 .it .m{font-size:13px;color:var(--sub);margin-top:4px}
 .it .r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
@@ -170,39 +162,39 @@ body.me-view #pkReplay{display:none!important}
 </style>
 
 
-<script src="data.js?v=20261211-11a"></script>
-<script src="awards.js?v=2"></script>
-<script src="award-show.js?v=2"></script>
-<script src="engine.js?v=ef2c0932c"></script>
-<script src="scene-seeds.js?v=1"></script>
-<script src="scene-selector.js?v=2"></script>
-<script src="scene-awards.js?v=5"></script>
-<script src="scene-bank.js?v=6"></script>
-<script src="moment-rules.js?v=2"></script>
-<script src="moment-model.js?v=4"></script>
-<script src="trivia.js?v=9"></script>
-<script src="one-liner.js?v=15"></script>
-<script src="issue-report.js?v=11"></script>
-<script src="gather-text.js?v=9"></script>
-<script src="issue-text.js?v=17"></script>
-<script src="gather.js?v=12"></script>
-<script src="moments.js?v=21"></script>
-<script src="recap.js?v=16"></script>
-<script src="storage.js?v=20261216-local2"></script>
-<script src="common.js?v=20261221-ctx1"></script>
-<script src="recap-viz.js?v=8"></script>
-<script src="lab-artwork.js?v=3"></script>
-<script src="lab/abstract-math.js?v=32"></script>
-<script src="lab/selected-geometry.js?v=32"></script>
-<script src="lab/keyword-shapes.js?v=31"></script>
-<script src="lab/colour.js?v=5"></script>
-<script src="lab/shape-pools.js?v=10"></script>
-<script src="lab/design.js?v=41"></script>
-<script src="card-fx.js?v=2"></script>
-<script src="ticket.js?v=20261221-info1"></script>
-<script src="battle.js?v=20261211-legal1"></script>
-<script src="capture.js?v=20261221-pick1"></script>
-<script src="cert-links.js?v=2"></script>
+<script src="data.js?v=0a2a6aa6"></script>
+<script src="awards.js?v=22e09aa4"></script>
+<script src="award-show.js?v=3a1f7fdb"></script>
+<script src="engine.js?v=6cdf2a78"></script>
+<script src="scene-seeds.js?v=3fdc7f65"></script>
+<script src="scene-selector.js?v=f81b1a5d"></script>
+<script src="scene-awards.js?v=8b34e987"></script>
+<script src="scene-bank.js?v=badea1ca"></script>
+<script src="moment-rules.js?v=19b22368"></script>
+<script src="moment-model.js?v=5178497e"></script>
+<script src="trivia.js?v=1f599bdd"></script>
+<script src="one-liner.js?v=cf3c541f"></script>
+<script src="issue-report.js?v=5d2e5564"></script>
+<script src="gather-text.js?v=119f3e8d"></script>
+<script src="issue-text.js?v=0982f091"></script>
+<script src="gather.js?v=ef4fb4c1"></script>
+<script src="moments.js?v=b33e510b"></script>
+<script src="recap.js?v=87535099"></script>
+<script src="storage.js?v=616e46ec"></script>
+<script src="common.js?v=f6dbbfe6"></script>
+<script src="recap-viz.js?v=9027d340"></script>
+<script src="lab-artwork.js?v=93e17f21"></script>
+<script src="lab/abstract-math.js?v=0c33abb2"></script>
+<script src="lab/selected-geometry.js?v=d3b37b07"></script>
+<script src="lab/keyword-shapes.js?v=be4383e3"></script>
+<script src="lab/colour.js?v=1fe18d9b"></script>
+<script src="lab/shape-pools.js?v=d6450e5a"></script>
+<script src="lab/design.js?v=d7f5d4e0"></script>
+<script src="card-fx.js?v=8b7d723b"></script>
+<script src="ticket.js?v=7b8f9a8c"></script>
+<script src="battle.js?v=0e3122d8"></script>
+<script src="capture.js?v=c19b6f07"></script>
+<script src="cert-links.js?v=42cdc636"></script>
 <script>
 (async function(){
   const E = window.Engine, TD = window.TD, esc = IB.esc;
@@ -211,13 +203,13 @@ body.me-view #pkReplay{display:none!important}
   /* 두 화면: main = 시상식 → 최고의 순간(팩) → '다음' / me = 이름 고르기 오버레이 → 내 칭호 (Hans 12-21) */
   const VIEW = new URLSearchParams(location.search).get('view') === 'me' ? 'me' : 'main';
   document.body.classList.toggle('me-view', VIEW === 'me');
-  let db, pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, fewMoments = false, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
+  let pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, fewMoments = false, activePerson = null, privateQuotes = null, privateCitations = null;
   async function exec() {
     if (st.room === 'upload') {
       const row = await IB.readSession();
       if (!row.snapshot) { showRecovery('아직 인증서 심사가 완료되지 않았습니다.', 'stats.html?room=upload', '통계에서 심사 다시 시작'); return false; }
       if (row.snapshot.version !== E.SNAPSHOT_VERSION || !row.snapshot.result) { showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.'); return false; }
-      pool = IB.issuancePool(st.room, row.pool); db = IB.loadDB(pool);
+      pool = IB.issuancePool(st.room, row.pool);
       R = row.snapshot.result; roomCard = (row.snapshot.cards || []).find(c => c.kind === 'roomName') || null;
       // 인용은 이 기기의 분석 세션에만 있음 (24시간 뒤 함께 지워짐)
       privateQuotes = row.local?.quotes || null;
@@ -231,7 +223,6 @@ body.me-view #pkReplay{display:none!important}
         roomCard = E.statsCards(chat, computed).find(c => c.kind === 'roomName') || null;
         privateQuotes = R.quotes; privateCitations = R.citations;
         if (!IB.saveDB(ledger, pool)) throw Error('발급 기록을 저장할 수 없습니다.');
-        db = ledger;
       });
     }
     activePerson = null;
@@ -270,7 +261,6 @@ body.me-view #pkReplay{display:none!important}
       const room = E.issueRoom(result, TD, ledger, roomCard);
       const aw = E.issueAwards(result, TD, ledger, privateQuotes && privateQuotes._awards);
       if (!IB.saveDB(ledger, scope)) throw Error('발급 기록을 저장할 수 없습니다.');
-      db = ledger;
       return { m, room, aw };
     });
     if (!out || result !== R) return;
@@ -351,7 +341,7 @@ body.me-view #pkReplay{display:none!important}
 })();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="pack.js?v=20261221-fit1"></script>
-<script src="site.js?v=20261221-back1"></script>
+<script src="pack.js?v=3a879c9a"></script>
+<script src="site.js?v=f14434ce"></script>
 </body>
 </html>

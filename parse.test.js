@@ -12,15 +12,14 @@ const examples=[
 for(const [format,files] of examples){
  const chat=P.parse(files,format,'dmy');assert.equal(chat.people.length,2);assert.equal(chat.msgs.length,2);
  assert.equal(chat.msgs[1].type,'photo');assert.equal(chat.msgs[1].t-chat.msgs[0].t,1);
- assert.equal(E.statsCards(chat,undefined,{thresholds:true}).length,3);
- assert.ok(E.statsCards(chat).length>3); /* 기준은 당분간 끔: 숫자가 있으면 모두 */
+ assert.ok(E.statsCards(chat).length>3); /* 숫자가 있으면 모두 보여 줌 */
 }
 for(const k of ['group','duo']){const c=E.gen(E.ROOMS[k]);const cards=E.statsCards(c);assert.ok(cards.length>=8);assert.equal(cards[2].total,c.msgs.length);}
 assert.throws(()=>P.parse(mk('garbage'),'kakao'));
 console.log('parser/statistics fixtures passed');
 
 const empty=P.parse(mk('2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:00] 안녕'),'auto');
-const emptyCards=E.statsCards(empty,undefined,{thresholds:true});assert.equal(emptyCards.length,3);assert.equal(emptyCards[0].kind,'opening');assert.equal(emptyCards[2].total,2);
+const emptyCards=E.statsCards(empty);assert.equal(emptyCards[0].kind,'opening');assert.equal(emptyCards[2].total,2);
 const m=[];for(let i=0;i<24;i++){const t=i*1440+480;m.push({a:0,t,type:'text',text:'안녕'},{a:1,t:t+1,type:'text',text:'안녕'},{a:0,t:t+20,type:'text',text:'안녕'},{a:1,t:t+380,type:'text',text:'안녕'});}
 const metrics=E.compute({room:{name:'test'},people:['A','B'],msgs:m}).M;
 assert.equal(metrics[1].longReply,24);
@@ -46,7 +45,7 @@ const adaptive={room:{name:'테스트'},people:['가','나','다'],msgs:adaptive
 const candidates=E.statCandidates(adaptive),kinds=candidates.pool.map(c=>c.kind);
 assert.equal(candidates.fixed.map(c=>c.kind).join(','),'opening,peakPeriod,total');
 assert.equal(kinds.includes('photos'),false);assert.equal(kinds.includes('percentile'),false);
-assert.equal(kinds.includes('echo'),true);assert.equal(kinds.includes('domain'),true);assert.equal(kinds.includes('tagged'),true);
+assert.equal(kinds.includes('echo'),true);assert.equal(kinds.includes('domain'),false);assert.equal(kinds.includes('tagged'),true);
 assert.ok(E.statsCards(adaptive).length>=8);
 const old=P.parse(mk('2025년 12월 1일 월요일\n[가] [오전 9:00] 최초\n2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:01] 사진 5장'),'kakao');
 assert.equal(old.room.firstObserved.text,'최초');assert.equal(old.msgs[1].photoCount,5);assert.equal(old.msgs.length,2);
@@ -150,8 +149,8 @@ assert.equal(shortSnap.result.battle.rounds.find(r=>r.k==='long').shortB,20);
 const privacyCards=E.statCandidates(adaptive);
 /* 단골 단어는 카드에 보임(공유는 본인 선택, Hans 결정). 저장되는 스냅숏에서는 빠짐 */
 for(const c of privacyCards.fixed.concat(privacyCards.pool))for(const k of ['excerpt','domain'])assert.equal(Object.hasOwn(c,k),false);
-for(const k of ['word','domain','echo','drip'])assert.equal(privacyCards.pool.some(c=>c.kind===k),true);
-const privacySnap=E.snapshot(shortResult,[{kind:'opening',excerpt:'PRIVATE_EXCERPT'},{kind:'word',word:'PRIVATE_WORD',count:12,words:[{name:'가',word:'PRIVATE_W2',count:3}]},{kind:'quote',name:'가',lines:[{who:'가',text:'PRIVATE_LINE'}]},{kind:'domain',domain:'PRIVATE_DOMAIN',count:5}]);
+for(const k of ['word','echo','drip'])assert.equal(privacyCards.pool.some(c=>c.kind===k),true);
+const privacySnap=E.snapshot(shortResult,[{kind:'opening',excerpt:'PRIVATE_EXCERPT'},{kind:'word',word:'PRIVATE_WORD',count:12,words:[{name:'가',word:'PRIVATE_W2',count:3}]}]);
 assert.equal(JSON.stringify(privacySnap.cards).includes('PRIVATE_'),false);
 assert.equal(privacySnap.cards[1].count,12);
 console.log('Claude handoff: short ratios and aggregate-only statistics passed');
@@ -237,7 +236,7 @@ console.log('KakaoTalk room name fixtures passed');
  const moments=new Set(mo.moments.map(m=>m.x));
  mo.personal.forEach(p=>{if(p.person.automatic.some(x=>!moments.has(x)))assert.equal(moments.has(p.card),false);});
  const room=E.statsCards(chat).find(c=>c.kind==='roomName');assert.deepEqual(room.members,chat.people);
- assert.ok(E.STATS.order.length>=20&&E.STATS.thresholds===false);
+ assert.ok(E.STATS.order.length>=20&&!('thresholds' in E.STATS));
  console.log('best moments, personal certificates and stat switches passed');
 }
 

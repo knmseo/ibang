@@ -38,7 +38,7 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
  const want=fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE,'utf8')):{},got={},errs=[];let bad=0;
  try{
   for(const width of [1280,390]){
-   const shots='/tmp/ibang-shots/'+width;fs.mkdirSync(shots,{recursive:true});
+   const shots=(process.env.IBANG_SHOTS||'/tmp/ibang-shots')+'/'+width;fs.mkdirSync(shots,{recursive:true});
    for(const [name,url,wait] of PAGES){
     const ctx=await browser.newContext({viewport:{width,height:900},locale:'ko-KR',reducedMotion:'reduce'});
     const page=await ctx.newPage();
@@ -46,17 +46,28 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
     await page.goto(base+url,{waitUntil:'load'});
     if(wait)await wait(page);
-    await page.waitForTimeout(2500);
-    const snap=await page.evaluate(()=>{
-     const text=document.body.innerText.replace(/\s+/g,' ').trim();
-     let svgs=[...document.querySelectorAll('svg')].map(s=>s.outerHTML.replace(/\s+/g,' '));
+    /* 그림이 다 그려질 때까지: SVG 수와 글이 1.5초 동안 안 바뀌면 (최대 20초) */
+    const settle=async()=>{let last='',same=0;
+     for(let t=0;t<40&&same<3;t++){await page.waitForTimeout(500);const now=await page.evaluate(()=>document.querySelectorAll('svg').length+'|'+document.body.innerText.length);same=now===last?same+1:0;last=now;}};
+    await settle();
+    /* 시상식 전체 화면이 늦게 뜨면 여기서 건너뛰고 다시 기다림 */
+    if(await page.locator('#awShow').isVisible().catch(()=>false)){await page.locator('#awSkip').click();await settle();}
+    const snap=await page.evaluate(VERSION=>{
+     const text=document.body.innerText.replace(/\s+/g,' ').trim().split(VERSION).join('VERSION'); /* 버전 숫자는 합칠 때마다 바뀜 */
+     /* 질감 카드는 그림을 언제 PNG로 굽느냐가 그때그때 다름: 구운 것은 원래 SVG(_fxSrc)로 바꿔 비교 */
+     const ser=new XMLSerializer(),xml=x=>x.replace(/^<svg(?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg"');
+     let svgs=[...document.querySelectorAll('svg, img.lab-raster')].map(e=>{
+      if(e.tagName==='IMG'){const c=e.closest('.lab-fx');return c&&c._fxSrc||'raster';}
+      const c=e.closest('.lab-fx');if(c&&c._fxSrc&&e.parentElement&&e.parentElement.classList.contains('tc-gen'))return c._fxSrc;
+      return xml(ser.serializeToString(e));
+     }).map(x=>x.replace(/\s+/g,' '));
      /* 무작위로 만든 id(그라데이션 · 마스크)는 나온 순서대로 바꿔 비교 */
      const ids=new Map();svgs=svgs.map(x=>x.replace(/\bid="([^"]+)"/g,(m,id)=>{if(!ids.has(id))ids.set(id,'i'+ids.size);return 'id="'+ids.get(id)+'"';}));
      svgs=svgs.map(x=>x.replace(/#([A-Za-z_][\w-]*)/g,(m,id)=>ids.has(id)?'#'+ids.get(id):m));
      const count=s=>document.querySelectorAll(s).length;
      return {text,svgs,counts:{card:count('.card'),box:count('[data-ib-box]'),canvas:count('canvas')}};
-    });
-    await page.screenshot({path:shots+'/'+name+'.png',fullPage:false});
+    },require('./version.json').version);
+    await page.screenshot({path:shots+'/'+name+'.png',fullPage:true});
     const key=name+'@'+width,h={text:sha(snap.text),svg:sha(snap.svgs.join('\n')),counts:JSON.stringify(snap.counts)};
     got[key]=h;
     if(!write&&JSON.stringify(want[key])!==JSON.stringify(h)){

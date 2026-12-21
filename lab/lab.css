@@ -16,7 +16,6 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 #seedForm button[type=submit],#reroll{background:#004BFA;border-color:#004BFA;color:#fff}
 .lab-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}
 @media(min-width:1320px){.lab-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.lab-grid.size-l{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .lab-item{margin:0;display:flex;flex-direction:column;gap:8px}
 .lab-card .tk3d{max-width:none}
 .lab-cap{display:flex;align-items:center;gap:6px;min-width:0}
@@ -31,7 +30,6 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 .tc-gen>.lab-line{position:absolute;inset:0;width:100%;height:100%}
 .lab-shape>.tc-grain{position:absolute;inset:0}
 .lab-frame{position:absolute;inset:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(39,39,39,.22);pointer-events:none}
-.lab-frame.on-dark{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 .lab-item figcaption s{color:#A9A39A;font-size:11px}
 .lab-pack{margin-left:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:#F86227;color:#fff;font-size:13px;font-weight:800;text-decoration:none}
 .lab-pack:focus-visible{outline:3px solid #004BFA;outline-offset:2px}

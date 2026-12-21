@@ -7,7 +7,6 @@
 .tnav #back:hover{background:rgba(255,255,255,.14)}
 .top h1{font-size:clamp(32px,4.6vw,52px);letter-spacing:-.045em}
 .top-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px}
-.top-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 
 /* 샘플 방 고르기: 알약 모양 세그먼트 */
 .rooms{display:inline-flex;flex-wrap:nowrap;gap:2px;margin:0;padding:4px;border-radius:999px;background:rgba(255,255,255,.14);max-width:100%;overflow-x:auto}
@@ -77,7 +76,6 @@ main.wrap>section>h2{display:flex;align-items:baseline;gap:10px;margin:0 0 22px;
   .tnav{margin-bottom:18px}
   .tnav #back{padding:0 10px}
   .top-row{align-items:flex-start}
-  .top-ctrl{width:100%}
   .rooms{width:100%}
   .rooms button{flex:1;padding:0 10px;font-size:13px}
   .sum{grid-auto-flow:row;grid-template-columns:1fr 1fr;margin-top:18px;border-radius:16px}
@@ -113,7 +111,7 @@ main.wrap>section>h2{display:flex;align-items:baseline;gap:10px;margin:0 0 22px;
 /* ================= 카드팩 흐름 (pack.js) ================= */
 body{overflow-x:clip}
 /* 머리: 로고 · 언어 · 제목만 */
-.top .top-ctrl,.tnav #back,#sum{display:none!important}
+.tnav #back,#sum{display:none!important}
 .top{padding:18px 0 26px}
 .tnav{margin-bottom:18px}
 .top-row{align-items:center}
