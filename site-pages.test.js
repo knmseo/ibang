@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const R = __dirname, read = f => fs.readFileSync(path.join(R, f), 'utf8');
 const CLIENT = 'ca-pub-4991202420947732', PUB = CLIENT.replace('ca-', '');
-const cfg = read('stats-monetization-config.js'); assert.ok(cfg.includes(CLIENT), '광고 설정의 게시자 ID가 바뀌면 여기와 ads.txt도');
+const cfg = read('config.js'); assert.ok(cfg.includes(CLIENT), '광고 설정의 게시자 ID가 바뀌면 여기와 ads.txt도');
 assert.match(read('ads.txt'), new RegExp('google\\.com, ' + PUB + ', DIRECT, f08c47fec0942fa0'));
 const robots = read('robots.txt'); assert.match(robots, /Sitemap: https:\/\/thisbang\.com\/sitemap\.xml/); assert.doesNotMatch(robots, /Disallow: \/\s*$/m, '사이트 전체를 막으면 심사 불가');
 const sitemap = read('sitemap.xml'), locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);

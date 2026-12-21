@@ -104,7 +104,7 @@
   /* 질감: 카드마다 시드로 하나. 덮개(그레인 · 고운 망점 · 하프톤 · 주사선)는 CSS, 디더 그라데이션은 그림 색을 캔버스로 다시 칠함, 매끈은 덮개 없이 원래 그라데이션 */
   const TEX=[['plain','매끈',25],['grain','그레인',20],['fine','고운 망점',15],['halftone','하프톤',10],['scan','주사선',10],['bit','디더 그라데이션',20]];
   const TEX_KO=Object.fromEntries(TEX.map(t=>[t[0],t[1]]));
-  function fnv(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+  const fnv=IBUtil.fnv;
   /* 시드 문자열 → 질감 (가중치 그대로) */
   function texFor(seed){let v=fnv(seed+'|tex')%100;for(const [k,,w] of TEX){if((v-=w)<0)return k;}return 'grain';}
   /* 새로 붙은 카드도 알아서: 디더 · 하프톤 · 주사선은 그린 뒤 크기에 맞춰 다시 그림 */

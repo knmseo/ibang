@@ -1,5 +1,5 @@
-self.window=self;importScripts('storage.js?v=616e46ec','data.js?v=0a2a6aa6','awards.js?v=22e09aa4','engine.js?v=6cdf2a78',
-  'scene-seeds.js?v=3fdc7f65','scene-selector.js?v=f81b1a5d','scene-awards.js?v=8b34e987','scene-bank.js?v=badea1ca','moment-rules.js?v=19b22368','moment-model.js?v=5178497e','trivia.js?v=1f599bdd','one-liner.js?v=cf3c541f','issue-report.js?v=5d2e5564','gather-text.js?v=119f3e8d','issue-text.js?v=0982f091','gather.js?v=ef4fb4c1','moments.js?v=b33e510b','recap.js?v=87535099');
+self.window=self;importScripts('util.js?v=98ae9871','config.js?v=2283d4cb','storage.js?v=616e46ec','data.js?v=0a2a6aa6','awards.js?v=eb5824b5','engine-sample.js?v=4c8a54de','engine-stats.js?v=38563343','engine-records.js?v=33963448','engine-battle.js?v=a9fd02b2','engine.js?v=23583310',
+  'scene-seeds.js?v=3fdc7f65','scene-selector.js?v=f81b1a5d','scene-awards.js?v=8b34e987','scene-bank.js?v=7e088a2a','moment-rules.js?v=19b22368','moment-model.js?v=5178497e','trivia.js?v=1f599bdd','one-liner.js?v=cf3c541f','issue-report.js?v=5d2e5564','gather-text.js?v=119f3e8d','issue-text.js?v=c7391521','gather.js?v=ef4fb4c1','moments.js?v=b33e510b','recap.js?v=87535099');
 
 self.onmessage=async({data})=>{
   try{

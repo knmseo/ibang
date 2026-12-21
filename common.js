@@ -5,11 +5,11 @@ window.IB = Object.assign(window.IB || {}, {
     var id = 'ibm' + Math.random().toString(36).slice(2, 7);
     return '<svg viewBox="0 0 48 48"' + s + ' aria-hidden="true"><defs><mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M36 11.5v25" stroke="#000" stroke-width="2.4" stroke-dasharray="2.4 2.8" stroke-linecap="round"/><ellipse cx="15" cy="24" rx="5" ry="6.4" fill="#000"/><ellipse cx="27" cy="24" rx="5" ry="6.4" fill="#000"/></mask></defs><path d="M7 7h34a4 4 0 0 1 4 4v7.8a5.2 5.2 0 0 0 0 10.4V37a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-7.8a5.2 5.2 0 0 0 0-10.4V11a4 4 0 0 1 4-4z" fill="currentColor" mask="url(#' + id + ')"/><circle cx="17.5" cy="22.2" r="2.8" fill="currentColor"/><circle cx="29.5" cy="22.2" r="2.8" fill="currentColor"/></svg>';
   },
-  esc: function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); },
+  esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); },
   /* 맥락 신경망(ctx-model.bin)이 사이트에 들어가면 true 로. 홈 · 업로드 창의 보안 문구가 신경망 문장으로 바뀜 */
   contextModel: true,
   isProductionSite: function(url=location){
-    return url.origin==='https://thisbang.com'||(url.origin==='https://knmseo.github.io'&&url.pathname.startsWith('/ibang/'));
+    return IB_CONFIG.isProduction(url);
   },
   issuancePool: function(room,pool){
     return room==='upload'&&pool==='live'&&IB.isProductionSite()?'live':'test';

@@ -14,7 +14,7 @@
   /* 연 팩은 이 페이지를 보는 동안만 기억 (새로고침 · 다시 올리기 · 새 방문이면 다시 팩부터) */
   var done = new Set();
   var remember = function (k) { done.add(k); };
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var esc = function (s) { return IB.esc(s); };
 
   var header = document.querySelector('header.top'), main = document.querySelector('main.wrap');
   if (!header || !main) return;

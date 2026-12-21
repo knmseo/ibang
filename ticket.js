@@ -5,7 +5,7 @@
    IB.tilt(root)     3D 기울임: PC는 마우스를 바라보고, 모바일은 터치로 끌면 기울고 놓으면 흔들리며 돌아옴 */
 (function () {
   var IB = window.IB = window.IB || {};
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var esc = function (s) { return IB.esc(s); };
   var uid = 0;
   var T = function (k, v) { if (IB.t) return IB.t(k, v); return k.replace(/\{(\w+)\}/g, function (_, x) { return v[x]; }); };
   var C = function (s) { return IB.tc ? IB.tc(s) : s; };

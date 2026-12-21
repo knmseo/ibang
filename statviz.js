@@ -21,7 +21,7 @@
    IB.statViz(card, ctx) → 카드 종류별 그래프. 카드가 이미 가진 숫자만 씀. */
 (function () {
   var IB = window.IB = window.IB || {};
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var esc = function (s) { return IB.esc(s); };
   var fmt = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
   var one = function (n) { return (Math.round(n * 10) / 10).toLocaleString('ko-KR', { maximumFractionDigits: 1 }); };
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };

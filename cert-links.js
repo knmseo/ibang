@@ -3,7 +3,7 @@
    v1(예전 주소도 계속 열림): .../certificate.html#t=<코드 22자>.<열쇠 22자> */
 (function(root){
 'use strict';
-const endpoint='https://cbmilwqzeugfhniqnpxv.supabase.co/functions/v1/certificate-links';
+const endpoint=(typeof module!=='undefined'&&module.exports?require('./config.js'):root.IB_CONFIG).functions.certificateLinks;
 const B62='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const shortPattern=/^#([A-Za-z0-9]{6})([A-Za-z0-9]{12})$/;
 const v1Pattern=/^#t=([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{22})$/;

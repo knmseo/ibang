@@ -16,7 +16,7 @@
   const SAFE = /https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+82[- ]?|0)1[016789][- ]?\d{3,4}[- ]?\d{4}/giu;
   const excerpt = (s, n) => { const a = Array.from(s.trim().replace(SAFE, '[가림]')); return a.length > n ? a.slice(0, n).join('') + '…' : a.join(''); };
   const inline = (s, n = 38) => '「' + excerpt(s.replace(/\s+/g, ' ').replace(/[「」]/g, ''), n) + '」';
-  function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  const { fnv } = (typeof module !== 'undefined' && module.exports ? require('./util.js') : root.IBUtil);
 
   /* ---------- 화제 사전: 제목에 들어가는 이름은 우리 사전의 이름(대화 원문이 아님) ---------- */
   const TOPICS = [
