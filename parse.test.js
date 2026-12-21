@@ -229,7 +229,8 @@ console.log('KakaoTalk room name fixtures passed');
 {
  const db={serials:{},counter:0},chat=E.gen(E.ROOMS.group),res=E.runRecap(chat,ctx.window.TD,db),mo=E.issueMoments(res,ctx.window.TD,db);
  assert.ok(mo.moments.length>=1&&mo.moments.length<=5);
- mo.moments.forEach((m,k)=>{if(k)assert.ok(m.x.main.score>=.9);});
+ /* 12-21: 최고의 순간은 장면 카드만, 첫 장 뒤로 0.72 이상 */
+ mo.moments.forEach((m,k)=>{assert.ok(E.isEvent(m.x.main));if(k)assert.ok(m.x.main.score>=.72);});
  const per={};mo.moments.forEach(m=>{per[m.i]=(per[m.i]||0)+1;});assert.ok(Object.values(per).every(v=>v<=2));
  assert.equal(mo.personal.length,res.people.filter(p=>p.msgs>0).length);
  assert.ok(mo.personal.every(p=>p.card));

@@ -8,4 +8,13 @@ for (const [page, worker] of [['stats.html', 'analysis-worker.js'], ['index.html
   assert.ok(m, page + '에 워커 주소 없음');
   assert.equal(m[1], 'w' + h, worker + '가 바뀌었음: ' + page + '의 워커 주소를 ' + worker + '?v=w' + h + ' 로 바꾸세요');
 }
-console.log('Worker URL versions match their content (analysis, parse)');
+/* 엔진 · 파서도 내용 해시로: engine.js?v=e<sha1-8> (통계 · 인증서 페이지 · 분석 워커가 같은 값), parse.js?v=p<sha1-8> (파서 워커) */
+for (const [file, tag, users] of [['engine.js', 'e', ['stats.html', 'certs.html', 'analysis-worker.js']], ['parse.js', 'p', ['parse-worker.js']]]) {
+  const h = tag + crypto.createHash('sha1').update(fs.readFileSync(__dirname + '/' + file)).digest('hex').slice(0, 8);
+  for (const u of users) {
+    const refs = [...fs.readFileSync(__dirname + '/' + u, 'utf8').matchAll(new RegExp('[\'"/]' + file.replace('.', '\\.') + '\\?v=([^\'"]+)', 'g'))].map(m => m[1]);
+    assert.ok(refs.length, u + '에 ' + file + ' 주소 없음');
+    for (const r of refs) assert.equal(r, h, file + '가 바뀌었음: ' + u + '의 주소를 ' + file + '?v=' + h + ' 로 바꾸세요 (그 뒤 워커 해시도 다시)');
+  }
+}
+console.log('Worker, engine and parser URL versions match their content');
