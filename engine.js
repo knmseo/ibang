@@ -27,7 +27,15 @@
     dog: ['강아지', '댕댕이', '멍멍', '산책'], animal: ['강아지', '고양이', '냥이', '댕댕이', '햄스터', '동물원'],
     alcohol: ['소주', '맥주', '한잔', '술', '와인'], music: ['노래', '음악', '플리', '콘서트', '가수'], battery: ['배터리', '충전기', '폰 꺼질'],
     thanks: ['고마워', '감사', '땡큐', '고맙'], cheer: ['화이팅', '파이팅', '힘내', '응원'], hello: ['잘 지내', '밥은', '괜찮아?', '컨디션'],
-    settle: ['인당', '각자', 'n빵', 'N빵', '정산'], account: ['계좌', '송금', '입금'], amount: ['원씩', '만원', '천원']
+    settle: ['인당', '각자', 'n빵', 'N빵', '정산'], account: ['계좌', '송금', '입금'], amount: ['원씩', '만원', '천원'],
+    /* 방 이름 주제 (20대 단톡에서 흔한 것들. 기준은 ROOM_CAL로 방 158개 분포에서 잡음) */
+    game: ['게임', '롤하', '롤 하', '랭겜', '피시방', 'PC방', '배그', '발로란트', '듀오 ㄱ', '롤 ㄱ'], food: ['치킨', '배달', '야식', '떡볶이', '마라탕', '배민', '맛집'],
+    gym: ['헬스', '운동', '하체', '러닝', '필라테스', '오운완'], study: ['시험', '과제', '공부', '도서관', '중간고사', '기말', '독서실'],
+    love: ['연애', '소개팅', '썸타', '썸 타', '남친', '여친', '애인'], travel: ['여행', '비행기', '숙소', '항공권', '공항'],
+    stock: ['주식', '코인', '매수', '매도', '떡상', '떡락', '존버'], sports: ['축구', '야구', '직관', '농구', '경기 봤'],
+    work: ['알바', '출근', '퇴근', '회사', '월급', '야근'], idol: ['덕질', '포카', '앨범', '팬싸', '최애'],
+    coffee: ['커피', '카페', '아아', '스벅', '라떼'], movie: ['영화', '드라마', '넷플', '왓챠', '정주행'],
+    shop: ['택배', '쿠팡', '장바구니', '주문했', '직구'], army: ['군대', '휴가 나', '전역', '부대', '훈련소']
   };
   /* '술'은 낱말로만: 기술 · 수술 · 미술 · 마술 · 예술 · 학술 · 무술 · 화술 · 술술 · 술래 안의 술은 빼고 셈 */
   const SOLO = { '술': /(^|[^가-힣]|[^기수미마예학무화외심상요술])술(?!술|래|수|책|어)/u };
@@ -729,40 +737,99 @@
     return out;
   }
 
-  /* ---------- 방 이름: 예전 인증서 기준(새벽 · 술 · 웃음 …)을 방 전체로 모아 '수식어 + 무리' 이름을 지음 ----------
-     예: 새벽 메시지 비율이 높고 술 이야기가 잦으면 '새벽감성 애주가들'. 기준 대비 배수(score)가 가장 큰 것끼리 조합. */
-  function roomName(chat,c){
-    const M=c.M,N=chat.people.length,T=M.reduce((a,p)=>a+p.msgs,0),TX=Math.max(1,M.reduce((a,p)=>a+p.text,0)),S=k=>M.reduce((a,p)=>a+(p[k]||0),0);
-    const kw=k=>M.reduce((a,p)=>a+(p.kw[k]||0),0),kwd=k=>{const d=new Set();M.forEach(p=>{if(p.kwDays[k])p.kwDays[k].forEach(x=>d.add(x));});return d.size;};
+  /* ---------- 방 이름: '수식어 + 무리' (예: 새벽감성 애주가들) ----------
+     통계적으로 고름: 각 특징(새벽 비율, ㅋ 밀도, 주제 빈도 …)을 방 158개 분포의 상위 20% 선(p80, ROOM_CAL)과 비교해
+     그 방이 가장 튀는 특징을 씀. 20대 단톡은 술 · 초성 · 칼답이 흔해서 고정 기준으로는 거의 모든 방이 '애주가들' · '칼답하는'이 됐음.
+     같은 특징도 이름 후보가 여럿이고 방마다 다르게(방 사람 + 메시지 수 해시) 고름. ROOM_CAL은 tools/room-cal.js로 다시 잴 수 있음(숫자 분포만 저장) */
+  const ROOM_CAL={dawn:0.27,early:0.0044,eve:0.48,kk:0.56,ex:0.03,q:0.11,cho:0.13,tilde:0.012,emoticon:0.1,long:0.00041,photo:0.05,reply:4,slow:0.017,ell:0.0074,oneSyl:0.053,alcohol:8.3,animal:1.8,music:2.5,settle:3.5,battery:0.33,cheer:2.1,hello:0.52,thanks:3,game:2.2,food:1.4,gym:3.8,study:6.1,love:3.5,travel:4.7,stock:0.96,sports:1.9,work:2.4,idol:0.87,coffee:2.5,movie:1.9,shop:0.26,army:0.82}; /* 방 158개 p80 (2026-12-21). photo · emoticon은 표본 파일에 미디어 줄이 없어 예전 기준 유지 */
+  const ROOM_ADJ={dawn:['새벽감성','새벽 세 시에도 깨어있는','불 꺼지면 시작하는','야행성'],early:['해 뜨면 깨는','아침형','알람보다 먼저 일어나는'],
+    eve:['퇴근 후 출근하는','저녁마다 모이는','해 지면 시끄러운'],kk:['빵빵 터지는','ㅋ로 숨 쉬는','웃음 헤픈','ㅋㅋ 공장 돌리는'],ex:['목청 큰','느낌표 많은','텐션 높은'],
+    q:['궁금한 게 많은','물음표 달고 사는','질문 많은'],cho:['초성으로 말하는','ㅇㅇ으로 대답하는','자음만 남은'],tilde:['말끝마다 물결치는','물결 타는','말끝이 늘어지는'],
+    emoticon:['이모티콘으로 대답하는','이모티콘 부자인','말 대신 이모티콘 쓰는'],long:['장문 쓰는','논문 분량으로 쓰는','스크롤 길게 만드는'],
+    photo:['일단 찍고 보는','갤러리 통째로 올리는','사진으로 말하는'],reply:['칼답하는','0.3초 만에 답하는','답장 빠른'],slow:['다음 날 답하는','느긋한','답장 숙성시키는'],
+    ell:['말줄임표 많은','여운 남기는','말끝 흐리는'],oneSyl:['세 글자로 끝내는','단답형','짧고 굵은']};
+  const ROOM_NOUN={alcohol:['애주가들','건배 동호회','해장 연구회','안주 평론가들','소맥 제조단'],animal:['동물 애호가들','집사 협회','댕냥이 팬클럽'],
+    music:['음악 동호회','플리 공유단','노래방 원정대'],settle:['정산 요정들','N빵 위원회','총무 협회'],battery:['배터리 빈곤층','충전기 난민들'],cheer:['응원단','화이팅 공장'],
+    hello:['안부 담당들','밥은 먹었냐 협회'],thanks:['고마움 품앗이단','감사 인사 공장'],game:['게임 길드','랭겜 원정대','PC방 동창회','듀오 결성단'],
+    food:['야식 원정대','배달 VIP들','치킨 연구회','맛집 탐사대'],gym:['헬스 동호회','오운완 인증단','하체 미루는 모임'],study:['벼락치기 연합','시험 기간 생존자들','도서관 출석부'],
+    love:['연애 상담소','소개팅 심사위원단','썸 분석반'],travel:['여행 계획단','항공권 검색 동호회','짐 싸는 모임'],stock:['개미 투자 클럽','떡상 기원단','존버 동호회'],
+    sports:['직관 원정대','해설위원회','중계석 사람들'],work:['알바 노조','출근 거부단','월급날 기다리는 모임'],idol:['덕질 연합','포카 거래소','최애 수호단'],
+    coffee:['카페인 중독자들','아아 동호회','카페 순례단'],movie:['넷플 시청단','정주행 클럽','영화 평론가들'],shop:['택배 기다리는 모임','장바구니 동호회'],
+    army:['전역 카운트다운 클럽','휴가 기다리는 모임']};
+  const ROOM_LABEL={alcohol:'술 이야기',animal:'동물 이야기',music:'음악 이야기',settle:'정산 이야기',battery:'배터리 이야기',cheer:'응원',hello:'안부',thanks:'고맙다는 말',
+    game:'게임 이야기',food:'야식 · 배달 이야기',gym:'운동 이야기',study:'시험 · 과제 이야기',love:'연애 이야기',travel:'여행 이야기',stock:'주식 · 코인 이야기',sports:'스포츠 이야기',
+    work:'알바 · 출근 이야기',idol:'덕질 이야기',coffee:'카페 이야기',movie:'영화 · 드라마 이야기',shop:'택배 · 쇼핑 이야기',army:'군대 이야기'};
+  function roomTraits(chat,c){
+    const M=c.M,T=Math.max(1,M.reduce((a,p)=>a+p.msgs,0)),TX=Math.max(1,M.reduce((a,p)=>a+p.text,0)),S=k=>M.reduce((a,p)=>a+(p[k]||0),0);
+    const kw=k=>M.reduce((a,p)=>a+(p.kw[k]||0),0)+(k==='settle'?M.reduce((a,p)=>a+(p.kw.account||0)+(p.kw.amount||0),0):0),kwd=k=>{const d=new Set();M.forEach(p=>{if(p.kwDays[k])p.kwDays[k].forEach(x=>d.add(x));});return d.size;};
     const pc=v=>Math.round(v*100)+'%',replies=[].concat(...M.map(p=>p.replies)),rm=replies.length>=30?median(replies):null;
-    const ADJ=[
-      ['dawn','새벽감성',S('dawn')/T,.15,'새벽 메시지',pc(S('dawn')/T)],
-      ['early','해 뜨면 깨는',S('early')/T,.05,'새벽 5~6시 메시지',pc(S('early')/T)],
-      ['eve','퇴근 후 출근하는',S('eve')/T,.6,'저녁 메시지',pc(S('eve')/T)],
-      ['kk','빵빵 터지는',S('kk')/TX,2.5,'말풍선당 ㅋ',(S('kk')/TX).toFixed(1)+'개'],
-      ['ex','목청 큰',S('ex')/TX,.25,'느낌표 말풍선',pc(S('ex')/TX)],
-      ['q','궁금한 게 많은',S('q')/TX,.2,'물음표 말풍선',pc(S('q')/TX)],
-      ['cho','초성으로 말하는',S('cho')/TX,.08,'초성만 쓴 말풍선',pc(S('cho')/TX)],
-      ['tilde','말끝마다 물결치는',S('tilde')/TX,.1,'물결(~) 말풍선',pc(S('tilde')/TX)],
-      ['emoticon','이모티콘으로 대답하는',S('emoticon')/T,.1,'이모티콘',pc(S('emoticon')/T)],
-      ['long','장문 쓰는',S('long200')/TX,.01,'200자 넘는 말풍선',fmt(S('long200'))+'개'],
-      ['photo','일단 찍고 보는',S('photos')/T,.05,'사진',fmt(S('photos'))+'장'],
-      ['reply','칼답하는',rm==null?0:1/Math.max(.25,rm),1,'답장 중앙값',rm==null?'':rm+'분']
-    ];
-    /* 무리: 주제 단어 빈도(메시지 1,000개당)가 기준의 몇 배인지. 최소 횟수 · 날짜를 넘어야 후보 */
-    const NOUN=[
-      ['alcohol','애주가들',4,10,5,'술 이야기',1.3],['animal','동물 애호가들',5,10,5,'동물 이야기',1.15],['music','음악 동호회',6,10,5,'음악 이야기',1],
-      ['settle','정산 요정들',4,5,3,'정산 이야기',1],['battery','배터리 빈곤층',2,6,3,'배터리 이야기',1.1],['cheer','응원단',8,8,4,'응원',.9],
-      ['hello','안부 담당들',10,10,5,'안부',.85],['thanks','고마움 품앗이단',12,15,5,'고맙다는 말',.8]
-    ].map(([k,name,rate,min,days,label,w])=>{const v=kw(k)+(k==='settle'?kw('account')+kw('amount'):0),d=kwd(k),per=v/T*1000;return {k,name,score:v>=min&&d>=days?per/rate*w:0,label,value:fmt(v)+'회 · '+d+'일'};});
-    const adj=ADJ.map(([k,name,v,thr,label,value])=>({k,name,score:v/thr,label,value})).filter(x=>x.value!=='');
-    adj.sort((a,b)=>b.score-a.score);NOUN.sort((a,b)=>b.score-a.score);
-    const a=adj[0]&&adj[0].score>=1?adj[0]:null,n=NOUN[0]&&NOUN[0].score>=1?NOUN[0]:null;
-    const hourTop=c.hour?c.hour.indexOf(Math.max(...c.hour)):-1;
-    const adjName=a?a.name:'수다스러운',nounName=n?n.name:(N===2?'단짝':(a&&a.k==='photo'?'사진 동호회':'수다 동호회'));
-    const used=[a,n].filter(Boolean);
-    return {kind:'roomName',name:adjName+' '+nounName,tags:used.map(x=>({label:x.label,value:x.value})),
-      traits:adj.slice(0,6).concat(NOUN.filter(x=>x.score>0).slice(0,4)).map(x=>({name:x.name,label:x.label,value:x.value,times:Math.round(x.score*10)/10})),people:N,members:chat.people.slice()};
+    const adj={dawn:[S('dawn')/T,'새벽 메시지',pc(S('dawn')/T)],early:[S('early')/T,'새벽 5~6시 메시지',pc(S('early')/T)],eve:[S('eve')/T,'저녁 메시지',pc(S('eve')/T)],
+      kk:[S('kk')/TX,'말풍선당 ㅋ',(S('kk')/TX).toFixed(1)+'개'],ex:[S('ex')/TX,'느낌표 말풍선',pc(S('ex')/TX)],q:[S('q')/TX,'물음표 말풍선',pc(S('q')/TX)],
+      cho:[S('cho')/TX,'초성만 쓴 말풍선',pc(S('cho')/TX)],tilde:[S('tilde')/TX,'물결(~) 말풍선',pc(S('tilde')/TX)],emoticon:[S('emoticon')/T,'이모티콘',pc(S('emoticon')/T)],
+      long:[S('long200')/TX,'200자 넘는 말풍선',fmt(S('long200'))+'개'],photo:[S('photos')/T,'사진',fmt(S('photos'))+'장'],
+      reply:[rm==null?0:1/Math.max(.25,rm),'답장 중앙값',rm==null?'':rm+'분'],slow:[rm==null?0:rm/60,'답장 중앙값',rm==null?'':rm+'분'],
+      ell:[S('ell')/TX,'말줄임표 말풍선',pc(S('ell')/TX)],oneSyl:[S('oneSylR')/Math.max(1,replies.length),'한두 글자 답장',pc(S('oneSylR')/Math.max(1,replies.length))]};
+    const noun={};for(const k in ROOM_NOUN){const v=kw(k),d=kwd(k);noun[k]=[v>=8&&d>=4?v/T*1000:0,ROOM_LABEL[k],fmt(v)+'회 · '+d+'일'];}
+    return {adj,noun};
+  }
+  /* ---------- 개인 칭호: 형용사(그 사람이 방 중앙값에서 가장 멀리 떨어진 습관, 위 · 아래 둘 다) + 명사(방에서 가장 앞서는 역할) ----------
+     방 안에서 겹치지 않게: 역할은 앞선 정도가 큰 사람부터 하나씩 가져가고, 이미 나간 역할이면 다음으로 앞선 역할. 이름 후보는 여럿이고 사람마다 해시로 고름 */
+  const TITLE_ADJ={dawn:[['새벽 3시에도 깨어있는','새벽을 지키는','불 꺼진 뒤 활동하는'],['밤 11시면 소등하는','일찍 자는','자정 전에 퇴근하는']],
+    early:[['해 뜨기 전에 일어나는','아침형','알람보다 빠른'],null],reply:[['0.3초 만에 답하는','칼같이 답하는','알림 오자마자 답하는'],['다음 날 답장하는','답장 숙성시키는','느긋하게 답하는']],
+    kk:[['ㅋ로 숨 쉬는','웃음 헤픈','ㅋㅋ 장전된'],['웃음 아끼는','진지한','표정 관리하는']],long:[['논문 분량으로 쓰는','장문 쓰는','스크롤 길게 만드는'],null],
+    short:[['세 글자로 끝내는','단답형','짧고 굵은'],null],photo:[['갤러리를 통째로 올리는','일단 찍고 보는','사진으로 말하는'],null],
+    burst:[['혼자 10연타 치는','몰아서 보내는','연속 발사하는'],null],gap:[['한 달씩 잠수 타는','잊을 만하면 나타나는','가끔 출몰하는'],null],
+    weekend:[['주말에만 출몰하는','주말에 살아나는'],['평일에만 일하는','주말엔 쉬는']],q:[['물음표 달고 사는','궁금한 게 많은','질문 많은'],null],
+    ex:[['느낌표 남발하는','텐션 높은','목청 큰'],null],cho:[['초성으로 대화하는','자음만 쓰는'],null],tilde:[['말끝마다 물결치는','물결 타는'],null],
+    emoticon:[['이모티콘으로 대답하는','이모티콘 부자인'],null],vol:[['쉬지 않고 떠드는','말 많은','멈추지 않는'],['눈으로만 읽는','조용히 지켜보는','말 아끼는']]};
+  const TITLE_NOUN={top:['대주주','최대 주주','지분 1위'],lurk:['눈팅 전문가','조용한 관찰자','잠복 요원'],start:['화제 공급처','대화 시동꾼','이야기 보따리'],
+    revive:['부활 담당','정적 파괴자','심폐소생 담당'],close:['마무리 투수','막차 담당','불 끄는 사람'],morning:['아침 알람','모닝콜 담당'],long:['해설위원','논설위원','장문 작가'],
+    react:['리액션 부장','웃음 담당','방청객 대표'],photo:['기록 담당','전속 사진사','찍사'],settle:['총무','정산 장관','N빵 위원장'],ask:['질문 담당','궁금증 공급처']};
+  function personTitles(chat,c){
+    const M=c.M,N=chat.people.length,msgs=chat.msgs,seed=fnv(chat.people.join('|')+'|'+msgs.length),act=M.map(p=>p.msgs>=30);
+    if(N<2||act.filter(Boolean).length<2)return [];
+    const runs=Array(N).fill(0),ends=Array(N).fill(0),revive=Array(N).fill(0),wk=Array(N).fill(0);
+    for(let i=0,run=1;i<msgs.length;i++){const m=msgs[i],nx=msgs[i+1];
+      if(nx&&nx.a===m.a&&nx.t-m.t<=2)run++;else{if(run>=5)runs[m.a]++;run=1;}
+      if(!nx||nx.t-m.t>=SESSION_GAP)ends[m.a]++;if(i&&m.t-msgs[i-1].t>=1440)revive[m.a]++;
+      const wd=dayInfo(Math.floor(m.t/1440)).wd;if(wd===0||wd===6)wk[m.a]++;}
+    const T=M.reduce((a,p)=>a+p.msgs,0)||1,per=(p,k,d)=>(p[k]||0)/Math.max(1,d);
+    const val=(p,i)=>({dawn:per(p,'dawn',p.msgs),early:per(p,'early',p.msgs),reply:p.replies.length>=10?1/Math.max(.25,median(p.replies)):null,kk:per(p,'kk',p.text),
+      long:per(p,'long200',p.text),short:p.replies.length>=10?p.oneSylR/p.replies.length:null,photo:per(p,'photos',p.msgs),burst:runs[i]/Math.max(1,p.msgs)*100,
+      gap:p.maxGap||0,weekend:wk[i]/Math.max(1,p.msgs),q:per(p,'q',p.text),ex:per(p,'ex',p.text),cho:per(p,'cho',p.text),tilde:per(p,'tilde',p.text),emoticon:per(p,'emoticon',p.msgs),vol:p.msgs/T*N});
+    const V=M.map(val),med=k=>median(V.filter((v,i)=>act[i]&&v[k]!=null).map(v=>v[k]))||0;
+    const MED={};for(const k in TITLE_ADJ)MED[k]=med(k);
+    const share=(arr,i)=>{const t=arr.reduce((a,b,j)=>a+(act[j]?b:0),0);return t?arr[i]/t-1/N:0;};
+    const roles={top:M.map(p=>p.msgs),start:M.map(p=>p.sess),revive,close:ends,morning:M.map(p=>p.amFirst),long:M.map(p=>p.long200),react:M.map(p=>p.kk),photo:M.map(p=>p.photos),
+      settle:M.map(p=>(p.kw.settle||0)+(p.kw.account||0)),ask:M.map(p=>p.q)};
+    const out=[],taken=new Set(),cand=[];
+    M.forEach((p,i)=>{if(!p.msgs)return;
+      for(const k in roles){const sc=share(roles[k],i);if(sc>0)cand.push({i,k,sc});}
+      if(act[i])cand.push({i,k:'lurk',sc:Math.max(0,1/N-p.msgs/T)*.9});});
+    cand.sort((a,b)=>b.sc-a.sc);const role=M.map((p,i)=>p.msgs&&!act[i]?'lurk':null);
+    for(const x of cand){if(role[x.i]||taken.has(x.k))continue;role[x.i]=x.k;taken.add(x.k);}
+    /* 역할이 모자라면(사람이 많은 방) 그 사람이 가장 앞선 역할을 겹쳐 쓰고, 이름 후보를 바꿔 칭호가 겹치지 않게 함 */
+    M.forEach((p,i)=>{if(p.msgs&&!role[i]){const x=cand.find(y=>y.i===i);role[i]=x?x.k:'top';}});
+    const usedT=new Set();
+    M.forEach((p,i)=>{if(!p.msgs)return;const k=role[i]||'top',h=(salt)=>fnv(seed+'|'+chat.people[i]+'|'+salt),pick=(l,salt)=>l[h(salt)%l.length];
+      let best=null;if(act[i])for(const a in TITLE_ADJ){const v=V[i][a],m=MED[a];if(v==null||(!m&&!v))continue;const z=Math.log((v+m*.1+1e-6)/(m*1.1+1e-6)),dir=z>0?0:1;
+        if(!TITLE_ADJ[a][dir]||Math.abs(z)<Math.log(1.5))continue;if(!best||Math.abs(z)>best.z)best={a,dir,z:Math.abs(z)};}
+      const AL=best?TITLE_ADJ[best.a][best.dir]:(act[i]?['꾸준한','성실한','자리를 지키는','늘 그 자리에 있는']:['조용히 지켜보는','눈으로만 읽는','가끔 들르는','읽고 지나가는','숨어 있는']);
+      const NL=k==='lurk'?TITLE_NOUN.lurk.concat(['유령 회원','방청객']):TITLE_NOUN[k];let title='';
+      for(let t=0;t<AL.length*NL.length;t++){const a0=AL[(h('a')+t)%AL.length],n0=NL[(h('n')+Math.floor(t/AL.length))%NL.length];title=a0+' '+n0;const tok=w=>new Set(w.match(/[가-힣]{2}/gu)||[]),ta=tok(a0);if(!usedT.has(title)&&![...tok(n0)].some(x=>ta.has(x)))break;}
+      usedT.add(title);out.push({i,name:chat.people[i],title,habit:best?best.a:null,above:best?best.dir===0:null,role:k});});
+    return out;
+  }
+  function roomName(chat,c){
+    const N=chat.people.length,{adj,noun}=roomTraits(chat,c),seed=fnv(chat.people.join('|')+'|'+chat.msgs.length);
+    const rank=o=>Object.entries(o).filter(([,v])=>v[2]!=='').map(([k,[v,label,value]])=>({k,score:v/ROOM_CAL[k],label,value})).sort((a,b)=>b.score-a.score||(a.k<b.k?-1:1));
+    const A=rank(adj),Nn=rank(noun),pick=(list,salt)=>list[fnv(seed+'|'+salt)%list.length];
+    const a=A[0]&&A[0].score>=1?A[0]:null,n=Nn[0]&&Nn[0].score>=1?Nn[0]:null;
+    const adjName=a?pick(ROOM_ADJ[a.k],a.k):pick(['수다스러운','오늘도 떠드는','꾸준히 모이는'],'a0');
+    const nounName=n?pick(ROOM_NOUN[n.k],n.k):pick(N===2?['단짝','콤비','짝꿍','듀오']:(a&&a.k==='photo'?['사진 동호회','찍사 모임']:['수다 동호회','단톡 공동체','수다 연합','이야기 클럽']),'n0');
+    const used=[a,n].filter(Boolean),nm=x=>(ROOM_ADJ[x.k]||ROOM_NOUN[x.k])[0];
+    return {kind:'roomName',name:adjName+' '+nounName,titles:personTitles(chat,c),tags:used.map(x=>({label:x.label,value:x.value})),
+      traits:A.slice(0,6).concat(Nn.filter(x=>x.score>0).slice(0,4)).map(x=>({name:nm(x),label:x.label,value:x.value,times:Math.round(x.score*10)/10})),people:N,members:chat.people.slice()};
   }
   function statsCards(chat,c=compute(chat),options={}){
     const {fixed,pool}=statCandidates(chat,c,options),chosen=[],ORDER=STATS.order,on=k=>STATS.on[k]!==false;
@@ -862,7 +929,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=55;
+  const SNAPSHOT_VERSION=56;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
@@ -1065,6 +1132,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, records, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, issueMoments, STATS, funnyQuote, insertStat, maskLine, fmt, dateLabel, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, roomTraits, ROOM_CAL, personTitles, statsCards, statCandidates, records, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, issueMoments, STATS, funnyQuote, insertStat, maskLine, fmt, dateLabel, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
