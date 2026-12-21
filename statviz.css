@@ -180,6 +180,16 @@
 .vz-col1 b{font-size:15px;font-weight:900;white-space:nowrap;line-height:1.15}
 .vz-fdot{width:14px!important;height:14px!important;margin:-7px 0 0 -7px!important;background:var(--vz);box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px currentColor;opacity:1}
 .vz-plot .vz-x{position:relative}
+/* matrix */
+.vz-mxg{display:grid;gap:3px;font-size:10.5px}
+.vz-mxg b{font-weight:800;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
+.vz-mxg b.h{text-align:center;font-size:10px}
+.vz-mxg i{font-style:normal;aspect-ratio:1/.72;display:grid;place-items:center;border-radius:5px;font-weight:800;background:color-mix(in srgb,var(--vz) calc(var(--a) * 100%),var(--vz-trk));color:var(--ink,#F4F1EA)}
+.vz-mxg i.dg{background:repeating-linear-gradient(45deg,var(--vz-trk) 0 3px,transparent 3px 6px)}.vz-mxg i.na{opacity:.5}
+/* space3d */
+.vz-3dw{position:relative;border-radius:14px;background:radial-gradient(120% 90% at 50% 40%,rgba(255,255,255,.05),transparent 70%)}
+.vz-3dw canvas{display:block;width:100%;touch-action:none;cursor:grab}.vz-3dw canvas:active{cursor:grabbing}
+.vz-3dh{position:absolute;right:10px;bottom:8px;font-size:10.5px;font-weight:700;opacity:.55;pointer-events:none}
 /* 움직임: .card.in 전에는 시작 모습, 들어오면 차례로 (--d). 곡선은 하나 */
 .card .vz-trk i{transition:width .9s var(--vz-e) calc(var(--vz-b) + var(--d,0ms))}
 .card:not(.in) .vz-trk i{width:0}
@@ -232,4 +242,58 @@
 .card .vz-lr.us .vz-trk i{transition:width 1s var(--vz-e) calc(var(--vz-b) + 1.15s)}
 .card .vz-col1{transition:opacity .4s calc(var(--vz-b) + var(--d)),translate .5s var(--vz-e) calc(var(--vz-b) + var(--d))}
 .card:not(.in) .vz-col1{opacity:0;translate:0 10px}
-@media (prefers-reduced-motion:reduce){.card .vz *,.card .vz-plot svg{transition:none!important}}
+/* 상세보기 패널(.dv)도 같은 움직임: 패널이 열리면 .in */
+.dv{--ink:#F4F1EA;--paper:#1C1C1C;--vz-trk:color-mix(in srgb,#F4F1EA 15%,transparent);--vz-dim:.45;--vz-e:cubic-bezier(.2,.8,.2,1);--vz-pop:cubic-bezier(.3,1.6,.55,1);--vz-b:.2s}
+.dv .vz{margin-top:10px;font-size:12px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.dv .vz-trk i{transition:width .9s var(--vz-e) calc(var(--vz-b) + var(--d,0ms))}
+.dv:not(.in) .vz-trk i{width:0}
+.dv .vz-lab b,.dv .vz-dc em,.dv .vz-dp{transition:opacity .4s calc(var(--vz-b) + var(--d,0ms) + .5s)}
+.dv:not(.in) .vz-lab b,.dv:not(.in) .vz-dc em,.dv:not(.in) .vz-dp{opacity:0}
+.dv .vz-bar>i{transition:transform .7s var(--vz-e) calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-bar>i{transform:scaleY(0)}
+.dv .vz-bar em{transition:opacity .35s calc(var(--vz-b) + var(--d) + .55s)}
+.dv:not(.in) .vz-bar em{opacity:0}
+.dv .vz-units i,.dv .vz-tg i{transition:transform .38s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-units i,.dv:not(.in) .vz-tg i{transform:scale(0);opacity:0}
+.dv .vz-hg i{transition:opacity .35s calc(var(--vz-b) + var(--d)),transform .45s var(--vz-pop) calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-hg i{opacity:0;transform:scale(.3)}
+.dv .vz-plot svg{transition:clip-path 1.2s cubic-bezier(.45,0,.25,1) var(--vz-b);clip-path:inset(-10% -10% -10% -2%)}
+.dv:not(.in) .vz-plot svg{clip-path:inset(-10% 100% -10% -2%)}
+.dv .vz-dot,.dv .vz-tag{transition:opacity .3s calc(var(--vz-b) + var(--d)),scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-dot,.dv:not(.in) .vz-tag{opacity:0;scale:.4}
+.dv .vz-ticks span{transition:opacity .3s calc(var(--vz-b) + var(--d)),translate .4s var(--vz-pop) calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-ticks span{opacity:0;translate:0 6px}
+.dv .vz-seg i{transition:transform var(--t) linear calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-seg i{transform:scaleX(0)}
+.dv .vz-bell .vz-fill{transition:opacity .5s 1.3s}.dv:not(.in) .vz-bell .vz-fill{opacity:0}
+.dv .vz-pin{transition:opacity .3s 1.5s,translate .5s var(--vz-pop) 1.5s}.dv:not(.in) .vz-pin{opacity:0;translate:0 -14px}
+.dv .vz-cap,.dv .vz-leg,.dv .vz-x{transition:opacity .5s calc(var(--vz-b) + .6s)}
+.dv:not(.in) .vz-cap,.dv:not(.in) .vz-leg,.dv:not(.in) .vz-x{opacity:0}
+.dv .vz-skt i{transition:transform .5s cubic-bezier(.34,1.45,.6,1) calc(var(--vz-b) + var(--d)),opacity .15s calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-skt i{transform:translateY(-90px);opacity:0}
+.dv .vz-skr{transition:opacity .4s calc(var(--vz-b) + 1s)}.dv:not(.in) .vz-skr{opacity:0}
+.dv:not(.in) .vz-tkp path{stroke-dashoffset:1}
+.dv .vz-runner{transition:opacity .3s var(--vz-b)}
+.dv:not(.in) .vz-runner{opacity:0}
+.vz-runner{will-change:transform}
+.dv .vz-tkc{transition:opacity .5s calc(var(--vz-b) + .2s)}.dv:not(.in) .vz-tkc{opacity:0}
+.dv .vz-rlt i{transition:width 1.3s cubic-bezier(.4,0,.6,1) var(--vz-b)}
+.dv:not(.in) .vz-rlt i{width:0}
+.dv .vz-rl>span{transition:opacity .3s calc(var(--vz-b) + var(--d)),scale .45s var(--vz-pop) calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-rl>span{opacity:0;scale:.6}
+.dv .vz-rle{transition:opacity .25s calc(var(--vz-b) + 1.3s),scale .5s var(--vz-pop) calc(var(--vz-b) + 1.3s)}
+.dv:not(.in) .vz-rle{opacity:0;scale:.3}
+.dv .vz-tmt i{transition:transform 1.2s linear var(--vz-b)}.dv:not(.in) .vz-tmt i{transform:scaleX(0)}
+.dv .vz-tmh i{transition:transform .45s var(--vz-pop) calc(var(--vz-b) + var(--d))}.dv:not(.in) .vz-tmh i{transform:scaleY(0)}
+.dv .vz-tmt b.e{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + 1.2s)}.dv:not(.in) .vz-tmt b.e{scale:0}
+.dv .vz-tmx span{transition:opacity .3s calc(var(--vz-b) + var(--d))}.dv:not(.in) .vz-tmx span{opacity:0}
+.dv .vz-mp path{transition:stroke-dashoffset 1.3s cubic-bezier(.45,0,.3,1) calc(var(--vz-b) + var(--d))}.dv:not(.in) .vz-mp path{stroke-dashoffset:1}
+.dv .vz-mp circle{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}.dv:not(.in) .vz-mp circle{scale:0}
+.dv .vz-lr.us{transition:grid-template-rows .55s var(--vz-e) calc(var(--vz-b) + .7s)}
+.dv:not(.in) .vz-lr.us{grid-template-rows:0fr}
+.dv .vz-lr.us .vz-lri{transition:opacity .35s calc(var(--vz-b) + .9s)}.dv:not(.in) .vz-lr.us .vz-lri{opacity:0}
+.dv .vz-lr.us .vz-trk i{transition:width 1s var(--vz-e) calc(var(--vz-b) + 1.15s)}
+.dv .vz-col1{transition:opacity .4s calc(var(--vz-b) + var(--d)),translate .5s var(--vz-e) calc(var(--vz-b) + var(--d))}
+.dv:not(.in) .vz-col1{opacity:0;translate:0 10px}
+
+@media (prefers-reduced-motion:reduce){.card .vz *,.card .vz-plot svg,.dv .vz *,.dv .vz-plot svg{transition:none!important}}
