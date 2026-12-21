@@ -181,20 +181,23 @@ async function verify(browser,base,width,archive){
   await page.emulateMedia({colorScheme:null});
   assert.ok(await page.locator('#rep [data-ib-box]').count()>=1);
   assert.match(await page.locator('#repLbl').textContent(),/통계적으로 뽑은 2026 최고의 순간/);
-  /* 나는 누구?: 이름을 고르면 내 인증서 한 장 */
-  await page.locator('#whoPick button').filter({hasText:'Fixture C'}).click();
-  await page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).waitFor();
+  /* 12-21 흐름: 시상식 → 최고의 순간 → 이름 고르기 오버레이 → 칭호 한 장 */
+  assert.match(await page.locator('#awardLbl').textContent(),/시상식/);
+  await page.evaluate(()=>{if(document.getElementById('whoOv').hidden)document.getElementById('meOpen').click();}); /* 스크롤로 저절로 열렸을 수도 있음 */
+  await page.locator('#whoOvList button').filter({hasText:'Fixture C'}).click();
+  await page.locator('#mine [data-ib-box]').first().waitFor();
+  assert.equal(await page.locator('#whoOv').isVisible(),false);
   assert.equal(await page.locator('#mine [data-ib-box]').count(),1);
   /* 이 브라우저에서는 한 번만: 다른 이름은 잠기고, 새로고침해도 내 인증서 그대로 */
   assert.equal(await page.locator('#whoPick button').filter({hasText:'Fixture A'}).isDisabled(),true);
   assert.equal(await page.locator('#meNote').isVisible(),true);
   await page.reload();if(await page.locator('#pkSkip').isVisible()){await page.locator('#pkSkip').click();await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));}
-  await page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).waitFor();
+  await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.doesNotMatch(await page.locator('#rep').textContent(),/Fixture A · Fixture B · Fixture C/); /* 톡방 이름 카드는 팩에 없음 */
-  assert.ok(await page.locator('#me').evaluate(me=>!!(me.compareDocumentPosition(document.getElementById('rep'))&Node.DOCUMENT_POSITION_FOLLOWING))); /* 나는 누구?가 위 */
+  assert.ok(await page.locator('#me').evaluate(me=>!!(me.compareDocumentPosition(document.getElementById('rep'))&Node.DOCUMENT_POSITION_PRECEDING))); /* 칭호는 최고의 순간 아래 */
   assert.equal(await fullWidth(),true);
   const ledgerAfterSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
-  assert.ok(ledgerAfterSelection.includes(session.snapshot.result.fp+'|Fixture C|C00'));
+  assert.ok(ledgerAfterSelection.includes(session.snapshot.result.fp+'|Fixture C|TT'));
 
   const ledgerUpdates=await page.evaluate(async()=>{
    const before=IB.loadDB('test').counter;
@@ -208,22 +211,26 @@ async function verify(browser,base,width,archive){
   });
   assert.deepEqual(ledgerUpdates,[1,2]);
   await page.evaluate(()=>IB.packLinkFor()); /* 팩 링크를 만들면 팩에 담기는 카드가 모두 그려짐 */
-  const memeWinner=session.snapshot.result.people.find(person=>person.evals.some(card=>card.s.id==='C17')).name;
-  const meme=await page.evaluate(name=>{
-   const card=Object.values(IB._t).find(c=>c.name===name&&c.rid==='C17');
-   const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
-   return {quotes:card.detail.quotes,markup:IB.ticketInfo(card),shared,art:card.art,print:card.print,
-    sharedHasSameArt:IB.issueDesign(shared).art===card.art};
-  },memeWinner);
-  assert.deepEqual(meme.quotes.map(({who,text})=>({who,text})),[{who:memeWinner,text:'구름콕'}]);
-  assert.match(meme.markup,/<li[^>]*><small>.*<p>구름콕<\/p><\/li>/);
-  assert.match(meme.markup,/class="ti-quotes ti-stack" data-snap-hide/);
-  /* 공유 링크에는 카드 앞면의 인용 한 줄만 (대화 원문 목록은 없음) */
-  assert.match(meme.shared.line,/구름콕/);
-  assert.doesNotMatch(JSON.stringify(meme.shared),/"quotes"/);
-  assert.match(meme.art,/<svg/); /* 발급 카드 = 실험실 수학·다각형 디자인 */
-  assert.equal(meme.print,undefined);
-  assert.equal(meme.sharedHasSameArt,true);
+  /* 방 말투(C17)는 횟수 카드라 12-21부터 최고의 순간에 안 나옴: 그려졌을 때만 인용 링크를 검사 */
+  const memeWinner=session.snapshot.result.people.find(person=>person.evals.some(card=>card.s.id==='C17'))?.name;
+  const memeShown=memeWinner&&await page.evaluate(name=>Object.values(IB._t).some(c=>c.name===name&&c.rid==='C17'),memeWinner);
+  if(memeShown){
+    const meme=await page.evaluate(name=>{
+     const card=Object.values(IB._t).find(c=>c.name===name&&c.rid==='C17');
+     const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
+     return {quotes:card.detail.quotes,markup:IB.ticketInfo(card),shared,art:card.art,print:card.print,
+      sharedHasSameArt:IB.issueDesign(shared).art===card.art};
+    },memeWinner);
+    assert.deepEqual(meme.quotes.map(({who,text})=>({who,text})),[{who:memeWinner,text:'구름콕'}]);
+    assert.match(meme.markup,/<li[^>]*><small>.*<p>구름콕<\/p><\/li>/);
+    assert.match(meme.markup,/class="ti-quotes ti-stack" data-snap-hide/);
+    /* 공유 링크에는 카드 앞면의 인용 한 줄만 (대화 원문 목록은 없음) */
+    assert.match(meme.shared.line,/구름콕/);
+    assert.doesNotMatch(JSON.stringify(meme.shared),/"quotes"/);
+    assert.match(meme.art,/<svg/); /* 발급 카드 = 실험실 수학·다각형 디자인 */
+    assert.equal(meme.print,undefined);
+    assert.equal(meme.sharedHasSameArt,true);
+  }
   const shortWinner=session.snapshot.result.people.find(person=>person.evals.some(card=>card.s.id===focusId)).name;
   const storyLink=await page.evaluate(([name,id])=>{
    const card=Object.values(IB._t).find(c=>c.name===name&&c.rid===id);
@@ -233,21 +240,21 @@ async function verify(browser,base,width,archive){
   assert.equal(storyLink.room,'');
   assert.match(storyLink.detail.crit,/결심을 말한/);
   assert.ok(storyLink.line);
-  assert.notEqual(shortWinner,memeWinner);
+  if(memeShown)assert.notEqual(shortWinner,memeWinner);
   if(await page.locator('#pkSkip').isVisible()){
    await page.locator('#pkSkip').click();
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
-  await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#mine').textContent.includes('대화 참여 인증서'));
+  await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#mine [data-ib-box]'));
   await page.evaluate(()=>{
    IB.shortenLink=async ()=>{window.didShortenRecap=true;throw Error('unexpected');};
    IB.shareLink=async url=>{window.lastShared=url;return 'shared';};
   });
   /* 공유는 팩 통째로: 카드의 링크 공유도, 팩 공유 버튼도 같은 팩 링크 */
-  const participationShare=page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).locator('[data-ib-link]');
+  const participationShare=page.locator('#mine [data-ib-box]').first().locator('[data-ib-link]');
   if(await participationShare.isVisible())await participationShare.click();
   else{
-   await page.locator('#mine [data-ib-box]').filter({hasText:'대화 참여 인증서'}).locator('.tk-tap').click();
+   await page.locator('#mine [data-ib-box]').first().locator('.tk-tap').click();
    await page.locator('.tk-focus [data-ib-link]').click();
   }
   await page.waitForFunction(()=>window.lastShared);
@@ -263,9 +270,9 @@ async function verify(browser,base,width,archive){
   await page.locator('#packGrid .tk3d').first().waitFor();
   assert.match(await page.locator('#kicker').textContent(),/인증서 팩 · \d+장/);
   /* 링크를 받은 사람도 나는 누구?에서 자기 이름을 한 번 고름 */
-  assert.doesNotMatch(await page.locator('#packGrid').textContent(),/대화 참여 인증서/);
+  assert.doesNotMatch(await page.locator('#packGrid').textContent(),/칭호 심의위원회/);
   await page.locator('#packWho button').filter({hasText:'Fixture C'}).click();
-  await page.locator('#packMine').getByText('대화 참여 인증서').waitFor();
+  await page.locator('#packMine .tk3d').first().waitFor();
   assert.equal(await page.locator('#packWho button').filter({hasText:'Fixture A'}).isDisabled(),true);
   assert.equal(await page.locator('#packGrid .tk3d').count(),await page.evaluate(()=>new Set([...document.querySelectorAll('#packGrid .tk3d')].map(t=>t.textContent)).size));
 

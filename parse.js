@@ -54,7 +54,7 @@ function botNames(rows){
 }
 function finalize(rows,name){
   let firstObserved=null,firstMessage=null;
-  const people=[],map=new Map(),msgs=[],membership=[];
+  const people=[],map=new Map(),msgs=[],membership=[],presence=new Map();
   rows.sort((a,b)=>(a.sortTime??a.t*60)-(b.sortTime??b.t*60));
   const bots=botNames(rows);
   for(const r of rows){
@@ -66,6 +66,7 @@ function finalize(rows,name){
     if(r.membership&&r.t>=0&&r.t<(END-BASE)/60000&&Number.isInteger(r.second)){
       membership.push({name:r.membership.name,kind:r.membership.kind,second:r.t*60+r.second});
     }
+    if(r.membership)presence.set(clean(r.membership.name).trim(),r.membership.kind);else presence.set(n,'msg');
     if(r.membership?.kind==='leave')continue;
     const system=invitation||r.membership;
     const observed={t:r.t,name:n,type:system?'system':type,...(type==='text'&&!system?{text:Array.from(clean(r.text)).slice(0,180).join('')}:{})};
@@ -88,7 +89,9 @@ function finalize(rows,name){
     throw Error('2026년에 말한 사람이 1명뿐이에요. 참여자 2명 이상이 대화한 방이 필요해요.');
   }
   const events=membership.filter(e=>map.has(e.name)).map(({name,kind,second})=>({a:map.get(name),kind,second}));
-  return {room:{name:clean(name||'우리 방').trim()||'우리 방',firstObserved,firstMessage},people,msgs,...(events.length?{membership:events}:{})};
+  /* 나간 뒤 다시 들어오거나 말한 기록이 없으면 지금 방에 없는 사람 */
+  const gone=people.map((p,i)=>presence.get(p)==='leave'?i:-1).filter(i=>i>=0);
+  return {room:{name:clean(name||'우리 방').trim()||'우리 방',firstObserved,firstMessage},people,msgs,...(events.length?{membership:events}:{}),...(gone.length?{gone}:{})};
 }
 function csv(s){
   const rows=[];let row=[],v='',quoted=false;
@@ -119,9 +122,20 @@ function kakaoCSV(s){
     return {t,name,text,second,sortTime:t==null?null:t*60+(second??0),membership};
   });
 }
+/* 카카오톡 안내 줄: '○○님이 나갔습니다.' · '○○님을 내보냈습니다.' · '○○님이 들어왔습니다.' · 'A님이 B님과 C님을 초대했습니다.' */
+function memberNotice(l){
+  const x=clean(l).trim().replace(/^.*?\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?\s*,\s*/i,'');
+  let m;
+  if((m=x.match(/^(.+?)님이 나갔습니다\.?$/)))return [{kind:'leave',name:m[1].trim()}];
+  if((m=x.match(/^(.+?)님을 내보냈습니다\.?$/)))return [{kind:'leave',name:m[1].trim()}];
+  if((m=x.match(/^(.+?)님이 들어왔습니다\.?$/)))return [{kind:'enter',name:m[1].trim()}];
+  if((m=x.match(/^.+?님이 (.+)님을 초대했습니다\.?$/)))return m[1].split(/님과 |님, |님,/).map(n=>({kind:'enter',name:n.trim()})).filter(e=>e.name);
+  return null;
+}
 function lines(s,format,order){
   const rows=[];let day=null,last=null;
-  function push(t,name,text){last={t,name,text};rows.push(last);}
+  let lastT=null;
+  function push(t,name,text){last={t,name,text};if(t!=null)lastT=t;rows.push(last);}
   for(const l of clean(s).split(/\r?\n/)){
     let x;
     if(format==='kakao'){
@@ -147,6 +161,10 @@ function lines(s,format,order){
       if(x){const y=x[3].match(/^(.+?):\s(.*)$/);last=null;if(y)push(combine(date(x[1],order),time(x[2])),y[1],y[2]);continue;}
     }
     if(isInvitation(l)){last=null;continue;}
+    /* 들어옴 · 나감 안내: 지금 방에 남은 사람을 알려고 기록만 함 (메시지로 세지 않음) */
+    const mem=memberNotice(l);
+    if(mem){const tm=l.match(/^(\d{4}[.년\/-]\s*\d{1,2}[.월\/-]\s*\d{1,2}(?:일|\.)?)\s+((?:오전|오후|AM|PM)?\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?)\s*,/i);
+      const t=tm?combine(date(tm[1]),time(tm[2])):lastT;if(t!=null)for(const m of mem)rows.push({t,name:m.name,text:'',type:'system',membership:m});last=null;continue;}
     if(/(?:님이 (?:들어왔습니다|나갔습니다|초대했습니다)|메시지가 삭제되었습니다|end-to-end encrypted|joined using|left the group)/i.test(l)){last=null;continue;}
     /* 24시간제 모바일 내보내기의 안내 줄: '2026. 4. 4. 16:03: ○○님이 …' (보낸 사람 없음) */
     if(format==='kakao'&&/^\d{4}[.년]\s*\d{1,2}[.월]\s*\d{1,2}[.일]?\s+(?:오전|오후)?\s*\d{1,2}:\d{2}:\s/.test(l)){last=null;continue;}

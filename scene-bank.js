@@ -263,6 +263,13 @@
       copy: ['같은 말을 {m}개월에 걸쳐 {n}번 했습니다. 첫 사용 {first}, 최근 사용 {last}.'], cite: ['{Q1}를 {n}번. 첫 사용 {first}, 최근 {last}.'] }
   };
   for (const [key, def] of Object.entries(SINGLES)) family(key, Object.assign({ kind: key }, def));
+  /* 웃음 4 · 5위 (장면만 쓰는 최고의 순간용). 기존 번호가 밀리지 않게 맨 끝에 등록 */
+  family('joke_more', {
+    variants: ['4', '5'], type: '표창장', issuer: 'ㅋㅋ학회', name: '올해의 드립', kind: 'joke', score: .9,
+    crit: FAMILY.joke.crit, label: FAMILY.joke.label,
+    byVariant: { 4: { titles: ['드립 입선', '웃음 지분 인정 표창'] }, 5: { titles: ['드립 가작', '웃음 기여 확인서'] } },
+    copy: FAMILY.joke.copy, cite: FAMILY.joke.cite
+  });
   const ENTRIES = CAT.map(({ id, family: fam }) => { const def = FAMILY[fam]; return [id, def.name, def.type, def.issuer, def.crit]; });
   const LABELS = {};
   for (const def of Object.values(FAMILY)) LABELS['bank:' + def.key] = def.label;
@@ -424,11 +431,14 @@
       if (top >= 0 && topK >= 15 && (!record || topK > record.k)) record = { i, j: top, k: topK };
     }
     jokes.sort((x, y) => y.s - x.s || x.i - y.i);
-    const jokeBy = new Set(); let rank = 0;
+    const jokeBy = new Map(); let rank = 0;
     for (const J of jokes) {
-      if (rank >= 3) break; if (jokeBy.has(J.a) || J.n < 1 || J.k < 6) continue;
-      jokeBy.add(J.a); rank++;
-      emit('joke', String(rank), J.a, .95 - rank * .025, [J.i, J.top], ['setup', 'reaction'],
+      if (rank >= 5) break; if (J.n < 1 || J.k < 6) continue;
+      /* 1–3위는 한 사람 한 장, 4–5위는 한 사람 두 장까지 */
+      const mine = jokeBy.get(J.a) || 0; if (rank < 3 ? mine : mine >= 2) continue;
+      if (rank >= 3 && (J.n < 2 && J.k < 12)) continue;
+      jokeBy.set(J.a, mine + 1); rank++;
+      emit(rank > 3 ? 'joke_more' : 'joke', String(rank), J.a, rank > 3 ? .87 - (rank - 4) * .01 : .95 - rank * .025, [J.i, J.top], ['setup', 'reaction'],
         [['웃은 사람', J.n + '명'], ['이어진 ㅋ', J.k + '개'], ['대화 날짜', dateLabel(dayOf(msgs[J.i]))], ['웃음 순위', rank + '위']],
         { n: J.n, k: J.k, date: dateLabel(dayOf(msgs[J.i])), rank });
     }

@@ -90,6 +90,15 @@ main.wrap>section{margin-block:24px}
 #whoPick button:disabled{opacity:.35;cursor:not-allowed}
 .me .people{position:static;margin:0;padding:16px 0 18px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap}
 #repLbl{padding-right:128px}
+.me-open{margin:16px 0 4px}
+.who-ov{position:fixed;inset:0;z-index:80;background:rgba(10,10,10,.82);display:flex;align-items:center;justify-content:center;padding:20px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.who-ov[hidden]{display:none}
+.who-box{width:min(520px,100%);max-height:86vh;overflow:auto;background:var(--bg);color:var(--ink);border:2.5px solid #272727;box-shadow:8px 8px 0 #272727;padding:26px 22px 18px}
+.who-k{margin:0;font-size:13px;font-weight:700;color:var(--sub)}
+.who-box h2{margin:4px 0 6px;font-weight:900;font-size:clamp(24px,5vw,32px);letter-spacing:-.02em}
+.who-s{margin:0;color:var(--sub);font-size:14px}
+.who-list{flex-wrap:wrap;padding:18px 0 10px}
+.who-x{background:none;border:0;color:var(--sub);text-decoration:underline;min-height:40px;padding:0;font-size:14px}
 @media(max-width:640px){#mine{grid-template-columns:minmax(0,300px)!important;justify-content:center}}
 #mine:empty{display:none}
 #mine{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),360px))}
@@ -99,22 +108,32 @@ main.wrap>section{margin-block:24px}
 .ps-note{margin:0;font-size:13px;color:var(--sub);text-align:center}
 </style>
 <main class="wrap">
-  <section aria-label="표창장" hidden><h2 id="awardLbl">표창장</h2><div class="shared" id="awards"></div></section>
-  <section class="me" id="me" aria-labelledby="meLbl" hidden>
-    <h2 id="meLbl">나는 누구?</h2>
-    <p class="me-sub">이름을 고르면 내 인증서가 나와요</p>
-    <nav class="people" id="whoPick" aria-label="참여자 선택"><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span></nav>
-    <div class="shared" id="mine" aria-live="polite"></div>
-    <p class="me-note" id="meNote" hidden>친구에게는 링크를 보내 주세요. 친구는 링크에서 자기 이름을 골라요.</p>
-  </section>
+  <section aria-label="올해의 시상" hidden><h2 id="awardLbl">2026 이 방 시상식</h2><div class="shared" id="awards"></div></section>
   <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
   <section class="pack-share" id="packShare" hidden>
     <button type="button" class="ps-btn" id="packLink">팩 전체 링크 공유</button>
     <p class="ps-note">최고의 순간과 모든 사람의 인증서가 링크 하나에 담겨요</p>
   </section>
+  <section class="me" id="me" aria-labelledby="meLbl" hidden>
+    <h2 id="meLbl">나의 2026 칭호</h2>
+    <p class="me-sub">이름을 고르면 이 방에서 내 칭호가 나와요</p>
+    <button type="button" class="ps-btn me-open" id="meOpen">내 칭호 받기</button>
+    <nav class="people" id="whoPick" aria-label="참여자 선택"><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span><span class="ib-sk sk-chip"></span></nav>
+    <div class="shared" id="mine" aria-live="polite"></div>
+    <p class="me-note" id="meNote" hidden>친구에게는 링크를 보내 주세요. 친구는 링크에서 자기 이름을 골라요.</p>
+  </section>
   <section aria-label="개인 진단서" hidden><h2 id="diagnosisLbl">진단서</h2><div class="shared" id="diagnoses"></div></section>
   <section id="otherPersonal" aria-label="추가 개인 문서" hidden><h2>기타 발급 문서</h2><div class="shared" id="personalExtras"></div></section>
 </main>
+<div class="who-ov" id="whoOv" hidden role="dialog" aria-modal="true" aria-labelledby="whoOvT">
+  <div class="who-box">
+    <p class="who-k">마지막 순서</p>
+    <h2 id="whoOvT">이 중에 누구세요?</h2>
+    <p class="who-s">이름을 고르면 칭호가 나와요. 이 브라우저에서는 한 번만 고를 수 있어요.</p>
+    <nav class="people who-list" id="whoOvList" aria-label="참여자 선택"></nav>
+    <button type="button" class="who-x" id="whoOvX">나중에</button>
+  </div>
+</div>
 
 <style>
 /* 발급 문서: 사람별로 묶고 티켓을 격자로 */
@@ -159,11 +178,12 @@ main.wrap>section{margin-block:24px}
 
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261221-fx1"></script>
+<script src="awards.js?v=1"></script>
+<script src="engine.js?v=e5598e0d0"></script>
 <script src="scene-seeds.js?v=1"></script>
 <script src="scene-selector.js?v=2"></script>
 <script src="scene-awards.js?v=5"></script>
-<script src="scene-bank.js?v=4"></script>
+<script src="scene-bank.js?v=5"></script>
 <script src="moment-rules.js?v=2"></script>
 <script src="moment-model.js?v=4"></script>
 <script src="trivia.js?v=9"></script>
@@ -172,7 +192,7 @@ main.wrap>section{margin-block:24px}
 <script src="gather-text.js?v=9"></script>
 <script src="issue-text.js?v=17"></script>
 <script src="gather.js?v=12"></script>
-<script src="moments.js?v=20"></script>
+<script src="moments.js?v=21"></script>
 <script src="recap.js?v=16"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
@@ -194,7 +214,7 @@ main.wrap>section{margin-block:24px}
   const E = window.Engine, TD = window.TD, esc = IB.esc;
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   const st = { room: IB.room() };
-  let db, pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], fewMoments = false, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
+  let db, pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, fewMoments = false, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
   async function exec() {
     if (st.room === 'upload') {
       const row = await IB.readSession();
@@ -232,7 +252,7 @@ main.wrap>section{margin-block:24px}
     const why = privateCitations?.[quoteKey]; if (Array.isArray(why)) { detail.report = why.filter(r => r.h !== '이름'); const own = why.find(r => r.h === '이름'); if (own) detail.privateTitle = own.t; } else if (why) detail.privateCopy = why;
     if (m?.s.sceneType) { detail.sceneType = m.s.sceneType; detail.steps = m.s.steps; if (m.s.viz) detail.viz = m.s.viz; if (m.s.fact) detail.fact = m.s.fact; if (m.s.carry) detail.carry = m.s.carry; }
     const room = R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
-    return '<div class="it" data-ib-box>' + IB.ticket({ look: x.look, type: doc.type, issuer: doc.issuer, title: doc.title, name, room, rid, copy: doc.copy, sub: m?.s.sub || '', carry: m?.s.carry || '', detail, shareCopy: m?.s.shareCopy,
+    return '<div class="it" data-ib-box>' + IB.ticket({ look: x.look, type: doc.type, issuer: doc.issuer, title: doc.title, name, room, rid, copy: doc.copy, sub: m?.s.sub || x.sub || '', carry: m?.s.carry || '', detail, shareCopy: m?.s.shareCopy,
       titleFirst: true, stats: (doc.stats || []).map(s => [s[0], E.fmt(s[1])]) }) +
       '<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
   }
@@ -244,7 +264,7 @@ main.wrap>section{margin-block:24px}
       B.hidden = false;
     } else B.hidden = true;
     const shown = new Set(personal.map(x => x.i));
-    document.getElementById('whoPick').innerHTML = R.people.map((p, i) => !shown.has(i) ? '' : '<button aria-pressed="' + (i === activePerson?.i) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR') + '개 · ' + p.days + '일</small></button>').join('');
+    document.getElementById('whoOvList').innerHTML = document.getElementById('whoPick').innerHTML = R.people.map((p, i) => !shown.has(i) ? '' : '<button aria-pressed="' + (i === activePerson?.i) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR') + '개 · ' + p.days + '일</small></button>').join('');
   }
   /* 새 흐름: 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간(방 전체 3–5장). 그 아래 '나는 누구?'에서 내 인증서 한 장 */
   async function issueAll() {
@@ -253,12 +273,16 @@ main.wrap>section{margin-block:24px}
       if (result !== R) return null;
       const m = E.issueMoments(result, TD, ledger);
       const room = E.issueRoom(result, TD, ledger, roomCard);
+      const aw = E.issueAwards(result, TD, ledger, privateQuotes && privateQuotes._awards);
       if (!IB.saveDB(ledger, scope)) throw Error('발급 기록을 저장할 수 없습니다.');
       db = ledger;
-      return { m, room };
+      return { m, room, aw };
     });
     if (!out || result !== R) return;
     issuedAll = out.m.people; moments = out.m.moments; personal = out.m.personal; fewMoments = out.m.few; roomCert = out.room;
+    awardCards = out.aw.awards; titleCards = out.aw.titles;
+    /* 칭호가 있는 사람만 고를 수 있음 (메시지 1개 이상) */
+    personal = R.people.map((p, i) => titleCards[i] ? { i, name: p.name, card: titleCards[i], person: personFor(i) } : null).filter(Boolean);
   }
   const personFor = i => issuedAll.find(p => p.i === i) || null;
   function ticketFor(x, name, person) { activePerson = person; const h = inlineTicket(x, name); activePerson = null; return h; }
@@ -266,7 +290,11 @@ main.wrap>section{margin-block:24px}
   function renderPerson() {
     restorePick();
     for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
-    document.querySelector('header h1').textContent = moments.length || roomCert ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
+    /* 1. 시상식: 올해의 듀오 · 이방의 방장 · 생사확인필요 */
+    const awEl = document.getElementById('awards');
+    awEl.innerHTML = awardCards.map(x => ticketFor(x, x.name, null)).join('');
+    awEl.closest('section').hidden = !awardCards.length;
+    document.querySelector('header h1').textContent = moments.length || roomCert || awardCards.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
     const parts = [];
     /* 톡방 이름 카드는 팩에서 뺌 (Hans): 이름은 통계 첫 화면과 팩 겉면에만 */
     for (const it of moments) parts.push(ticketFor(it.x, it.name, personFor(it.i)));
@@ -277,7 +305,7 @@ main.wrap>section{margin-block:24px}
     rep.innerHTML = parts.join('');
     rep.closest('section').hidden = !parts.length;
     document.getElementById('me').hidden = !personal.length;
-    document.getElementById('packShare').hidden = !(parts.length || personal.length);
+    document.getElementById('packShare').hidden = !(parts.length || personal.length || awardCards.length);
     renderMine();
   }
   /* 나는 누구?: 고른 사람의 인증서 한 장 */
@@ -286,9 +314,10 @@ main.wrap>section{margin-block:24px}
     const mine = document.getElementById('mine'), sel = personal.find(x => x.i === activePick), locked = activePick != null;
     for (const b of document.querySelectorAll('#whoPick button')) { const me = Number(b.dataset.i) === activePick; b.setAttribute('aria-pressed', String(me)); b.disabled = locked && !me; }
     document.getElementById('meNote').hidden = !locked;
-    /* 개인 칭호(engine personTitles): 참여 인증서(C00)만 남은 사람은 칭호로 이름을 바꾸고, 모두에게 카드 위 한 줄로 보여 줌 */
-    const pt = sel && roomCard && (roomCard.titles || []).find(t => t.i === sel.i), myCard = sel && sel.card && pt && sel.card.rid === 'C00' ? Object.assign({}, sel.card, { title: pt.title }) : sel && sel.card;
-    mine.innerHTML = sel && myCard ? (pt ? '<p class="me-title" style="grid-column:1/-1;margin:0 0 8px;font-weight:800;font-size:20px">' + esc(pt.title) + '</p>' : '') + ticketFor(myCard, sel.name, sel.person) : '';
+    /* 칭호(awards.js): 말버릇 인용 · 습관 · 주제 · 역할을 엮은 이름 */
+    mine.innerHTML = sel && sel.card ? ticketFor(sel.card, sel.name, sel.person) : '';
+    document.getElementById('meOpen').hidden = locked;
+    document.getElementById('whoPick').hidden = !locked;
     if (animate && mine.firstElementChild) IB.revealCard(mine.firstElementChild);
   }
   let activePick = null;
@@ -301,6 +330,7 @@ main.wrap>section{margin-block:24px}
       const host = document.createElement('div'); host.innerHTML = ticketFor(x, name, person);
       const t = host.querySelector('.tk3d'), o = t && IB._t[t.dataset.tid]; if (o) cards.push(o);
     };
+    for (const x of awardCards) add(x, x.name, null);
     for (const it of moments) add(it.x, it.name, personFor(it.i));
     /* 개인 인증서는 따로: 링크를 받은 사람이 자기 이름을 골라야 보임 */
     const mine = personal.map(x => { const host = document.createElement('div'); host.innerHTML = ticketFor(x.card, x.name, x.person); const t = host.querySelector('.tk3d'); return t && IB._t[t.dataset.tid]; }).filter(Boolean);
@@ -323,6 +353,21 @@ main.wrap>section{margin-block:24px}
     document.querySelector('header h1').textContent = '인증서를 불러올 수 없어요';
     document.querySelector('main').hidden = true; document.getElementById('battle').hidden = true;
   }
+  /* 3. 나는 누구?: 최고의 순간을 다 보고 내려오면 오버레이로 이름을 고르게 함 (한 번만) */
+  const ov = document.getElementById('whoOv');
+  function openWho() { if (!R || activePick != null || !personal.length) return; ov.hidden = false; document.body.style.overflow = 'hidden'; const b = ov.querySelector('button[data-i]'); if (b) b.focus(); }
+  function closeWho() { ov.hidden = true; document.body.style.overflow = ''; }
+  let askedWho = false;
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && !askedWho && activePick == null && !document.getElementById('me').hidden && !document.getElementById('pack')?.offsetParent) { askedWho = true; openWho(); } }, { threshold: .6 }).observe(document.getElementById('me'));
+  document.getElementById('meOpen').addEventListener('click', openWho);
+  document.getElementById('whoOvX').addEventListener('click', closeWho);
+  ov.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeWho(); });
+  ov.addEventListener('click', ev => { if (ev.target === ov) closeWho(); });
+  document.getElementById('whoOvList').addEventListener('click', ev => {
+    const button = ev.target.closest('button[data-i]'); if (!button || !R) return;
+    closeWho(); document.getElementById('whoPick').querySelector('button[data-i="' + button.dataset.i + '"]')?.click();
+    document.getElementById('me').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   document.getElementById('whoPick').addEventListener('click', ev => {
     const button = ev.target.closest('button');
     if (!button || !R) return;
