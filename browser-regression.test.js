@@ -160,10 +160,8 @@ async function verify(browser,base,width,archive){
   assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
   await statsToEnd(page);await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
-  await page.locator('#whoPick button').first().waitFor({state:'attached'});
   await skipAw(page);
   assert.equal(new URL(page.url()).hash,'');
-  assert.equal(await page.locator('#whoPick button').count(),3);
   /* 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간: 겉면은 지어 준 방 이름 */
   const packName=session.snapshot.cards.find(c=>c.kind==='roomName')?.name||session.snapshot.result.chat.room.name;
   await page.locator('.pk-name').filter({hasText:packName}).waitFor();
@@ -187,21 +185,14 @@ async function verify(browser,base,width,archive){
   assert.equal(await page.locator('#me').isVisible(),false);
   await page.locator('#nextMeLink').click();
   await page.waitForURL(/view=me/);
-  await page.locator('#whoOv').waitFor();
-  assert.equal(await page.locator('#whoOvX').isVisible(),false); /* 처음 고를 때는 닫기 없음 */
+  /* 이름 고르기 없음(Hans 12-21): 모든 사람의 칭호가 한 번에 */
+  await page.locator('#mine [data-ib-box]').first().waitFor();
+  assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
   assert.equal(await page.locator('#rep [data-ib-box]').count(),0); /* 칭호 화면에는 팩 · 최고의 순간 없음 */
   assert.equal(await page.locator('#awShow').isVisible(),false);
-  if(await page.locator('#whoQ').isVisible()){await page.locator('#whoQ').fill('Fixture C');assert.equal(await page.locator('#whoOvList button').count(),1);}
-  await skipAw(page);
+  await page.reload();
   await page.locator('#mine [data-ib-box]').first().waitFor();
-  assert.equal(await page.locator('#whoOv').isVisible(),false);
-  assert.equal(await page.locator('#mine [data-ib-box]').count(),1);
-  /* 고른 이름 저장은 꺼 둠(IB.mePick.lock=false): 다른 이름으로 바꿀 수 있고, 새로고침하면 다시 고름 */
-  assert.equal(await page.locator('#whoPick button').filter({hasText:'Fixture A'}).isDisabled(),false);
-  assert.equal(await page.locator('#meNote').isVisible(),false);
-  await page.reload();await page.locator('#whoOv').waitFor();
-  await skipAw(page);
-  await page.locator('#mine [data-ib-box]').first().waitFor();
+  assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
   assert.equal(await fullWidth(),true);
   const ledgerAfterSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
   assert.ok(ledgerAfterSelection.includes(session.snapshot.result.fp+'|Fixture C|TT'));
@@ -276,11 +267,10 @@ async function verify(browser,base,width,archive){
   await page.goto(packShared);
   await page.locator('#packGrid .tk3d').first().waitFor();
   assert.match(await page.locator('#kicker').textContent(),/인증서 팩 · \d+장/);
-  /* 링크를 받은 사람도 나는 누구?에서 자기 이름을 한 번 고름 */
+  /* 링크를 받은 사람도 이름 고르기 없이 모든 사람의 칭호를 봄 */
   assert.doesNotMatch(await page.locator('#packGrid').textContent(),/칭호 심의위원회/);
-  await page.locator('#packWho button').filter({hasText:'Fixture C'}).click();
   await page.locator('#packMine .tk3d').first().waitFor();
-  assert.equal(await page.locator('#packWho button').filter({hasText:'Fixture A'}).isDisabled(),false); /* 저장 · 잠금 꺼 둠 */
+  assert.equal(await page.locator('#packMine .tk3d').count(),3);
   assert.equal(await page.locator('#packGrid .tk3d').count(),await page.evaluate(()=>new Set([...document.querySelectorAll('#packGrid .tk3d')].map(t=>t.textContent)).size));
 
   const long=await page.evaluate(()=>IB.certLink({
@@ -318,11 +308,9 @@ async function verify(browser,base,width,archive){
  }finally{await page.close();}
 }
 /* 시상식(전체 화면)이 처음에 자동으로 뜸: 검사에서는 건너뜀 */
-async function skipAw(page,name='Fixture C'){
- await page.locator('#whoPick button').first().waitFor({state:'attached'});
- /* 먼저 이름 고르기(필수) → 시상식 */
- await page.locator('#whoOv').waitFor({state:'visible',timeout:1200}).catch(()=>{});
- if(await page.locator('#whoOv').isVisible()){const row=page.locator('#whoOvList button').filter({has:page.locator('.who-nm',{hasText:new RegExp('^'+name+'$')})});await (await row.count()?row:page.locator('#whoOvList button').first()).click();}
+async function skipAw(page){
+ /* 시상식(전체 화면)이 처음에 자동으로 뜸: 검사에서는 건너뜀 */
+ await page.waitForFunction(()=>document.querySelector('#rep [data-ib-box]')||document.querySelector('#mine [data-ib-box]')||document.querySelector('#awShow')&&!document.querySelector('#awShow').hidden);
  await page.locator('#awShow').waitFor({state:'visible',timeout:1500}).catch(()=>{});
  if(await page.locator('#awShow').isVisible())await page.locator('#awSkip').click();}
 async function verifyScenePack(browser,base,width){

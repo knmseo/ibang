@@ -133,7 +133,7 @@
     '이 탭의 대화 및 분석 결과를 삭제했어요.': ['Cleared chats and results in this tab.', 'このタブのトークと結果を削除しました。'],
     '설치했어요': ['Installed', 'インストールしました'],
     // 통계
-    '인증서 보러 가기 →': ['See certificates →', '証明書を見る →'], '다음 →': ['Next →', '次へ →'], '다음 · 내 칭호 받기 →': ['Next · Get my title →', '次へ · 私の称号 →'], '최고의 순간 보러 가기 →': ['See the best moments →', 'ベストモーメントを見る →'],
+    '인증서 보러 가기 →': ['See certificates →', '証明書を見る →'], '다음 →': ['Next →', '次へ →'], '다음 · 우리 방 칭호 보기 →': ['Next · Everyone\'s titles →', '次へ · みんなの称号 →'], '우리 방 칭호': ['Our titles', 'みんなの称号'], '최고의 순간 보러 가기 →': ['See the best moments →', 'ベストモーメントを見る →'],
     '2026년 우리 방의 이름은': ["This year, our chat is called", '2026年、私たちのトークの名前は'], '우리 방 통계 보기 →': ['See our chat stats →', 'トークの統計を見る →'],
     '통계적으로 뽑은 2026 최고의 순간': ['2026 best moments, picked by the numbers', '統計で選んだ2026年のベストモーメント'],
     '나는 누구?': ['Who am I?', '私は誰?'], '이름을 고르면 내 인증서가 나와요': ['Pick your name to see your certificate', '名前を選ぶと自分の証明書が出ます'],
