@@ -253,7 +253,13 @@ console.log('KakaoTalk room name fixtures passed');
  assert.ok(get('styleMatch')&&get('mood'));
  const snap=E.snapshot(E.runRecap(chat,ctx.window.TD,{serials:{},counter:0}),cards);
  assert.equal(JSON.stringify(snap.cards).includes('구름콕'),false);assert.equal(JSON.stringify(snap.cards).includes('민수야'),false);
- console.log('complex statistics (initiative, meetups, call names, memes, milestones) passed');
+ { /* 낱말 신조어가 앞부분에서 잘리지 않음(과메 → 과메기) */
+  const words=['오늘 뭐해','밥 먹자','그래','좋아','ㅋㅋ','어디야','집이야','알겠어'],msgs=[];let t=0;
+  for(let i=0;i<3000;i++){t+=37;let text=words[i%words.length];if(i>900&&i%17===0)text=['과메기','과메기가','과메기 먹자','과메기는'][i%4];msgs.push({t,a:i%3,type:'text',text});}
+  const mm=E.statsCards({room:{name:'r',app:'kakao'},people:['가','나','다'],msgs}).find(c=>c.kind==='memes');
+  assert.equal(mm.memes[0].word,'과메기');
+}
+console.log('complex statistics (initiative, meetups, call names, memes, milestones) passed');
 }
 
 /* 유행어: 여러 낱말 묶기(분위기가 좋아 · 분위기는 좋아 · 분좋) + 누구나 쓰는 말(사랑해) 빼기 */
