@@ -36,7 +36,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 main.wrap>section{margin-block:24px}
 </style>
 <script src="assets/js/core/i18n-content.js?v=8ac52ee6"></script>
-<script src="assets/js/core/i18n.js?v=e21818b0"></script>
+<script src="assets/js/core/i18n.js?v=f2dd1b8a"></script>
 </head>
 <body>
 
@@ -68,7 +68,7 @@ main.wrap>section{margin-block:24px}
 .rounds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 </style>
 
-<link rel="stylesheet" href="assets/css/pages/certs.css?v=df6ad701">
+<link rel="stylesheet" href="assets/css/pages/certs.css?v=58a0ad55">
 <main class="wrap">
   <section class="pack-share" id="packShare" hidden>
     <button type="button" class="ps-btn" id="packLink">팩 전체 링크 공유</button>
@@ -76,7 +76,8 @@ main.wrap>section{margin-block:24px}
   </section>
   <section class="me" id="me" aria-labelledby="meLbl" hidden>
     <h2 id="meLbl">우리 방 칭호</h2>
-    <p class="me-sub">이 방에서 각자 어떻게 불리는지 (메시지 많은 순)</p>
+    <p class="me-sub">한 사람씩 눌러서 칭호를 열어 보세요 (메시지 많은 순)</p>
+    <button type="button" class="rv-all" id="revealAll" hidden>모두 열기</button>
     <div class="shared" id="mine" aria-live="polite"></div>
   </section>
   <section aria-label="개인 진단서" hidden><h2 id="diagnosisLbl">진단서</h2><div class="shared" id="diagnoses"></div></section>
@@ -131,11 +132,11 @@ main.wrap>section{margin-block:24px}
 <script src="assets/js/cards/art/design.js?v=d7f5d4e0"></script>
 <script src="assets/js/cards/card-fx.js?v=5b2fed4e"></script>
 <script src="assets/js/cards/ticket.js?v=8082af00"></script>
-<script src="assets/js/cards/issued.js?v=902fa9e9"></script>
+<script src="assets/js/cards/issued.js?v=9e14d7e6"></script>
 <script src="assets/js/cards/battle.js?v=97a01838"></script>
 <script src="assets/js/cards/capture.js?v=c19b6f07"></script>
 <script src="assets/js/cards/cert-links.js?v=144c4928"></script>
-<script src="assets/js/pages/certs.js?v=6765b040"></script>
+<script src="assets/js/pages/certs.js?v=b19bcb28"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="assets/js/core/site.js?v=e767bf12"></script>
 </body>
