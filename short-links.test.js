@@ -31,14 +31,28 @@ async function test(){
  assert.deepEqual(Object.keys(network[0]),['payload']);
  assert.deepEqual(Object.keys(network[1]),['code']);
  assert.ok(!JSON.stringify(network).includes(card));
- const [,code,key]=new URL(short).hash.match(/^#t=(.+)\.(.+)$/);
+ const [,code,key]=new URL(short).hash.match(/^#([A-Za-z0-9]{6})([A-Za-z0-9]{12})$/);
+ assert.equal(new URL(short).pathname,'/ibang/');
  assert.ok(!JSON.stringify(network).includes(key));
- await assert.rejects(links.resolveShortLink('#t='+code+'.'+(key.startsWith('a')?'b':'a')+key.slice(1),send));
- await assert.rejects(links.resolveShortLink('#t='+('z'.repeat(22))+'.'+key,send));
+ await assert.rejects(links.resolveShortLink('#'+code+(key.startsWith('a')?'b':'a')+key.slice(1),send));
+ await assert.rejects(links.resolveShortLink('#zzzzzz'+key,send));
  await assert.rejects(links.resolveShortLink('#t=invalid',send));
+ /* 팩처럼 긴 내용도 압축해서 짧은 주소로 */
+ const big=Buffer.from(JSON.stringify([3,'Fixture pack',Array.from({length:40},(_,i)=>[i,'Person '+(i%6),'Room','같은 말 반복 '.repeat(8)])])).toString('base64url');
+ assert.ok(big.length>4000);
+ const bigShort=await links.shortenLink(origin+'/ibang/certificate.html#'+big,send);
+ assert.match(bigShort,/#[A-Za-z0-9]{18}$/);
+ assert.equal(await links.resolveShortLink(new URL(bigShort).hash,send),'#'+big);
+ /* 예전 v1 주소(#t=코드22.열쇠22)도 열림 */
+ const kb=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),b64=x=>Buffer.from(x).toString('base64url');
+ const ck=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['encrypt']);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode('ibang/certificate-link/v1')},ck,new TextEncoder().encode(card)));
+ const oldCode='a'.repeat(22);store.set(oldCode,b64(iv)+'.'+b64(ct));
+ assert.equal(await links.resolveShortLink('#t='+oldCode+'.'+b64(kb),send),'#'+card);
  const post=(body,source=origin)=>handler(new Request(origin,{method:'POST',headers:{origin:source},body:JSON.stringify(body)}));
  assert.equal((await post({payload:card})).status,400);
  assert.equal((await post({payload:'a'.repeat(5000)})).status,400);
+ assert.equal((await post({payload:'a'.repeat(20000)})).status,400);
  assert.equal((await post({code},'https://example.invalid')).status,403);
  limited=true;
  await assert.rejects(links.shortenLink(long,send));
@@ -51,6 +65,7 @@ async function test(){
   try{
    await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
    await db.exec(fs.readFileSync(__dirname+'/supabase/migrations/20261211000300_certificate_links.sql','utf8'));
+   await db.exec(fs.readFileSync(__dirname+'/supabase/migrations/20261221000100_short_links_v2.sql','utf8'));
    const payload=store.get(code);
    await db.exec('set role anon');
    await assert.rejects(db.query('select * from public.ibang_links'),{code:'42501'});
@@ -61,6 +76,9 @@ async function test(){
     assert.equal(actual.rows[0].ok,i<30);
    }
    assert.equal((await db.query('select count(*)::int AS n from public.ibang_links')).rows[0].n,30);
+   await db.exec('reset role');await db.exec("delete from public.ibang_link_write_quota");await db.exec('set role service_role');
+   assert.equal((await db.query('select public.ibang_put_cert_link($1,$2) as ok',['Ab3dE9',store.get(code)])).rows[0].ok,true);
+   await assert.rejects(db.query('select public.ibang_put_cert_link($1,$2) as ok',['Ab3d-9',store.get(code)]));
    console.log('Short links PostgreSQL migration, grants and atomic quota passed');
   }finally{await db.close();}
  }

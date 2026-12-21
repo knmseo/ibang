@@ -82,11 +82,11 @@ main>#acts{display:none}
 <script src="card-fx.js?v=2"></script>
 <script src="ticket.js?v=20261221-info1"></script>
 <script src="capture.js?v=20261221-pick1"></script>
-<script src="cert-links.js?v=1"></script>
+<script src="cert-links.js?v=2"></script>
 <script>
 (async function () {
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
-  var hash = location.hash.startsWith('#t=') ? await IB.resolveShortLink(location.hash).catch(() => '') : location.hash;
+  var hash = IB.isShortHash(location.hash) ? await IB.resolveShortLink(location.hash).catch(() => '') : location.hash;
   var main = document.getElementById('main');
   /* 팩 링크: 방 전체 인증서를 한 화면에 */
   if (IB.isPackHash(hash)) {

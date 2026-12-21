@@ -19,7 +19,7 @@ function serve(){
  const mime={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'application/manifest+json'};
  return http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
-  const asset=path.resolve(__dirname,url.pathname.replace(/^\/ibang\//,''));
+  const asset=path.resolve(__dirname,url.pathname.replace(/^\/ibang\//,'').replace(/(^|\/)$/,'$1index.html')); /* GitHub Pages처럼 폴더 주소는 index.html */
   if(!url.pathname.startsWith('/ibang/')||!asset.startsWith(__dirname+'/')){res.writeHead(404);res.end();return;}
   try{
    let payload=await fs.readFile(asset);
@@ -81,7 +81,7 @@ async function verify(browser,base,width,archive){
   if(edgeDown)return route.fulfill({status:503,json:{error:'Unavailable'}});
   const payload=route.request().postDataJSON();
   if(payload.code){readCount++;return route.fulfill({json:{payload:sealed.get(payload.code)}});}
-  const code=String(++counter).padStart(22,'0');
+  const code=String(++counter).padStart(6,'0');
   sealed.set(code,payload.payload);
   return route.fulfill({status:201,json:{code}});
  });
@@ -284,7 +284,7 @@ async function verify(browser,base,width,archive){
   await page.locator('#acts [data-ib-link]').click();
   await page.waitForFunction(()=>window.lastShared);
   const short=await page.evaluate(()=>window.lastShared);
-  assert.match(new URL(short).hash,/^#t=[\w-]{22}\.[\w-]{22}$/);
+  assert.match(short,/\/#[A-Za-z0-9]{18}$/); /* 짧은 주소 v2: 첫 화면 주소 + 코드 6자 + 열쇠 12자 */
   await page.goto(base+'index.html');
   await page.goto(short);
   await page.locator('#headline').getByText(/Fixture A/).waitFor();
@@ -294,7 +294,7 @@ async function verify(browser,base,width,archive){
   await page.evaluate(()=>{IB.shareLink=async url=>{window.lastShared=url;return 'shared';};});
   await page.locator('#acts [data-ib-link]').click();
   await page.waitForFunction(()=>window.lastShared);
-  assert.ok(!(await page.evaluate(()=>window.lastShared)).includes('#t='));
+  assert.ok(!/#[A-Za-z0-9]{18}$/.test(await page.evaluate(()=>window.lastShared)));
   const legacy=Buffer.from(JSON.stringify({id:'R010',t:'칭호',i:'기관',ti:'Legacy fixture',n:'Fixture A',r:'Fixture room',
     s:[['횟수','1']],l:{f:'블랙 크롬',n:1,e:1,s:123}})).toString('base64url');
   await page.goto(base+'certificate.html#c='+legacy);
