@@ -14,6 +14,8 @@
      timeline 시작 → 끝         → 선이 시간 순서로 뻗고, 지나는 자리마다 메시지 양 막대가 솟음
      map    2차원 지도 · 지나온 길 → 사람마다 길이 차례로 그려지고, 지금 위치 점 · 이름이 뜸
      ladder 기준 사이에 끼기     → 기준 막대가 자라고, '우리' 줄이 사이를 벌리며 들어와 막대가 자람
+     matrix 짝 행렬              → 칸이 대각선 바깥으로 차례로 켜짐
+     space3d 3D 공간(캔버스)     → 기간 순서로 길이 자라고 천천히 돎, 끌어서 돌림 (IB.viz.mount)
      bell   분포 곡선           → 곡선이 그려지고, 상위 구간이 칠해진 뒤 핀이 꽂힘
    움직임은 모두 .card.in 이 붙을 때의 transition이라 사진 저장 때는 끝 모습 그대로. 순서는 --d(ms).
    IB.statViz(card, ctx) → 카드 종류별 그래프. 카드가 이미 가진 숫자만 씀. */
@@ -312,7 +314,68 @@
       return '<div class="vz-lr' + (r.us ? ' us' : '') + (r.done ? ' done' : '') + (cut ? ' cut' : '') + '" style="--d:' + d + 'ms"><div class="vz-lri"><div class="vz-lab"><span>' + (r.done ? '<i aria-hidden="true">✓</i>' : '') + esc(r.name) + '</span><b>' + esc(r.label) + '</b></div><div class="vz-trk"><i style="--v:' + r1(w) + '%"></i></div></div></div>';
     }).join(''), o.label);
   }
-  IB.viz = { bars: bars, stack: stack, ladder: ladder, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
+  /* 짝 행렬: names × names, val(i,j) 0–100 (없으면 null). 칸 색이 진할수록 큼 → 칸이 대각선 바깥으로 차례로 켜짐 */
+  function matrix(names, val, o) {
+    o = o || {};
+    var n = names.length, s = '<span></span>' + names.map(function (nm) { return '<b class="h">' + esc(nm) + '</b>'; }).join('');
+    for (var i = 0; i < n; i++) {
+      s += '<b>' + esc(names[i]) + '</b>';
+      for (var j = 0; j < n; j++) {
+        var v = i === j ? null : val(i, j);
+        s += '<i class="' + (i === j ? 'dg' : v == null ? 'na' : '') + '" style="--a:' + (v == null ? 0 : (v / 100).toFixed(2)) + ';--d:' + (Math.abs(i - j) * 90 + Math.min(i, j) * 30) + 'ms">' + (i === j ? '' : v == null ? '–' : v) + '</i>';
+      }
+    }
+    return box('vz-mx', '<div class="vz-mxg" style="grid-template-columns:minmax(44px,auto) repeat(' + n + ',minmax(0,1fr));max-width:' + (60 + n * 72) + 'px">' + s + '</div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
+  }
+  /* 3D 공간: people [{name, on, pts3:[[x,y,z]|null]}] (-1 … 1). 캔버스에 그려 천천히 돌고, 끌어서 돌려 봄(IB.viz.mount) */
+  function space3d(people, o) {
+    o = o || {};
+    var data = people.map(function (p) { return { n: p.name, on: !!p.on, p: p.pts3 }; });
+    return box('vz-3d', '<div class="vz-3dw"><canvas data-v3d="' + esc(JSON.stringify(data)) + '"></canvas><span class="vz-3dh">끌어서 돌려 보기</span></div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
+  }
+  function mount(root) {
+    [].forEach.call((root || document).querySelectorAll('canvas[data-v3d]:not([data-on])'), function (cv) {
+      cv.dataset.on = '1';
+      var data = JSON.parse(cv.dataset.v3d), wrap = cv.parentNode, cs = getComputedStyle(wrap), hot = cs.getPropertyValue('--vz').trim() || '#4A86FF', ink = cs.getPropertyValue('--ink').trim() || '#F4F1EA';
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, yaw = -.6, pitch = .38, drag = null, idleUntil = 0, dpr = Math.min(2, window.devicePixelRatio || 1), W = 0, H = 0, t0 = performance.now();
+      var ctx = cv.getContext('2d');
+      function size() { W = wrap.clientWidth; H = Math.round(W * .78); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+      size();
+      function proj(v) { var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), x = v[0] * cy - v[2] * sy, z = v[0] * sy + v[2] * cy, y = v[1] * cp - z * sp; z = v[1] * sp + z * cp; var f = 3.4 / (3.4 + z), R = Math.min(W, H) * .34; return [W / 2 + x * f * R, H / 2 + y * f * R, z, f]; }
+      function line(a, b, col, w) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+      function alpha(c, a) { if (c[0] !== '#') return c; var n = parseInt(c.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+      /* 처음 2초 동안 기간 순서대로 길이 자라남 */
+      function draw(now) {
+        if (!cv.isConnected) return;
+        var grow = still ? 1 : Math.min(1, (now - t0) / 2200);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+        /* 상자 · 바닥 격자 */
+        var C = [-1, 1], corner = []; C.forEach(function (x) { C.forEach(function (y) { C.forEach(function (z) { corner.push([x, y, z]); }); }); });
+        [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]].forEach(function (e) { line(proj(corner[e[0]]), proj(corner[e[1]]), alpha(ink, .13), 1); });
+        for (var g = -1; g <= 1.001; g += .5) { line(proj([g, 1, -1]), proj([g, 1, 1]), alpha(ink, .07), 1); line(proj([-1, 1, g]), proj([1, 1, g]), alpha(ink, .07), 1); }
+        var ends = [];
+        data.forEach(function (d) {
+          var pts = d.p.filter(Boolean), k = Math.max(1, Math.round(pts.length * grow)), shown = pts.slice(0, k).map(proj), col = d.on ? hot : alpha(ink, .5);
+          for (var i = 1; i < shown.length; i++) line(shown[i - 1], shown[i], d.on ? hot : alpha(ink, .28), d.on ? 2.4 : 1.2);
+          shown.slice(0, -1).forEach(function (q, i) { ctx.fillStyle = d.on ? alpha(hot.length === 7 ? hot : '#4A86FF', .7) : alpha(ink, .35); ctx.beginPath(); ctx.arc(q[0], q[1], (i ? 1.8 : 3) * q[3], 0, 7); ctx.fill(); });
+          var e = shown[shown.length - 1]; ends.push({ e: e, d: d, col: col });
+        });
+        ends.sort(function (a, b) { return b.e[2] - a.e[2]; }).forEach(function (x) {
+          ctx.fillStyle = x.d.on ? hot : alpha(ink, .75); ctx.beginPath(); ctx.arc(x.e[0], x.e[1], (x.d.on ? 6 : 4.5) * x.e[3], 0, 7); ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#1C1C1C'; ctx.stroke();
+          ctx.font = (x.d.on ? '800 12px' : '700 11px') + ' "Noto Sans KR",sans-serif'; ctx.fillStyle = x.d.on ? ink : alpha(ink, .75); ctx.textAlign = 'center'; ctx.fillText(x.d.n, x.e[0], x.e[1] - 10 * x.e[3]);
+        });
+        if (!drag && !still && now > idleUntil) yaw += .0035;
+        requestAnimationFrame(draw);
+      }
+      cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yaw, pitch: pitch }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', function (e) { if (!drag) return; yaw = drag.yaw + (e.clientX - drag.x) * .01; pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * .01)); });
+      ['pointerup', 'pointercancel'].forEach(function (t) { cv.addEventListener(t, function () { drag = null; idleUntil = performance.now() + 2500; }); });
+      window.addEventListener('resize', size);
+      requestAnimationFrame(draw);
+    });
+  }
+  IB.viz = { bars: bars, stack: stack, matrix: matrix, space3d: space3d, mount: mount, ladder: ladder, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
 
   /* 카드 종류별 그래프 (통계 카드가 이미 가진 숫자만) */
   var tileCount = function (x, glyph, unit, total) { var u = unitFor(x, 30); return tiles(x / u, { glyph: glyph, a: '1칸 = ' + unit.replace('{n}', fmt(u)), b: total, label: total }); };
