@@ -160,6 +160,18 @@
 .vz-mp circle.st{fill:var(--paper);stroke:var(--vz);stroke-width:1.4}
 .vz-mp circle.end{stroke:var(--paper);stroke-width:2}
 .vz-mp .vz-tag{transform:translate(-50%,-50%)}.vz-mp .vz-tag.l{transform:translate(-8px,-50%)}.vz-mp .vz-tag.r{transform:translate(calc(-100% + 8px),-50%)}
+/* ladder */
+.vz-ladder{display:grid}
+.vz-lr{display:grid;grid-template-rows:1fr}
+.vz-lri{min-height:0;overflow:hidden;padding:5px 0}
+.vz-lr .vz-trk i{opacity:var(--vz-dim)}
+.vz-lr .vz-lab span{opacity:.75}.vz-lr .vz-lab i{font-style:normal;margin-right:4px}
+.vz-lr.done .vz-lab span{opacity:1}
+.vz-lr.us .vz-lri{margin:4px 0;padding:8px 10px;border-radius:10px;background:var(--vz-trk)}
+.vz-lr.us .vz-lab{font-size:13px}.vz-lr.us .vz-lab span{opacity:1;font-weight:900}
+.vz-lr.us .vz-trk{height:12px;border-radius:6px;background:color-mix(in srgb,var(--paper) 55%,transparent)}
+.vz-lr.us .vz-trk i{opacity:1}
+.vz-lr.cut .vz-trk{background:none}.vz-lr.cut .vz-trk i{background:linear-gradient(115deg,var(--vz) 0 83%,transparent 83% 85.5%,var(--vz) 85.5% 87%,transparent 87% 89.5%,var(--vz) 89.5%)} /* 훨씬 긴 책: 두 줄 끊김 표시 */
 /* 움직임: .card.in 전에는 시작 모습, 들어오면 차례로 (--d). 곡선은 하나 */
 .card .vz-trk i{transition:width .9s var(--vz-e) calc(var(--vz-b) + var(--d,0ms))}
 .card:not(.in) .vz-trk i{width:0}
@@ -206,4 +218,8 @@
 .card .vz-tmx span{transition:opacity .3s calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-tmx span{opacity:0}
 .card .vz-mp path{transition:stroke-dashoffset 1.3s cubic-bezier(.45,0,.3,1) calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-mp path{stroke-dashoffset:1}
 .card .vz-mp circle{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-mp circle{scale:0}
+.card .vz-lr.us{transition:grid-template-rows .55s var(--vz-e) calc(var(--vz-b) + .7s)}
+.card:not(.in) .vz-lr.us{grid-template-rows:0fr}
+.card .vz-lr.us .vz-lri{transition:opacity .35s calc(var(--vz-b) + .9s)}.card:not(.in) .vz-lr.us .vz-lri{opacity:0}
+.card .vz-lr.us .vz-trk i{transition:width 1s var(--vz-e) calc(var(--vz-b) + 1.15s)}
 @media (prefers-reduced-motion:reduce){.card .vz *,.card .vz-plot svg{transition:none!important}}

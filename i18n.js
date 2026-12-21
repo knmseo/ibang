@@ -223,7 +223,7 @@
     '{issuer}장 (인)': ['Head, {issuer} (seal)', '{issuer}長 (印)'], '수령인 {name} (인)': ['Recipient {name} (seal)', '受領者 {name} (印)'],
     // 통계 그림
     '을 쌓으면': [' stacked', 'を積むと'], '10분 동안': ['In 10 min', '10分間で'],
-    '2분 안에 웃은 사람': ['Laughed within 2 min', '2分以内に笑った人'], '같은 말 연속': ['Same line in a row', '同じ言葉の連続'], '버스 1대': ['A bus', 'バス1台'], '수영장': ['Pool', 'プール'], '올림픽 수영장': ['Olympic pool', '五輪プール'], '100m 달리기': ['100 m dash', '100m走'], '축구장': ['Soccer field', 'サッカー場'], '63빌딩': ['63 Building', '63ビル'], '에펠탑': ['Eiffel Tower', 'エッフェル塔'], '트랙 1바퀴': ['1 track lap', 'トラック1周'], '롯데월드타워': ['Lotte World Tower', 'ロッテワールドタワー'], '부르즈 할리파': ['Burj Khalifa', 'ブルジュ・ハリファ'], '마라톤': ['Marathon', 'マラソン'], 'ㅋ 한 글자 = 약 4.5mm': ['One ㅋ ≈ 4.5 mm', 'ㅋ1文字 = 約4.5mm'], '예상 배터리 소모': ['Estimated battery used', '予想バッテリー消費'], '소리 내어 읽으면': ['Read aloud', '声に出して読むと'], '적게': ['Less', '少ない'], '많이': ['More', '多い'], '여는': ['Opens', '始める'], '끝내는': ['Ends', '終える'], '답장 받음': ['Answered', '返信あり'], '1칸 = 하루': ['1 tile = 1 day', '1マス = 1日'], '1월 1일': ['Jan 1', '1月1日'], '하위': ['Bottom', '下位'], '나머지': ['Rest', 'その他']
+    '2분 안에 웃은 사람': ['Laughed within 2 min', '2分以内に笑った人'], '같은 말 연속': ['Same line in a row', '同じ言葉の連続'], '버스 1대': ['A bus', 'バス1台'], '수영장': ['Pool', 'プール'], '올림픽 수영장': ['Olympic pool', '五輪プール'], '100m 달리기': ['100 m dash', '100m走'], '축구장': ['Soccer field', 'サッカー場'], '63빌딩': ['63 Building', '63ビル'], '에펠탑': ['Eiffel Tower', 'エッフェル塔'], '트랙 1바퀴': ['1 track lap', 'トラック1周'], '롯데월드타워': ['Lotte World Tower', 'ロッテワールドタワー'], '부르즈 할리파': ['Burj Khalifa', 'ブルジュ・ハリファ'], '마라톤': ['Marathon', 'マラソン'], 'ㅋ 한 글자 = 약 4.5mm': ['One ㅋ ≈ 4.5 mm', 'ㅋ1文字 = 約4.5mm'], '우리 방': ['Our room', 'わたしたちの部屋'], '공백 뺀 글자 수 · 책 분량은 추정': ['Characters without spaces · book lengths are estimates', '空白を除いた文字数 · 本の分量は推定'], '예상 배터리 소모': ['Estimated battery used', '予想バッテリー消費'], '소리 내어 읽으면': ['Read aloud', '声に出して読むと'], '적게': ['Less', '少ない'], '많이': ['More', '多い'], '여는': ['Opens', '始める'], '끝내는': ['Ends', '終える'], '답장 받음': ['Answered', '返信あり'], '1칸 = 하루': ['1 tile = 1 day', '1マス = 1日'], '1월 1일': ['Jan 1', '1月1日'], '하위': ['Bottom', '下位'], '나머지': ['Rest', 'その他']
   };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var en = 1, ja = 2;
@@ -305,6 +305,9 @@
     [/^시작 (\d\d:\d\d)$/, 'Start $1', '開始 $1'], [/^끝 (\d\d:\d\d)$/, 'End $1', '終了 $1'], [/^([\d,]+)개 메시지 · (\d+)명$/, '$1 messages · $2 people', 'メッセージ$1件 · $2人'],
     [/^지금 말투가 (\d+)% 닮았어요(?: · 처음 (\d+)%)?$/, function (m) { return 'Styles ' + m[1] + '% alike now' + (m[2] ? ' · ' + m[2] + '% at first' : ''); }, function (m) { return 'いま話し方が' + m[1] + '%似ている' + (m[2] ? ' · 最初は' + m[2] + '%' : ''); }],
     [/^가장 많이 닮아진 짝 · (.+) (\d+)% → (\d+)%$/, 'Grew most alike · $1 $2% → $3%', 'いちばん似てきたペア · $1 $2% → $3%'],
+    [/^([\d.,]+)만 자$/, function (m) { var n = parseFloat(m[1].replace(/,/g, '')) * 10000; return (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : Math.round(n / 1000) + 'K') + ' chars'; }, '$1万字'],
+    [/^(.+)까지 ([\d.]+)% 남음(?: · 이 속도면 (\d+)년 (\d+)월)?$/, function (m) { return m[2] + '% to ' + tr(m[1]) + (m[3] ? ' · at this pace ' + MON[m[4] - 1] + ' ' + m[3] : ''); }, function (m) { return tr(m[1]) + 'まで残り' + m[2] + '%' + (m[3] ? ' · このペースなら' + m[3] + '年' + m[4] + '月' : ''); }],
+    [/^(.+) ([\d.]+)권$/, function (m) { return tr(m[1]) + ' × ' + m[2]; }, function (m) { return tr(m[1]) + ' ' + m[2] + '冊分'; }],
     [/^아파트 약 ([\d,]+)층 높이$/, 'About $1 apartment floors', 'マンション約$1階分'],
     [/^400m 트랙 약 ([\d.,]+)바퀴$/, 'About $1 laps of a 400 m track', '400mトラック約$1周'],
     [/^50m 수영장 약 ([\d.,]+)개$/, 'About $1 × 50 m pools', '50mプール約$1個分'],

@@ -13,6 +13,7 @@
      ruler  거리 선 + 기준점    → 선이 뻗으며 지나간 기준점이 차례로 켜지고, 끝에 값
      timeline 시작 → 끝         → 선이 시간 순서로 뻗고, 지나는 자리마다 메시지 양 막대가 솟음
      map    2차원 지도 · 지나온 길 → 사람마다 길이 차례로 그려지고, 지금 위치 점 · 이름이 뜸
+     ladder 기준 사이에 끼기     → 기준 막대가 자라고, '우리' 줄이 사이를 벌리며 들어와 막대가 자람
      bell   분포 곡선           → 곡선이 그려지고, 상위 구간이 칠해진 뒤 핀이 꽂힘
    움직임은 모두 .card.in 이 붙을 때의 transition이라 사진 저장 때는 끝 모습 그대로. 순서는 --d(ms).
    IB.statViz(card, ctx) → 카드 종류별 그래프. 카드가 이미 가진 숫자만 씀. */
@@ -276,7 +277,18 @@
     }).join('');
     return box('vz-map', '<div class="vz-mp"><svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">' + paths + dots + '</svg>' + tagHtml + '</div>' + cap(o.a || '○ 처음 → ● 지금', o.b || '가까울수록 말투가 닮음'), o.label);
   }
-  IB.viz = { bars: bars, stack: stack, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
+  /* 사다리: 기준들(책 등) 사이에 '우리' 막대가 끼어 들어감. rows [{name, v, label, done, us}] (짧은 것부터).
+     막대 눈금은 다음 기준과, 우리 값의 3배 안에 드는 기준까지 담고, 그보다 긴 기준은 끊김 표시로 잘라 그림.
+     → 기준 막대가 차례로 자라고, 마지막에 '우리' 줄이 사이를 벌리며 들어와 막대가 자람 */
+  function ladder(rows, o) {
+    o = o || {};
+    var us = rows.filter(function (r) { return r.us; })[0], ahead = rows.filter(function (r) { return !r.us && r.v > (us ? us.v : 0); }).map(function (r) { return r.v; }), uv = us ? us.v : 0, max = Math.max(uv, ahead[0] || 0, Math.max.apply(null, [0].concat(ahead.filter(function (v) { return v <= uv * 3; })))) * 1.04 || 1, k = 0; /* 눈금은 우리 값의 3배 안에 드는 기준까지(최소 다음 기준) */
+    return box('vz-ladder', rows.map(function (r) {
+      var cut = r.v > max, w = cut ? 100 : r.v / max * 100, d = r.us ? 0 : (k++) * 90;
+      return '<div class="vz-lr' + (r.us ? ' us' : '') + (r.done ? ' done' : '') + (cut ? ' cut' : '') + '" style="--d:' + d + 'ms"><div class="vz-lri"><div class="vz-lab"><span>' + (r.done ? '<i aria-hidden="true">✓</i>' : '') + esc(r.name) + '</span><b>' + esc(r.label) + '</b></div><div class="vz-trk"><i style="--v:' + r1(w) + '%"></i></div></div></div>';
+    }).join(''), o.label);
+  }
+  IB.viz = { bars: bars, stack: stack, ladder: ladder, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
 
   /* 카드 종류별 그래프 (통계 카드가 이미 가진 숫자만) */
   var tileCount = function (x, glyph, unit, total) { var u = unitFor(x, 30); return tiles(x / u, { glyph: glyph, a: '1칸 = ' + unit.replace('{n}', fmt(u)), b: total, label: total }); };
