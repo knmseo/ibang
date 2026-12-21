@@ -182,24 +182,26 @@ async function verify(browser,base,width,archive){
   await page.emulateMedia({colorScheme:null});
   assert.ok(await page.locator('#rep [data-ib-box]').count()>=1);
   assert.match(await page.locator('#repLbl').textContent(),/통계적으로 뽑은 2026 최고의 순간/);
-  /* 12-21 흐름: 시상식 → 최고의 순간 → 이름 고르기 오버레이 → 칭호 한 장 */
+  /* 12-21 흐름: 통계 '다음' → 시상식 → 최고의 순간 → '다음 · 내 칭호 받기' → 새 화면에서 이름 고르기 → 칭호 */
   assert.match(await page.locator('#awardLbl').textContent(),/시상식/);
-  await page.locator('#meOpen').evaluate(b=>b.hidden||b.click()); /* 이미 처음에 골랐으면 칭호가 바로 있음 */
-  if(await page.locator('#whoOv').isVisible())await page.locator('#whoOvList button').filter({hasText:'Fixture C'}).click();
+  assert.equal(await page.locator('#me').isVisible(),false);
+  await page.locator('#nextMeLink').click();
+  await page.waitForURL(/view=me/);
+  await page.locator('#whoOv').waitFor();
+  assert.equal(await page.locator('#whoOvX').isVisible(),false); /* 처음 고를 때는 닫기 없음 */
+  assert.equal(await page.locator('#rep [data-ib-box]').count(),0); /* 칭호 화면에는 팩 · 최고의 순간 없음 */
+  assert.equal(await page.locator('#awShow').isVisible(),false);
+  if(await page.locator('#whoQ').isVisible()){await page.locator('#whoQ').fill('Fixture C');assert.equal(await page.locator('#whoOvList button').count(),1);}
+  await skipAw(page);
   await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.equal(await page.locator('#whoOv').isVisible(),false);
   assert.equal(await page.locator('#mine [data-ib-box]').count(),1);
   /* 고른 이름 저장은 꺼 둠(IB.mePick.lock=false): 다른 이름으로 바꿀 수 있고, 새로고침하면 다시 고름 */
   assert.equal(await page.locator('#whoPick button').filter({hasText:'Fixture A'}).isDisabled(),false);
   assert.equal(await page.locator('#meNote').isVisible(),false);
-  /* 새로고침하면 처음처럼 이름부터 다시 고름 (검색으로) */
   await page.reload();await page.locator('#whoOv').waitFor();
-  assert.equal(await page.locator('#whoOvX').isVisible(),false); /* 처음 고를 때는 닫기 없음 */
-  if(await page.locator('#whoQ').isVisible()){await page.locator('#whoQ').fill('Fixture C');assert.equal(await page.locator('#whoOvList button').count(),1);}
-  await skipAw(page);if(await page.locator('#pkSkip').isVisible()){await page.locator('#pkSkip').click();await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));}
+  await skipAw(page);
   await page.locator('#mine [data-ib-box]').first().waitFor();
-  assert.doesNotMatch(await page.locator('#rep').textContent(),/Fixture A · Fixture B · Fixture C/); /* 톡방 이름 카드는 팩에 없음 */
-  assert.ok(await page.locator('#me').evaluate(me=>!!(me.compareDocumentPosition(document.getElementById('rep'))&Node.DOCUMENT_POSITION_PRECEDING))); /* 칭호는 최고의 순간 아래 */
   assert.equal(await fullWidth(),true);
   const ledgerAfterSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
   assert.ok(ledgerAfterSelection.includes(session.snapshot.result.fp+'|Fixture C|TT'));
@@ -319,7 +321,7 @@ async function verify(browser,base,width,archive){
 async function skipAw(page,name='Fixture C'){
  await page.locator('#whoPick button').first().waitFor({state:'attached'});
  /* 먼저 이름 고르기(필수) → 시상식 */
- await page.locator('#whoOv').waitFor({state:'visible',timeout:3000}).catch(()=>{});
+ await page.locator('#whoOv').waitFor({state:'visible',timeout:1200}).catch(()=>{});
  if(await page.locator('#whoOv').isVisible()){const row=page.locator('#whoOvList button').filter({has:page.locator('.who-nm',{hasText:new RegExp('^'+name+'$')})});await (await row.count()?row:page.locator('#whoOvList button').first()).click();}
  await page.locator('#awShow').waitFor({state:'visible',timeout:1500}).catch(()=>{});
  if(await page.locator('#awShow').isVisible())await page.locator('#awSkip').click();}
