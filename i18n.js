@@ -223,7 +223,7 @@
     '{issuer}장 (인)': ['Head, {issuer} (seal)', '{issuer}長 (印)'], '수령인 {name} (인)': ['Recipient {name} (seal)', '受領者 {name} (印)'],
     // 통계 그림
     '을 쌓으면': [' stacked', 'を積むと'], '10분 동안': ['In 10 min', '10分間で'],
-    '2분 안에 웃은 사람': ['Laughed within 2 min', '2分以内に笑った人'], '같은 말 연속': ['Same line in a row', '同じ言葉の連続'], '예상 배터리 소모': ['Estimated battery used', '予想バッテリー消費'], '소리 내어 읽으면': ['Read aloud', '声に出して読むと'], '적게': ['Less', '少ない'], '많이': ['More', '多い'], '여는': ['Opens', '始める'], '끝내는': ['Ends', '終える'], '답장 받음': ['Answered', '返信あり'], '1칸 = 하루': ['1 tile = 1 day', '1マス = 1日'], '1월 1일': ['Jan 1', '1月1日'], '하위': ['Bottom', '下位'], '나머지': ['Rest', 'その他']
+    '2분 안에 웃은 사람': ['Laughed within 2 min', '2分以内に笑った人'], '같은 말 연속': ['Same line in a row', '同じ言葉の連続'], '버스 1대': ['A bus', 'バス1台'], '수영장': ['Pool', 'プール'], '올림픽 수영장': ['Olympic pool', '五輪プール'], '100m 달리기': ['100 m dash', '100m走'], '축구장': ['Soccer field', 'サッカー場'], '63빌딩': ['63 Building', '63ビル'], '에펠탑': ['Eiffel Tower', 'エッフェル塔'], '트랙 1바퀴': ['1 track lap', 'トラック1周'], '롯데월드타워': ['Lotte World Tower', 'ロッテワールドタワー'], '부르즈 할리파': ['Burj Khalifa', 'ブルジュ・ハリファ'], '마라톤': ['Marathon', 'マラソン'], 'ㅋ 한 글자 = 약 4.5mm': ['One ㅋ ≈ 4.5 mm', 'ㅋ1文字 = 約4.5mm'], '예상 배터리 소모': ['Estimated battery used', '予想バッテリー消費'], '소리 내어 읽으면': ['Read aloud', '声に出して読むと'], '적게': ['Less', '少ない'], '많이': ['More', '多い'], '여는': ['Opens', '始める'], '끝내는': ['Ends', '終える'], '답장 받음': ['Answered', '返信あり'], '1칸 = 하루': ['1 tile = 1 day', '1マス = 1日'], '1월 1일': ['Jan 1', '1月1日'], '하위': ['Bottom', '下位'], '나머지': ['Rest', 'その他']
   };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var en = 1, ja = 2;
@@ -299,6 +299,10 @@
     /* 통계 그래프 키트 (statviz.js) */
     [/^1칸 = (수영장|사진|말풍선|영화|메시지) ([\d,]+)(개|장|편)$/, function (m) { return '1 tile = ' + m[2] + ' ' + ({ '수영장': 'pool', '사진': 'photo', '말풍선': 'message', '영화': 'film', '메시지': 'message' })[m[1]] + (m[2] === '1' ? '' : 's'); }, function (m) { return '1マス = ' + ({ '수영장': 'プール', '사진': '写真', '말풍선': '吹き出し', '영화': '映画', '메시지': 'メッセージ' })[m[1]] + m[2] + ({ '개': '個', '장': '枚', '편': '本' })[m[3]]; }],
     [/^1칸 = ([\d,]+)(층|바퀴|마리|번)$/, function (m) { var u = { '층': 'floor', '바퀴': 'lap', '마리': 'chicken', '번': 'time' }[m[2]]; return '1 tile = ' + m[1] + ' ' + u + (m[1] === '1' ? '' : 's'); }, function (m) { return '1マス = ' + m[1] + ({ '층': '階', '바퀴': '周', '마리': '羽', '번': '回' })[m[2]]; }],
+    [/^상자 1개 = ([\d,]+)층$/, function (m) { return '1 box = ' + m[1] + ' floor' + (m[1] === '1' ? '' : 's'); }, '箱1個 = $1階'], [/^약 ([\d,]+)층$/, 'About $1 floors', '約$1階'], [/^1층$/, 'Floor 1', '1階'],
+    [/^레인 1줄 = ([\d,]+)바퀴$/, function (m) { return '1 lane = ' + m[1] + ' lap' + (m[1] === '1' ? '' : 's'); }, 'レーン1本 = $1周'], [/^([\d.,]+)바퀴$/, '$1 laps', '$1周'], [/^400m 트랙$/, '400 m track', '400mトラック'],
+    [/^(.+) 넘음$/, function (m) { return 'Past ' + tr(m[1]); }, function (m) { return tr(m[1]) + '超え'; }],
+    [/^시작 (\d\d:\d\d)$/, 'Start $1', '開始 $1'], [/^끝 (\d\d:\d\d)$/, 'End $1', '終了 $1'], [/^([\d,]+)개 메시지 · (\d+)명$/, '$1 messages · $2 people', 'メッセージ$1件 · $2人'],
     [/^아파트 약 ([\d,]+)층 높이$/, 'About $1 apartment floors', 'マンション約$1階分'],
     [/^400m 트랙 약 ([\d.,]+)바퀴$/, 'About $1 laps of a 400 m track', '400mトラック約$1周'],
     [/^50m 수영장 약 ([\d.,]+)개$/, 'About $1 × 50 m pools', '50mプール約$1個分'],
@@ -360,13 +364,14 @@
     try { localStorage.setItem('ibang-lang', l); } catch (e) {}
     var u = new URL(location.href); u.searchParams.set('lang', l); location.href = u.toString();
   };
+  /* 언어 선택은 홈(자리 [data-lang-slot]가 있는 화면)에서만. 다른 화면은 고른 언어를 그대로 따름 */
   function switcher() {
-    if (document.querySelector('.ib-lang')) return;
+    var slot = document.querySelector('[data-lang-slot]');
+    if (!slot || document.querySelector('.ib-lang')) return;
     var box = document.createElement('div'); box.className = 'ib-lang'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Language'); box.setAttribute('data-no-i18n', '');
     box.innerHTML = [['ko', '한'], ['en', 'EN'], ['ja', '日']].map(function (x) { return '<button type="button" lang="' + x[0] + '" aria-pressed="' + (x[0] === lang) + '" data-l="' + x[0] + '">' + x[1] + '</button>'; }).join('');
     box.addEventListener('click', function (e) { var b = e.target.closest('[data-l]'); if (b && b.dataset.l !== lang) IB.setLang(b.dataset.l); });
-    var slot = document.querySelector('[data-lang-slot]'); (slot || document.body).appendChild(box);
-    if (!slot) box.classList.add('float');
+    slot.appendChild(box);
   }
   var css = document.createElement('style');
   css.textContent = '.ib-lang{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}' +
