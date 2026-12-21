@@ -37,12 +37,12 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .save{position:absolute;top:18px;right:18px;min-height:36px;padding:0 14px;border:none;border-radius:999px;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
 .big{font-family:'Black Han Sans',sans-serif;line-height:1.05}
 .lead{margin:auto 0 0;font-weight:900;font-size:16px;line-height:1.55}
-.tag{align-self:flex-start;margin-top:auto;padding:5px 10px;border-radius:999px;background:#FFE45C;color:#272727;font-size:11px;font-weight:700}
+.tag{align-self:flex-start;margin-top:auto;padding:5px 10px;border-radius:999px;background:#4A86FF;color:#0E1A33;font-size:11px;font-weight:700}
 .tag+.lead{margin-top:12px}
 .lg{margin-top:18px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;font-size:12px;font-weight:500}
 .lg span{display:flex;align-items:center;gap:5px}.lg i{width:9px;height:9px;border-radius:2px}
 .dots{display:flex;justify-content:center;gap:6px;padding:4px 0 14px}
-.dots span{width:6px;height:6px;border-radius:3px;background:#444;transition:width .2s}.dots span.on{width:20px;background:#FFE45C}
+.dots span{width:6px;height:6px;border-radius:3px;background:#444;transition:width .2s}.dots span.on{width:20px;background:#4A86FF}
 .nav{display:flex;justify-content:center;gap:10px;padding-bottom:14px}
 .nav button{min-height:44px;min-width:44px;border-radius:999px;border:1.5px solid #555;background:transparent;color:#FFEEDB;font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
 .ad{margin:16px auto 0;width:min(480px,calc(100% - 40px));min-height:100px;text-align:center}
@@ -55,13 +55,13 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .card.nn{width:min(560px,calc(100vw - 40px));background:#161616;border-color:#2C2C2C;box-shadow:none;padding:22px 20px 24px!important;color:#F4F1EA;overflow:hidden}
 .nn svg{flex:1;width:100%;min-height:0;display:block}
 .nn-edge{stroke:rgba(255,255,255,.1);stroke-width:1}
-.nn-pulse{stroke:#FFE45C;stroke-width:2;stroke-linecap:round;fill:none;stroke-dasharray:6 400;animation:nn-run 1.6s linear infinite}
+.nn-pulse{stroke:#4A86FF;stroke-width:2;stroke-linecap:round;fill:none;stroke-dasharray:6 400;animation:nn-run 1.6s linear infinite}
 @keyframes nn-run{from{stroke-dashoffset:6}to{stroke-dashoffset:-260}}
 .nn-node{fill:#2B2B2B;stroke:#4A6BFF;stroke-width:1.5;animation:nn-glow 2.4s ease-in-out infinite}
 @keyframes nn-glow{0%,100%{fill:#2B2B2B}45%{fill:#1E4BFF}}
-.nn-out{fill:#2B2B2B;stroke:#FFE45C;stroke-width:2;animation:nn-out 2.4s ease-in-out infinite}
-@keyframes nn-out{0%,100%{fill:#2B2B2B}55%{fill:#FFE45C}}
-.nn-bub{fill:#2B2B2B}.nn-bub.me{fill:#FFE45C}.nn-txt{fill:rgba(255,255,255,.28)}.nn-bub.me+.nn-txt{fill:rgba(0,0,0,.35)}
+.nn-out{fill:#2B2B2B;stroke:#4A86FF;stroke-width:2;animation:nn-out 2.4s ease-in-out infinite}
+@keyframes nn-out{0%,100%{fill:#2B2B2B}55%{fill:#4A86FF}}
+.nn-bub{fill:#2B2B2B}.nn-bub.me{fill:#4A86FF}.nn-txt{fill:rgba(255,255,255,.28)}.nn-bub.me+.nn-txt{fill:rgba(0,0,0,.35)}
 .nn-chat{animation:nn-scroll 6s linear infinite}
 @keyframes nn-scroll{from{transform:translateY(0)}to{transform:translateY(-150px)}}
 .nn-lbl{fill:rgba(255,255,255,.55);font:700 11px 'Noto Sans KR',sans-serif}
@@ -90,7 +90,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .rs{max-width:560px;margin:0 auto;min-height:calc(100svh - 90px);box-sizing:border-box;padding:40px 24px 48px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .rs[hidden]{display:none}
 .rs-k{margin:0;font-size:15px;font-weight:700;color:#BDBDBD}
-.rs-name{margin:18px 0 0;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:clamp(44px,13vw,72px);line-height:1.08;letter-spacing:-.01em;color:#FFE45C;word-break:keep-all;text-wrap:balance}
+.rs-name{margin:18px 0 0;font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:clamp(44px,13vw,72px);line-height:1.08;letter-spacing:-.01em;color:#4A86FF;word-break:keep-all;text-wrap:balance}
 .rs-w{font-weight:inherit;white-space:nowrap}
 .rs-name span{display:inline-block;animation:rsUp .7s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rsUp{from{opacity:0;transform:translateY(28px) scale(.9)}}
@@ -98,7 +98,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .rs-tags{margin-top:26px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;animation:rsFade .6s .75s both}
 .rs-tags span{display:flex;flex-direction:column;padding:8px 14px;border:2px solid #FFEEDB;border-radius:12px;font-weight:900;font-size:16px;line-height:1.25}
 .rs-tags small{font-size:11px;font-weight:700;opacity:.7}
-.rs-go{margin-top:38px;width:min(340px,100%);min-height:60px;border:2.5px solid #272727;background:#FFE45C;color:#272727;box-shadow:6px 6px 0 #000;font:inherit;font-weight:900;font-size:19px;cursor:pointer;animation:rsFade .6s 1s both}
+.rs-go{margin-top:38px;width:min(340px,100%);min-height:60px;border:2.5px solid #272727;background:#4A86FF;color:#0E1A33;box-shadow:6px 6px 0 #000;font:inherit;font-weight:900;font-size:19px;cursor:pointer;animation:rsFade .6s 1s both}
 .rs-go:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #000}
 @keyframes rsFade{from{opacity:0;transform:translateY(12px)}}
 /* 카드가 화면에 들어오면 등장 + 그림이 그려짐 (.in) */
@@ -205,6 +205,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 }
 /* 넓은 화면: 4칸 */
 @media (min-width:1280px){.track{grid-template-columns:repeat(4,minmax(0,1fr));padding:18px 32px 10px}}
+/* 카드: 카드 색은 테두리로, 바탕과 테두리 사이를 띄움(outline-offset). 테두리가 겹치지 않게 카드 사이를 넓힘 */
+.card[data-kind]{border:0!important;outline:2.5px solid var(--oc);outline-offset:4px}
+.track{gap:26px!important;padding:22px 22px 10px!important}
+@media (min-width:900px){.track{gap:28px!important;padding:24px 32px 10px!important}}
+.card .ibc-r .ibc-b{background:#4A86FF;color:#0E1A33}
 </style>
 <style>
 /* 새 통계 (단골 단어 · 답장 속도 · 대화량 순위 · 웃긴 대화 · 히트맵) */
@@ -263,7 +268,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="engine.js?v=20261221-op1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
-<link rel="stylesheet" href="statviz.css?v=20261221-ln1">
+<link rel="stylesheet" href="statviz.css?v=20261221-ol1">
 <script src="statviz.js?v=20261221-ln1"></script>
 <script src="capture.js?v=20261220-me1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
@@ -409,9 +414,10 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   var SIZE={opening:'h2',peakPeriod:'w2',hours:'w2',records:'h2',continuous:'w2',settlement:'w2',memes:'w2',mood:'w2',styleMatch:'w2',initiative:'w2'};
   var cards=[];
   function card(n,inner,kind){
-    var i=n%COL.length,dark=COL[i]==='#1C1C1C';
+    /* 카드는 모두 어두운 바탕 · 카드 색은 테두리(바탕과 사이를 띄운 선). 검정 칸 카드는 옅은 미색 테두리 */
+    var i=n%COL.length,dark=true,oc=COL[i]==='#1C1C1C'?'rgba(244,241,234,.26)':COL[i];
     var save='<button class="save" type="button">사진 저장</button>';
-    cards.push('<article class="card'+(dark?' dk':'')+(SIZE[kind]?' '+SIZE[kind]:'')+'" data-i="'+n+'" data-kind="'+kind+'" style="--paper:'+COL[i]+';--ink:'+INK[i]+';background:'+COL[i]+';color:'+INK[i]+'" aria-roledescription="카드"><div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true" data-snap-hide></div></article>');
+    cards.push('<article class="card'+(dark?' dk':'')+(SIZE[kind]?' '+SIZE[kind]:'')+'" data-i="'+n+'" data-kind="'+kind+'" style="--paper:#1C1C1C;--ink:#F4F1EA;--oc:'+oc+';background:#1C1C1C;color:#F4F1EA" aria-roledescription="카드"><div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div><div class="cb" aria-hidden="true" data-snap-hide></div></article>');
   }
   var mins=m=>m<1?'1분 안':m<60?Math.round(m)+'분':(Math.floor(m/60)+'시간'+(Math.round(m%60)?' '+Math.round(m%60)+'분':'')),one2=n=>(Math.round(n*10)/10).toLocaleString('ko-KR');
   var title=v=>'<div class="k">'+esc(v)+'</div>',big=v=>'<div class="big">'+esc(v)+'</div>',p=v=>'<p>'+esc(v)+'</p>',lead=()=>'';
