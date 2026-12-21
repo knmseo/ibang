@@ -12,7 +12,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261217-cls1">
+<link rel="stylesheet" href="common.css?v=20261221-ios1">
 <style>
 body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%,#131313 55%,#080808 100%) fixed;color:#FFEEDB;overflow-x:clip}
 .grain{position:fixed;inset:0;width:100%;height:100%;opacity:.22;mix-blend-mode:overlay;pointer-events:none;z-index:0}
@@ -224,7 +224,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .dw.open .dw-bg{opacity:1}.dw.open .dw-p{transform:none}
 .dw-x{align-self:flex-end;width:40px;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:18px;cursor:pointer}
 .dw-x:hover{background:rgba(255,255,255,.16)}
-.dw-c{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto;margin-top:4px}
+.dw-c{display:flex;flex-direction:column;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;margin-top:4px}.dw-c>*{min-width:0;max-width:100%}
 .dw-c .bk{font-family:'JetBrains Mono',monospace;font-size:11px;opacity:.7}
 .dw-c h3{margin:6px 0 0;padding-bottom:12px;border-bottom:2px solid var(--vz,#4A86FF);font-family:'Noto Sans KR',sans-serif;font-weight:800;font-size:24px;line-height:1.25;word-break:keep-all}
 .dw-c .rows{margin-top:16px;display:flex;flex-direction:column;gap:12px}
@@ -309,10 +309,10 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=e5598e0d0"></script>
+<script src="engine.js?v=ef2c0932c"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
-<link rel="stylesheet" href="statviz.css?v=20261221-dv1">
+<link rel="stylesheet" href="statviz.css?v=20261221-dv2">
 <script src="statviz.js?v=20261221-dv2"></script>
 <script src="capture.js?v=20261220-me1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
@@ -431,7 +431,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('analysis-worker.js?v=we887e63d');
+        worker=new Worker('analysis-worker.js?v=wd775c2f5');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{

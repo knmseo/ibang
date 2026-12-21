@@ -297,7 +297,7 @@
     thresholds:false,
     order:['chars','milestone','laugh','photos','talker','personRank','replySpeed','initiative','styleMatch','callNames','hours','mood','burst','drip','quote','photoDay','percentile','continuous','meetups','word','memes','shortLong','longest','median','echo','silence','settlement','tagged','domain','linker','english'],
     on:{opening:true,peakPeriod:true,total:true,chars:true,laugh:true,photos:true,talker:true,hours:true,burst:true,drip:true,photoDay:true,percentile:true,continuous:true,
-      word:true,milestone:true,initiative:true,styleMatch:true,callNames:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,quote:false,shortLong:true,longest:true,median:false,echo:true,silence:true,settlement:true,tagged:true,domain:false,linker:false,english:true,records:true}
+      word:true,milestone:true,initiative:true,styleMatch:true,callNames:false,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,quote:false,shortLong:true,longest:true,median:false,echo:true,silence:true,settlement:true,tagged:true,domain:false,linker:false,english:true,records:true}
   };
   /* ---------- 복잡한 통계 (개편안 1–7). 모두 기기 안에서, 규칙과 셈으로 ---------- */
   const BOOKS=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */

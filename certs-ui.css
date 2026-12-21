@@ -258,7 +258,7 @@ main.wrap section:has(>.shared .tk3d) .why{color:rgba(243,237,228,.7)}
   .pk-review:not(.pk-wide) .pk-info .ti-badge{width:28px;height:28px;overflow:hidden;border-radius:8px}
   .pk-review:not(.pk-wide) .pk-info .ti-badge>*{width:56px;height:56px;transform:scale(.5);transform-origin:0 0}
   .pk-review:not(.pk-wide) .pk-info .ti-org{min-width:0}
-  .pk-review:not(.pk-wide) .pk-info .ti-org b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pk-review:not(.pk-wide) .pk-info .ti-org b{display:block;font-size:13px;line-height:1.25;white-space:normal;word-break:keep-all;overflow:visible} /* 모바일에서 발급처 이름이 …로 잘리던 것 */
   body.pk-on .top{padding-bottom:16px}
   body.pk-on .top .top-row{display:none}
   .pk-review:not(.pk-wide) .pk-info .ti-title{font-size:clamp(18px,5.4vw,22px);margin:10px 0 0}

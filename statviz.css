@@ -26,7 +26,7 @@
 .vz-dr:not(.on) .vz-trk i{opacity:var(--vz-dim)}
 
 /* cols */
-.vz-colrow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;align-items:end}
+.vz-colrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:end} /* 0: 날짜 글자가 칸을 넓히지 않게 (모바일 가로 스크롤 방지) */
 .vz-col{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
 .vz-bar{position:relative;width:100%;height:var(--h);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid var(--vz-trk)}
 .vz-bar>i{display:block;width:min(100%,22px);height:var(--h);border-radius:4px 4px 1px 1px;background:var(--vz);transform-origin:bottom}
