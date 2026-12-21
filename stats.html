@@ -191,14 +191,14 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 /* 넓은 화면: 4칸 */
 @media (min-width:1280px){.track{grid-template-columns:repeat(4,minmax(0,1fr));padding:18px 32px 10px}}
 /* 카드: 카드 색은 테두리로, 바탕과 테두리 사이를 띄움(outline-offset). 테두리가 겹치지 않게 카드 사이를 넓힘 */
-.card[data-kind]{border:0!important;outline:2.5px solid var(--oc);outline-offset:4px}
-.track{gap:26px!important;padding:22px 22px 10px!important}
-@media (min-width:900px){.track{gap:28px!important;padding:24px 32px 10px!important}}
+.card[data-kind]{border:0!important;outline:4.5px solid var(--oc);outline-offset:5px}
+.track{gap:32px!important;padding:26px 24px 10px!important}
+@media (min-width:900px){.track{gap:34px!important;padding:28px 34px 10px!important}}
 .card .ibc-r .ibc-b{background:var(--vz);color:#1C1C1C}
 /* 마우스를 올리면: 살짝 떠오르고 테두리가 바깥으로 벌어지며 또렷해짐 */
 .track>.card[data-kind]:not(.sk){top:0;transition:opacity .6s ease,translate .8s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1),outline-offset .3s cubic-bezier(.2,.8,.2,1),outline-color .3s,box-shadow .3s}
 @media (hover:hover){
-  .track>.card.in:hover{top:-4px;outline-offset:7px;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--vz) 45%,transparent)!important}
+  .track>.card.in:hover{top:-4px;outline-offset:8px;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--vz) 45%,transparent)!important}
   .card[data-kind]:not([style*="rgba"]):hover{outline-color:color-mix(in srgb,var(--oc) 85%,#fff)}
   .card[data-kind][style*="rgba"]:hover{outline-color:rgba(244,241,234,.5)}
 }
