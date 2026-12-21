@@ -448,8 +448,8 @@
         const m2=PR.length,D2=PR.map(p=>PR.map(q=>delta(p,q)**2));
         const rowM=D2.map(r=>r.reduce((x,v)=>x+v,0)/m2),allM=rowM.reduce((x,v)=>x+v,0)/m2;
         const B=D2.map((r,i)=>r.map((v,j)=>-.5*(v-rowM[i]-rowM[j]+allM)));
-        const eig=(M2,not)=>{let e=M2.map((_,i)=>Math.sin(i*1.7+1)),lam=0;for(let it=0;it<120;it++){let nx=M2.map(r=>r.reduce((x,v,j)=>x+v*e[j],0));if(not){const dt=nx.reduce((x,v,i)=>x+v*not[i],0);nx=nx.map((v,i)=>v-dt*not[i]);}const nn=Math.hypot(...nx)||1;lam=nn;e=nx.map(v=>v/nn);}return {e,lam};};
-        const e1=eig(B),e2=eig(B,e1.e);
+        const eig=(M2,nots)=>{let e=M2.map((_,i)=>Math.sin(i*1.7+1)),lam=0;for(let it=0;it<120;it++){let nx=M2.map(r=>r.reduce((x,v,j)=>x+v*e[j],0));(nots||[]).forEach(nt=>{const dt=nx.reduce((x,v,i)=>x+v*nt[i],0);nx=nx.map((v,i)=>v-dt*nt[i]);});const nn=Math.hypot(...nx)||1;lam=nn;e=nx.map(v=>v/nn);}return {e,lam};};
+        const e1=eig(B),e2=eig(B,[e1.e]),e3=eig(B,[e1.e,e2.e]);let pts3=null;
         const pts=PR.map((_,i)=>[e1.e[i]*Math.sqrt(Math.max(0,e1.lam)),e2.e[i]*Math.sqrt(Math.max(0,e2.lam))]);
         /* 2차원에 누르면 거리가 틀어짐 → 가중 스트레스 최소화로 다듬음(고전 MDS에서 출발).
            같은 기간의 다른 사람끼리(지도에서 서로 비교하는 거리)는 8배, 같은 사람의 이웃 기간은 3배로 맞춤 */
@@ -463,12 +463,20 @@
             const nx=pts.map((pi,i)=>{let gx=0,gy=0;for(let j=0;j<m2;j++){if(i===j)continue;const dx=pi[0]-pts[j][0],dy=pi[1]-pts[j][1],dd=Math.hypot(dx,dy)||1e-9,k=W[i][j]*(dd-D1[i][j])/dd;gx+=k*dx;gy+=k*dy;}return [pi[0]-.5*gx/ws[i],pi[1]-.5*gy/ws[i]];});
             for(let i=0;i<m2;i++)pts[i]=nx[i];
           }
+          /* 상세보기의 3D 말투 공간: 같은 목표 거리 · 가중치로 3차원에서도 다듬음, 가로 · 세로 · 깊이 같은 비율로 -1 … 1 */
+          const p3=PR.map((_,i)=>[e1,e2,e3].map(ev=>ev.e[i]*Math.sqrt(Math.max(0,ev.lam))));
+          for(let it=0;it<300;it++){
+            const nx=p3.map((pi,i)=>{const g=[0,0,0];for(let j=0;j<m2;j++){if(i===j)continue;const d3=[0,1,2].map(a2=>pi[a2]-p3[j][a2]),dd=Math.hypot(...d3)||1e-9,k=W[i][j]*(dd-D1[i][j])/dd;for(let a2=0;a2<3;a2++)g[a2]+=k*d3[a2];}return pi.map((v,a2)=>v-.5*g[a2]/ws[i]);});
+            for(let i=0;i<m2;i++)p3[i]=nx[i];
+          }
+          const mid=[0,1,2].map(a2=>{const v=p3.map(x=>x[a2]);return (q(v,.05)+q(v,.95))/2;}),half=Math.max(...[0,1,2].map(a2=>{const v=p3.map(x=>x[a2]);return (q(v,.95)-q(v,.05))/2;}),1e-6);
+          pts3=new Map(PR.map((pf,i)=>[pf.a+'|'+pf.b,p3[i].map((v,a2)=>Math.round(Math.max(-1.15,Math.min(1.15,(v-mid[a2])/half))*1000)/1000)]));
         }
         /* 크기는 가운데 90%가 칸을 채우게(한두 점이 멀리 튀어도 나머지가 뭉치지 않게), 튄 점은 가장자리에 붙임 */
         const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=q(xs,.05),x1=q(xs,.95),y0=q(ys,.05),y1=q(ys,.95),cx=(x0+x1)/2,cy=(y0+y1)/2;
         const sc=Math.min(230/Math.max(1e-6,x1-x0),140/Math.max(1e-6,y1-y0)),cl=(v,a2,b2)=>Math.max(a2,Math.min(b2,v));
         const at=new Map(PR.map((pf,i)=>[pf.a+'|'+pf.b,[Math.round(cl(150+(pts[i][0]-cx)*sc,12,288)),Math.round(cl(100+(pts[i][1]-cy)*sc,12,188))]]));
-        map={people:top.map(i=>({name:P[i],pts:Array.from({length:per},(_,b2)=>at.get(i+'|'+b2)||null)})).filter(q=>q.pts.some(Boolean)),features:use.length};
+        map={people:top.map(i=>({name:P[i],pts:Array.from({length:per},(_,b2)=>at.get(i+'|'+b2)||null),pts3:Array.from({length:per},(_,b2)=>pts3&&pts3.get(i+'|'+b2)||null)})).filter(q=>q.pts.some(Boolean)),features:use.length};
       }
             pairs.sort(closest);
       out.push(['styleMatch','people',62,pairs.length>=1&&(pairs[0].last>=70||!!rising&&rising.rise>=10),{pairs,rising:rising&&{a:rising.a,b:rising.b,first:rising.first,last:rising.last,rise:rising.rise},map,unit:quarter?'quarter':'month'},pairs.length>=1]);
