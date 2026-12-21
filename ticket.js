@@ -393,6 +393,8 @@
   IB.ticketInfo = function (o, opt) {
     opt = opt || {}; var d = o.detail || {}, type = DOCS[o.type] ? o.type : '인증서', dc = DOCS[type], sc = Number(d.score), has = isFinite(sc) && d.score != null;
     var recap = /^C\d{2,3}$/.test(o.rid || '') && IB.recapChart;
+    /* 장면 카드(최고의 순간)는 한 줄 · 실제 대화만: 흐름 상자 · 장면 숫자 · 대화 날짜 · 판단기준 · 출처 문구는 뺌 (Hans 12-21) */
+    var sceneCard = !!(recap && (d.sceneType || d.scene));
     var stats = recap ? (o.stats || []) : (o.stats || []).slice(0, 4);
     /* 그림 위에 숫자 세 개(kpi)를 이미 보여 준 카드는 통계자료를 되풀이하지 않음 */
     var moreStats = d.viz && d.viz.kpi ? [] : recap && IB.recapStatRows ? IB.recapStatRows(stats, d) : stats;
@@ -407,12 +409,12 @@
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
       (d.report && d.report[0] && d.report[0].h === '한 줄' ? '<p class="ti-line" data-snap-hide>' + (d.report[0].lead ? '<b>' + esc(d.report[0].lead) + ':</b> ' : '') + esc(d.report[0].t) + '</p>' + ((d.carry || o.carry) ? '<p class="ti-carry"><b>' + T('2027년으로 이월') + '</b><span>' + esc(d.carry || o.carry) + '</span></p>' : '') : d.report ? '<dl class="ti-lead" data-snap-hide>' + d.report.filter(function (r) { return r.h !== '상식 대조' && r.h !== '이름'; }).map(function (r) { return '<div><dt>' + esc(T(r.h)) + '</dt><dd>' + esc(r.t) + '</dd></div>'; }).join('') + '</dl>' :
         o.copy || d.privateCopy ? '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
-      (recap ? '<div class="ti-cols">' + [recap(o.rid, stats, d) + (d.scene && !d.sceneType ? '' : statRows), srcWrap(d, quoteSection(d.quotes, d.sceneType, o.name, d.viz && d.viz.t === 'days' && !/모음/.test(d.sceneType || '') ? d.viz.v.length - (d.quotes || []).length : 0)) + fact].filter(Boolean).map(function (x) { return '<div class="ti-col">' + x + '</div>'; }).join('') + '</div>' : (VIZ[type] || bigNum)(o)) +
-      (d.scene && !d.sceneType ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') : recap ? '' : statRows) +
-      (d.crit ? '<div class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</div>' : '') +
+      (recap ? '<div class="ti-cols">' + [sceneCard ? '' : recap(o.rid, stats, d) + (d.scene && !d.sceneType ? '' : statRows), srcWrap(d, quoteSection(d.quotes, d.sceneType, o.name, d.viz && d.viz.t === 'days' && !/모음/.test(d.sceneType || '') ? d.viz.v.length - (d.quotes || []).length : 0)) + fact].filter(Boolean).map(function (x) { return '<div class="ti-col">' + x + '</div>'; }).join('') + '</div>' : (VIZ[type] || bigNum)(o)) +
+      (d.scene && !d.sceneType && !sceneCard ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') : recap ? '' : statRows) +
+      (d.crit && !sceneCard ? '<div class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</div>' : '') +
       (recap ? '' : '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>') +
-      (d.est ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
-      (dc.notice ? '<p class="ti-est">' + dc.notice + '</p>' : '') +
+      (d.est && !sceneCard ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
+      (dc.notice && !sceneCard ? '<p class="ti-est">' + dc.notice + '</p>' : '') +
     '</div>';
   };
   /* 정보판 움직이기: 숫자 올라감, 막대 · 도넛 · 시상대 차오름 */
