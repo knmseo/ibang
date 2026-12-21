@@ -159,7 +159,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .rec em{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-family:'Black Han Sans',sans-serif;font-size:18px;white-space:nowrap}
 </style>
 <script src="i18n-content.js?v=20261220-nl1"></script>
-<script src="i18n.js?v=20261221-hd1"></script>
+<script src="i18n.js?v=20261221-cl1"></script>
 <style>
 /* 위젯 레이아웃 (Hans 요청): 모바일은 위젯을 세로로 쌓고, PC는 벤토 격자. 핀 · 테이프 · 기울기 없음 */
 .room#feedHead{display:block;max-width:560px;padding:18px 16px 4px}
@@ -263,7 +263,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261221-fit1"></script>
+<script src="engine.js?v=20261221-cl1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <link rel="stylesheet" href="statviz.css?v=20261221-tk2">
@@ -456,7 +456,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
           '<div class="mm">'+M.map(m=>'<div class="mm-r"><b><i aria-hidden="true"></i>'+esc(m.word)+'</b><span>'+m.born.mo+'/'+m.born.da+' 탄생 · '+m.peak+'월 전성기 · '+m.last.mo+'/'+m.last.da+' 마지막 · '+m.users+'명 '+fmt(m.count)+'번</span></div>').join('')+'</div>';}
       case 'styleMatch':{const pr=c.pairs[0],Q=c.unit==='quarter',L=Q?['1분기','2분기','3분기','4분기']:['1','2','3','4','5','6','7','8','9','10','11','12'],hot=new Set([pr.a,pr.b]);
         const mp=c.map&&c.map.people.length?V.map(c.map.people.map(q=>({name:q.name,pts:q.pts,on:hot.has(q.name)})),{label:'사람마다 기간별 말투 위치'}):'';
-        return title('우리 방의 말투 유사도')+big(pr.a+' · '+pr.b)+p(pr.rise>=5?'말투가 '+pr.first+'% → '+pr.last+'% 닮아졌어요':'말투가 '+pr.last+'% 닮았어요')+mp+
+        return title('우리 방의 말투 유사도')+big(pr.a+' · '+pr.b)+p('지금 말투가 '+pr.last+'% 닮았어요'+(pr.rise>=5?' · 처음 '+pr.first+'%':''))+(c.rising&&!(hot.has(c.rising.a)&&hot.has(c.rising.b))?p('가장 많이 닮아진 짝 · '+c.rising.a+' · '+c.rising.b+' '+c.rising.first+'% → '+c.rising.last+'%'):'')+mp+
           /* 굵은 두 사람이 닮은 정도: 기간마다 퍼센트 */
           '<div class="smt">'+esc(pr.a)+' · '+esc(pr.b)+' 닮은 정도</div>'+V.cols(pr.series.map((v,k)=>({label:L[k],v,text:v==null?'–':v,title:L[k]+(Q?'':'월')+' '+(v==null?'–':v+'%')})),{values:true,max:100,h:52,label:'기간마다 닮은 정도'})+
           '<p class="est">글자 2개 묶음 '+(c.map?c.map.features:250)+'가지의 쓰는 빈도로 비교(버로스 델타) · 지도는 '+(Q?'분기':'달')+'마다 말투 위치</p>';}
