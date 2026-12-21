@@ -36,7 +36,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 main.wrap>section{margin-block:24px}
 </style>
 <script src="i18n-content.js?v=20261220-nl1"></script>
-<script src="i18n.js?v=20261221-dv1"></script>
+<script src="i18n.js?v=20261221-nx1"></script>
 </head>
 <body>
 
@@ -120,6 +120,16 @@ main.wrap>section{margin-block:24px}
 @media(max-width:480px){.who-ov{padding:10px}.who-box{max-height:100%;border-radius:20px;padding:16px 14px 10px;box-shadow:5px 5px 0 #1A1A1A}}
 @media(max-width:640px){#mine{grid-template-columns:minmax(0,300px)!important;justify-content:center}}
 #mine:empty{display:none}
+.next-me{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 34px}
+.ps-btn.nm-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;background:#FFE45C}
+body.me-view #meLbl{display:none}
+body.me-view{overflow-x:clip}
+.me-back{display:inline-flex;min-height:40px;align-items:center;font-weight:800;font-size:14px;color:var(--sub);text-decoration:none}
+body.me-view main>section:not(#me):not(#packShare){display:none!important}
+body.me-view main{display:flex;flex-direction:column}body.me-view #me{order:-1}
+body.me-view #me{margin-top:8px}
+body.me-view #mine{grid-template-columns:minmax(0,360px)!important;justify-content:center}
+body.me-view #pkReplay{display:none!important}
 #mine{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),360px))}
 .pack-share{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 30px}
 .ps-btn{width:min(380px,100%);min-height:60px;background:var(--orange);color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font-weight:900;font-size:19px}
@@ -128,11 +138,16 @@ main.wrap>section{margin-block:24px}
 </style>
 <main class="wrap">
   <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
+  <section class="next-me" id="nextMe" hidden>
+    <a class="ps-btn nm-btn" id="nextMeLink" href="#">다음 · 내 칭호 받기 →</a>
+    <p class="ps-note">이 방에서 내가 어떻게 불리는지 알려 드려요</p>
+  </section>
   <section class="pack-share" id="packShare" hidden>
     <button type="button" class="ps-btn" id="packLink">팩 전체 링크 공유</button>
     <p class="ps-note">최고의 순간과 모든 사람의 인증서가 링크 하나에 담겨요</p>
   </section>
   <section class="me" id="me" aria-labelledby="meLbl" hidden>
+    <a class="me-back" id="meBack" href="#">← 최고의 순간으로</a>
     <h2 id="meLbl">나의 2026 칭호</h2>
     <p class="me-sub">이름을 고르면 이 방에서 내 칭호가 나와요</p>
     <button type="button" class="ps-btn me-open" id="meOpen">내 칭호 받기</button>
@@ -146,9 +161,9 @@ main.wrap>section{margin-block:24px}
 </main>
 <div class="who-ov" id="whoOv" hidden role="dialog" aria-modal="true" aria-labelledby="whoOvT">
   <div class="who-box">
-    <div class="who-hd"><span class="who-brand" id="whoBrand">이방뭐야</span><span class="who-step" id="whoStep">시작하기 전에</span></div>
+    <div class="who-hd"><span class="who-brand" id="whoBrand">이방뭐야</span><span class="who-step" id="whoStep">마지막 단계</span></div>
     <h2 id="whoOvT">이 중에 누구세요?</h2>
-    <p class="who-s">내 이름을 고르면 시상식과 내 칭호를 보여 드려요</p>
+    <p class="who-s">내 이름을 고르면 이 방에서의 내 칭호를 보여 드려요</p>
     <label class="who-q" id="whoQBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#1A1A1A" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round"/></svg><input id="whoQ" type="search" placeholder="이름 검색 (초성도 돼요)" autocomplete="off" enterkeyhint="go" aria-label="이름 검색"></label>
     <ul class="who-list" id="whoOvList" aria-label="참여자 선택"></ul>
     <p class="who-none" id="whoNone" hidden>찾는 이름이 없어요</p>
@@ -236,6 +251,9 @@ main.wrap>section{margin-block:24px}
   const E = window.Engine, TD = window.TD, esc = IB.esc;
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   const st = { room: IB.room() };
+  /* 두 화면: main = 시상식 → 최고의 순간(팩) → '다음' / me = 이름 고르기 오버레이 → 내 칭호 (Hans 12-21) */
+  const VIEW = new URLSearchParams(location.search).get('view') === 'me' ? 'me' : 'main';
+  document.body.classList.toggle('me-view', VIEW === 'me');
   let db, pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, fewMoments = false, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
   async function exec() {
     if (st.room === 'upload') {
@@ -328,9 +346,14 @@ main.wrap>section{margin-block:24px}
     document.getElementById('repLbl').textContent = '통계적으로 뽑은 2026 최고의 순간';
     document.getElementById('repWhy').textContent = fewMoments ? '대화가 길수록 더 좋은 순간이 나와요' : '';
     const rep = document.getElementById('rep'); rep.classList.add('all');
-    rep.innerHTML = parts.join('');
-    rep.closest('section').hidden = !parts.length;
-    document.getElementById('me').hidden = !personal.length;
+    /* 칭호 화면에서는 팩을 다시 열지 않게 최고의 순간을 그리지 않음 */
+    rep.innerHTML = VIEW === 'me' ? '' : parts.join('');
+    rep.closest('section').hidden = VIEW === 'me' || !parts.length;
+    document.getElementById('me').hidden = VIEW !== 'me' || !personal.length;
+    document.getElementById('nextMe').hidden = VIEW === 'me' || !personal.length;
+    document.getElementById('nextMeLink').href = '?room=' + encodeURIComponent(st.room) + '&view=me';
+    document.getElementById('meBack').href = '?room=' + encodeURIComponent(st.room);
+    if (VIEW === 'me') document.querySelector('header h1').textContent = '나의 2026 칭호';
     document.getElementById('packShare').hidden = !(parts.length || personal.length);
     renderMine();
   }
@@ -366,7 +389,7 @@ main.wrap>section{margin-block:24px}
     IB.sharePack().then(r => { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(() => IB.toast('링크를 만들 수 없어요')).then(() => { b.disabled = false; });
   });
   function renderAll() {
-    history.replaceState(null, '', '?room=' + st.room);
+    history.replaceState(null, '', '?room=' + st.room + (VIEW === 'me' ? '&view=me' : ''));
     renderTop(); renderPerson();
   }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
@@ -398,7 +421,7 @@ main.wrap>section{margin-block:24px}
     if (!R || !personal.length) return;
     whoRequired = !!required; qIn.value = ''; renderWhoList();
     document.getElementById('whoOvX').hidden = whoRequired;
-    document.getElementById('whoStep').textContent = whoRequired ? '시작하기 전에' : '이름 바꾸기';
+    document.getElementById('whoStep').textContent = whoRequired ? '마지막 단계' : '이름 바꾸기';
     ov.hidden = false; document.documentElement.style.overflow = 'hidden';
     setTimeout(() => (personal.length >= 6 ? qIn : ov.querySelector('.who-list button'))?.focus({ preventScroll: true }), 30);
   }
@@ -413,7 +436,7 @@ main.wrap>section{margin-block:24px}
     const button = ev.target.closest('button[data-i]'); if (!button || !R) return;
     const first = whoRequired; closeWho();
     document.getElementById('whoPick').querySelector('button[data-i="' + button.dataset.i + '"]')?.click();
-    if (first) playAwards(); else document.getElementById('me').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!first) document.getElementById('me').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   document.getElementById('whoPick').addEventListener('click', ev => {
     const button = ev.target.closest('button');
@@ -425,7 +448,7 @@ main.wrap>section{margin-block:24px}
     renderMine(true);
     if (window.ibTrack) ibTrack('pick_me');
   });
-  try { if (await exec()) { await issueAll(); renderAll(); if (activePick == null && personal.length) openWho(true); else playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
+  try { if (await exec()) { await issueAll(); renderAll(); if (VIEW === 'me') { if (activePick == null && personal.length) openWho(true); } else playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
 })();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
