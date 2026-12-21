@@ -6,7 +6,6 @@
   function rng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
   const { fnv, median } = (typeof module !== 'undefined' && module.exports ? require('../core/util.js') : root.IBUtil);
-  const pct = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
   const fmt = (n) => (typeof n === 'number' ? (Number.isInteger(n) ? n.toLocaleString('ko-KR') : n.toLocaleString('ko-KR', { maximumFractionDigits: 1 })) : n);
   const BASE_DAY = Date.UTC(2026, 0, 1);
   function dayInfo(d) { const dt = new Date(BASE_DAY + d * 86400000); return { y: dt.getUTCFullYear(), mo: dt.getUTCMonth() + 1, da: dt.getUTCDate(), wd: dt.getUTCDay() }; }
@@ -140,15 +139,7 @@
   function statsCards(chat,c=compute(chat),options={}){
     const {fixed,pool}=statCandidates(chat,c,options),chosen=[],ORDER=STATS.order,on=k=>STATS.on[k]!==false;
     chosen.push(...pool.filter(x=>on(x.kind)).sort((a,b)=>ORDER.indexOf(a.kind)-ORDER.indexOf(b.kind)));
-    const cards=fixed.filter(x=>on(x.kind)).concat(chat.msgs.length>=100?[roomName(chat,c)]:[],chosen),spec=options.spec||root.SPEC;
-    /* 기록실: 예전 인증서 기준으로 본 방 안의 최고 기록 (한 사람 최대 2줄, 같은 문서는 한 번) */
-    const all=spec?records(chat,c,spec):[];
-    if(all.length&&on('records')){
-      const top=[],perWho={},seen=new Set();
-      for(const r of all){if(top.length>=6)break;if(seen.has(r.id)||(perWho[r.who]||0)>=2)continue;seen.add(r.id);perWho[r.who]=(perWho[r.who]||0)+1;top.push(r);}
-      cards.push({kind:'records',top,all:all.slice(0,40),total:all.length});
-    }
-    return cards;
+    return fixed.filter(x=>on(x.kind)).concat(chat.msgs.length>=100?[roomName(chat,c)]:[],chosen);
   }
 
   // ---------- 발급 ----------
@@ -279,9 +270,8 @@
   const part = name => typeof module !== 'undefined' && module.exports ? require('./engine-' + name + '.js') : root.EngineParts[name];
   const { ROOMS, gen } = part('sample')({ ONE_SYL, TYPOS, pick, rng });
   const { SESSION_GAP, STATS, compute, monthComparisons, spacingCounts, spamCounts, statCandidates, weekdayPattern } = part('stats')({ BASE_DAY, CHO_ONLY, EMOJI_RE, EMOTE_WORDS, EVERYDAY, KW, ONE_SYL, TYPOS, dayInfo, hasAny, maskLine, median });
-  const { records } = part('records')({ compute, dateLabel, fmt, median, pct, r1, ratio });
   const { verdict } = part('battle')({ r1, ratio });
 
-  const api = { ROOMS, gen, compute, roomTraits, ROOM_CAL, statsCards, statCandidates, records, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, issueMoments, issueAwards, isEvent, STATS, fmt, dateLabel, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, roomTraits, ROOM_CAL, statsCards, statCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, issueMoments, issueAwards, isEvent, STATS, fmt, dateLabel, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

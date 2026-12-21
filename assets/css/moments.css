@@ -1,0 +1,14 @@
+/* 통계 페이지 끝: 통계적으로 뽑은 2026 최고의 순간 (인증서 카드 격자) */
+.mo{max-width:1100px;margin:36px auto 8px;padding:0 16px;color:#F4F1EA}
+.mo h2{margin:0 0 6px;font:900 clamp(24px,6vw,34px)/1.15 'Noto Sans KR',sans-serif;letter-spacing:-.03em}
+.mo>p{margin:0 0 20px;font-size:14px;opacity:.7}
+.mo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:30px 20px;align-items:start}
+.mo .it{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;width:100%;min-width:0}
+.mo .it .r{display:flex;gap:8px;width:100%;max-width:360px;justify-content:center;margin-top:14px}
+.mo .it .r button{flex:1;min-height:40px;border-radius:999px;font:700 14px 'Noto Sans KR',sans-serif;background:transparent;color:#F4F1EA;border:1.5px solid rgba(244,241,234,.3);cursor:pointer}
+.mo .it .r button[data-ib-photo]{background:#F4F1EA;color:#1C1C1C;border-color:#F4F1EA}
+/* 모바일: 두 칸, 카드는 작게(누르면 3D 보기 · 버튼은 그 안에서) */
+@media (hover:none),(max-width:640px){
+  .mo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+  .mo .it:has(.tk-tap) .r{display:none}
+}

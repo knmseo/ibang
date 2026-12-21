@@ -81,7 +81,7 @@
     progDone=true;bar.style.transition='width .35s ease-out';
     bar.style.width='100%';
     stage.textContent='심사 완료 · '+N+'명';
-    btn.disabled=false;btn.textContent='다음 →';
+    btn.disabled=false;btn.textContent='다음 · 시상식 →';
     if(!shown){
       shown=true;document.getElementById('nnBox').replaceChildren();
       if(roomCard){
@@ -106,12 +106,12 @@
   var pool=IB.issuancePool(key,ChatStorage.pool());
   var adConfig=window.IB_CONFIG;
   var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost);
-  var data;
+  var data,doneMsg=null;
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=2056e1bd');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=cbec9690');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -122,7 +122,7 @@
             }
             if((d.cards||d.done)&&d.version!==IB_CONFIG.snapshotVersion)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(d.cards)liveCards=d.cards;
-            if(!d.done)return;nnPhase(5);
+            if(!d.done)return;nnPhase(5);doneMsg=d;
             if(!d.cached){
               monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_done',{cards:(liveCards||[]).length});
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==IB_CONFIG.snapshotVersion||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
@@ -140,6 +140,21 @@
     });
   }catch(e){fail(e.message);return;}
   var roomCard=data.find(c=>c.kind==='roomName')||null;
+  /* 통계 끝: 통계적으로 뽑은 최고의 순간 (Hans 12-22, 예전엔 인증서 페이지의 팩). 발급 번호는 인증서 페이지와 같은 원장 */
+  (async function moments(){
+    try{
+      var R=null,quotes=null,citations=null;
+      if(key==='upload'){var row=await IB.readSession();R=row.snapshot&&row.snapshot.result;quotes=row.local&&row.local.quotes;citations=row.local&&row.local.citations;}
+      else if(doneMsg&&doneMsg.snapshot){R=doneMsg.snapshot.result;quotes=doneMsg.quotes;citations=doneMsg.citations;}
+      if(!R||!window.Engine||!IB.issuedTicket)return;
+      var out=await IB.withIssuanceDB(pool,ledger=>{var m=Engine.issueMoments(R,window.TD,ledger);if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없어요.');return m;});
+      if(!out||!out.moments.length)return;
+      var person=i=>out.people.find(p=>p.i===i)||null;
+      document.getElementById('moGrid').innerHTML=out.moments.map(it=>IB.issuedTicket(it.x,it.name,{R,quotes,citations,person:person(it.i)})).join('');
+      document.getElementById('moWhy').textContent=out.few?'대화가 길수록 더 좋은 순간이 나와요':'이 방의 실제 대화에서 찾은 장면이에요';
+      document.getElementById('moments').hidden=false;
+    }catch(e){console.warn('최고의 순간',e);}
+  })();
   data=data.filter(c=>c.kind!=='roomName'); /* 톡방 이름은 따로 첫 화면 (+ 인증서 팩 첫 장) */
   var N=data[0].people,room={name:data[0].room};
   var m2=m=>m>=1000?(m/1000).toFixed(2)+'km':m.toFixed(2)+'m',fmt=n=>Math.round(n).toLocaleString('ko-KR'),pct=n=>Number(n).toFixed(1)+'%',dur=n=>[Math.floor(n/1440)?Math.floor(n/1440)+'일':'',Math.floor(n%1440/60)?Math.floor(n%1440/60)+'시간':'',n%60?n%60+'분':''].filter(Boolean).join(' ')||'0분';
@@ -168,7 +183,6 @@
       case 'opening':if(c.messages)c.messages=c.messages.filter((m,k,A)=>!k||!(m.who===A[k-1].who&&m.at===A[k-1].at&&m.text===A[k-1].text&&m.media===A[k-1].media)); /* 예전에 저장한 첫 메시지의 중복도 거름 */
         return title('우리 방의 시작')+big('D+'+fmt(c.dplus))+p('최초 확인 기록 '+c.day+' · '+c.asOf+' 기준')+
         (c.messages&&c.messages.length&&IB.chat?'<div class="op-chat">'+IB.chat(c.messages,{compact:true,noDays:true})+'</div>':p('첫 메시지 · '+(c.firstName||'')+(c.firstType==='text'?'':' · '+(c.firstType==='photo'?'미디어':'이모티콘'))));
-      case 'records':return title('우리 방의 기록실')+'<ol class="rec">'+c.top.map(r=>'<li><b>'+esc(r.name)+'</b><span>'+esc(r.who)+'</span><em>'+esc(r.value)+'</em></li>').join('')+'</ol>'+p('예전 인증서 기준을 통과한 기록 '+fmt(c.total)+'개 · 카드 뒤에서 전체 보기');
       case 'peakPeriod':return c.period==='month'?title('우리 방의 최다 활동월')+big(c.label)+p(fmt(c.chars)+'자 · 전체 글자 수의 '+pct(c.share)):title('우리 방의 최다 활동일')+'<div class="big big-date">'+esc(c.label)+'</div>'+p((c.weekday?c.weekday+'요일 · ':'')+fmt(c.chars)+'자 · 전체 글자 수의 '+pct(c.share))+(c.monthLabel?p('가장 활발한 달은 '+c.monthLabel+' ('+fmt(c.monthChars)+'자)'):'');
       case 'total':return title('우리 방의 말풍선')+big(fmt(c.total)+'개')+p('한 줄씩 위로 쌓으면 약 '+m2(c.total*0.0091))+p(c.people+'명이 보낸 2026년 메시지 전체');
       case 'roomName':return title('우리 방의 이름')+'<div class="big rn-name">'+esc(c.name)+'</div>'+p(c.people+'명이 만든 2026년의 방')+((c.traits||[]).filter(t=>t.times>=1&&t.name!==c.name.split(' ')[0]&&c.name.indexOf(t.name)<0).slice(0,3).map(t=>'<p class="rn-alt">'+esc(t.name)+' <b>×'+t.times+'</b></p>').join(''))+(c.tags.length?'<div class="rn-tags">'+c.tags.map(t=>'<span><small>'+esc(t.label)+'</small>'+esc(t.value)+'</span>').join('<i aria-hidden="true"></i>')+'</div>':'');
@@ -254,7 +268,6 @@
       case 'settlement':heading='우리 방의 정산';item('정산 추정액',fmt(c.amount)+'원');item('집계한 정산 안내',fmt(c.count)+'건');item('뿌링클 순살',fmt(c.units)+'개');method='정산 단어와 금액이 함께 적힌 메시지를 합산합니다. 인당 금액은 방 인원수를 곱하고, 같은 사람이 하루 안에 반복한 같은 금액은 한 번 셉니다. 치킨은 1마리 '+fmt(c.unitPrice)+'원 기준이며 실제 송금액·매장 가격과 다를 수 있습니다.';break;
       case 'english':heading='우리 방의 영어왕';item('참여자',c.name);item('영문자',fmt(c.letters)+'개');item('전체 영문자 비중',pct(c.share));method='URL을 제외한 A–Z 영문자의 개수를 합산합니다. 영어 단어 수는 아닙니다.';break;
       case 'tagged':heading='우리 방의 연예인';item('참여자',c.name);item('태그 횟수',fmt(c.count)+'회');method='@이후 이름이 참여자명과 정확히 일치하는 멘션만 집계합니다.';break;
-      case 'records':heading='우리 방의 기록실';c.all.forEach(r=>item(r.name+' · '+r.who,r.value));method='이전 인증서 120종 중 대화 기록만으로 판정되는 항목을 같은 기준(메시지 100개 · 활동 3일 이상)으로 다시 계산했습니다. 1위형은 방 안 단독 1위만, 기준형은 기준을 넘은 사람 모두를 보여 줍니다. 인증서로 발급하지는 않습니다.';break;
       default:heading='통계';method='집계 가능한 기록입니다.';
     }
     return {heading,rows,method};

@@ -159,39 +159,23 @@ async function verify(browser,base,width,archive){
   // The opening card shows the first messages as a chat on this page only; the saved snapshot keeps none of them.
   assert.ok(await page.locator('#track .op-chat .ibc-b').count()>0);
   assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
-  await statsToEnd(page);await page.locator('#go').click();
+  /* 12-22 흐름: 방 이름 → 통계(끝에 통계적으로 뽑은 최고의 순간) → '다음 · 시상식' → 시상식 → 사람별 칭호 */
+  await statsToEnd(page);
+  await page.locator('#moGrid [data-ib-box]').first().waitFor();
+  assert.match(await page.locator('#moLbl').textContent(),/통계적으로 뽑은 2026 최고의 순간/);
+  assert.equal(await page.getByText('우리 방의 기록실').count(),0); /* 기록실 카드 없앰 (Hans 12-22) */
+  assert.equal(await page.locator('#go').textContent(),'다음 · 시상식 →');
+  await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await skipAw(page);
   assert.equal(new URL(page.url()).hash,'');
-  /* 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간: 겉면은 지어 준 방 이름 */
-  const packName=session.snapshot.cards.find(c=>c.kind==='roomName')?.name||session.snapshot.result.chat.room.name;
-  await page.locator('.pk-name').filter({hasText:packName}).waitFor();
-  await page.emulateMedia({colorScheme:'dark'});
-  for(let opening=0;opening<3;opening++){
-   if(opening)await page.locator('#pkReplay').click();
-   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
-   await page.waitForFunction(()=>{
-    const info=document.querySelector('.pk-review .pk-info');
-    return info&&Number(getComputedStyle(info).opacity)>.98&&info.querySelector('.ti-title');
-   },null,{timeout:6000});
-   assert.equal(await page.locator('.pk-info .ti-title').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
-   await page.locator('#pkSkip').click();
-   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
-  }
-  await page.emulateMedia({colorScheme:null});
-  assert.ok(await page.locator('#rep [data-ib-box]').count()>=1);
-  assert.match(await page.locator('#repLbl').textContent(),/통계적으로 뽑은 2026 최고의 순간/);
-  /* 12-21 흐름: 통계 '다음' → 시상식 → 최고의 순간 → '다음 · 내 칭호 받기' → 새 화면에서 이름 고르기 → 칭호 */
   assert.match(await page.locator('#awardLbl').textContent(),/시상식/);
-  assert.equal(await page.locator('#me').isVisible(),false);
-  await page.locator('#nextMeLink').click();
-  await page.waitForURL(/view=me/);
-  /* 이름 고르기 없음(Hans 12-21): 모든 사람의 칭호가 한 번에 */
+  /* 시상식 다음 바로 모든 사람의 칭호 (최고의 순간은 통계 페이지에만) */
   await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
-  assert.equal(await page.locator('#rep [data-ib-box]').count(),0); /* 칭호 화면에는 팩 · 최고의 순간 없음 */
+  assert.equal(await page.locator('#rep').count(),0);
   assert.equal(await page.locator('#awShow').isVisible(),false);
-  await page.reload();
+  await page.reload();await skipAw(page); /* 시상식은 열 때마다 먼저 */
   await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
   assert.equal(await fullWidth(),true);
@@ -332,28 +316,19 @@ async function verifyScenePack(browser,base,width){
   await page.waitForURL('**/stats.html?room=upload*');
   assert.equal(new URL(page.url()).searchParams.get('writer'),null);
   await page.waitForFunction(()=>document.getElementById('stage').textContent.includes('심사 완료'));
-  await statsToEnd(page);await page.locator('#go').click();
-  await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
+  await statsToEnd(page);
+  /* 최고의 순간은 통계 페이지 끝에 (Hans 12-22): 장면 카드를 열면 실제 대화만 */
   for(let i=0;i<2;i++){
-   if(i)await page.locator('#pkReplay').click();
-   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
-   const info=page.locator('.pk-info');
-   await packTo(page,info.locator('.ti-title').getByText('두 글자 속기사상',{exact:true}));
+   if(i){await page.reload();await statsToEnd(page);} /* 다시 열어도 인용은 이 기기의 분석 세션에 남아 있음 */
+   const info=await openMoment(page,o=>o.title==='두 글자 속기사상');
    assert.match(await info.locator('.ti-who').textContent(),/^Fixture Chat B/);
    /* 12-21: 장면 카드 정보판은 한 줄 · 실제 대화만 (흐름 상자 · 장면 숫자 · 날짜 · 판단기준 없음) */
    assert.equal(await info.locator('[data-recap-chart], .recap-scene-metrics, .ti-crit').count(),0);
    assert.doesNotMatch(await info.textContent(),/판단기준|내보내기 파일에서 확인한 기록/);
    assert.match(await info.locator('.ti-quotes .ibc-b').allTextContents().then(values=>values.join(' ')),/두 글자면 충분한 거였네/);
    assert.equal(await info.locator('.ti-quotes .ibc-name').filter({hasText:'Fixture Chat A'}).count()>0,true);
-   await page.locator('#pkSkip').click();
-   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
+   await page.locator('.tk-focus-x').click();
   }
-  // Reloading keeps the quotes: they are stored with this device's analysis session, not handed over once.
-  await page.reload();await skipAw(page);
-  await page.getByRole('button',{name:'팩 열기',exact:true}).click();
-  await packTo(page,page.locator('.pk-info .ti-quotes .ibc-b').filter({hasText:'두 글자면 충분한 거였네'}));
-  await page.locator('#pkSkip').click();
-  await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   const privateCheck=await page.evaluate(async()=>{
    const card=Object.values(IB._t).find(o=>o.rid==='C01'&&o.name==='Fixture Chat B');
    const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
@@ -370,7 +345,7 @@ async function verifyScenePack(browser,base,width){
   assert.equal(await page.getByRole('button',{name:'수학·다각형',exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#grid .lab-card').count(),12);
   assert.equal(await page.locator('#grid .lab-watermark').count(),0);
-  console.log('Local scene pack, separate quotes and charts, link privacy and Lab passed at '+width+'px');
+  console.log('Local scenes on the stats page, separate quotes and charts, link privacy and Lab passed at '+width+'px');
  }finally{await page.close();}
 }
 async function verifyLargeLocalScenes(browser,base){
@@ -392,32 +367,34 @@ async function verifyLargeLocalScenes(browser,base){
   ].join('\n'))});
   await page.locator('#uploadGo').click();
   await page.waitForURL('**/stats.html?room=upload*');
-  await statsToEnd(page);await page.locator('#go').click();
-  await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
+  await statsToEnd(page);
   const owner=await page.evaluate(async()=>{
    const {snapshot}=await ChatStorage.read(ChatStorage.id());
    return snapshot.result.people.find(p=>p.evals.some(e=>e.s.id==='C11')).name;
   });
   assert.ok(owner);
-  await page.getByRole('button',{name:'팩 열기',exact:true}).click();
-  await page.locator('.pk-review .pk-info .ti-title').waitFor();
-  await packTo(page,page.locator('.pk-info .ti-quotes .ibc-b').getByText('드디어 너 찾았다',{exact:true}));
-  assert.equal(await page.locator('.pk-info [data-recap-chart]').count(),0); /* 장면 카드는 흐름 상자 없음 */
-  assert.deepEqual(await page.locator('.pk-info .ti-quotes .ibc-b').allTextContents(),['도착했어!','어딘데?','드디어 너 찾았다']);
-  assert.match(await page.locator('.pk-info .ti-copy').textContent(),/어딘데\?.*드디어 너 찾았다/);
-  await page.locator('#pkSkip').click();
-  await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
-  assert.ok(await page.locator('#rep [data-ib-box]').count()>=1);
-  console.log('Large file stays local with scene quotes and one room pack at 390px');
+  /* 통계 끝 최고의 순간에서 그 장면 카드를 열면 기기 안의 인용이 그대로 */
+  const info=await openMoment(page,o=>(o.detail&&o.detail.quotes||[]).some(q=>/드디어 너 찾았다/.test(q.text||q)));
+  assert.equal(await info.locator('[data-recap-chart]').count(),0); /* 장면 카드는 흐름 상자 없음 */
+  assert.deepEqual(await info.locator('.ti-quotes .ibc-b').allTextContents(),['도착했어!','어딘데?','드디어 너 찾았다']);
+  assert.match(await info.locator('.ti-copy').textContent(),/어딘데\?.*드디어 너 찾았다/);
+  await page.locator('.tk-focus-x').click();
+  await page.locator('#go').click();
+  await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
+  await page.locator('#mine [data-ib-box]').first().waitFor();
+  console.log('Large file stays local with scene quotes on the stats page at 390px');
  }finally{await page.close();}
 }
 /* 한 팩: 원하는 카드가 나올 때까지 다음으로 넘김 */
-async function packTo(page,locator){
- for(let i=0;i<40;i++){
-  try{await locator.waitFor({timeout:i?1200:4000});return;}catch(e){}
-  await page.locator('#pkNext').click();
- }
- throw Error('card not found in pack');
+/* 통계 페이지 끝 최고의 순간에서 조건에 맞는 카드를 크게 열고 정보판을 돌려줌 */
+async function openMoment(page,match){
+ await page.locator('#moGrid [data-ib-box]').first().waitFor();
+ const tid=await page.evaluate(src=>{const ok=new Function('return '+src)();const el=[...document.querySelectorAll('#moGrid .tk3d')].find(e=>{const o=IB._t[e.dataset.tid];return o&&ok(o);});return el?el.dataset.tid:null;},match.toString());
+ assert.ok(tid,'moment card not found');
+ await page.evaluate(t=>IB.focus(t),tid);
+ const info=page.locator('.tk-focus-info');
+ await info.locator('.ti-title').waitFor();
+ return info;
 }
 async function main(){
  const server=serve();
