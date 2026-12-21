@@ -91,14 +91,33 @@ main.wrap>section{margin-block:24px}
 .me .people{position:static;margin:0;padding:16px 0 18px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap}
 #repLbl{padding-right:128px}
 .me-open{margin:16px 0 4px}
-.who-ov{position:fixed;inset:0;z-index:80;background:rgba(10,10,10,.82);display:flex;align-items:center;justify-content:center;padding:20px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* 나는 누구?: 이방뭐야 테마 (코발트 · 크림 · 검은 테두리), 사람이 많아도 목록만 스크롤, 이름 · 초성 검색 */
+.who-ov{position:fixed;inset:0;z-index:96;background:#004BFA radial-gradient(rgba(255,255,255,.14) 1.2px,transparent 1.3px) 0 0/18px 18px;display:flex;align-items:center;justify-content:center;padding:16px;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .who-ov[hidden]{display:none}
-.who-box{width:min(520px,100%);max-height:86vh;overflow:auto;background:var(--bg);color:var(--ink);border:2.5px solid #272727;box-shadow:8px 8px 0 #272727;padding:26px 22px 18px}
-.who-k{margin:0;font-size:13px;font-weight:700;color:var(--sub)}
-.who-box h2{margin:4px 0 6px;font-weight:900;font-size:clamp(24px,5vw,32px);letter-spacing:-.02em}
-.who-s{margin:0;color:var(--sub);font-size:14px}
-.who-list{flex-wrap:wrap;padding:18px 0 10px}
-.who-x{background:none;border:0;color:var(--sub);text-decoration:underline;min-height:40px;padding:0;font-size:14px}
+.who-box{position:relative;display:flex;flex-direction:column;width:min(520px,100%);max-height:min(720px,100%);background:#FFF4E2;color:#1A1A1A;border:2.5px solid #1A1A1A;border-radius:24px;box-shadow:8px 8px 0 #1A1A1A;padding:20px 20px 14px;overflow:hidden}
+.who-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.who-brand{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:17px;letter-spacing:-.02em;color:#004BFA}
+.who-brand svg{width:26px;height:26px}
+.who-step{font-size:12px;font-weight:800;letter-spacing:.06em;background:#FFE45C;border:2px solid #1A1A1A;border-radius:999px;padding:3px 10px}
+.who-box h2{margin:16px 0 4px;font-weight:900;font-size:clamp(28px,7vw,38px);letter-spacing:-.045em;line-height:1.1}
+.who-s{margin:0;color:#5A554C;font-size:14.5px;font-weight:600}
+.who-q{display:flex;align-items:center;gap:8px;margin:14px 0 10px;border:2.5px solid #1A1A1A;border-radius:14px;background:#fff;padding:0 12px;min-height:50px;box-shadow:3px 3px 0 #1A1A1A}
+.who-q:focus-within{box-shadow:3px 3px 0 #F86227}
+.who-q svg{flex:none;width:20px;height:20px}
+.who-q input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;font-weight:700;color:#1A1A1A}
+.who-q input::placeholder{color:#9A9488;font-weight:600}
+.who-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:4px -6px 0;padding:4px 6px 10px;list-style:none;display:flex;flex-direction:column;gap:8px}
+.who-list button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;color:#1A1A1A;border:2px solid #1A1A1A;border-radius:16px;padding:10px 14px;min-height:60px;font:inherit;cursor:pointer}
+.who-list button:hover,.who-list button:focus-visible{background:#FFE45C;outline:0;transform:translate(-1px,-1px);box-shadow:3px 3px 0 #1A1A1A}
+.who-list button[aria-pressed=true]{background:#1A1A1A;color:#fff}
+.who-av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:17px;border:2px solid #1A1A1A;color:#1A1A1A}
+.who-nm{flex:1;min-width:0;font-weight:900;font-size:18px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-nm mark{background:#FFE45C;color:inherit;border-radius:3px}
+.who-mt{flex:none;font-size:12.5px;font-weight:700;color:#7A746A;text-align:right;line-height:1.3}
+.who-list button[aria-pressed=true] .who-mt{color:#ccc}
+.who-none{margin:18px 0;text-align:center;color:#7A746A;font-weight:700}
+.who-x{align-self:center;background:none;border:0;color:#5A554C;text-decoration:underline;min-height:40px;font-size:14px;font-weight:700}
+@media(max-width:480px){.who-ov{padding:10px}.who-box{max-height:100%;border-radius:20px;padding:16px 14px 10px;box-shadow:5px 5px 0 #1A1A1A}}
 @media(max-width:640px){#mine{grid-template-columns:minmax(0,300px)!important;justify-content:center}}
 #mine:empty{display:none}
 #mine{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),360px))}
@@ -108,7 +127,6 @@ main.wrap>section{margin-block:24px}
 .ps-note{margin:0;font-size:13px;color:var(--sub);text-align:center}
 </style>
 <main class="wrap">
-  <section aria-label="올해의 시상" hidden><h2 id="awardLbl">2026 이 방 시상식</h2><div class="shared" id="awards"></div></section>
   <section aria-label="최고의 순간" hidden><h2 id="repLbl">통계적으로 뽑은 2026 최고의 순간</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
   <section class="pack-share" id="packShare" hidden>
     <button type="button" class="ps-btn" id="packLink">팩 전체 링크 공유</button>
@@ -124,14 +142,17 @@ main.wrap>section{margin-block:24px}
   </section>
   <section aria-label="개인 진단서" hidden><h2 id="diagnosisLbl">진단서</h2><div class="shared" id="diagnoses"></div></section>
   <section id="otherPersonal" aria-label="추가 개인 문서" hidden><h2>기타 발급 문서</h2><div class="shared" id="personalExtras"></div></section>
+  <section aria-label="올해의 시상" hidden><h2 id="awardLbl">2026 이 방 시상식</h2><div class="shared" id="awards"></div></section>
 </main>
 <div class="who-ov" id="whoOv" hidden role="dialog" aria-modal="true" aria-labelledby="whoOvT">
   <div class="who-box">
-    <p class="who-k">마지막 순서</p>
+    <div class="who-hd"><span class="who-brand" id="whoBrand">이방뭐야</span><span class="who-step" id="whoStep">시작하기 전에</span></div>
     <h2 id="whoOvT">이 중에 누구세요?</h2>
-    <p class="who-s">이름을 고르면 칭호가 나와요.</p>
-    <nav class="people who-list" id="whoOvList" aria-label="참여자 선택"></nav>
-    <button type="button" class="who-x" id="whoOvX">나중에</button>
+    <p class="who-s">내 이름을 고르면 시상식과 내 칭호를 보여 드려요</p>
+    <label class="who-q" id="whoQBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#1A1A1A" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round"/></svg><input id="whoQ" type="search" placeholder="이름 검색 (초성도 돼요)" autocomplete="off" enterkeyhint="go" aria-label="이름 검색"></label>
+    <ul class="who-list" id="whoOvList" aria-label="참여자 선택"></ul>
+    <p class="who-none" id="whoNone" hidden>찾는 이름이 없어요</p>
+    <button type="button" class="who-x" id="whoOvX" hidden>닫기</button>
   </div>
 </div>
 
@@ -265,7 +286,7 @@ main.wrap>section{margin-block:24px}
       B.hidden = false;
     } else B.hidden = true;
     const shown = new Set(personal.map(x => x.i));
-    document.getElementById('whoOvList').innerHTML = document.getElementById('whoPick').innerHTML = R.people.map((p, i) => !shown.has(i) ? '' : '<button aria-pressed="' + (i === activePerson?.i) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR') + '개 · ' + p.days + '일</small></button>').join('');
+    renderWhoList(); document.getElementById('whoPick').innerHTML = R.people.map((p, i) => !shown.has(i) ? '' : '<button aria-pressed="' + (i === activePerson?.i) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR') + '개 · ' + p.days + '일</small></button>').join('');
   }
   /* 새 흐름: 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간(방 전체 3–5장). 그 아래 '나는 누구?'에서 내 인증서 한 장 */
   async function issueAll() {
@@ -298,7 +319,7 @@ main.wrap>section{margin-block:24px}
     awEl.innerHTML = show.list.map((p, k) => '<button type="button" class="aw-chip" data-aw="' + k + '">' + esc(p.title) + '<small>' + esc(p.who) + '</small></button>').join('');
     awEl.onclick = ev => { const b = ev.target.closest('[data-aw]'); if (b) show.open(null, Number(b.dataset.aw)); };
     awEl.closest('section').hidden = !show.count;
-    if (show.count && !awardsPlayed) { awardsPlayed = true; show.open(); }
+    awardShow = show;
     document.querySelector('header h1').textContent = moments.length || roomCert || awardCards.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
     const parts = [];
     /* 톡방 이름 카드는 팩에서 뺌 (Hans): 이름은 통계 첫 화면과 팩 겉면에만 */
@@ -325,7 +346,7 @@ main.wrap>section{margin-block:24px}
     document.getElementById('whoPick').hidden = !picked;
     if (animate && mine.firstElementChild) IB.revealCard(mine.firstElementChild);
   }
-  let activePick = null, awardsPlayed = false;
+  let activePick = null, awardsPlayed = false, awardShow = null;
   const meKey = () => 'room:' + (R && R.fp || st.room);
   /* 팩 전체 링크: 방 이름 + 최고의 순간 + 모든 사람의 인증서 (같은 카드는 한 번) */
   IB.packLinkFor = function () {
@@ -357,20 +378,42 @@ main.wrap>section{margin-block:24px}
     document.querySelector('header h1').textContent = '인증서를 불러올 수 없어요';
     document.querySelector('main').hidden = true; document.getElementById('battle').hidden = true;
   }
-  /* 3. 나는 누구?: 최고의 순간을 다 보고 내려오면 오버레이로 이름을 고르게 함 (한 번만) */
-  const ov = document.getElementById('whoOv');
-  function openWho() { if (!R || activePick != null || !personal.length) return; ov.hidden = false; document.body.style.overflow = 'hidden'; const b = ov.querySelector('button[data-i]'); if (b) b.focus(); }
-  function closeWho() { ov.hidden = true; document.body.style.overflow = ''; }
-  let askedWho = false;
-  if ('IntersectionObserver' in window) new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && !askedWho && activePick == null && !document.getElementById('me').hidden && !document.getElementById('pack')?.offsetParent) { askedWho = true; openWho(); } }, { threshold: .6 }).observe(document.getElementById('me'));
-  document.getElementById('meOpen').addEventListener('click', openWho);
+  /* 0. 나는 누구?: 페이지에 들어오면 먼저 이름을 고름 → 시상식 → 팩(최고의 순간) → 맨 아래 내 칭호.
+     목록은 메시지 많은 순, 이름 · 초성 검색(ㄱㅎㅅ → 김한서). 처음 고를 때는 닫을 수 없음, 나중에 바꿀 때만 닫기 */
+  const ov = document.getElementById('whoOv'), qIn = document.getElementById('whoQ');
+  document.getElementById('whoBrand').innerHTML = IB.mark() + '이방뭐야';
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', choOf = t => Array.from(t).map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join('');
+  const AV = ['#004BFA', '#F86227', '#FFE45C', '#8FA2FF', '#7CE0A8', '#FF9BC2'];
+  function renderWhoList() {
+    const q = (qIn.value || '').trim().toLowerCase().replace(/\s+/g, ''), jamo = /^[ㄱ-ㅎ]+$/.test(q);
+    const rows = personal.map(x => ({ x, p: R.people[x.i] })).sort((a, b) => b.p.msgs - a.p.msgs)
+      .filter(({ p }) => { if (!q) return true; const n = p.name.toLowerCase().replace(/\s+/g, ''); return n.includes(q) || (jamo && choOf(n).includes(q)); });
+    const hl = n => { if (!q || jamo) return esc(n); const k = n.toLowerCase().indexOf(q); return k < 0 ? esc(n) : esc(n.slice(0, k)) + '<mark>' + esc(n.slice(k, k + q.length)) + '</mark>' + esc(n.slice(k + q.length)); };
+    document.getElementById('whoOvList').innerHTML = rows.map(({ x, p }) => '<li><button type="button" data-i="' + x.i + '" aria-pressed="' + (x.i === activePick) + '"><span class="who-av" style="background:' + AV[x.i % AV.length] + (x.i % AV.length < 2 ? ';color:#fff' : '') + '">' + esc(Array.from(p.name)[0] || '?') + '</span><span class="who-nm">' + hl(p.name) + '</span><span class="who-mt">메시지 ' + p.msgs.toLocaleString('ko-KR') + '개<br>' + p.days + '일 활동</span></button></li>').join('');
+    document.getElementById('whoNone').hidden = rows.length > 0;
+    document.getElementById('whoQBox').hidden = personal.length < 6;
+  }
+  let whoRequired = false;
+  function openWho(required) {
+    if (!R || !personal.length) return;
+    whoRequired = !!required; qIn.value = ''; renderWhoList();
+    document.getElementById('whoOvX').hidden = whoRequired;
+    document.getElementById('whoStep').textContent = whoRequired ? '시작하기 전에' : '이름 바꾸기';
+    ov.hidden = false; document.documentElement.style.overflow = 'hidden';
+    setTimeout(() => (personal.length >= 6 ? qIn : ov.querySelector('.who-list button'))?.focus({ preventScroll: true }), 30);
+  }
+  function closeWho() { ov.hidden = true; document.documentElement.style.overflow = ''; }
+  function playAwards() { if (awardsPlayed || !awardShow || !awardShow.count) return; awardsPlayed = true; awardShow.open(); }
+  qIn.addEventListener('input', renderWhoList);
+  qIn.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ov.querySelector('.who-list button')?.click(); } });
+  document.getElementById('meOpen').addEventListener('click', () => openWho(false));
   document.getElementById('whoOvX').addEventListener('click', closeWho);
-  ov.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeWho(); });
-  ov.addEventListener('click', ev => { if (ev.target === ov) closeWho(); });
+  ov.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !whoRequired) closeWho(); });
   document.getElementById('whoOvList').addEventListener('click', ev => {
     const button = ev.target.closest('button[data-i]'); if (!button || !R) return;
-    closeWho(); document.getElementById('whoPick').querySelector('button[data-i="' + button.dataset.i + '"]')?.click();
-    document.getElementById('me').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const first = whoRequired; closeWho();
+    document.getElementById('whoPick').querySelector('button[data-i="' + button.dataset.i + '"]')?.click();
+    if (first) playAwards(); else document.getElementById('me').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   document.getElementById('whoPick').addEventListener('click', ev => {
     const button = ev.target.closest('button');
@@ -382,7 +425,7 @@ main.wrap>section{margin-block:24px}
     renderMine(true);
     if (window.ibTrack) ibTrack('pick_me');
   });
-  try { if (await exec()) { await issueAll(); renderAll(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
+  try { if (await exec()) { await issueAll(); renderAll(); if (activePick == null && personal.length) openWho(true); else playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
 })();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
