@@ -437,6 +437,19 @@
         const eig=(M2,not)=>{let e=M2.map((_,i)=>Math.sin(i*1.7+1)),lam=0;for(let it=0;it<120;it++){let nx=M2.map(r=>r.reduce((x,v,j)=>x+v*e[j],0));if(not){const dt=nx.reduce((x,v,i)=>x+v*not[i],0);nx=nx.map((v,i)=>v-dt*not[i]);}const nn=Math.hypot(...nx)||1;lam=nn;e=nx.map(v=>v/nn);}return {e,lam};};
         const e1=eig(B),e2=eig(B,e1.e);
         const pts=PR.map((_,i)=>[e1.e[i]*Math.sqrt(Math.max(0,e1.lam)),e2.e[i]*Math.sqrt(Math.max(0,e2.lam))]);
+        /* 2차원에 누르면 거리가 틀어짐 → 가중 스트레스 최소화로 다듬음(고전 MDS에서 출발).
+           같은 기간의 다른 사람끼리(지도에서 서로 비교하는 거리)는 8배, 같은 사람의 이웃 기간은 3배로 맞춤 */
+        {
+          /* 카드 제목의 두 사람(아래 정렬과 같은 기준)은 같은 기간 거리를 40배로: 제목 · %와 지도가 어긋나지 않게 */
+        const hot=pairs.slice().sort((p,q)=>(q.rise>=5)-(p.rise>=5)||(q.rise>=5?q.rise-p.rise:q.last-p.last))[0],hotSet=new Set(hot?[P.indexOf(hot.a),P.indexOf(hot.b)]:[]);
+        /* 목표 거리는 '같은 사람 수준'(near)을 뺀 만큼: 100%면 지도에서 거의 붙어 보이게 */
+        const D1=PR.map(p=>PR.map(q=>p===q?0:Math.max(0,delta(p,q)-near))),W=PR.map(p=>PR.map(q=>p===q?0:p.b===q.b?(hotSet.has(p.a)&&hotSet.has(q.a)?40:8):p.a===q.a&&Math.abs(p.b-q.b)===1?3:1));
+          const ws=W.map(r=>r.reduce((x,v)=>x+v,0));
+          for(let it=0;it<400;it++){
+            const nx=pts.map((pi,i)=>{let gx=0,gy=0;for(let j=0;j<m2;j++){if(i===j)continue;const dx=pi[0]-pts[j][0],dy=pi[1]-pts[j][1],dd=Math.hypot(dx,dy)||1e-9,k=W[i][j]*(dd-D1[i][j])/dd;gx+=k*dx;gy+=k*dy;}return [pi[0]-.5*gx/ws[i],pi[1]-.5*gy/ws[i]];});
+            for(let i=0;i<m2;i++)pts[i]=nx[i];
+          }
+        }
         /* 크기는 가운데 90%가 칸을 채우게(한두 점이 멀리 튀어도 나머지가 뭉치지 않게), 튄 점은 가장자리에 붙임 */
         const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=q(xs,.05),x1=q(xs,.95),y0=q(ys,.05),y1=q(ys,.95),cx=(x0+x1)/2,cy=(y0+y1)/2;
         const sc=Math.min(230/Math.max(1e-6,x1-x0),140/Math.max(1e-6,y1-y0)),cl=(v,a2,b2)=>Math.max(a2,Math.min(b2,v));
