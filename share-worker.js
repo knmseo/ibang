@@ -1,4 +1,4 @@
-importScripts('share-inbox.js?v=5fe2cd83');
+importScripts('assets/js/parse/share-inbox.js?v=5fe2cd83');
 
 const scope=self.registration.scope;
 const target=new URL('share-target',scope);

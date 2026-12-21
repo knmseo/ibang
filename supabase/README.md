@@ -27,12 +27,12 @@ AdSense Auto ads stay off. The configured manual units are iBang | Stats Card 1,
 Export `select date, uploads from public.ibang_ad_uploads_daily order by date;` as `uploads.csv` from the operator SQL Editor. In AdSense Reports, use the Google billing time zone (America/Los_Angeles) and USD with Day, Ad unit, Impressions, and Estimated earnings. Export the same full dates as `adsense.csv`. The report includes only the three iBang unit IDs or names.
 
 ```sh
-node scripts/ad-revenue-per-upload.js adsense.csv uploads.csv 2026-12-15 2026-12-21
+node tools/ad-revenue-per-upload.js adsense.csv uploads.csv 2026-12-15 2026-12-21
 ```
 
 This gives estimated publisher revenue per started upload and per 1,000 uploads.
 
-Run `node unit-economics.js report.json` with the sums for that period and other variable costs in USD.
+Run `node tools/unit-economics.js report.json` with the sums for that period and other variable costs in USD.
 
 ```json
 {

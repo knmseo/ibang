@@ -18,7 +18,7 @@ PUBLIC = ['index.html', 'how.html', 'inside.html', 'privacy.html', 'terms.html']
 HEAD = '''<!DOCTYPE html>
 <html lang="ko">
 <head>
-<script src="../analytics.js?v=2"></script>
+<script src="../assets/js/core/analytics.js?v=2"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · 이방뭐야</title>
@@ -38,7 +38,7 @@ FOOT = '''
 <aside class="g-more"><h2>다른 가이드</h2><ul>{more}</ul></aside>
 </main>
 <footer class="g-ft"><a href="../index.html">이방뭐야 홈</a><a href="../terms.html">이용약관</a><a href="../privacy.html">개인정보처리방침</a><a href="../privacy.html#cookies">쿠키</a><a href="about.html">만든 사람</a><small>© 2026 악마컴퍼니<span class="ft-ver" data-site-ver></span></small></footer>
-<script src="../back.js?v=1"></script>
+<script src="../assets/js/core/back.js?v=1"></script>
 <script>fetch('../version.json',{{cache:'no-cache'}}).then(r=>r.ok?r.json():null).then(j=>{{if(j&&j.version)document.querySelectorAll('[data-site-ver]').forEach(e=>e.textContent=' v'+j.version)}}).catch(()=>{{}});</script>
 </body>
 </html>

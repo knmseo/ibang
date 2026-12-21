@@ -1,0 +1,29 @@
+.people{display:flex;gap:8px;overflow-x:auto;padding:22px 0 6px}
+.people button{flex:none;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 16px;font-weight:700;border-radius:999px}
+.people button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.people small{font-weight:400;opacity:.7;margin-left:6px}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding:18px 0 32px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
+/* 나는 누구? · 팩 공유 */
+.me{padding-top:8px}
+.me h2,main h2{font-weight:900;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;margin:0}
+.me-sub{margin:4px 0 0;color:var(--sub);font-size:14px}
+.me .people{position:static;margin:0;padding:16px 0 18px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap}
+#repLbl{padding-right:128px}
+@media(max-width:640px){#mine{grid-template-columns:minmax(0,300px)!important;justify-content:center}}
+#mine:empty{display:none}
+.next-me{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 34px}
+.ps-btn.nm-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;background:#FFE45C}
+#me{overflow-x:clip} /* 칭호 카드 색종이가 옆으로 튀어 휴대폰 화면이 가로로 밀리던 것 */
+.me-back{display:inline-flex;min-height:40px;align-items:center;font-weight:800;font-size:14px;color:var(--sub);text-decoration:none}
+body.me-view main>section:not(#me):not(#packShare){display:none!important}
+body.me-view main{display:flex;flex-direction:column}body.me-view #me{order:-1}
+body.me-view #me{margin-top:8px}
+
+body.me-view #pkReplay{display:none!important}
+#mine{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),360px))}
+.pack-share{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 30px}
+.ps-btn{width:min(380px,100%);min-height:60px;background:var(--orange);color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font-weight:900;font-size:19px}
+.ps-btn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #272727}
+.ps-note{margin:0;font-size:13px;color:var(--sub);text-align:center}

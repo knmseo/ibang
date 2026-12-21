@@ -1,0 +1,103 @@
+/* 위젯 레이아웃 (Hans 요청): 모바일은 위젯을 세로로 쌓고, PC는 벤토 격자. 핀 · 테이프 · 기울기 없음 */
+.room#feedHead{display:block;max-width:560px;padding:18px 16px 4px}
+#feedHead h1{margin:0;font:900 clamp(30px,8vw,40px)/1.15 'Noto Sans KR',sans-serif;letter-spacing:-.03em;color:#FFFFFF}
+#feedHead p{margin:6px 0 0;font-size:13px;color:#A8A8A8}#feedHead p b{font-weight:700;font-size:13px;color:#D8D8D8}
+.track{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:14px;max-width:560px;margin:0 auto;padding:16px 16px 10px;box-sizing:border-box}
+.track>.ad{width:100%;margin:0;min-height:100px}
+.card{width:auto!important;height:auto!important;min-height:200px;border-radius:24px!important;border:1.5px solid rgba(255,255,255,.08)!important;box-shadow:none!important;--r:0deg!important}
+.card.dk{border-color:#333!important}
+.card .cf{position:relative!important;inset:auto!important;min-height:200px;box-sizing:border-box;padding:22px 22px 58px!important;border-radius:24px}
+.cf .k{border-bottom:0;padding-bottom:0;margin-right:96px;font-size:15px;font-weight:800;letter-spacing:-.01em}
+.cf .big{margin-top:14px;font-family:'Noto Sans KR',sans-serif;font-weight:800;font-size:clamp(34px,10vw,48px);letter-spacing:-.03em;line-height:1.12}
+.cf .big-duration{font-size:clamp(26px,8vw,38px)}.cf .big-date{font-size:clamp(26px,8vw,38px)}
+.cf .rn-name{font-family:'Noto Sans KR',sans-serif;font-weight:800}
+.cf>p:not(.lead){margin:10px 0 0;font-size:14px;font-weight:500;line-height:1.5;opacity:.85}
+.cf>.big+p{margin-top:12px}
+.save{top:16px!important;right:16px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;color:inherit!important;border:0!important}
+.flip-btn{right:16px!important;bottom:14px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;border:0!important;background:color-mix(in srgb,currentColor 14%,transparent)!important}
+.op-chat{flex:none;max-height:260px}
+.dr-chat{flex:none}
+/* 어두운 패널: 그래프 · 막대는 노랑 */
+.card.dk .op-chat .ibc{--ibc-bg:rgba(255,255,255,.08)}
+.track>.card:not(.sk){translate:0 16px;transition:opacity .35s ease,translate .45s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+.track>.card.in{translate:0 0}
+/* PC: 벤토 격자 (3칸, 빈칸은 뒤 위젯이 채움). 광고도 한 칸씩 */
+@media (min-width:900px){
+  .bar{max-width:1680px;padding-inline:32px;box-sizing:border-box}
+  .room#feedHead{max-width:1680px;padding:26px 32px 6px}
+  .track{max-width:1680px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row dense;gap:16px;padding:18px 24px 10px}
+  .card.w2{grid-column:span 2}
+  .card .cf{height:100%}
+  .cf .big{font-size:clamp(36px,3.6vw,52px)}
+  /* PC에서는 위젯 여섯 개마다 가로 띠 광고 하나. 숨긴 칸은 불러오지 않음 */
+  .track>.ad:not(.ad-pc){display:none!important}
+  /* PC 광고: 격자 한 줄을 가로지르는 띠 (빈 칸은 dense가 위로 채움) */
+  .track>.ad{grid-column:1/-1;min-height:110px;align-self:stretch;display:flex;align-items:center;justify-content:center}
+  .track>.ad.ad-ph{min-height:110px}
+  .go{margin-top:26px}
+}
+/* 넓은 화면: 4칸 */
+@media (min-width:1280px){.track{grid-template-columns:repeat(4,minmax(0,1fr));padding:18px 32px 10px}}
+/* 카드: 카드 색은 테두리로, 바탕과 테두리 사이를 띄움(outline-offset). 테두리가 겹치지 않게 카드 사이를 넓힘 */
+.card[data-kind]{border:0!important;outline:4.5px solid var(--oc);outline-offset:5px}
+.track{gap:32px!important;padding:26px 24px 10px!important}
+/* PC: 조적식 배치. 줄 단위 4px, 카드마다 실제 높이로 몇 줄 차지할지 정함(stats.html 아래 ResizeObserver). 세로 간격은 그 계산에 포함 */
+@media (min-width:900px){.track{column-gap:34px!important;row-gap:0!important;grid-auto-rows:4px;align-items:start!important;padding:28px 34px 10px!important}.track>.card,.track>.ad{align-self:start}.card .cf{height:auto!important}.card.h2{grid-row:auto}}
+.card .ibc-r .ibc-b{background:var(--vz);color:#1C1C1C}
+/* 마우스를 올리면: 살짝 떠오르고 테두리가 바깥으로 벌어지며 또렷해짐 */
+.track>.card[data-kind]:not(.sk){top:0;transition:opacity .6s ease,translate .8s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1),outline-offset .3s cubic-bezier(.2,.8,.2,1),outline-color .3s,box-shadow .3s}
+@media (hover:hover){
+  .track>.card.in:hover{top:-4px;outline-offset:8px;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--vz) 45%,transparent)!important}
+  .card[data-kind]:not([style*="rgba"]):hover{outline-color:color-mix(in srgb,var(--oc) 85%,#fff)}
+  .card[data-kind][style*="rgba"]:hover{outline-color:rgba(244,241,234,.5)}
+}
+/* 상세보기: 오른쪽에서 들어오는 패널 + 바탕을 살짝 어둡게 */
+.dw{position:fixed;inset:0;z-index:60}
+.dw[hidden]{display:none}
+.dw-bg{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .3s ease}
+.dw-p{position:absolute;top:0;right:0;bottom:0;width:min(560px,94vw);box-sizing:border-box;padding:22px 22px 28px;background:#1C1C1C;color:#F4F1EA;border-left:3px solid var(--vz,#4A86FF);box-shadow:-24px 0 48px rgba(0,0,0,.45);transform:translateX(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
+.dw.open .dw-bg{opacity:1}.dw.open .dw-p{transform:none}
+.dw-x{align-self:flex-end;width:40px;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:18px;cursor:pointer}
+.dw-x:hover{background:rgba(255,255,255,.16)}
+.dw-c{display:flex;flex-direction:column;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;margin-top:4px}.dw-c>*{min-width:0;max-width:100%}
+.dw-c .bk{font-family:'JetBrains Mono',monospace;font-size:11px;opacity:.7}
+.dw-c h3{margin:6px 0 0;padding-bottom:12px;border-bottom:2px solid var(--vz,#4A86FF);font-family:'Noto Sans KR',sans-serif;font-weight:800;font-size:24px;line-height:1.25;word-break:keep-all}
+.dw-c .rows{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.dw-c .row{display:flex;align-items:baseline;gap:6px;font-size:13.5px}
+.dw-c .row span{min-width:0}
+.dw-c .row i{flex:1;min-width:12px;border-bottom:1.5px dotted currentColor;opacity:.35}
+.dw-c .row b{font-weight:800;font-size:15px;text-align:right;max-width:60%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.dw-c .how{margin-top:18px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.06);font-size:13.5px;font-weight:500;line-height:1.6}
+.dw-c .how strong{display:block;font-size:14px;font-weight:800;margin-bottom:4px;color:var(--vz,#4A86FF)}
+.flip-btn::after{content:' →'!important}
+@media (prefers-reduced-motion:reduce){.dw-bg,.dw-p,.track>.card[data-kind]:not(.sk){transition:none}}
+.card[data-kind]{cursor:pointer}.card[data-kind] .op-chat{cursor:pointer}
+/* 색 테두리 카드(.cc): 고른 강조 색을 제목 · 큰 숫자 · 버튼 · 목록 번호 · 구분선 · 대화 상자 테두리에도 */
+.card.cc .cf .k{color:var(--vz)}
+.card.cc .cf .big{color:var(--vz)}
+.card.cc .save,.card.cc .flip-btn{background:color-mix(in srgb,var(--vz) 16%,transparent)!important;color:var(--vz)!important}
+.card.cc .save:hover,.card.cc .flip-btn:hover{background:color-mix(in srgb,var(--vz) 28%,transparent)!important}
+.card.cc .rec li::before,.card.cc .rec em{color:var(--vz)}
+.card.cc .rec li{border-bottom-color:color-mix(in srgb,var(--vz) 40%,transparent)}
+.card.cc .op-chat .ibc{border-color:color-mix(in srgb,var(--vz) 55%,transparent)}
+.card.cc .vz-cap span:last-child,.card.cc .smt{color:var(--vz)}
+.dw-sec{margin-top:22px}
+.mth-l{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.mth-l li{position:relative;display:flex;align-items:stretch;background:#141414;border:2px solid #2C2C2C;border-radius:14px;overflow:hidden}
+.mth-l li+li::before{content:'';position:absolute;left:19px;top:-12px;width:2px;height:10px;background:#4A4A4A}
+.mth-n{flex:none;width:40px;display:grid;place-items:center;font-family:'Unbounded','JetBrains Mono',monospace;font-weight:800;font-size:13px;color:#141414}
+.mth-1 .mth-n{background:#004BFA;color:#fff}.mth-2 .mth-n{background:#F86227}.mth-3 .mth-n{background:#FFE45C}
+.mth-l p{margin:0;padding:8px 12px;font-size:13px;font-weight:600;line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
+/* 휴대폰: 오른쪽 전체 높이 패널 대신 내용만큼만 올라오는 아래 시트 */
+@media(max-width:640px){
+ .dw-p{top:auto;left:0;right:0;width:100%;height:auto;max-height:88dvh;padding:14px 18px calc(22px + env(safe-area-inset-bottom));border-left:0;border-top:3px solid var(--vz,#4A86FF);border-radius:22px 22px 0 0;box-shadow:0 -20px 40px rgba(0,0,0,.45);transform:translateY(100%)}
+ .dw-c{flex:0 1 auto}
+ .dw-x{width:36px;height:36px}
+}
+.dw-sec h4{margin:0 0 4px;font-size:12px;font-weight:800;letter-spacing:.02em;opacity:.65}
+.dw-note{margin:8px 0 0;font-size:11.5px;line-height:1.5;opacity:.6}
+.dw-sms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 16px}
+.dw-sm{padding:10px 12px 6px;border-radius:12px;background:rgba(255,255,255,.04)}
+.dw-sm .vz{margin-top:4px}
+.dw-smh{display:flex;justify-content:space-between;gap:8px;font-size:12px}.dw-smh b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dw-smh em{font-style:normal;font-weight:700;opacity:.7;white-space:nowrap}
+.dw-c .rows{margin-top:8px}

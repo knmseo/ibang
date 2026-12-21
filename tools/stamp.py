@@ -29,6 +29,9 @@ def stamp(check=False):
         for src in sources():
             text = open(src, encoding='utf-8', newline='').read()
             base = os.path.dirname(src)
+            # 페이지에서 떼어 낸 스크립트(assets/js/pages)의 주소는 페이지 기준 = 사이트 맨 위
+            if os.path.relpath(src, ROOT).startswith(os.path.join('assets', 'js', 'pages')):
+                base = ROOT
 
             def fix(m):
                 target = os.path.normpath(os.path.join(base, m.group('path')))

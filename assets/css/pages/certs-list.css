@@ -1,0 +1,28 @@
+.it{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:10px}
+.it .h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.it .t{font-weight:900;font-size:17px}
+.it .m{font-size:13px;color:var(--sub);margin-top:4px}
+.it .r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.it button{background:var(--orange);color:#272727;border:2px solid #272727;font-weight:900;padding:0 14px;min-height:40px;font-size:14px}
+.it details{margin-top:8px;font-size:13px}.it summary{cursor:pointer;color:var(--sub);min-height:32px}
+/* Uniform 340px ticket width; 374px outer cell includes padding and border. */
+.shared{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,374px),374px));gap:34px 14px;justify-content:start;align-items:start}
+/* Personal certificates stay in one row; only this region scrolls horizontally. */
+#rep{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:374px;justify-content:start;align-items:start;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+#rep>.it{scroll-snap-align:start;min-width:0}
+/* 한 팩으로 받은 뒤 펼친 화면: 여러 줄로 */
+#rep.all{grid-auto-flow:row!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))!important;overflow:visible!important}
+@media (hover:none),(max-width:640px){#rep.all{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+#rep:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+@media(max-width:410px){#rep{grid-auto-columns:min(374px,100%)}}
+/* 모바일: 인증서 카드는 작게(누르면 3D 보기), 버튼은 3D 보기 안에서 */
+@media (hover:none),(max-width:640px){
+  #rep{grid-auto-columns:44vw!important;gap:12px;padding:14px 16px 18px;margin:-14px -16px -6px}
+  .shared:not(#rep){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px 12px}
+  .it:has(.tk-tap) .r{display:none}
+}
+/* 기울어진 티켓이 스크롤 영역 끝에서 잘리지 않도록 여유 공간 */
+#rep{padding:26px 16px 34px;margin:-26px -16px -22px;scroll-padding-inline:16px}
+/* 인증서 3장은 항상 한 줄에 나란히: 640px 이상은 3칸으로 나누고 티켓이 칸에 맞게 줄어듦, 그보다 좁으면 옆으로 넘김 */
+@media(min-width:640px){#rep{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;overflow:visible;padding:0;margin:0}#rep>.it{align-items:stretch}#rep .tk3d{max-width:none}}
+.shared>.it{box-sizing:border-box;width:100%;min-width:0;margin-bottom:0}
