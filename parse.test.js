@@ -30,6 +30,14 @@ console.log('empty-card and R103 fixtures passed');
 const ctx= {window:{}};require('vm').runInNewContext(require('fs').readFileSync(__dirname+'/data.js','utf8'),ctx);
 const ledger={serials:{},counter:0},original=E.gen(E.ROOMS.duo),result=E.runRecap(original,ctx.window.TD,ledger),snap=E.snapshot(result,E.statsCards(original));
 assert.equal(snap.result.chat.msgs.length,2);assert.equal(Object.hasOwn(snap.result.chat.msgs[0],'text'),false);assert.equal(Object.hasOwn(snap.result.c,'M'),false);assert.equal(typeof snap.result.battle.rounds[0].showA,'string');
+{ /* 파서가 따로 기억한 첫 메시지(이름만, 번호 없음)가 목록의 같은 메시지와 두 번 나오지 않음 */
+  const chat=E.gen(E.ROOMS.duo),f=chat.msgs.find(m=>m.type==='text');chat.room.firstMessage={t:f.t,name:chat.people[f.a],type:'text',text:f.text};
+  const ms=E.statsCards(chat).find(c=>c.kind==='opening').messages,keys=ms.map(m=>m.who+m.at+m.text);
+  assert.equal(new Set(keys).size,keys.length);
+  /* 말투 지도 · 3D 좌표는 저장해 두어 다시 열어도 보임 */
+  const sm=E.snapshot(E.runRecap(chat,ctx.window.TD,{serials:{},counter:0}),E.statsCards(chat)).cards.find(c=>c.kind==='styleMatch');
+  if(sm)assert.ok(sm.map&&sm.map.people.some(p=>p.pts3&&p.pts3.some(Boolean)));
+}
 console.log('raw-free snapshot fixtures passed');
 
 const adaptiveMsgs=[];

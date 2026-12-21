@@ -732,7 +732,8 @@
     const msgs=chat.msgs,P=chat.people,label={photo:'사진',emoticon:'이모티콘',video:'동영상',file:'파일',media:'미디어'};
     const clock=t=>{const m=((t%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
     /* 파서가 따로 기억한 첫 메시지(room.firstMessage)는 목록의 같은 메시지와 다른 객체일 수 있음 → 같은 시각 · 사람 · 내용이면 한 번만 */
-    const key=m=>m.t+'|'+m.a+'|'+m.type+'|'+String(m.text??'').trim();
+    /* 파서의 첫 메시지는 사람 번호(a) 없이 이름(name)만, 글은 180자까지 → 이름 · 앞 180자로 비교 */
+    const key=m=>m.t+'|'+(m.name||P[m.a]||'')+'|'+m.type+'|'+Array.from(String(m.text??'').trim()).slice(0,180).join('');
     let start=msgs.indexOf(firstMessage);if(start<0){const k=key(firstMessage);start=msgs.findIndex(m=>key(m)===k);}
     const rows=start>=0?msgs.slice(start):[firstMessage,...msgs.filter(m=>m.t>=firstMessage.t)];
     const out=[],seen=new Set();
@@ -931,13 +932,13 @@
     const {chat,c,fp,people,battle,evals,isDuo,deferred,recap}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
-      version:SNAPSHOT_VERSION,cards:cards.filter(c=>c.kind!=='memes'&&c.kind!=='callNames'&&c.kind!=='quote').map(({excerpt,word,words,lines,map,domain,messages,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
+      version:SNAPSHOT_VERSION,cards:cards.filter(c=>c.kind!=='memes'&&c.kind!=='callNames'&&c.kind!=='quote').map(({excerpt,word,words,lines,domain,messages,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
       c:{room:{total:c.room.total}},fp,people,battle:cleanBattle,evals,isDuo,deferred,recap}
     }));
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=56;
+  const SNAPSHOT_VERSION=57;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
