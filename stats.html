@@ -222,6 +222,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .dw-c .how strong{display:block;font-size:14px;font-weight:800;margin-bottom:4px;color:var(--vz,#4A86FF)}
 .flip-btn::after{content:' →'!important}
 @media (prefers-reduced-motion:reduce){.dw-bg,.dw-p,.track>.card[data-kind]:not(.sk){transition:none}}
+.card[data-kind]{cursor:pointer}.card[data-kind] .op-chat{cursor:pointer}
 </style>
 <style>
 /* 새 통계 (단골 단어 · 답장 속도 · 대화량 순위 · 웃긴 대화 · 히트맵) */
@@ -570,7 +571,9 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   function closeDetail(){if(dw.hidden)return;dw.classList.remove('open');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:380);}
   dw.addEventListener('click',function(e){if(e.target.closest('[data-close]'))closeDetail();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!dw.hidden)closeDetail();});
-  track.addEventListener('click',function(e){var fb=e.target.closest('[data-flip]');if(fb){openDetail(fb.closest('.card'),fb);return;}var sv=e.target.closest('.save');if(!sv)return;var card=e.target.closest('.card');
+  track.addEventListener('click',function(e){var fb=e.target.closest('[data-flip]');if(fb){openDetail(fb.closest('.card'),fb);return;}var sv=e.target.closest('.save');
+    /* 카드 아무 곳이나 누르면 상세보기(버튼 · 링크 · 입력, 글자를 끌어 고른 경우는 빼고) */
+    if(!sv){var cd=e.target.closest('.card[data-kind]');if(cd&&!e.target.closest('button,a,input,select,textarea,label,summary')&&!(getSelection&&String(getSelection()).length)){var b2=cd.querySelector('[data-flip]');if(b2)openDetail(cd,b2);}return;}var card=e.target.closest('.card');
     // 사진 저장: 카드 앞면을 PNG로 (capture.js). 기울기·뒷면은 빼고 저장
     sv.disabled=true;var t0=sv.textContent;sv.textContent='저장 중…';
     IB.snap(card,{width:340,pad:30,bg:'#141414',filename:'ibangmwoya-stat-'+(+card.dataset.i+1),title:'이방뭐야 통계'}).then(function(r){if(r==='saved')IB.toast('사진을 저장했어요');}).catch(function(){IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.');}).then(function(){sv.disabled=false;sv.textContent=t0;});
