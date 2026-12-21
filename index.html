@@ -233,6 +233,57 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 }
 @media(max-width:600px) and (max-height:620px){.vow{display:none}.up-safe{margin-bottom:4px}}  /* 작은 휴대폰(SE 등) */
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
+/* 업로드 창 단순화 (Hans 12-21): 티켓 모양 · 펀칭 · 점선 · 번호 원 없이 흰 카드 하나 */
+dialog#pick{filter:drop-shadow(0 18px 40px rgba(0,0,0,.28))}
+.up{--bw:0px;padding:24px 24px 18px;background:#fff;border-radius:24px;-webkit-mask-image:none;mask-image:none}
+.up::before{display:none}
+.up>.up-step,.up>.up-go,.up>.up-sample{margin-inline:0;padding-inline:0;border-top:0}
+.up-hd h2{font-size:24px}
+.up-x{width:40px;height:40px;border:0;background:#F2F2F0}
+.up-x:hover{background:#E6E6E3;transform:none}
+.up-safe{margin:12px 0 6px;padding:11px 14px;background:#EEF3FF;color:#1A1A1A}
+.up-safe b{color:#004BFA;font-size:14.5px}.up-safe span>span{color:#3D4257;opacity:1;font-size:12.5px}
+.up-safe .safe-i{background:#004BFA;color:#fff}
+.up-safe:hover{background:#E3EBFF}
+.up-step{display:block;padding-top:16px;padding-bottom:0}
+.up-b h3{margin:0 0 10px;font-size:14px;font-weight:800;color:#5E5A52;letter-spacing:0}
+.apps{gap:6px}
+.app{--bc:transparent;--fill:#F4F4F2;padding:10px 4px 8px;background:#F4F4F2;border:2px solid transparent;border-radius:14px;gap:6px;min-height:0;-webkit-mask:none;mask:none}
+.app::before{display:none}
+.app .ai{width:30px;height:30px;margin:0}
+.app-l{height:auto;border-top:0;font-size:12px}
+.app:hover{transform:none;border-color:#D6D6D2}
+.app[aria-checked=true]{transform:none;background:#fff;border-color:#1A1A1A}
+.app[aria-checked=true] .ai{transform:none}
+.app:focus-visible{border-color:#004BFA}
+.up-how{border:1.5px solid #ECECEA;margin-top:10px}
+.os{background:#F4F4F2}
+.drop{min-height:128px;border:2px dashed #CFCFCB;border-radius:16px;background:#FAFAF9}
+.drop:hover{border-color:#004BFA;background:#F5F8FF}
+.drop.over{background:#EEF3FF;border-color:#004BFA;transform:none}
+.drop svg{width:48px;height:48px;padding:11px}
+.files li{background:#F4F4F2;color:#1A1A1A}
+.threads{border:1.5px solid #ECECEA;box-shadow:none}
+.threads li>button{background:#F7F7F5;border-color:#ECECEA}
+.threads li>button:hover{background:#EEF3FF;border-color:#004BFA}
+.th-search{border:1.5px solid #D6D6D2;background:#fff}
+.up-go{padding-top:18px}
+.go-btn{min-height:56px;background:#004BFA;color:#fff;border:0;border-radius:14px;box-shadow:none;font-size:18px}
+.go-btn:not(:disabled):hover{transform:none;box-shadow:none;background:#003FD6}
+.go-btn:not(:disabled):active{transform:scale(.99);box-shadow:none}
+.go-btn:disabled{background:#EDEDEB;color:#A3A39E;border:0}
+.up-sample{margin-top:16px;padding-top:0;gap:8px}
+.up-sample a{padding:12px 40px 12px 14px;background:#F4F4F2;border-radius:12px;-webkit-mask:none;mask:none}
+.up-sample a::before{display:none}
+.up-sample a i{right:12px;top:0;bottom:0;width:auto;border-left:0}
+.up-sample a:hover,.up-sample a:focus-visible{background:#EEF3FF}
+@media(max-width:600px){
+  .up{padding:18px 16px 12px}
+  .up-step{padding-top:12px}
+  .app{padding:8px 2px 6px}.app .ai{width:26px;height:26px}.app-l{height:auto;font-size:11px}
+  .drop{min-height:0;border-radius:14px}
+  .go-btn{min-height:52px;font-size:17px}
+}
 </style>
 <script src="i18n-content.js?v=20261220-nl1"></script>
 <script src="i18n.js?v=20261221-all1"></script>
@@ -268,15 +319,10 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
   <div class="up">
     <header class="up-hd"><h2 id="pickT">내 대화 올리기</h2><button class="up-x" type="button" id="pickClose" aria-label="닫기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></header>
     <a class="up-safe" href="inside.html"><span class="safe-i"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4.5 5.4v5.8c0 4.7 3.1 8.9 7.5 10.3 4.4-1.4 7.5-5.6 7.5-10.3V5.4L12 2.5z" fill="currentColor"/><rect x="8.6" y="11" width="6.8" height="5.4" rx="1.2" fill="#FFE45C"/><path d="M10 11V9.6a2 2 0 0 1 4 0V11" fill="none" stroke="#FFE45C" stroke-width="1.6"/></svg></span><span><b>대화 내용은 기기 밖으로 나가지 않습니다</b><span data-nn="on">자체 개발한 인공신경망이 폰 안에서 15초 안에 판단합니다.</span><span data-nn="off" hidden>분석은 처음부터 끝까지 폰 안에서 끝납니다.</span></span><span class="safe-go" aria-hidden="true">→</span></a>
-      <ul class="vow">
-        <li><b>외부 AI를 쓰지 않습니다.</b> ChatGPT 같은 서비스에 대화를 보내지 않습니다.</li>
-        <li><b>엔진은 직접 만들었습니다.</b> 발급 엔진과 인공신경망 모두 처음부터 저희가 개발했습니다.</li>
-        <li><b>저희도 볼 수 없습니다.</b> 대화 원문은 어떤 서버에도 저장되지 않습니다.</li>
-      </ul>
 
     <!-- 1. 앱 고르기 (값은 숨긴 #uploadFormat에 그대로 들어감) -->
-    <section class="up-step"><div class="up-n">1</div><div class="up-b">
-      <h3>어떤 앱 대화예요?</h3>
+    <section class="up-step"><div class="up-b">
+      <h3>어떤 앱이에요?</h3>
       <div class="apps" role="radiogroup" aria-label="앱 선택">
         <button type="button" role="radio" aria-checked="true" data-app="auto" class="app"><span class="ai"><img src="icons/apps/auto.svg" alt="" width="40" height="40" draggable="false"></span><span class="app-l">자동</span></button>
         <button type="button" role="radio" aria-checked="false" data-app="kakao" class="app"><span class="ai"><img src="icons/apps/kakaotalk.svg" alt="" width="40" height="40" draggable="false"></span><span class="app-l">카카오톡</span></button>
@@ -293,8 +339,8 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
     </div></section>
 
     <!-- 2. 파일 -->
-    <section class="up-step"><div class="up-n">2</div><div class="up-b">
-      <h3>파일 넣기</h3>
+    <section class="up-step"><div class="up-b">
+      <h3>대화 파일</h3>
       <label class="drop" id="drop" for="uploadFiles">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V11M15 20l9-9 9 9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 30v6a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
         <b>여기에 끌어 놓거나 눌러서 고르기</b>
