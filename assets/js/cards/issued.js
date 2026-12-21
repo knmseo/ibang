@@ -1,5 +1,6 @@
 /* 발급된 인증서 한 장을 그림. 통계 페이지 끝의 '최고의 순간'과 인증서 페이지의 칭호가 같이 씀.
-   x = 발급된 카드(main이 있으면 장면 카드), ctx = { R: 분석 결과, quotes · citations: 기기 안에만 있는 인용과 수여 사유, person: 이 카드의 사람 {i} } */
+   x = 발급된 카드(main이 있으면 장면 카드), ctx = { R: 분석 결과, quotes · citations: 기기 안에만 있는 인용과 수여 사유, person: 이 카드의 사람 {i},
+   plain: 카드 앞면엔 제목과 이름만(칭호, Hans 12-22 — 횟수 · 인용 줄 없음. 숫자는 크게 볼 때 정보판에) } */
 (function () {
   'use strict';
   var IB = window.IB = window.IB || {};
@@ -16,7 +17,7 @@
     const why = citations?.[quoteKey]; if (Array.isArray(why)) { detail.report = why.filter(r => r.h !== '이름'); const own = why.find(r => r.h === '이름'); if (own) detail.privateTitle = own.t; } else if (why) detail.privateCopy = why;
     if (m?.s.sceneType) { detail.sceneType = m.s.sceneType; detail.steps = m.s.steps; if (m.s.viz) detail.viz = m.s.viz; if (m.s.fact) detail.fact = m.s.fact; if (m.s.carry) detail.carry = m.s.carry; }
     const room = R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
-    return '<div class="it" data-ib-box>' + IB.ticket({ look: x.look, type: doc.type, issuer: doc.issuer, title: doc.title, name, room, rid, copy: doc.copy, sub: m?.s.sub || x.sub || '', carry: m?.s.carry || '', detail, shareCopy: m?.s.shareCopy,
+    return '<div class="it" data-ib-box>' + IB.ticket({ look: x.look, type: doc.type, issuer: doc.issuer, title: doc.title, name, room, rid, copy: doc.copy, sub: ctx.plain ? '' : m?.s.sub || x.sub || '', carry: m?.s.carry || '', detail, shareCopy: m?.s.shareCopy, ...(ctx.plain ? { line: '' } : {}),
       titleFirst: true, stats: (doc.stats || []).map(s => [s[0], fmt(s[1])]) }) +
       '<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
   };

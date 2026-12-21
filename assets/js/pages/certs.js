@@ -29,7 +29,7 @@
     activePerson = null;
     return true;
   }
-  const inlineTicket = (x, name) => IB.issuedTicket(x, name, { R, quotes: privateQuotes, citations: privateCitations, person: activePerson });
+  const inlineTicket = (x, name, plain) => IB.issuedTicket(x, name, { R, quotes: privateQuotes, citations: privateCitations, person: activePerson, plain });
   function renderTop() {
     const B = document.getElementById('battle');
     if (R.battle) {
@@ -56,7 +56,7 @@
     personal = R.people.map((p, i) => titleCards[i] ? { i, name: p.name, card: titleCards[i], person: personFor(i) } : null).filter(Boolean);
   }
   const personFor = i => issuedAll.find(p => p.i === i) || null;
-  function ticketFor(x, name, person) { activePerson = person; const h = inlineTicket(x, name); activePerson = null; return h; }
+  function ticketFor(x, name, person, plain) { activePerson = person; const h = inlineTicket(x, name, plain); activePerson = null; return h; }
   function renderPerson() {
     for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
     /* 1. 시상식: 카드가 아니라 한 장씩 전체 화면(award-show.js). 처음 한 번 자동으로, 아래에서 다시 보기 */
@@ -78,8 +78,29 @@
   /* 우리 방 칭호: 모든 사람의 칭호를 메시지 많은 순으로 (이름 고르기 없음, Hans 12-21) */
   function renderMine() {
     const list = personal.slice().sort((a, b) => (R.people[b.i].msgs || 0) - (R.people[a.i].msgs || 0));
-    document.getElementById('mine').innerHTML = list.map(x => ticketFor(x.card, x.name, x.person)).join('');
+    /* 사람마다 덮개를 눌러 한 장씩 열기 (Hans 12-22). 카드 앞면은 칭호와 이름만 */
+    document.getElementById('mine').innerHTML = list.map((x, k) =>
+      '<div class="rv" style="--k:' + k + '"><button type="button" class="rv-cover" aria-label="' + esc(x.name) + '의 칭호 열기">' +
+      '<span class="rv-k">2026 칭호</span><b class="rv-n">' + esc(x.name) + '</b><span class="rv-hint">눌러서 열기</span></button>' +
+      '<div class="rv-card">' + ticketFor(x.card, x.name, x.person, true) + '</div></div>').join('');
+    document.getElementById('revealAll').hidden = list.length < 2;
   }
+  function reveal(rv) {
+    if (!rv || rv.classList.contains('open')) return;
+    rv.classList.add('open');
+    rv.querySelector('.rv-cover').setAttribute('aria-hidden', 'true');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      /* 색종이: 카드 가운데에서 사방으로 */
+      const box = document.createElement('i'); box.className = 'rv-burst'; box.setAttribute('aria-hidden', 'true');
+      for (let j = 0; j < 18; j++) { const p = document.createElement('i'), a = j / 18 * Math.PI * 2 + Math.random() * .3, d = 90 + Math.random() * 90; p.style.cssText = '--x:' + Math.round(Math.cos(a) * d) + 'px;--y:' + Math.round(Math.sin(a) * d) + 'px;--h:' + (j * 47 % 360) + ';--r:' + Math.round(Math.random() * 360) + 'deg'; box.appendChild(p); }
+      rv.appendChild(box); setTimeout(() => box.remove(), 1200);
+    }
+    document.getElementById('revealAll').hidden = !document.querySelector('#mine .rv:not(.open)');
+  }
+  document.getElementById('mine').addEventListener('click', ev => { const c = ev.target.closest('.rv-cover'); if (c) reveal(c.closest('.rv')); });
+  document.getElementById('revealAll').addEventListener('click', () => {
+    [...document.querySelectorAll('#mine .rv:not(.open)')].forEach((rv, k) => setTimeout(() => reveal(rv), k * 220));
+  });
   let awardsPlayed = false, awardShow = null;
   /* 팩 전체 링크: 방 이름 + 최고의 순간 + 모든 사람의 인증서 (같은 카드는 한 번) */
   IB.packLinkFor = function () {
@@ -91,7 +112,7 @@
     };
     for (const it of moments) add(it.x, it.name, personFor(it.i));
     /* 개인 인증서는 따로: 링크를 받은 사람이 자기 이름을 골라야 보임 */
-    const mine = personal.map(x => { const host = document.createElement('div'); host.innerHTML = ticketFor(x.card, x.name, x.person); const t = host.querySelector('.tk3d'); return t && IB._t[t.dataset.tid]; }).filter(Boolean);
+    const mine = personal.map(x => { const host = document.createElement('div'); host.innerHTML = ticketFor(x.card, x.name, x.person, true); const t = host.querySelector('.tk3d'); return t && IB._t[t.dataset.tid]; }).filter(Boolean);
     return IB.packLink(cards, roomCert ? roomCert.title : '', mine);
   };
   document.getElementById('packLink').addEventListener('click', ev => {

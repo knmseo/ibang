@@ -27,3 +27,26 @@ body.me-view #pkReplay{display:none!important}
 .ps-btn{width:min(380px,100%);min-height:60px;background:var(--orange);color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font-weight:900;font-size:19px}
 .ps-btn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #272727}
 .ps-note{margin:0;font-size:13px;color:var(--sub);text-align:center}
+/* 사람별 칭호 열기 (Hans 12-22): 이름이 적힌 덮개를 누르면 덮개가 날아가고 카드가 튀어나옴 */
+.rv-all{margin:14px 0 4px;min-height:40px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:800 14px 'Noto Sans KR',sans-serif;cursor:pointer}
+#mine .rv{position:relative;display:grid;min-width:0}
+#mine .rv>.rv-card,#mine .rv>.rv-cover{grid-area:1/1}
+.rv-card{opacity:0;transform:scale(.86) translateY(14px);filter:blur(6px);pointer-events:none}
+.rv.open .rv-card{opacity:1;transform:none;filter:none;pointer-events:auto;transition:opacity .45s .18s,transform .7s .18s cubic-bezier(.2,1.4,.4,1),filter .45s .18s}
+.rv-cover{position:relative;z-index:2;width:100%;max-width:360px;justify-self:center;border:0;border-radius:18px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;background:radial-gradient(120% 80% at 30% 20%,#3a3a3a,#141414 60%,#0a0a0a);box-shadow:0 18px 40px rgba(0,0,0,.22),inset 0 0 0 1.5px rgba(255,255,255,.12);overflow:hidden;transition:transform .2s;animation:rvIn .5s calc(var(--k,0)*.08s) both}
+.rv-cover::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);transform:translateX(-100%);animation:rvSheen 2.8s ease-in-out infinite}
+.rv:not(.open) .rv-card .r{display:none} /* 덮개가 카드 크기와 같게: 버튼은 연 뒤에 */
+.rv-cover:hover{transform:translateY(-3px) rotate(-1deg)}
+.rv-cover:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.rv-k{position:relative;font:800 12px 'JetBrains Mono',monospace;letter-spacing:.2em;opacity:.7}
+.rv-n{position:relative;padding:0 16px;font:900 clamp(30px,6vw,40px)/1.1 'Noto Sans KR',sans-serif;letter-spacing:-.03em;text-align:center;overflow-wrap:anywhere}
+.rv-hint{position:relative;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);font:700 13px 'Noto Sans KR',sans-serif;animation:rvPulse 1.6s ease-in-out infinite}
+.rv.open .rv-cover{pointer-events:none;animation:rvOut .55s cubic-bezier(.5,0,.75,0) forwards}
+.rv-burst{position:absolute;left:50%;top:40%;z-index:3;width:0;height:0;pointer-events:none}
+.rv-burst i{position:absolute;width:8px;height:14px;border-radius:2px;background:hsl(var(--h) 90% 60%);animation:rvBurst 1.1s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes rvIn{from{opacity:0;transform:translateY(16px)}}
+@keyframes rvOut{30%{transform:scale(1.04) rotate(-2deg)}100%{transform:scale(1.25) rotate(4deg);opacity:0;filter:blur(8px)}}
+@keyframes rvSheen{60%,100%{transform:translateX(100%)}}
+@keyframes rvPulse{50%{transform:scale(1.06);opacity:.8}}
+@keyframes rvBurst{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 60px)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion:reduce){.rv.open .rv-card{transition:opacity .2s}.rv.open .rv-cover{animation:none;opacity:0}.rv-cover,.rv-cover::before,.rv-hint{animation:none}}

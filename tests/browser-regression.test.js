@@ -174,6 +174,9 @@ async function verify(browser,base,width,archive){
   await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
   assert.equal(await page.locator('#rep').count(),0);
+  /* 사람마다 덮개로 연 칭호 카드: 앞면은 칭호와 이름만 (횟수 · 인용 줄 없음) */
+  assert.equal(await page.locator('#mine .rv.open').count(),3);
+  assert.equal(await page.locator('#mine .tc-sub, #mine .tc-quote').count(),0);
   assert.equal(await page.locator('#awShow').isVisible(),false);
   await page.reload();await skipAw(page); /* 시상식은 열 때마다 먼저 */
   await page.locator('#mine [data-ib-box]').first().waitFor();
@@ -297,7 +300,9 @@ async function skipAw(page){
  /* 시상식(전체 화면)이 처음에 자동으로 뜸: 검사에서는 건너뜀 */
  await page.waitForFunction(()=>document.querySelector('#rep [data-ib-box]')||document.querySelector('#mine [data-ib-box]')||document.querySelector('#awShow')&&!document.querySelector('#awShow').hidden);
  await page.locator('#awShow').waitFor({state:'visible',timeout:1500}).catch(()=>{});
- if(await page.locator('#awShow').isVisible())await page.locator('#awSkip').click();}
+ if(await page.locator('#awShow').isVisible())await page.locator('#awSkip').click();
+ /* 사람별 칭호는 덮개를 눌러 열기(12-22): 검사에서는 모두 열고 애니메이션이 끝날 때까지 */
+ if(await page.locator('#revealAll').isVisible().catch(()=>false)){await page.locator('#revealAll').click();await page.waitForFunction(()=>!document.querySelector('#mine .rv:not(.open)'));await page.waitForTimeout(1600);}}
 async function verifyScenePack(browser,base,width){
  const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'allow',reducedMotion:'reduce'});
  const calls=[];

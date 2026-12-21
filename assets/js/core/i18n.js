@@ -123,6 +123,7 @@
     // 통계
     '다음 →': ['Next →', '次へ →'], '우리 방 칭호': ['Our titles', 'みんなの称号'], '2026년 우리 방의 이름은': ["This year, our chat is called", '2026年、私たちのトークの名前は'], '우리 방 통계 보기 →': ['See our chat stats →', 'トークの統計を見る →'],
     '통계적으로 뽑은 2026 최고의 순간': ['2026 best moments, picked by the numbers', '統計で選んだ2026年のベストモーメント'],
+    '모두 열기': ['Open all', 'すべて開く'], '눌러서 열기': ['Tap to open', 'タップして開く'], '2026 칭호': ['2026 title', '2026 称号'], '한 사람씩 눌러서 칭호를 열어 보세요 (메시지 많은 순)': ['Tap each person to reveal their title (most messages first)', '一人ずつタップして称号を開いてください（メッセージが多い順）'],
     '나는 누구?': ['Who am I?', '私は誰?'], '팩 전체 링크 공유': ['Share the whole pack', 'パック全体を共有'], '대화가 길수록 더 좋은 순간이 나와요': ['Longer chats give better moments', 'トークが長いほど良い瞬間が出ます'],
     '이 방의 실제 대화에서 찾은 장면이에요': ['Real scenes found in this chat', 'このトークの実際の会話から見つけた場面です'], '다음 · 시상식 →': ['Next · Awards →', '次へ · 授賞式 →'],
     '최고의 순간과 모든 사람의 칭호가 링크 하나에 담겨요': ['The best moments and everyone\'s titles in one link', '最高の瞬間とみんなの称号をひとつのリンクに'],
