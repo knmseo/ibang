@@ -281,7 +281,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="engine.js?v=20261221-mm1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
-<link rel="stylesheet" href="statviz.css?v=20261221-ol1">
+<link rel="stylesheet" href="statviz.css?v=20261221-nb1">
 <script src="statviz.js?v=20261221-ln1"></script>
 <script src="capture.js?v=20261220-me1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
@@ -421,15 +421,15 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   document.getElementById('roomName').textContent=room.name;
   // TODO(design): individual kind-specific visual treatments. Existing card shell/palette retained.
   /* 위젯 색: 색 패널과 어두운 패널을 섞음 (어두운 패널의 그래프는 노랑) */
-  var COL=['#EE66A6','#1C1C1C','#1C1C1C','#E8693A','#1C1C1C','#FFE45C','#B8C4FF','#1C1C1C','#004BFA','#1C1C1C','#FFEEDB','#1C1C1C'];
+  var COL=['#EE66A6','#1C1C1C','#1C1C1C','#E8693A','#1C1C1C','#FFE45C','#B8C4FF','#1C1C1C','#5CD6A0','#1C1C1C','#FFEEDB','#1C1C1C']; /* 이방뭐야 파랑은 카드 색에서 뺌(강조가 겹쳐 보여서) → 민트 */
   var INK=['#272727','#F4F1EA','#F4F1EA','#272727','#F4F1EA','#272727','#272727','#F4F1EA','#FFFFFF','#F4F1EA','#272727','#F4F1EA'];
   /* PC 벤토: 넓은 것(2칸) · 긴 것(2줄) */
   var SIZE={opening:'h2',peakPeriod:'w2',hours:'w2',records:'h2',continuous:'w2',settlement:'w2',memes:'w2',mood:'w2',styleMatch:'w2',initiative:'w2'};
   var cards=[];
   function card(n,inner,kind){
     /* 카드는 모두 어두운 바탕 · 카드 색은 테두리(바탕과 사이를 띄운 선). 검정 칸 카드는 옅은 미색 테두리 */
-    /* 색 테두리 카드는 그 색이 강조 색(--vz). 파랑은 어두운 바탕에서 보이게 한 단계 밝게(테두리도 같은 색). 회색 테두리 카드는 기본 파랑 */
-    var i=n%COL.length,dark=true,base=COL[i]==='#004BFA'?'#4A86FF':COL[i],grey=COL[i]==='#1C1C1C',oc=grey?'rgba(244,241,234,.26)':base,hl=grey?'#4A86FF':base;
+    /* 색 테두리 카드는 그 색이 강조 색(--vz). 회색 테두리 카드는 글자색(미색)이 강조 색: 파랑 강조는 쓰지 않음 */
+    var i=n%COL.length,dark=true,grey=COL[i]==='#1C1C1C',oc=grey?'rgba(244,241,234,.26)':COL[i],hl=grey?'#F4F1EA':COL[i];
     var save='<button class="save" type="button">사진 저장</button>';
     cards.push('<article class="card'+(dark?' dk':'')+(SIZE[kind]?' '+SIZE[kind]:'')+'" data-i="'+n+'" data-kind="'+kind+'" style="--paper:#1C1C1C;--ink:#F4F1EA;--oc:'+oc+';--vz:'+hl+';background:#1C1C1C;color:#F4F1EA" aria-roledescription="카드"><div class="cf">'+save+inner+'<button class="flip-btn" type="button" data-flip="'+n+'" aria-expanded="false">상세보기</button></div></article>');
   }
@@ -567,7 +567,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   /* 상세보기 패널: 하나를 만들어 두고 카드마다 내용 · 강조 색만 바꿔 씀. Esc · 바탕 누르기 · ✕로 닫고, 연 버튼으로 초점을 돌려줌 */
   var dw=document.createElement('div');dw.className='dw';dw.hidden=true;dw.innerHTML='<div class="dw-bg" data-close></div><aside class="dw-p" role="dialog" aria-modal="true" aria-label="상세보기"><button class="dw-x" type="button" data-close aria-label="닫기">✕</button><div class="dw-c"></div></aside>';document.body.appendChild(dw);
   var dwFrom=null,dwT=0;
-  function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];dw.querySelector('.dw-c').innerHTML=back(it);dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#4A86FF');dw.hidden=false;document.documentElement.style.overflow='hidden';if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');});});dw.querySelector('.dw-x').focus({preventScroll:true});}
+  function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];dw.querySelector('.dw-c').innerHTML=back(it);dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#F4F1EA');dw.hidden=false;document.documentElement.style.overflow='hidden';if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');});});dw.querySelector('.dw-x').focus({preventScroll:true});}
   function closeDetail(){if(dw.hidden)return;dw.classList.remove('open');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:380);}
   dw.addEventListener('click',function(e){if(e.target.closest('[data-close]'))closeDetail();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!dw.hidden)closeDetail();});
