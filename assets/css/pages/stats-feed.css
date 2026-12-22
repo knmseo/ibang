@@ -32,8 +32,9 @@
   /* PC에서는 위젯 여섯 개마다 가로 띠 광고 하나. 숨긴 칸은 불러오지 않음 */
   .track>.ad:not(.ad-pc){display:none!important}
   /* PC 광고: 격자 한 줄을 가로지르는 띠 (빈 칸은 dense가 위로 채움) */
-  .track>.ad{grid-column:1/-1;min-height:110px;align-self:stretch;display:flex;align-items:center;justify-content:center}
-  .track>.ad.ad-ph{min-height:110px}
+  /* PC 광고는 카드 한 칸 크기(가로 띠면 띠 위에서 칸 높이가 안 맞아 빈틈이 생김, Hans 12-23) */
+  .track>.ad{grid-column:auto;min-height:250px;align-self:start;display:flex;align-items:center;justify-content:center;border-radius:24px}
+  .track>.ad.ad-ph{min-height:250px}
   .go{margin-top:26px}
 }
 /* 넓은 화면: 4칸 */
