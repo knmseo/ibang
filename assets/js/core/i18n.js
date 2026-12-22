@@ -126,7 +126,7 @@
     '모두 열기': ['Open all', 'すべて開く'], '눌러서 열기': ['Tap to open', 'タップして開く'], '2026 칭호': ['2026 title', '2026 称号'], '한 사람씩 눌러서 칭호를 열어 보세요 (메시지 많은 순)': ['Tap each person to reveal their title (most messages first)', '一人ずつタップして称号を開いてください（メッセージが多い順）'],
     '나는 누구?': ['Who am I?', '私は誰?'], '팩 전체 링크 공유': ['Share the whole pack', 'パック全体を共有'], '대화가 길수록 더 좋은 순간이 나와요': ['Longer chats give better moments', 'トークが長いほど良い瞬間が出ます'],
     '이 방의 실제 대화에서 찾은 장면이에요': ['Real scenes found in this chat', 'このトークの実際の会話から見つけた場面です'], '다음 · 시상식 →': ['Next · Awards →', '次へ · 授賞式 →'],
-    '최고의 순간과 모든 사람의 칭호가 링크 하나에 담겨요': ['The best moments and everyone\'s titles in one link', '最高の瞬間とみんなの称号をひとつのリンクに'],
+    '모든 사람의 칭호가 링크 하나에 담겨요': ['Everyone\'s titles in one link', 'みんなの称号をひとつのリンクに'],
     '팩 링크 공유': ['Share pack link', 'パックのリンクを共有'], '인증서 팩': ['Certificate pack', '証明書パック'], '우리 방 인증서': ['Our chat certificates', '私たちのトークの証明書'],
     '참여자 선택': ['Choose a person', '参加者を選ぶ'], '사진 저장': ['Save image', '画像を保存'], '링크 공유': ['Share link', 'リンクを共有'], '저장 중…': ['Saving…', '保存中…'],
     '상세보기': ['Details', '詳しく'], '눌러서 열기': ['Tap to open', 'タップして開く'], '건너뛰기': ['Skip', 'スキップ'], '다시 열기': ['Replay', 'もう一度開く'], '다음 카드': ['Next card', '次のカード'], '팩 열기': ['Open pack', 'パックを開く'], '인증서 팩': ['Certificate pack', '証明書パック'], '접기': ['Collapse', 'たたむ'], '집계 기준': ['How it’s counted', '集計の基準'],

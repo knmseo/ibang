@@ -17,6 +17,7 @@
   const EMO = /^(시발|씨발|개꿀|잘자|히히|에바|레전드|미쳤다|미쳤네|배고파|피곤해?|졸려|힘들어?|미치겠다|짜증|귀찮아?|싫어|좋아|대박|헐|개웃기네|살려줘|집가고싶다|자고싶다|시험|과제)$/u;
   const FILL = new Set('진짜로 정말로 그래서 근데 아닌가 저기 그니까 아니 그럼 그리고 그래 근데요 아 어 음 엥 와 오 올 왜 뭐 걍 일단 혹시 우리 나 너 그거 이거 저거 그게 이게 야'.split(' '));
   const REACT = new Set('ㅇㅇ ㅇㅋ 응 어 헐 ㄹㅇ 오 그래 굿 넹 넵 네 아하 ㅇㅎ 웅 엉 ㄱㄱ ㄴㄴ 오키 ㅇㅈ 와 ㅎㅇ 음 흠 엥 왜 ? ?? ㅋ ㅋㅋ ㅋㅋㅋ ㅋㅋㅋㅋ ㅋㅋㅋㅋㅋ 아 ㄷㄷ'.split(' '));
+  const QPick = () => (typeof module !== 'undefined' && module.exports ? require('../engine/quote-pick.js') : (typeof self !== 'undefined' ? self : globalThis).QuotePick);
   const len = s => Array.from(String(s || '').replace(/\s/gu, '')).length;
   const hang = s => (String(s).match(/[가-힣]/gu) || []).length;
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
@@ -123,7 +124,11 @@
     const photos = photo.reduce((x, y) => x + y, 0);
     Object.assign(f, { long: long / text, photos, photo_ratio: photos / n, photo_top: photo.indexOf(Math.max(...photo)), photo_share: photos ? Math.max(...photo) / photos : 0,
       ses_min: bestSes ? bestSes.min : 0, ses_n: bestSes ? bestSes.n : 0, ses_h: bestSes ? bestSes.h : 12, ses_who: bestSes ? bestSes.who : 0 });
-    f.open_word = ow && owN >= 5 && !/^[ㅋㅎ?!.ㅠ]+$/u.test(ow) ? ow : null; f.open_word_n = owN;
+    { /* 대화 여는 말: 5번 이상 쓴 말 중 인용 모델로 고름(자주 쓴 말일수록 가중치 큼) */
+      const ops = [...startOpen[f.starter]].filter(([w, c]) => c >= 5 && !/^[ㅋㅎ?!.ㅠ]+$/u.test(w)).sort((x, y) => y[1] - x[1]).slice(0, 8), QP = QPick();
+      const o = ops.length > 1 && QP ? QP.pick(ops.filter(([, c]) => c >= ops[0][1] * .3), { text: x => x[0], weight: x => Math.log(1 + x[1]), names: P }) || ops[0] : ops[0];
+      f.open_word = o ? o[0] : null; f.open_word_n = o ? o[1] : owN;
+    }
     const pr = repBy.map((r, i) => [meanIf(r), i]).filter(x => x[0] != null).sort((x, y) => x[0] - y[0]);
     if (pr.length >= 2) { f.fastest = pr[0][1]; f.fast_gap = (median(pr.map(x => x[0])) + .01) / (pr[0][0] + .01); } else { f.fastest = null; f.fast_gap = 0; }
     const wl = [...words].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, 30);
@@ -142,9 +147,13 @@
     const [mh, mc] = most(months); f.month_hi = mh; f.month_share = mc / n;
     let gap = 0, gapDay = null; const br = new Map();
     const firstOn = dd => M.find(m => Math.floor(m.t / DAY) === dd);
-    for (let i = 1; i < act.length; i++) { const g = act[i] - act[i - 1]; if (g > gap) { gap = g; gapDay = act[i]; } if (g >= 4) inc(br, firstOn(act[i]).a); }
+    const revives = [];
+    for (let i = 1; i < act.length; i++) { const g = act[i] - act[i - 1]; if (g > gap) { gap = g; gapDay = act[i]; } if (g >= 4) inc(br, firstOn(act[i]).a); if (g >= 30) { const bm = firstOn(act[i]); if (bm.type === 'text') revives.push({ gap: g, text: String(bm.text || '').trim() }); } }
     f.gap = gap;
     if (gapDay != null) { const bm = firstOn(gapDay); f.breaker_text = bm.type === 'text' ? String(bm.text || '').trim() : ''; f.comeback_x = days.get(gapDay) / avgday; }
+    /* 30일 넘는 침묵을 깬 첫마디가 여럿이면 인용 모델로 고름(침묵이 길수록 가중치 큼). 고른 침묵 일수를 근거에 씀 */
+    f.revive = null;
+    { const ok = revives.filter(r => meaningful(r.text, f)), QP = QPick(); const r = ok.length > 1 && QP ? QP.pick(ok, { text: x => x.text, weight: x => Math.log(x.gap), names: P }) : ok[0]; if (r) f.revive = r; }
     const brTot = [...br.values()].reduce((x, y) => x + y, 0), [bw, bc] = most(br);
     f.breaker_fixed = brTot >= 4 && bc / brTot >= .6 ? [bw, bc] : null;
     let streak = 1, cur = 1; for (let i = 1; i < act.length; i++) { cur = act[i] - act[i - 1] === 1 ? cur + 1 : 1; if (cur > streak) streak = cur; }
@@ -243,8 +252,8 @@
     f => `${nm(f, f.burster)}: 평소엔 조용한 화산. 터질 땐 확실히 터집니다.`, f => `혼자 연속 ${f.burst_n}개`, { who: f => [f.burster] });
   pat('burst', 'bs_night', '법칙', ['새벽'], f => f.burst_hour < 5 && f.burst_n >= 10, () => '이 방의 법칙: 자정 넘어 한 명이 시작하면 아무도 못 말린다.', f => `최장 연속 ${f.burst_n}개 · ${f.burst_hour}시`);
   pat('drip', 'dr_long', '판정', ['꾸준'], f => f.drip <= .12 && f.span >= 250, () => '가끔 와도 안 끊기는 방이 제일 오래 갑니다.', f => `${f.span}일 중 ${f.active_days}일 활동`);
-  pat('silence', 'sl_revive', '인용', ['침묵'], f => f.gap >= 30 && meaningful(f.breaker_text, f),
-    f => `장례식 직전에 '${f.breaker_text}' 한마디로 부활한 방.`, f => `${f.gap}일 침묵 뒤 첫마디`, { q: true });
+  pat('silence', 'sl_revive', '인용', ['침묵'], f => !!f.revive,
+    f => `장례식 직전에 '${f.revive.text}' 한마디로 부활한 방.`, f => `${f.revive.gap}일 침묵 뒤 첫마디`, { q: true });
   pat('silence', 'sl_interest', '법칙', ['침묵'], f => f.gap >= 14 && f.comeback_x >= 1.5, () => '이 방의 법칙: 밀린 수다는 이자가 붙어서 돌아온다.', f => `${f.gap}일 침묵 · 돌아온 날 평소의 ${f.comeback_x.toFixed(1)}배`);
   pat('silence', 'sl_dating', '판정', ['기복'], f => f.streak >= 10 && f.gap >= 30, () => '이 방은 연애와 비슷합니다. 뜨겁거나 연락 두절이거나.', f => `${f.streak}일 연속 · ${f.gap}일 침묵`);
   pat('silence', 'sl_cpr', '의인화', ['사람:심폐'], f => f.breaker_fixed && f.N >= 3,
@@ -369,8 +378,8 @@
     tk_driver: [f => `${ga(nm(f, f.starter))} 불을 붙이면 ${ga(nm(f, f.top))} 장작을 다 넣습니다.`, f => `말은 ${ga(nm(f, f.starter))} 꺼내고, 끝까지 떠드는 건 ${nm(f, f.top)}.`,
       f => `이 방의 오프닝 담당 ${nm(f, f.starter)}, 본방 담당 ${nm(f, f.top)}.`, f => `${ga(nm(f, f.starter))} 문을 열면 ${ga(nm(f, f.top))} 문 닫을 때까지 남아 있습니다.`],
     pk_library: [() => '평소엔 조용한 방이 그날만 축제를 열었습니다.', () => '1년 치 텐션을 하루에 몰아 쓴 방.', () => '그날만 다른 방이 된 줄 알았습니다.', () => '이 방의 법칙: 조용한 방이 한번 터지면 아무도 못 말린다.'],
-    sl_revive: [f => `'${f.breaker_text}' 한마디에 방이 다시 숨을 쉬기 시작했습니다.`, f => `긴 겨울잠을 깨운 주문: '${f.breaker_text}'.`,
-      f => `다들 잊은 줄 알았는데 '${f.breaker_text}'로 돌아왔습니다.`, f => `이 방의 부활 비밀번호는 '${f.breaker_text}'.`],
+    sl_revive: [f => `'${f.revive.text}' 한마디에 방이 다시 숨을 쉬기 시작했습니다.`, f => `긴 겨울잠을 깨운 주문: '${f.revive.text}'.`,
+      f => `다들 잊은 줄 알았는데 '${f.revive.text}'로 돌아왔습니다.`, f => `이 방의 부활 비밀번호는 '${f.revive.text}'.`],
     in_catch: [f => `${ga(nm(f, f.starter))} 말을 걸면 ${ga(nm(f, f.responder))} 받습니다. 이 방의 고정 배터리.`, f => `질문 담당 ${nm(f, f.starter)}, 대답 담당 ${nm(f, f.responder)}. 분업이 완벽합니다.`,
       f => `${nm(f, f.starter)}의 말이 허공에 떨어지지 않는 건 ${nm(f, f.responder)} 덕분입니다.`, f => `이 방의 핑퐁 국가대표: 서브 ${nm(f, f.starter)}, 리시브 ${nm(f, f.responder)}.`],
     dr_long: [() => '매일은 아니어도 끝은 없는 방.', () => '연락은 뜸해도 방은 안 나가는 사이.', () => '이 방은 생존 신고만으로 1년을 버텼습니다.', () => '자주 안 와도 다들 알림은 켜 두는 방.'],

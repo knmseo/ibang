@@ -121,7 +121,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=39afba1e');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=c0a0d9ef');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -151,50 +151,6 @@
     });
   }catch(e){fail(e.message);return;}
   var roomCard=data.find(c=>c.kind==='roomName')||null;
-  /* 통계 끝: 통계적으로 뽑은 최고의 순간 (Hans 12-22, 예전엔 인증서 페이지의 팩). 발급 번호는 인증서 페이지와 같은 원장 */
-  function moBox(it,k,ticket,quotes){
-    var x=it.x,m=x.main,s=m?m.s:x,rid=m?m.s.id:x.rid||'',e=IB.esc;
-    /* 앞뒤 맥락 줄도 보여 줌 (Hans 12-22): 장면 앞 맥락 최대 4줄 + 장면부터 최대 6줄 */
-    var all=(quotes&&quotes[rid+'/'+(m?m.target:it.i)]||[]).filter(r=>r&&r.text),f0=all.findIndex(r=>r.role!=='context');
-    var q=f0<0?all.slice(0,8):all.slice(Math.max(0,f0-4),f0+6);
-    var chat=q.length&&IB.chat&&q.some(r=>r.who)?'<div class="op-chat" data-snap-hide>'+IB.chat(q,{me:it.name,compact:true,noDays:true})+'</div>':'';
-    var sub=m?m.s.sub||x.sub:x.sub;
-    var inner='<div class="k">'+e(s.category||'2026 최고의 순간')+'</div><div class="big mo-t">'+e(m?m.s.name:x.title)+'</div><p>'+e(it.name)+(sub?' · '+e(sub):'')+'</p>'+chat+'<div hidden>'+ticket+'</div>';
-    return IB.statCards.box(k+2,inner,'moment','<button class="flip-btn" type="button" data-ib-link>링크 공유</button>').replace('<article class="card','<article data-ib-box class="card in');
-  }
-  /* 공유 링크: 팩에 든 최고의 순간을 같은 상자로 (사진 저장 · 링크 공유 · 대화 원문 없음) */
-  function sharedMoments(){
-    var ms=shared.moments||[];if(!ms.length)return;var e=IB.esc;
-    var grid=document.getElementById('moGrid');
-    grid.innerHTML=ms.map(function(o,k){
-      var inner='<div class="k">'+e(o.type||'2026 최고의 순간')+'</div><div class="big mo-t">'+e(o.title||'')+'</div><p>'+e(o.name||'')+(o.sub?' · '+e(o.sub):'')+'</p>';
-      return IB.statCards.box(k+2,inner,'moment','').replace('<article class="card','<article class="card in').replace(/<button class="save"[^>]*>[^<]*<\/button>/,'');
-    }).join('');
-    if(IB.translate)IB.translate(grid);
-    document.getElementById('moWhy').textContent='이 방의 실제 대화에서 찾은 장면이에요';
-    document.getElementById('moments').hidden=false;IB.statCards.fitBig(document.getElementById('moGrid'));
-  }
-  (async function moments(){
-    try{
-      var R=null,quotes=null,citations=null;
-      if(shared){sharedMoments();return;}
-      if(key==='upload'){var row=await IB.readSession();R=row.snapshot&&row.snapshot.result;quotes=row.local&&row.local.quotes;citations=row.local&&row.local.citations;}
-      else if(doneMsg&&doneMsg.snapshot){R=doneMsg.snapshot.result;quotes=doneMsg.quotes;citations=doneMsg.citations;}
-      if(!R||!window.Engine||!IB.issuedTicket)return;
-      var out=await IB.withIssuanceDB(pool,ledger=>{var m=Engine.issueMoments(R,window.TD,ledger);if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없어요.');return m;});
-      if(!out||!out.moments.length)return;
-      var person=i=>out.people.find(p=>p.i===i)||null;
-      /* 카드가 아니라 통계와 같은 상자로 (Hans 12-22). 숨긴 티켓은 링크 공유용(발급 정보) */
-      var grid=document.getElementById('moGrid');
-      grid.innerHTML=out.moments.map((it,k)=>moBox(it,k,IB.issuedTicket(it.x,it.name,{R,quotes,citations,person:person(it.i)}),quotes)).join('');
-      if(IB.translate)IB.translate(grid);
-      grid.addEventListener('click',function(e){var sv=e.target.closest('.save');if(!sv)return;var card=sv.closest('.card');
-        sv.disabled=true;var t0=sv.textContent;sv.textContent='저장 중…';
-        IB.snap(card,{width:340,pad:30,bg:'#141414',filename:'ibangmwoya-moment-'+(+card.dataset.i+1),title:'이방뭐야 최고의 순간'}).then(function(r){if(r==='saved')IB.toast('사진을 저장했어요');}).catch(function(){IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.');}).then(function(){sv.disabled=false;sv.textContent=t0;});});
-      document.getElementById('moWhy').textContent=out.few?'대화가 길수록 더 좋은 순간이 나와요':'이 방의 실제 대화에서 찾은 장면이에요';
-      document.getElementById('moments').hidden=false;IB.statCards.fitBig(document.getElementById('moGrid'));
-    }catch(e){console.warn('최고의 순간',e);}
-  })();
   data=data.filter(c=>c.kind!=='roomName'); /* 톡방 이름은 따로 첫 화면 (+ 인증서 팩 첫 장) */
   /* 이야기 순서: 장으로 묶음 (Hans 12-22). 장 안에서는 원래 순서. 목록에 없는 카드는 마지막 장 */
   var CH=[

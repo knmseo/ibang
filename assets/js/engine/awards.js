@@ -8,6 +8,7 @@
   'use strict';
   const { fnv, median } = (typeof module !== 'undefined' && module.exports ? require('../core/util.js') : root.IBUtil);
   const DAY = 1440;
+  const QP = typeof module !== 'undefined' && module.exports ? require('./quote-pick.js') : root.QuotePick; /* 인용 고르기 모델, 없으면 규칙대로 */
   const mask = t => String(t || '').replace(/https?:\/\/\S+|www\.\S+/gi, '(링크)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(이메일)').replace(/01[016789][- ]?\d{3,4}[- ]?\d{4}/g, '(전화번호)').replace(/\d[\d -]{8,}\d/g, '(번호)').replace(/([ㅋㅎㅠㅜ])\1{3,}/g, '$1$1$1').replace(/\s+/g, ' ').trim();
   const cut = (t, n = 22) => { const a = Array.from(mask(t)); return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join(''); };
   const isText = m => m.type === 'text' && typeof m.text === 'string' && m.text.trim() && !/^(?:사진|이모티콘|동영상|파일|삭제된 메시지입니다\.?|메시지가 삭제되었습니다\.?)$/.test(m.text.trim());
@@ -177,7 +178,9 @@
       const i = sc.indexOf(Math.max(...sc)), p = P[i];
       if (p && p.startsOk >= 5) {
         awards.host = { i, starts: p.starts, ok: p.startsOk, called: p.called, revive: p.revive };
-        const op = [...p.opener.entries()].filter(([w, c]) => c >= 3 && !BORING.has(w)).sort((a, b) => b[1] - a[1])[0];
+        /* 대화 여는 말: 3번 이상 쓴 말 중 인용 모델(quote-pick.js)이 고름. 자주 쓴 말일수록 가중치 큼 */
+        const ops = [...p.opener.entries()].filter(([w, c]) => c >= 3 && !BORING.has(w)).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        const op = QP && ops.length ? QP.pick(ops.filter(([, c]) => c >= ops[0][1] * .3), { text: x => x[0], weight: x => Math.log(1 + x[1]), names: chat.people }) || ops[0] : ops[0];
         if (op) text.host = { q: op[0], k: op[1] };
       }
     }

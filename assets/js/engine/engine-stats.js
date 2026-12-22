@@ -219,7 +219,7 @@
     /* 3. 유행어 생애: 대화 중간에 생겨 여러 사람이 돌려 쓴 말 최대 5개.
        여러 낱말은 조사를 떼고 묶음(분위기가 좋아 · 분위기는 좋아 · 분좋 → 한 말), 누구나 쓰는 말(사랑해 · 고마워 …)과 한 해 내내 고르게 쓰는 말은 뺌 */
     {
-      const R=typeof module!=='undefined'&&module.exports?require('../scenes/recap.js'):root.Recap;
+      const R=typeof module!=='undefined'&&module.exports?require('./phrases.js'):root.Phrases;
       const common=new Set([...(R&&R.memeCommon||[]),...stop]),key=R&&R.phraseKey,abbrOf=R&&R.phraseAbbr;
       const lex=new Map(),abbr=new Map(),nameSet=new Set(P.flatMap(x=>String(x).trim().split(/\s+/u)).filter(Boolean));
       const row=k=>{let r=lex.get(k);if(!r){r={count:0,whole:0,solo:0,born:Infinity,days:new Set(),people:new Map(),months:Array(12).fill(0),weeks:new Map(),first:null,last:null,forms:new Map(),wforms:new Map()};lex.set(k,r);}return r;};
