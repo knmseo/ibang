@@ -112,7 +112,7 @@
   }
   var pool=IB.issuancePool(key,ChatStorage.pool());
   var adConfig=window.IB_CONFIG;
-  var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost);
+  var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost,{korean:IB.lang==='ko'});
   var data,doneMsg=null;
   try{
     if(shared){
@@ -121,7 +121,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=f1ed15eb');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=860fa96b');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -264,7 +264,10 @@
   for (var f = 1; Object.keys(mob).length < target && f <= target; f++) mob[Math.min(slots - 1, Math.round(f * slots / (target + 1)))] = 1;
   for (var z = 0; Object.keys(mob).length < target && z < slots; z++) mob[z] = 1;
   var pcEvery = slots <= AD_MIN ? 1 : Math.max(1, Math.min(6, Math.floor(slots / AD_MIN)));
-  track.innerHTML = cards.map(function (h, i) { var m = mob[i], pc = !((i + 1) % pcEvery); return i < n - 1 && (m || pc) ? h + '<aside class="ad' + (m ? ' ad-m' : '') + (pc ? ' ad-pc' : '') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
+  /* AdSense 승인 전: 모바일 · PC 모두 두 자리만(3분의 1, 3분의 2 지점) */
+  var two = null;
+  if (!adConfig.adsenseApproved) { two = {}; [1, 2].forEach(function (k) { if (slots > 0) two[Math.min(slots - 1, Math.max(0, Math.round(k * n / 3) - 1))] = 1; }); mob = two; }
+  track.innerHTML = cards.map(function (h, i) { var m = mob[i], pc = two ? two[i] : !((i + 1) % pcEvery); return i < n - 1 && (m || pc) ? h + '<aside class="ad' + (m ? ' ad-m' : '') + (pc ? ' ad-pc' : '') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
   /* 조적식 배치(PC): 카드 · 광고의 실제 높이 + 세로 간격(34px)을 4px 줄로 나눠 그만큼 차지.
      빈틈 없애기 (Hans 12-22): 광고 띠 위 · 맨 아래에서 칸마다 높이가 달라 생기는 빈 곳은, 그 칸의 마지막 카드를 늘려 채움(.fill: 카드 안에서 한 줄 평이 아래로 붙음).
      글꼴 · 화면 폭 · 애니메이션으로 내용 높이가 바뀌면 처음부터 다시 */
@@ -430,9 +433,8 @@
   });
   adSlots=[].slice.call(track.querySelectorAll('.ad'));
   adPlacements=monetization.placements(adSlots,bottomAd);
-  /* 광고가 안 붙는 곳(테스트 주소 등)에서는 자리만 보여 줌 */
-  adSlots.forEach((el,i)=>{if(!adPlacements.cards[i]){el.classList.add('ad-ph');el.innerHTML='<span>광고</span>';adPlacements.cards[i]=true;}});
-  if(!adPlacements.bottom){bottomAd.classList.add('ad-ph');bottomAd.innerHTML='<span>광고</span>';adPlacements.bottom=true;}
+  document.getElementById('coupangNote').hidden=!adPlacements.coupang; /* 대가성 문구: 첫 광고보다 먼저 보여야 함 */
+  /* 광고가 안 붙는 칸(테스트 주소 등)은 숨긴 채로 둠. 빈 '광고' 상자는 보여 주지 않음 (Hans 12-22) */
   /* 등장 애니메이션: 화면에 들어온 카드에 .in, 큰 숫자는 0부터 올라감 */
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function countUp(el){

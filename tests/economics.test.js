@@ -26,7 +26,7 @@ async function browserPlacements(){
  context.self=context;
  vm.runInNewContext(fs.readFileSync(__dirname+'/../assets/js/stats/stats-monetization.js','utf8'),context);
  const ads=context.IBStatsMonetization,settings={adsenseClient:'ca-pub-1234567890123456',
-  statsCardUnits:['11','12','13'],bottomBannerUnit:'22',metricsPublicKey:'sb_publishable_fixture',measureStarts:true,measureDevices:true,functions:{analysisStart:'https://fixture.supabase.co/functions/v1/analysis-start'}};
+  adsenseApproved:true,statsCardUnits:['11','12','13'],bottomBannerUnit:'22',metricsPublicKey:'sb_publishable_fixture',measureStarts:true,measureDevices:true,functions:{analysisStart:'https://fixture.supabase.co/functions/v1/analysis-start'}};
  const test=ads.create(settings,false),live=ads.create(settings,true);
  const card=element(),anotherCard=element(),third=element(),banner=element();
  test.placements([card,anotherCard,third],banner);
@@ -83,6 +83,29 @@ async function browserPlacements(){
   assert.deepEqual([ad.ad,ad.place,ad.status],['11','card','filled']);
   assert.equal(ad.device,receipts[0].device,'같은 브라우저는 같은 기기 번호');
   assert.equal(receipts.length,2,'광고 하나에 한 번만');
+ }
+ /* 쿠팡: 번호가 있고 한국어 화면일 때만. 승인 전 = 카드 광고 전부 쿠팡, 승인 뒤 = 번갈아, 맨 아래는 늘 AdSense */
+ {
+  const slot=()=>({...element(),clientWidth:300,clientHeight:300,classList:{add(){}},setAttribute(){},replaceChildren(...n){this.nodes=n;this.ad=n.at(-1);}});
+  const make=context.document.createElement;context.document.createElement=()=>({...make(),setAttribute(){}});
+  const cp=approved=>({...settings,adsenseApproved:approved,coupang:{id:'801591',trackingCode:'AF0123456'}}),ko={korean:true};
+  assert.equal(ads.create({...settings,coupang:{id:'',trackingCode:''}},true,ko).placements([slot()],null).coupang,false,'번호가 없으면 꺼짐');
+  assert.equal(ads.create(cp(false),true,{korean:false}).placements([slot()],null).coupang,false);
+  assert.equal(ads.create(cp(false),false,ko).placements([slot()],null).coupang,false,'운영 주소에서만');
+  const a=slot(),b=slot(),bottom=slot(),before=receipts.length;
+  assert.equal(ads.create(cp(false),true,ko).placements([a,b],bottom).coupang,true);
+  onEntries([a,b,bottom].map(target=>({target,isIntersecting:true})));
+  const u=new URL(a.ad.src);
+  assert.equal(u.origin+u.pathname,'https://ads-partners.coupang.com/widgets.html');
+  assert.deepEqual([u.searchParams.get('id'),u.searchParams.get('trackingCode'),u.searchParams.get('width'),u.searchParams.get('height')],['801591','AF0123456','300','280']);
+  assert.equal(a.ad.referrerPolicy,'origin','방 번호가 든 주소를 보내지 않음');
+  assert.ok(b.ad.src);assert.equal(bottom.ad.dataset.adSlot,'22');
+  a.ad.onload();a.ad.onload();
+  assert.deepEqual(receipts.slice(before).map(r=>[r.ad,r.place,r.status]),[['801591','card','filled']]);
+  {const x=ads.create(cp(false),true,{korean:false}).placements([slot()],null);assert.equal(x.cards[0],false,'승인 전 외국어 화면은 카드 광고 없음');}
+  const c=slot(),d=slot();ads.create(cp(true),true,ko).placements([c,d],null);
+  onEntries([c,d].map(target=>({target,isIntersecting:true})));
+  assert.ok(c.ad.src);assert.equal(d.ad.dataset.adSlot,'12');
  }
  console.log('Production-only ad opportunities, anonymous start and ad view measurement passed');
 }

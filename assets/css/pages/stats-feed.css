@@ -32,8 +32,7 @@
   /* PC에서는 위젯 여섯 개마다 가로 띠 광고 하나. 숨긴 칸은 불러오지 않음 */
   .track>.ad:not(.ad-pc){display:none!important}
   /* PC 광고: 격자 한 줄을 가로지르는 띠 (빈 칸은 dense가 위로 채움) */
-  .track>.ad{grid-column:1/-1;min-height:110px;align-self:stretch;display:flex;align-items:center;justify-content:center}
-  .track>.ad.ad-ph{min-height:110px}
+  .track>.ad{grid-column:1/-1;min-height:140px;align-self:stretch;display:flex;align-items:center;justify-content:center}
   .go{margin-top:26px}
 }
 /* 넓은 화면: 4칸 */
@@ -138,3 +137,9 @@
   .track>.card.lite .cf>.vz,.track>.card.lite .cf>.op-chat,.track>.card.lite .cf>.rec,.track>.card.lite .cf>.est{display:none}
   .track>.card.lite .cf .big{font-size:clamp(40px,4.2vw,60px)}
 }
+/* 쿠팡 파트너스 배너: 칸을 채우고, 표시 글자는 배너 밖 위쪽에(배너를 덮으면 쿠팡 정책 위반) */
+.room .cp-note{margin:8px 0 0;font-size:12px;line-height:1.5;color:#BDBDBD;word-break:keep-all}.room .cp-note[hidden]{display:none}
+.track>.ad.ad-cp:not([hidden]){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:140px}
+@media (max-width:899px){.track.story>.ad.ad-cp:not([hidden]){align-self:flex-start;height:360px}}
+.cp-label{flex:none;height:20px;font-size:11px;line-height:16px;font-weight:700;color:#8A8A8A;text-align:left}
+.cp-frame{flex:1 1 120px;height:120px;display:block;width:100%;min-height:80px;border:0;background:#fff;border-radius:8px}
