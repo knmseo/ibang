@@ -2,7 +2,7 @@ document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야
 /* 히어로: 샘플 단톡방(야식 원정대)의 실제 통계 카드 (Hans 12-22, 예전엔 인증서 카드 부채).
    카드는 통계 페이지와 같은 그리기(IB.statCards) · 같은 스타일을 그림자 DOM 안에서 써서 이 페이지 스타일과 섞이지 않음 */
 const fan = document.getElementById('fan'), S = window.HOME_STATS;
-const CSS = ['assets/css/pages/stats.css?v=0944c58c', 'assets/css/statviz.css?v=a53c66f2', 'assets/css/pages/stats-feed.css?v=96cbc403'];
+const CSS = ['assets/css/pages/stats.css?v=906c4648', 'assets/css/statviz.css?v=1acd671e', 'assets/css/pages/stats-feed.css?v=3105fcb0'];
 fan.innerHTML = S.cards.map(() => '<div class="tk sc"></div>').join('');
 [...fan.children].forEach((host, i) => {
   const root = host.attachShadow({ mode: 'open' });
@@ -13,7 +13,21 @@ fan.innerHTML = S.cards.map(() => '<div class="tk sc"></div>').join('');
   const card = root.querySelector('.card');
   /* 통계 페이지처럼 카드가 들어오면 그래프 · 숫자가 움직임 */
   setTimeout(() => { card.classList.add('in'); if (IB.viz && IB.viz.mount) IB.viz.mount(root); }, 350 + i * 140);
+  host.style.setProperty('--i', i);
 });
+/* 히어로가 계속 움직이도록: 카드 하나씩 돌아가며 그래프를 처음부터 다시 그림 (Hans 12-22).
+   화면 밖이거나 탭이 숨으면 멈춤, 움직임 줄이기 설정이면 안 함 */
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let seen = true, k = 0;
+  const replay = () => {
+    if (!seen || document.hidden) return;
+    const vis = [...fan.children].filter((h) => !h.hidden);
+    const card = vis[k++ % vis.length].shadowRoot.querySelector('.card');
+    card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+  };
+  setTimeout(() => setInterval(replay, 2600), 3200);
+  new IntersectionObserver((es) => { seen = es[0].isIntersecting; fan.classList.toggle('off', !seen); }).observe(fan);
+}
 let fanBase = null;
 function layFan() {
   const cards = [...fan.children], W = fan.clientWidth; if (!W) return;

@@ -65,7 +65,7 @@
   (function tick(){
     if(progDone)return;
     var t=performance.now()-progT0,target=Math.min(.95,Math.max(actualP+.22,1-Math.exp(-t/700)));
-    shownP+=(target-shownP)*.12;bar.style.width=(shownP*100).toFixed(1)+'%';requestAnimationFrame(tick);
+    shownP+=(target-shownP)*.12;bar.style.transform='scaleX('+shownP.toFixed(3)+')';requestAnimationFrame(tick); /* 너비 대신 transform: 레이아웃 없이 */
   })();
   /* 분석 화면은 적어도 2초 보여 줌 */
   var NN_MIN=2000;
@@ -78,8 +78,8 @@
     var now=performance.now(),wait=Math.max(NN_MIN-(now-progT0),nnPh2?nnPh2At+1500-now:300);
     if(!shown&&(wait>0||!nnPh2)){setTimeout(ready,Math.max(50,wait));return;}
     if(!shown&&!fontsDone)return;
-    progDone=true;bar.style.transition='width .35s ease-out';
-    bar.style.width='100%';
+    progDone=true;bar.style.transition='transform .35s ease-out';
+    bar.style.transform='none';
     stage.textContent='심사 완료 · '+N+'명';
     btn.disabled=false;btn.textContent='다음 · 시상식 →';
     if(!shown){

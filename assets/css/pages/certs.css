@@ -45,7 +45,8 @@ body.me-view #pkReplay{display:none!important}
 .rv-burst{position:absolute;left:50%;top:40%;z-index:3;width:0;height:0;pointer-events:none}
 .rv-burst i{position:absolute;width:8px;height:14px;border-radius:2px;background:hsl(var(--h) 90% 60%);animation:rvBurst 1.1s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes rvIn{from{opacity:0;transform:translateY(16px)}}
-@keyframes rvOut{30%{transform:scale(1.04) rotate(-2deg)}100%{transform:scale(1.25) rotate(4deg);opacity:0;filter:blur(8px)}}
+@keyframes rvOut{30%{transform:scale(1.04) rotate(-2deg)}100%{transform:scale(1.25) rotate(4deg);opacity:0;filter:blur(8px);visibility:hidden}}
+.rv.open .rv-cover::before,.rv.open .rv-hint{animation:none} /* 연 뒤엔 반짝임·맥박 멈춤 */
 @keyframes rvSheen{60%,100%{transform:translateX(100%)}}
 @keyframes rvPulse{50%{transform:scale(1.06);opacity:.8}}
 @keyframes rvBurst{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 60px)) rotate(var(--r));opacity:0}}
