@@ -173,28 +173,10 @@
     return {...p,automatic,rep:automatic[0]||null,list:automatic.slice(1),fallback};
   }
   const PER_PERSON=3,FUN_MIN=.85;
-  /* 통계적으로 뽑은 2026 최고의 순간: 방 전체에서 3–5장. 첫 장 뒤로는 0.9 이상, 한 사람 최대 2장, 같은 장면 모양 + 주제는 한 장.
-     개인 인증서: 최고의 순간에 안 들어간 그 사람의 가장 좋은 카드 → 없으면 가장 좋은 카드 → 없으면 참여 인증서 */
-  const MOMENT_MAX=5,MOMENT_MIN=3,MOMENT_FLOOR=.72,MOMENT_PER_PERSON=2;
-  /* 최고의 순간은 '이런 일이 있었다' 장면만 (횟수 · 습관 카드는 통계 화면과 겹쳐서 뺌, Hans 12-21) */
-  const EVENT_BANK=new Set(['joke','joke_more','plan_again','plan_cancel','plan_retract','typo','same_question','said_before','resolution','on_my_way','plea','complaint','debt','last_time','menu','qmark','echo']),NOT_SCENE=new Set(['quiet_window','shared_catchphrase']);
-  const isEvent=e=>{const s=e&&e.s||{};const st=s.sceneType||'';return s.ev===true||(st.startsWith('bank:')?EVENT_BANK.has(s.family):!!st&&!st.startsWith('moment:')&&!NOT_SCENE.has(st));};
-  function issueMoments(result,TD,db){
-    const evOnly={...result,people:result.people.map(p=>({...p,evals:(p.evals||[]).filter(isEvent)}))};
-    const people=evOnly.people.map((p,i)=>p.msgs>0?issuePerson(evOnly,TD,db,i,MOMENT_FLOOR):null);
-    const all=[];
-    people.forEach((p,i)=>{if(p)p.automatic.forEach(x=>all.push({x,i,name:p.name}));});
-    all.sort((a,b)=>b.x.main.score-a.x.main.score||a.x.main.sequence-b.x.main.sequence);
-    const moments=[],per={},groups={};
-    for(const it of all){
-      if(moments.length>=MOMENT_MAX||(moments.length&&it.x.main.score<MOMENT_FLOOR))break;
-      const s=it.x.main.s,g=s.family||s.sceneType||s.id;
-      if((groups[g]||0)>=2||(per[it.i]||0)>=MOMENT_PER_PERSON)continue;
-      groups[g]=(groups[g]||0)+1;per[it.i]=(per[it.i]||0)+1;moments.push(it);
-    }
-    const inMoments=new Set(moments.map(m=>m.x));
-    const personal=people.map((p,i)=>p?{i,name:p.name,card:p.automatic.find(x=>!inMoments.has(x))||p.automatic[0]||p.fallback,person:p}:null).filter(Boolean);
-    return {moments,personal,people:people.filter(Boolean),few:moments.length<MOMENT_MIN};
+  /* 사람마다 발급 정보(참여 인증서 · 표지). 최고의 순간은 뺌(Hans 12-23) — 칭호 표시에 쓰는 사람 정보만 */
+  function issuePeople(result,TD,db){
+    const people=result.people.map((p,i)=>p.msgs>0?issuePerson(result,TD,db,i):null);
+    return {people:people.filter(Boolean)};
   }
   /* 시상식 + 칭호 티켓 (awards.js). text는 기기 안 인용(quotes._awards) */
   function issueAwards(result,TD,db,text){
@@ -226,45 +208,25 @@
   /* 저장 형식 버전은 config.js 한 곳에서 */
   const SNAPSHOT_VERSION=(typeof module!=='undefined'&&module.exports?require('../core/config.js'):root.IB_CONFIG).snapshotVersion;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
-    const recap=typeof module!=='undefined'&&module.exports?require('../scenes/recap.js'):root.Recap;
+    /* 최고의 순간 엔진(장면 찾기)은 뺌(Hans 12-23). 남은 것: 사람 정보, 1:1 대결, 시상식 + 칭호 */
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
     const fp=fnv('ibang-salt|'+chat.msgs.slice(0,50).map(m=>m.a+'@'+m.t).join(',')).toString(16);
-    const {evals,quoteFor,citationFor,windowFor}=recap.analyze(chat,{deadline,withQuotes,fp,book:db?(db.issued=db.issued||{}):null});
     stage(3);
-    const {assigned,rows:claimed}=recap.assignRoom(evals,chat.people.length,windowFor);
-    /* 최고의 순간은 장면만 쓰므로, 나눔에서 빠진 장면 후보도 겹치지 않으면 더 넣음 (사람마다 장면 3장, 같은 종류 방에 3장까지) */
-    {const taken=new Set(),owned=new Set(assigned.flat().map(e=>e.s.id)),fam={},key=e=>e.s.family||e.s.sceneType||e.s.id;
-      for(const l of assigned)for(const e of l){for(const id of windowFor(e))taken.add(id);if(isEvent(e))fam[key(e)]=(fam[key(e)]||0)+1;}
-      for(const e of evals.filter(x=>isEvent(x)&&!assigned[x.target]?.includes(x)).sort((a,b)=>b.score-a.score)){
-        const mine=assigned[e.target],w=windowFor(e);if(!mine||mine.length>=5||owned.has(e.s.id)||mine.filter(isEvent).length>=3||(fam[key(e)]||0)>=3||w.some(id=>taken.has(id)))continue;
-        mine.push(e);owned.add(e.s.id);fam[key(e)]=(fam[key(e)]||0)+1;for(const id of w)taken.add(id);}}
     const people=chat.people.map((name,i)=>({name,i,msgs:M[i].msgs,days:M[i].days.size,eligible:M[i].msgs>0,
-      evals:assigned[i],rep:null,list:[],automatic:[],fallback:null}));
+      evals:[],rep:null,list:[],automatic:[],fallback:null}));
     stage(4);
     const battle=isDuo&&M.every(m=>m.msgs>=ELIGIBILITY.messages&&m.days.size>=ELIGIBILITY.days)?verdict(M,c,chat):null;
     stage(5);
     /* 시상식(듀오 · 방장 · 생사확인) + 칭호: 숫자는 결과에, 인용 · 칭호 글자는 기기 안 인용(quotes._awards)에 */
     const AW=typeof module!=='undefined'&&module.exports?require('./awards.js'):root.Awards;
     const aw=AW?AW.compute(chat):null;
-    const result={chat,c,fp,people,battle,evals,isDuo,deferred:true,recap:true,awards:aw?aw.awards:{}};
-    if(!quoteFor)return result;
-    const fallbackRows=new Map(people.filter(p=>p.msgs&&!p.evals.length).map(p=>[p.i,[]]));
-    for(let id=0;id<chat.msgs.length;id++){
-      const row=chat.msgs[id],source=fallbackRows.get(row.a);
-      if(source&&!source.length&&row.type==='text'&&row.text.trim()&&!claimed.has(id))source.push(id);
-    }
-    const quotes={},citations={};
-    const scenePlan=people.flatMap(p=>p.evals.length?p.evals.map(e=>{
-      const key=e.s.id+'/'+p.i;
-      quotes[key]=quoteFor(e);
-      const copy=citationFor(e);
-      if(copy)citations[key]=copy;
-      return {key,category:e.s.name,stats:e.stats,rows:windowFor(e)};
-    }):p.msgs?[{key:'C00/'+p.i,category:'대화 참여 인증서',stats:[['메시지',p.msgs],['활동일',p.days+'일']],rows:[]}]:[]);
-    for(const [person,rows] of fallbackRows)quotes['C00/'+person]=quoteFor(null,rows);
+    const result={chat,c,fp,people,battle,evals:[],isDuo,deferred:true,recap:true,awards:aw?aw.awards:{}};
+    if(!withQuotes)return result;
+    const quotes={};
     if(aw)quotes._awards=aw.text;
-    return {...result,quotes,citations,scenePlan};
+    return {...result,quotes,citations:{},scenePlan:[]};
   }
+
 
   /* 나눠 둔 엔진 파일 (engine-*.js) */
   const part = name => typeof module !== 'undefined' && module.exports ? require('./engine-' + name + '.js') : root.EngineParts[name];
@@ -272,6 +234,6 @@
   const { SESSION_GAP, STATS, compute, monthComparisons, spacingCounts, spamCounts, statCandidates, weekdayPattern } = part('stats')({ BASE_DAY, CHO_ONLY, EMOJI_RE, EMOTE_WORDS, EVERYDAY, KW, ONE_SYL, TYPOS, dayInfo, hasAny, maskLine, median });
   const { verdict } = part('battle')({ r1, ratio });
 
-  const api = { ROOMS, gen, compute, roomTraits, ROOM_CAL, statsCards, statCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, issueMoments, issueAwards, isEvent, STATS, fmt, dateLabel, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, roomTraits, ROOM_CAL, statsCards, statCandidates, spacingCounts, weekdayPattern, monthComparisons, spamCounts, runRecap, snapshot, issuePerson, issueRoom, issuePeople, issueAwards, STATS, fmt, dateLabel, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -224,20 +224,16 @@ assert.equal(kRoom('Date,User,Message\n2026-01-02 09:00:00,가,안녕\n2026-01-0
 assert.equal(P.kakaoFileName('KakaoTalk_Chat_야식 원정대.txt'),'야식 원정대');
 console.log('KakaoTalk room name fixtures passed');
 
-/* 새 흐름: 통계적으로 뽑은 최고의 순간(방 전체 최대 5장, 한 사람 최대 2장, 첫 장 뒤로 0.9 이상) + 사람마다 개인 인증서 한 장 */
+/* 최고의 순간은 뺌(12-23): 결과에 장면이 없고, 시상식 숫자와 칭호 인용(기기 안)만 남음 */
 {
- const db={serials:{},counter:0},chat=E.gen(E.ROOMS.group),res=E.runRecap(chat,ctx.window.TD,db),mo=E.issueMoments(res,ctx.window.TD,db);
- assert.ok(mo.moments.length>=1&&mo.moments.length<=5);
- /* 12-21: 최고의 순간은 장면 카드만, 첫 장 뒤로 0.72 이상 */
- mo.moments.forEach((m,k)=>{assert.ok(E.isEvent(m.x.main));if(k)assert.ok(m.x.main.score>=.72);});
- const per={};mo.moments.forEach(m=>{per[m.i]=(per[m.i]||0)+1;});assert.ok(Object.values(per).every(v=>v<=2));
- assert.equal(mo.personal.length,res.people.filter(p=>p.msgs>0).length);
- assert.ok(mo.personal.every(p=>p.card));
- const moments=new Set(mo.moments.map(m=>m.x));
- mo.personal.forEach(p=>{if(p.person.automatic.some(x=>!moments.has(x)))assert.equal(moments.has(p.card),false);});
+ const db={serials:{},counter:0},chat=E.gen(E.ROOMS.group),res=E.runRecap(chat,ctx.window.TD,db,{withQuotes:true}),pp=E.issuePeople(res,ctx.window.TD,db);
+ assert.equal(res.evals.length,0);assert.ok(res.people.every(p=>!p.evals.length));
+ assert.equal(pp.people.length,res.people.filter(p=>p.msgs>0).length);
+ assert.ok(res.awards&&res.quotes&&res.quotes._awards,'시상식 인용은 기기 안 인용에');
+ assert.equal(typeof E.issueMoments,'undefined');
  const room=E.statsCards(chat).find(c=>c.kind==='roomName');assert.deepEqual(room.members,chat.people);
  assert.ok(E.STATS.order.length>=20&&!('thresholds' in E.STATS));
- console.log('best moments, personal certificates and stat switches passed');
+ console.log('no best moments, people and stat switches passed');
 }
 
 /* 복잡한 통계: 답을 아는 합성 대화 */

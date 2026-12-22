@@ -5,7 +5,7 @@
   /* 흐름(Hans 12-22): 방 이름 → 통계(끝에 최고의 순간) → 여기: 시상식(전체 화면) → 사람별 칭호. 예전 ?view=me 주소도 같은 화면 */
   document.body.classList.add('me-view');
   if (st.room === 'upload' && window.ibTrack) ibTrack('certs_open');
-  let pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, activePerson = null, privateQuotes = null, privateCitations = null, statsCards = [];
+  let pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, personal = [], awardCards = [], titleCards = {}, activePerson = null, privateQuotes = null, privateCitations = null, statsCards = [];
   async function exec() {
     if (st.room === 'upload') {
       const row = await IB.readSession();
@@ -39,19 +39,19 @@
       B.hidden = false;
     } else B.hidden = true;
   }
-  /* 새 흐름: 팩 = 톡방 이름 + 통계적으로 뽑은 최고의 순간(방 전체 3–5장). 그 아래 '나는 누구?'에서 내 인증서 한 장 */
+  /* 흐름: 시상식 → 모든 사람의 칭호. 최고의 순간은 뺌(Hans 12-23) */
   async function issueAll() {
     const result = R, scope = pool;
     const out = await IB.withIssuanceDB(scope, ledger => {
       if (result !== R) return null;
-      const m = E.issueMoments(result, TD, ledger);
+      const m = E.issuePeople(result, TD, ledger);
       const room = E.issueRoom(result, TD, ledger, roomCard);
       const aw = E.issueAwards(result, TD, ledger, privateQuotes && privateQuotes._awards);
       if (!IB.saveDB(ledger, scope)) throw Error('발급 기록을 저장할 수 없습니다.');
       return { m, room, aw };
     });
     if (!out || result !== R) return;
-    issuedAll = out.m.people; moments = out.m.moments; personal = out.m.personal; roomCert = out.room;
+    issuedAll = out.m.people; roomCert = out.room;
     awardCards = out.aw.awards; titleCards = out.aw.titles;
     /* 칭호가 있는 사람만 고를 수 있음 (메시지 1개 이상) */
     personal = R.people.map((p, i) => titleCards[i] ? { i, name: p.name, card: titleCards[i], person: personFor(i) } : null).filter(Boolean);
@@ -68,12 +68,11 @@
     awEl.onclick = ev => { const b = ev.target.closest('[data-aw]'); if (b) show.open(null, Number(b.dataset.aw)); };
     awEl.closest('section').hidden = !show.count;
     awardShow = show;
-    document.querySelector('header h1').textContent = moments.length || roomCert || awardCards.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
-    /* 최고의 순간은 통계 페이지 끝으로 옮김(Hans 12-22): 여기서는 공유 링크에 담기만 함 */
+    document.querySelector('header h1').textContent = roomCert || awardCards.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
     window.IB_PACK_NAME = roomCert ? roomCert.title : (R.chat.room && R.chat.room.name || '');
     document.getElementById('me').hidden = !personal.length;
     document.querySelector('header h1').textContent = '우리 방 칭호';
-    document.getElementById('packShare').hidden = !(moments.length || personal.length);
+    document.getElementById('packShare').hidden = !personal.length;
     renderMine();
   }
   /* 우리 방 칭호: 모든 사람의 칭호를 메시지 많은 순으로 (이름 고르기 없음, Hans 12-21) */
@@ -103,7 +102,7 @@
     [...document.querySelectorAll('#mine .rv:not(.open)')].forEach((rv, k) => setTimeout(() => reveal(rv), k * 220));
   });
   let awardsPlayed = false, awardShow = null;
-  /* 팩 전체 링크: 방 이름 + 최고의 순간 + 모든 사람의 인증서 (같은 카드는 한 번) */
+  /* 팩 전체 링크: 방 이름 + 모든 사람의 칭호 */
   IB.packLinkFor = function () {
     const seen = new Set(), cards = [];
     const add = (x, name, person) => {
@@ -111,7 +110,6 @@
       const host = document.createElement('div'); host.innerHTML = ticketFor(x, name, person);
       const t = host.querySelector('.tk3d'), o = t && IB._t[t.dataset.tid]; if (o) cards.push(o);
     };
-    for (const it of moments) add(it.x, it.name, personFor(it.i));
     /* 개인 인증서는 따로: 링크를 받은 사람이 자기 이름을 골라야 보임 */
     const mine = personal.map(x => { const host = document.createElement('div'); host.innerHTML = ticketFor(x.card, x.name, x.person, true); const t = host.querySelector('.tk3d'); return t && IB._t[t.dataset.tid]; }).filter(Boolean);
     /* 공유 링크는 통계 페이지로 (Hans 12-22): 통계 카드 + 이 팩. 압축을 못 하는 브라우저면 예전 팩 링크 */
