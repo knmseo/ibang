@@ -7,7 +7,7 @@ fan.innerHTML = S.cards.map(() => '<div class="tk sc"></div>').join('');
 [...fan.children].forEach((host, i) => {
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = CSS.map((h) => '<link rel="stylesheet" href="' + h + '">').join('') +
-    '<style>:host{display:block;width:340px;height:540px;contain:layout}.card{width:340px!important;margin:0;box-shadow:0 30px 60px rgba(0,14,70,.45)}.save,.flip-btn{display:none!important}</style>' +
+    '<style>:host{display:block;width:340px;height:540px;contain:layout}.card{width:340px!important;margin:0;box-shadow:0 30px 60px rgba(0,14,70,.45)}.save,.flip-btn{display:none!important}.rs,.rs *{transition:none!important;animation:none!important}</style>' +
     IB.statCards.html(S.cards[i], i, S.people);
   if (IB.translate) IB.translate(root);
   const card = root.querySelector('.card');
@@ -16,17 +16,18 @@ fan.innerHTML = S.cards.map(() => '<div class="tk sc"></div>').join('');
   setTimeout(() => { card.classList.add('in'); if (IB.viz && IB.viz.mount) IB.viz.mount(root); }, 350 + i * 140);
   host.style.setProperty('--i', i);
 });
-/* 히어로가 계속 움직이도록: 카드 하나씩 돌아가며 그래프를 처음부터 다시 그림 (Hans 12-22).
+/* 히어로가 계속 움직이도록: 카드마다 6초마다 그래프 그리기 · 말풍선 쌓기를 처음부터 다시 (Hans 12-22/23), 카드끼리 1.2초씩 엇갈림.
+   되감을 때는 전환을 끄고(.rs) 숨긴 상태로 바로 돌린 뒤 다시 켬: 그냥 .in을 뗐다 붙이면 되감기 전환이 섞여 다시 안 그려짐.
    화면 밖이거나 탭이 숨으면 멈춤, 움직임 줄이기 설정이면 안 함 */
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  let seen = true, k = 0;
-  const replay = () => {
-    if (!seen || document.hidden) return;
-    const vis = [...fan.children].filter((h) => !h.hidden);
-    const card = vis[k++ % vis.length].shadowRoot.querySelector('.card');
-    card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+  let seen = true;
+  const replay = (host) => {
+    if (!seen || document.hidden || host.hidden) return;
+    const card = host.shadowRoot.querySelector('.card');
+    card.classList.add('rs'); card.classList.remove('in'); void card.offsetWidth;
+    card.classList.remove('rs'); void card.offsetWidth; card.classList.add('in');
   };
-  setTimeout(() => setInterval(replay, 2600), 3200);
+  [...fan.children].forEach((host, i) => setTimeout(() => setInterval(() => replay(host), 6000), 3500 + i * 1200));
   new IntersectionObserver((es) => { seen = es[0].isIntersecting; fan.classList.toggle('off', !seen); }).observe(fan);
 }
 let fanBase = null;
