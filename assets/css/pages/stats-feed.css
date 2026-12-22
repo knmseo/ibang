@@ -101,14 +101,25 @@
 .dw-sm .vz{margin-top:4px}
 .dw-smh{display:flex;justify-content:space-between;gap:8px;font-size:12px}.dw-smh b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dw-smh em{font-style:normal;font-weight:700;opacity:.7;white-space:nowrap}
 .dw-c .rows{margin-top:8px}
-/* 모바일: 가로로 넘기는 벤토 (Hans 12-22). 두 줄 높이의 띠, 상자는 정사각(S×S) · 가로(2S+간격 × S) · 큰 정사각(두 줄) 셋.
-   내용은 줄이지 않고 다 넣음: stats.js가 상자마다 글자 배율(--z)을 정해 .cf를 그만큼 축소. 세로로 긴 상자는 없음 */
+/* 모바일: 가로로 넘기는 벤토 (Hans 12-22). 두 줄 높이의 띠, 칸 폭은 정사각의 반(--c). 상자는 정사각(2칸) · 중간(3칸) · 가로(4칸) · 큰 정사각(4칸 × 두 줄).
+   내용은 줄이지 않고 다 넣음: stats.js가 가장 작은 상자부터 대 보고 글자 배율(--z)을 정해 .cf를 그만큼 축소. 세로로 긴 상자는 없음.
+   빈 공간 줄이기: 상자 안 여백 · 간격을 좁히고, 넓은 상자(.cf 폭 560 이상, .two)는 글은 왼쪽 · 그림은 오른쪽 두 단 */
 @media (max-width:899px){
-  .track.hb{display:grid;grid-template-columns:none;grid-auto-flow:column dense;grid-template-rows:repeat(2,var(--S));grid-auto-columns:var(--S);gap:var(--g)!important;
+  .track.hb{display:grid;grid-template-columns:none;grid-auto-flow:column dense;grid-template-rows:repeat(2,var(--S));grid-auto-columns:var(--c);gap:var(--g)!important;
     max-width:none;width:100%;overflow-x:auto;overflow-y:hidden;padding:20px 20px 24px!important;scroll-snap-type:x proximity;scroll-padding:0 20px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .track.hb>.card,.track.hb>.ad{min-height:0;height:auto;align-self:stretch;scroll-snap-align:start;overflow:hidden}
-  .track.hb>.ad{grid-row:span 1}
-  .track.hb>.card.h-wide{grid-column:span 2}
-  .track.hb>.card.h-big{grid-column:span 2;grid-row:span 2}
-  .track.hb>.card .cf{min-height:0!important;flex:none!important;width:var(--cw)!important;height:var(--ch)!important;transform:scale(var(--z));transform-origin:0 0}
+  .track.hb>.ad,.track.hb>.card.h-sq{grid-column:span 2;grid-row:span 1}
+  .track.hb>.card.h-mid{grid-column:span 3}
+  .track.hb>.card.h-wide{grid-column:span 4}
+  .track.hb>.card.h-big{grid-column:span 4;grid-row:span 2}
+  .track.hb>.card .cf{min-height:0!important;flex:none!important;width:var(--cw)!important;height:var(--ch)!important;transform:scale(var(--z));transform-origin:0 0;padding:18px 18px 48px!important}
+  .track.hb>.card .cf>.big{margin-top:8px}
+  .track.hb>.card .cf>p:not(.lead){margin-top:6px}
+  .track.hb>.card .cf>.vz,.track.hb>.card .cf>.op-chat,.track.hb>.card .cf>.rec{margin-top:12px}
+  .track.hb>.card .cf>.lead{margin-top:10px}
+  .track.hb>.card .cf>.est{margin-top:6px}
+  .track.hb>.card .cf.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:repeat(6,auto) 1fr;column-gap:26px;align-content:start}
+  .track.hb>.card .cf.two>*{grid-column:1}
+  .track.hb>.card .cf.two>.vz,.track.hb>.card .cf.two>.op-chat,.track.hb>.card .cf.two>.rec{grid-column:2;grid-row:1 / -1;margin-top:40px;align-self:start} /* 위는 사진 저장 버튼 자리 */
+  .track.hb>.card .cf.two>.ladder2,.track.hb>.card .cf.two .vz-ladder{grid-template-columns:1fr}
 }
