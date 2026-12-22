@@ -408,7 +408,7 @@
       case 'silence': { var mv = (c.minutes || 0) / 181; return tileCount(mv, 'film', '영화 {n}편', ''); } /* 몇 편인지는 카드 맨 위 큰 글자 */
       case 'settlement': return tileCount(c.units || 0, 'chicken', '{n}마리', '뿌링클 순살 ' + fmt(c.units) + '마리');
       case 'tagged': return tileCount(c.count || 0, 'at', '{n}번', '불린 횟수 ' + fmt(c.count) + '번');
-      case 'echo': return tiles(Math.min(40, c.count || 0), { glyph: 'echo', a: '같은 말 연속', b: fmt(c.count) + '번', label: fmt(c.count) + '연속' });
+      case 'echo': if (c.messages && c.messages.length) return ''; /* 따라 친 대화가 있으면 그것으로 */ return tiles(Math.min(40, c.count || 0), { glyph: 'echo', a: '같은 말 연속', b: fmt(c.count) + '번', label: fmt(c.count) + '연속' });
       case 'english': return meter(c.share, { a: c.name + ' ' + one(c.share) + '%', b: '나머지 ' + one(100 - c.share) + '%', label: '전체 영문자 중 비중' });
       default: return '';
     }

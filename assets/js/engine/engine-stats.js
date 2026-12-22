@@ -503,7 +503,7 @@
       else{
         if(i===0||msgs[i-1].type!=='text'||msgs[i-1].text!==s||echoStart>i){echoStart=i;echoMembers=new Set();}
         echoMembers.add(m.a);
-        if(echoMembers.size>=2&&(!echo||i-echoStart+1>echo.count))echo={count:i-echoStart+1,t:msgs[echoStart].t,members:echoMembers.size};
+        if(echoMembers.size>=2&&(!echo||i-echoStart+1>echo.count))echo={count:i-echoStart+1,t:msgs[echoStart].t,members:echoMembers.size,i:echoStart};
       }
       // Consecutive laughter replies within 2 min / 10 messages; no reply metadata => heuristic.
       if(anchor&&(m.t-anchor.t>2||i-anchor.i>10))closeDrip();
@@ -555,7 +555,10 @@
     candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),{word:word?.[0],count:word?.[1],days:Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1),words:personWords},!!word);
     candidate('shortLong','language',42+Math.abs(shortPct-longPct)*.5,{short:shortPct,long:longPct,middle:Math.max(0,100-shortPct-longPct),shortMax:5,longMin:60},textCount>0);
     candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),{...longest,label:longest?when(longest.t):''},!!longest);
-    candidate('echo','language',65+Math.min(35,(echo?.count||0)*5),{...echo,label:echo?when(echo.t):''},!!echo);
+    /* 메아리: 어떤 말을 따라 쳤는지 보이게 그 대화(최대 6줄). messages는 스냅숏 · 공유 링크에서 빠지고 이 기기 안에만 */
+    const echoSet=echo?new Set(msgs.slice(echo.i,echo.i+Math.min(echo.count,6))):null;
+    const echoMsgs=echo?openingMessages(chat,msgs[echo.i],m=>echoSet.has(m),true).map(x=>({...x,text:x.text&&maskLine(x.text)})):[];
+    candidate('echo','language',65+Math.min(35,(echo?.count||0)*5),{...echo,label:echo?when(echo.t):'',messages:echoMsgs},!!echo);
     candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),{...gap,label:gap?when(gap.t):'',startLabel:gap?when(gap.t-gap.minutes):'',endLabel:gap?when(gap.t):''},!!gap);
     candidate('english','people',40+15*Math.log10(Math.max(1,engRank[0].v)),{name:engRank[0].name,letters:engRank[0].v,share:pct(engRank[0].v,sum(eng))},engRank[0].v>0);
     /* 정산은 카카오톡만 (다른 앱은 송금 문화가 달라 금액이 엉뚱해짐) */
@@ -572,7 +575,7 @@
     const out=[];for(let d=a;d<=b;d++){const di=dayInfo(d),k=d-peak;out.push({label:k%7===0?di.mo+'/'+di.da:'',date:di.mo+'/'+di.da,chars:days.get(d)||0,on:k===0});}
     return out;
   }
-  function openingMessages(chat,firstMessage,valid){
+  function openingMessages(chat,firstMessage,valid,keepSame){ /* keepSame: 같은 사람 · 같은 말 · 같은 분도 따로 (메아리) */
     if(!firstMessage)return [];
     const msgs=chat.msgs,P=chat.people,label={photo:'사진',emoticon:'이모티콘',video:'동영상',file:'파일',media:'미디어'};
     const clock=t=>{const m=((t%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
@@ -584,7 +587,7 @@
     const out=[],seen=new Set();
     for(const m of rows){
       if(out.length>=5)break;
-      if(!valid(m)||seen.has(key(m)))continue;seen.add(key(m));
+      if(!valid(m)||(!keepSame&&seen.has(key(m))))continue;seen.add(key(m));
       const text=m.type==='text'?Array.from(String(m.text).trim().replace(/\s+/g,' ')):null;
       out.push({who:m.name||P[m.a]||'',a:m.a,at:clock(m.t),text:text?(text.length>60?text.slice(0,60).join('')+'…':text.join('')):null,media:text?null:(label[m.type]||'미디어')});
     }
