@@ -201,8 +201,8 @@
 .card:not(.in) .vz-bar em{opacity:0}
 .card .vz-units i,.card .vz-tg i{transition:transform .38s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}
 .card:not(.in) .vz-units i,.card:not(.in) .vz-tg i{transform:scale(0);opacity:0}
-.card .vz-hg i{transition:opacity .35s calc(var(--vz-b) + var(--d)),transform .45s var(--vz-pop) calc(var(--vz-b) + var(--d))}
-.card:not(.in) .vz-hg i{opacity:0;transform:scale(.3)}
+.card .vz-hg{transition:clip-path 1s cubic-bezier(.45,0,.25,1) var(--vz-b);clip-path:inset(-4px -4px -4px -4px)}
+.card:not(.in) .vz-hg{clip-path:inset(-4px 100% -4px -4px)} /* 칸마다 따로 움직이지 않고 한 번에 쓸어 나타남 (칸 168개 애니메이션은 PC에서도 버벅임) */
 .card .vz-plot svg{transition:clip-path 1.2s cubic-bezier(.45,0,.25,1) var(--vz-b);clip-path:inset(-10% -10% -10% -2%)}
 .card:not(.in) .vz-plot svg{clip-path:inset(-10% 100% -10% -2%)}
 .card .vz-dot,.card .vz-tag{transition:opacity .3s calc(var(--vz-b) + var(--d)),scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d))}
@@ -235,7 +235,7 @@
 .card .vz-tmt b.e{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + 1.2s)}.card:not(.in) .vz-tmt b.e{scale:0}
 .card .vz-tmx span{transition:opacity .3s calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-tmx span{opacity:0}
 .card .vz-mp path{transition:stroke-dashoffset 1.3s cubic-bezier(.45,0,.3,1) calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-mp path{stroke-dashoffset:1}
-.card .vz-mp circle{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-mp circle{scale:0}
+.card .vz-mp circle.end{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}.card:not(.in) .vz-mp circle.end{scale:0}.card .vz-mp .mpd{transition:opacity .6s calc(var(--vz-b) + .7s)}.card:not(.in) .vz-mp .mpd{opacity:0}
 .card .vz-lr.us{transition:grid-template-rows .55s var(--vz-e) calc(var(--vz-b) + .7s)}
 .card:not(.in) .vz-lr.us{grid-template-rows:0fr}
 .card .vz-lr.us .vz-lri{transition:opacity .35s calc(var(--vz-b) + .9s)}.card:not(.in) .vz-lr.us .vz-lri{opacity:0}
@@ -255,8 +255,8 @@
 .dv:not(.in) .vz-bar em{opacity:0}
 .dv .vz-units i,.dv .vz-tg i{transition:transform .38s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}
 .dv:not(.in) .vz-units i,.dv:not(.in) .vz-tg i{transform:scale(0);opacity:0}
-.dv .vz-hg i{transition:opacity .35s calc(var(--vz-b) + var(--d)),transform .45s var(--vz-pop) calc(var(--vz-b) + var(--d))}
-.dv:not(.in) .vz-hg i{opacity:0;transform:scale(.3)}
+.dv .vz-hg{transition:clip-path 1s cubic-bezier(.45,0,.25,1) var(--vz-b);clip-path:inset(-4px -4px -4px -4px)}
+.dv:not(.in) .vz-hg{clip-path:inset(-4px 100% -4px -4px)} /* 칸마다 따로 움직이지 않고 한 번에 쓸어 나타남 (칸 168개 애니메이션은 PC에서도 버벅임) */
 .dv .vz-plot svg{transition:clip-path 1.2s cubic-bezier(.45,0,.25,1) var(--vz-b);clip-path:inset(-10% -10% -10% -2%)}
 .dv:not(.in) .vz-plot svg{clip-path:inset(-10% 100% -10% -2%)}
 .dv .vz-dot,.dv .vz-tag{transition:opacity .3s calc(var(--vz-b) + var(--d)),scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d))}
@@ -288,7 +288,7 @@
 .dv .vz-tmt b.e{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + 1.2s)}.dv:not(.in) .vz-tmt b.e{scale:0}
 .dv .vz-tmx span{transition:opacity .3s calc(var(--vz-b) + var(--d))}.dv:not(.in) .vz-tmx span{opacity:0}
 .dv .vz-mp path{transition:stroke-dashoffset 1.3s cubic-bezier(.45,0,.3,1) calc(var(--vz-b) + var(--d))}.dv:not(.in) .vz-mp path{stroke-dashoffset:1}
-.dv .vz-mp circle{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}.dv:not(.in) .vz-mp circle{scale:0}
+.dv .vz-mp circle.end{transition:scale .4s var(--vz-pop) calc(var(--vz-b) + var(--d)),opacity .2s calc(var(--vz-b) + var(--d))}.dv:not(.in) .vz-mp circle.end{scale:0}.dv .vz-mp .mpd{transition:opacity .6s calc(var(--vz-b) + .7s)}.dv:not(.in) .vz-mp .mpd{opacity:0}
 .dv .vz-lr.us{transition:grid-template-rows .55s var(--vz-e) calc(var(--vz-b) + .7s)}
 .dv:not(.in) .vz-lr.us{grid-template-rows:0fr}
 .dv .vz-lr.us .vz-lri{transition:opacity .35s calc(var(--vz-b) + .9s)}.dv:not(.in) .vz-lr.us .vz-lri{opacity:0}

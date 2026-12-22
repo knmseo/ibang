@@ -283,12 +283,13 @@
      people [{name, pts:[[x,y]|null], on}] → 길이 그려지고, 지금 위치 점 · 이름이 뜸 */
   function map(people, o) {
     o = o || {};
-    var paths = '', dots = '', tags = [], order = people.map(function (p, k) { return k; }).sort(function (a, b) { return (people[a].on ? 1 : 0) - (people[b].on ? 1 : 0); });
+    var paths = '', dots = '', mids = '', tags = [], order = people.map(function (p, k) { return k; }).sort(function (a, b) { return (people[a].on ? 1 : 0) - (people[b].on ? 1 : 0); });
     order.forEach(function (k, n) {
       var p = people[k], pts = p.pts.filter(Boolean), d0 = n * 120;
       if (!pts.length) return;
       if (pts.length > 1) paths += '<path class="' + (p.on ? 'on' : '') + '" pathLength="1" d="M' + pts.map(function (q) { return q[0] + ' ' + q[1]; }).join('L') + '" style="--d:' + d0 + 'ms"/>';
-      pts.slice(0, -1).forEach(function (q, i) { dots += '<circle class="' + (p.on ? 'on ' : '') + (i ? 'mid' : 'st') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i ? 1.8 : 3) + '" style="--d:' + (d0 + i / Math.max(1, pts.length - 1) * 1300) + 'ms"/>'; });
+      /* 중간 점들은 한 묶음(g.mpd)으로 한 번에 나타남: 점마다 애니메이션이면 수백 개 (Hans 12-22 버벅임) */
+      pts.slice(0, -1).forEach(function (q, i) { mids += '<circle class="' + (p.on ? 'on ' : '') + (i ? 'mid' : 'st') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i ? 1.8 : 3) + '"/>'; });
       var e = pts[pts.length - 1];
       dots += '<circle class="end' + (p.on ? ' on' : '') + '" cx="' + e[0] + '" cy="' + e[1] + '" r="' + (p.on ? 6 : 4.5) + '" style="--d:' + (d0 + 1300) + 'ms"/>';
       tags.push({ x: e[0], y: e[1], t: p.name, on: p.on, d: d0 + 1350 });
@@ -301,7 +302,7 @@
       var side = t.x > 255 ? ' r' : t.x < 45 ? ' l' : '';
       return '<span class="vz-tag' + (t.on ? ' on' : '') + side + '" style="left:' + r1(t.x / 3) + '%;top:' + r1((t.y + dy) / 2) + '%;--d:' + t.d + 'ms">' + esc(t.t) + '</span>';
     }).join('');
-    return box('vz-map', '<div class="vz-mp"><svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">' + paths + dots + '</svg>' + tagHtml + '</div>' + cap(o.a || '○ 처음 → ● 지금', o.b || '가까울수록 말투가 닮음'), o.label);
+    return box('vz-map', '<div class="vz-mp"><svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">' + paths + '<g class="mpd">' + mids + '</g>' + dots + '</svg>' + tagHtml + '</div>' + cap(o.a || '○ 처음 → ● 지금', o.b || '가까울수록 말투가 닮음'), o.label);
   }
   /* 사다리: 기준들(책 등) 사이에 '우리' 막대가 끼어 들어감. rows [{name, v, label, done, us}] (짧은 것부터).
      막대 눈금은 다음 기준과, 우리 값의 3배 안에 드는 기준까지 담고, 그보다 긴 기준은 끊김 표시로 잘라 그림.
