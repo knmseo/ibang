@@ -265,17 +265,67 @@
   for (var z = 0; Object.keys(mob).length < target && z < slots; z++) mob[z] = 1;
   var pcEvery = slots <= AD_MIN ? 1 : Math.max(1, Math.min(6, Math.floor(slots / AD_MIN)));
   track.innerHTML = cards.map(function (h, i) { var m = mob[i], pc = !((i + 1) % pcEvery); return i < n - 1 && (m || pc) ? h + '<aside class="ad' + (m ? ' ad-m' : '') + (pc ? ' ad-pc' : '') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
-  /* 조적식 배치(PC): 카드 · 광고의 실제 높이 + 세로 간격(34px)을 4px 줄로 나눠 그만큼 차지. 글꼴 · 화면 폭 · 애니메이션으로 높이가 바뀌면 다시 셈 */
+  /* 조적식 배치(PC): 카드 · 광고의 실제 높이 + 세로 간격(34px)을 4px 줄로 나눠 그만큼 차지.
+     빈틈 없애기 (Hans 12-22): 광고 띠 위 · 맨 아래에서 칸마다 높이가 달라 생기는 빈 곳은, 그 칸의 마지막 카드를 늘려 채움(.fill: 카드 안에서 한 줄 평이 아래로 붙음).
+     글꼴 · 화면 폭 · 애니메이션으로 내용 높이가 바뀌면 처음부터 다시 */
   (function () {
-    var ROW = 4, GAP = 34, mq = window.matchMedia ? matchMedia('(min-width:900px)') : { matches: false };
-    var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card,.ad'); }); };
-    var fit = function (el) { if (!mq.matches) return; /* 모바일은 아래 이야기 넘기기 */ var h = el.offsetHeight; if (!h) return; var n = 'span ' + Math.max(1, Math.ceil((h + GAP) / ROW)); if (el.style.gridRowEnd !== n) el.style.gridRowEnd = n; };
-    if (typeof ResizeObserver === 'undefined') return;
-    var ro = new ResizeObserver(function (es) { es.forEach(function (e) { fit(e.target); }); });
-    items().forEach(function (el) { ro.observe(el); });
-    var all = function () { items().forEach(fit); };
-    if (mq.addEventListener) mq.addEventListener('change', all);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+    var ROW = 4, GAP = 34, mq = window.matchMedia ? matchMedia('(min-width:900px)') : { matches: false }, busy = false, raf = 0;
+    var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card,.ad') && el.offsetParent; }); };
+    var natural = function (el) { var cf = el.querySelector('.cf'); return cf ? cf.offsetHeight : el.offsetHeight; };
+    var rows = function (h) { return Math.max(1, Math.ceil((h + GAP) / ROW)); };
+    var lay = function () {
+      raf = 0; if (!mq.matches) return; busy = true;
+      var its = items();
+      its.forEach(function (el) { el.classList.remove('fill'); el.style.minHeight = ''; if (el.classList.contains('widen')) { el.classList.remove('widen'); el.style.gridColumn = ''; } });
+      var nat = its.map(natural);
+      its.forEach(function (el, k) { if (nat[k]) el.style.gridRowEnd = 'span ' + rows(nat[k]); });
+      /* 칸 경계: 격자 왼쪽 + 칸 폭 */
+      var tr = track.getBoundingClientRect(), cs = getComputedStyle(track), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, pl = parseFloat(cs.paddingLeft) || 0;
+      var edges = [], x = tr.left + pl; cols.forEach(function (w) { edges.push([x, x + w]); x += w + cg; });
+      var colsOf = function (r) { var o = []; edges.forEach(function (e, c) { if (r.left < e[1] - 2 && r.right > e[0] + 2) o.push(c); }); return o; };
+      var R, bands, regions = function (fn) {
+        R = its.map(function (el) { return el.getBoundingClientRect(); });
+        /* 광고 띠(전체 폭)로 구역을 나눔 */
+        bands = its.map(function (el, k) { return el.matches('.ad') && colsOf(R[k]).length === cols.length ? R[k].top : null; }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
+        bands.push(Infinity); var from = -Infinity;
+        bands.forEach(function (stop) { var ks = []; its.forEach(function (el, k) { if (!el.matches('.ad') && R[k].top >= from - 1 && R[k].top < stop - 1) ks.push(k); }); fn(ks, stop); from = stop; });
+      };
+      /* 1) 구역에 아무것도 없는 칸이 있으면(맨 끝에 카드 한두 장만 남는 경우) 그 구역 마지막 카드를 빈 칸까지 넓힘 */
+      var widened = false;
+      regions(function (ks) {
+        if (!ks.length) return; var used = {}; ks.forEach(function (k) { colsOf(R[k]).forEach(function (c) { used[c] = 1; }); });
+        var empty = cols.length - Object.keys(used).length; if (empty <= 0) return;
+        var k = ks[ks.length - 1], el = its[k]; el.style.gridColumn = 'span ' + Math.min(cols.length, colsOf(R[k]).length + empty); el.classList.add('widen'); widened = true;
+      });
+      if (widened) its.forEach(function (el, k) { nat[k] = natural(el); if (nat[k]) el.style.gridRowEnd = 'span ' + rows(nat[k]); });
+      /* 2) 칸마다 마지막 카드를 구역 맨 아래까지 늘림 */
+      regions(function () {}); /* 넓힌 뒤 위치 · 광고 띠 다시 읽기 */
+      var from = -Infinity;
+      bands.forEach(function (stop) {
+        var last = cols.map(function () { return null; }), bottom = cols.map(function () { return -Infinity; });
+        its.forEach(function (el, k) {
+          if (el.matches('.ad')) return; var r = R[k]; if (r.top < from - 1 || r.top >= stop - 1) return;
+          colsOf(r).forEach(function (c) { if (r.bottom > bottom[c]) { bottom[c] = r.bottom; last[c] = k; } });
+        });
+        var target = Math.max.apply(null, bottom); if (!isFinite(target)) { from = stop; return; }
+        var done = {};
+        last.forEach(function (k, c) {
+          if (k == null || done[k]) return; done[k] = 1;
+          var el = its[k], extra = target - R[k].bottom; if (extra < 6) return;
+          var h = nat[k] + extra; el.style.minHeight = h + 'px'; el.style.gridRowEnd = 'span ' + rows(h); el.classList.add('fill');
+        });
+        from = stop;
+      });
+      requestAnimationFrame(function () { requestAnimationFrame(function () { busy = false; }); });
+    };
+    var later = function () { if (!busy && !raf) raf = requestAnimationFrame(lay); };
+    if (typeof ResizeObserver === 'undefined') { lay(); return; }
+    /* 카드는 내용(.cf) 크기만 지켜봄: 늘려 채운 카드 높이에는 반응하지 않게 */
+    var ro = new ResizeObserver(later);
+    [].slice.call(track.children).forEach(function (el) { var cf = el.querySelector && el.querySelector('.cf'); ro.observe(cf || el); });
+    ro.observe(track);
+    if (mq.addEventListener) mq.addEventListener('change', function () { if (!mq.matches) items().forEach(function (el) { el.classList.remove('fill'); el.style.minHeight = ''; el.style.gridRowEnd = ''; }); later(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
   })();
   /* 모바일: 이야기처럼 한 장씩 (Hans 12-22, 다른 연말 결산들처럼). 장(시작 → 수다 → 사람들 → 리듬)마다 제목 장 · 카드들 · 요약 한 장(숫자 바둑판, 누르면 그 카드로).
      옆으로 넘기면 한 장씩 멈춤. 위의 진행 막대는 장마다 한 칸. PC에서는 제목 · 요약 장을 숨기고 격자 그대로 */

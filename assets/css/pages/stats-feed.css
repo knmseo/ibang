@@ -130,6 +130,10 @@
 /* PC: 밀도 차이. 두 칸짜리 주인공 카드, 숫자만 보이는 가벼운 카드 */
 @media (min-width:900px){
   .track>.card.hero{grid-column:span 2}
+  /* 빈틈 채우려 늘린 카드: 내용은 위, 한 줄 평은 아래에 붙음 */
+  .track>.card.fill{display:flex;flex-direction:column}
+  .track>.card.fill .cf{flex:1;height:auto!important;display:flex;flex-direction:column}
+  .track>.card.fill .cf>.qp{margin-top:auto}
   .track>.card.lite .cf>.vz,.track>.card.lite .cf>.op-chat,.track>.card.lite .cf>.rec,.track>.card.lite .cf>.est{display:none}
   .track>.card.lite .cf .big{font-size:clamp(40px,4.2vw,60px)}
 }
