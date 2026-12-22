@@ -7,69 +7,74 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="../assets/js/core/config.js?v=48fa5002"></script>
 <!-- 팀 대시보드(Hans 12-22): 고유 사용자 · 사람(기기)별 사용 횟수 · 광고 노출. 숫자는 Supabase team-dashboard 함수에서, 팀 비밀번호가 맞을 때만.
      ?demo 를 붙이면 가짜 숫자로 화면만 미리 봄. 검색 · 광고 · GA 없음 -->
 <style>
-/* 리퀴드 글래스 + 홈 파랑(#004BFA). 느려지지 않게: 배경은 고정 그라데이션 한 장(애니메이션 · 필터 없음),
-   흐림(backdrop-filter)은 위 막대 · 로그인 카드 두 곳만. 카드는 반투명 + 안쪽 빛 테두리로 유리 느낌만 */
-:root{--accent:#004BFA;--accent-hi:#4D82FF;--ink:#F2F5FF;--ink2:rgba(226,232,255,.62);--grid:rgba(255,255,255,.08);--axis:rgba(255,255,255,.18);
- --s1:#4D82FF;--s2:#e76624;--s3:#00a888;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.035));
- --edge:rgba(255,255,255,.13);--shine:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04)}
+/* spacexsi.com 스타일 (Hans 12-22): 검정 바탕, 모서리 없는 #141414 판, 판 사이 1px 검정 선, 무게 500 글자,
+   흰/회색 작은 네모 버튼에 ›, 판 왼쪽 위 짧은 파랑 눈금(#004BFA). 흐림 · 그림자 · 빛 번짐 없음 → 가벼움 */
+:root{--accent:#004BFA;--ink:#fff;--ink2:rgba(255,255,255,.6);--ink3:rgba(255,255,255,.4);--panel:#141414;--line:rgba(255,255,255,.08);--grid:rgba(255,255,255,.07);--axis:rgba(255,255,255,.2);
+ --s1:#4D82FF;--s2:#e76624;--s3:#00a888}
 *{box-sizing:border-box}
-html{background:#070a14}
-body{margin:0;color:var(--ink);font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;min-height:100vh}
-body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#0b1020,#070a14 60%)} /* 빛 번짐 없이 평평하게 (Hans 12-22) */
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;
- background:rgba(10,14,28,.55);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border-bottom:1px solid var(--edge)}
-.brand{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:900;font-size:17px;letter-spacing:-.01em}
-.brand svg{width:26px;height:26px;color:#fff}
-main{max-width:1120px;margin:0 auto;padding:24px 18px 64px}
-h1{font-size:28px;font-weight:900;margin:0;letter-spacing:-.02em}
-h2{font-size:15px;font-weight:700;margin:0 0 4px}
-.sub{color:var(--ink2);font-size:13px;margin:2px 0 0}
-.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
-.card{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--shine);border-radius:22px;padding:18px;contain:layout paint}
-.seg{display:flex;gap:2px;background:rgba(255,255,255,.06);border:1px solid var(--edge);box-shadow:var(--shine);border-radius:999px;padding:3px}
-.seg button{all:unset;cursor:pointer;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:700;color:var(--ink2);transition:background .15s,color .15s}
-.seg button[aria-pressed=true]{background:linear-gradient(180deg,#2f6bff,var(--accent));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-.seg button:focus-visible,.btn:focus-visible,.ghost:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
-.kpi .l{font-size:12px;color:var(--ink2);font-weight:700}
-.kpi .v{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums}
-.kpi .n{font-size:12px;color:var(--ink2);margin-top:2px}
-.kpi:first-child{background:linear-gradient(180deg,rgba(47,107,255,.42),rgba(0,75,250,.18));border-color:rgba(120,160,255,.35)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px;margin-bottom:12px}
+body{margin:0;background:#000;color:var(--ink);font:500 15px/1.5 'Geist','Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 24px;background:#000;border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+.brand svg{width:22px;height:22px;color:#fff}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:32px;font-weight:500;margin:0;letter-spacing:-.01em;line-height:1.2}
+h2{font-size:15px;font-weight:500;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.eyebrow{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:13px;margin-bottom:10px}
+.eyebrow::before{content:'';width:10px;height:10px;background:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
+.card{position:relative;background:var(--panel);padding:24px;contain:layout paint}
+.card::before{content:'';position:absolute;left:0;top:0;width:10px;height:1px;background:var(--accent)} /* 판 왼쪽 위 눈금 */
+.seg{display:flex;gap:1px;background:#000}
+.seg button{all:unset;cursor:pointer;padding:5px 10px;font-size:14px;font-weight:500;color:var(--ink2);background:#1d1d1d}
+.seg button:hover{color:#fff}
+.seg button[aria-pressed=true]{background:#fff;color:#000}
+.seg button:focus-visible,.btn:focus-visible,.ghost:focus-visible{outline:1px solid #fff;outline-offset:2px}
+/* 숫자 판: 칸 사이 1px 검정 선으로 붙은 한 덩어리 */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#000;margin-bottom:1px}
+.kpi.card{padding:22px 24px 18px}
+.kpi.card::before{display:none}
+.kpi:first-child::before{display:block}
+.kpi .v{font-size:28px;font-weight:400;letter-spacing:-.01em;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:14px;color:var(--ink2);margin-top:8px}
+.kpi .n{font-size:12px;color:var(--ink3);margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr));gap:1px;background:#000;margin-bottom:1px}
 .lazy{content-visibility:auto;contain-intrinsic-size:auto 420px}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:6px 0 2px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.legend i.ln{height:2px;border-radius:2px;vertical-align:3px;width:14px}
-.chart{position:relative;margin-top:6px}
+section.solo{margin-top:1px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink2);margin:10px 0 2px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.legend i.ln{height:2px;vertical-align:3px;width:14px}
+.chart{position:relative;margin-top:8px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
-.chart text{fill:var(--ink2);font:11px 'Noto Sans KR',sans-serif}
-.tip{position:absolute;pointer-events:none;background:rgba(16,22,40,.94);border:1px solid var(--edge);border-radius:12px;padding:8px 10px;font-size:12px;white-space:nowrap;opacity:0;transition:opacity .12s}
-.tip b{display:block;font-size:12px;margin-bottom:2px}
-.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.chart text{fill:var(--ink3);font:500 11px 'Geist Mono','Noto Sans KR',monospace}
+.tip{position:absolute;pointer-events:none;background:#000;border:1px solid var(--axis);padding:8px 10px;font-size:12px;white-space:nowrap;opacity:0;transition:opacity .1s}
+.tip b{display:block;font-size:12px;font-weight:500;margin-bottom:2px;font-family:'Geist Mono',monospace}
+.tip i{display:inline-block;width:8px;height:8px;margin-right:6px}
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--grid)}
+th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
-th{color:var(--ink2);font-weight:700;font-size:12px}
-td.id{font-family:ui-monospace,Menlo,monospace;color:var(--ink2)}
+th{color:var(--ink3);font-weight:500;font-size:12px}
+td.id{font-family:'Geist Mono',ui-monospace,monospace;color:var(--ink2)}
 .scroll{max-height:420px;overflow:auto;overscroll-behavior:contain}
-details{margin-top:10px;font-size:13px;color:var(--ink2)}
+details{margin-top:12px;font-size:13px;color:var(--ink2)}
 details summary{cursor:pointer}
-.note{color:var(--ink2);font-size:12px;margin-top:16px;line-height:1.7}
-.login{max-width:380px;margin:14vh auto 0;padding:26px;background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
-.login input{width:100%;margin:18px 0 12px;padding:13px 16px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.25);color:var(--ink);font:inherit;outline:none}
-.login input:focus{border-color:var(--accent-hi)}
-.login input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #18223f inset;-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
-.btn{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:block;text-align:center;padding:13px 16px;border-radius:14px;background:linear-gradient(180deg,#2f6bff,var(--accent));color:#fff;font-weight:900;font-size:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-.btn:active{transform:translateY(1px)}
-.err{color:#ff8a8a;font-size:13px;min-height:20px;margin:10px 0 0}
-.ghost{all:unset;cursor:pointer;color:var(--ink2);font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--edge);background:rgba(255,255,255,.05)}
+.note{color:var(--ink3);font-size:12px;margin-top:24px;line-height:1.8}
+.login{max-width:420px;margin:16vh auto 0;padding:32px}
+.login input{width:100%;margin:22px 0 12px;padding:11px 12px;border:1px solid #2a2a2a;background:#000;color:var(--ink);font:inherit;outline:none;border-radius:0}
+.login input:focus{border-color:#fff}
+.login input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #000 inset;-webkit-text-fill-color:#fff;caret-color:#fff}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-block;padding:6px 10px;background:#fff;color:#000;font-weight:500;font-size:14px}
+.btn::after,.ghost::after{content:' ›'}
+.err{color:#ff5a5a;font-size:13px;min-height:20px;margin:12px 0 0}
+.ghost{all:unset;cursor:pointer;color:#fff;font-size:14px;font-weight:500;padding:5px 9px;background:#3a3a3a}
+.ghost::after{content:''}
 [hidden]{display:none!important}
-@media (prefers-reduced-transparency:reduce){.bar,.login{-webkit-backdrop-filter:none;backdrop-filter:none;background:#10162a}}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:28px 16px 64px}.bar{padding:10px 16px}h1{font-size:28px}}
 </style>
 </head>
 <body>
@@ -84,7 +89,7 @@ details summary{cursor:pointer}
 
   <div id="app" hidden>
     <div class="top">
-      <div><h1>Dashboard</h1><p class="sub" id="range"></p></div>
+      <div><div class="eyebrow">이방뭐야 운영</div><h1>Dashboard</h1><p class="sub" id="range"></p></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <div class="seg" role="group" aria-label="기간" id="seg">
           <button data-d="1">오늘</button><button data-d="7">7일</button><button data-d="30">30일</button><button data-d="90">90일</button><button data-d="all">전체</button>
@@ -124,7 +129,7 @@ details summary{cursor:pointer}
       </section>
     </div>
 
-    <section class="card lazy">
+    <section class="card lazy solo">
       <h2>사용자별 사용 횟수</h2>
       <p class="sub">기간 안에 많이 쓴 순서, 최대 50명. 기기 번호는 앞 8자리만 보여요.</p>
       <div class="scroll"><table id="t3"></table></div>
@@ -210,7 +215,7 @@ function lines(el,days){
 function bars(el,days){
   const max=Math.max(1,...days.map(d=>d.adViews)),f=frame(max,days),n=days.length,band=(W-P.l-P.r)/n,bw=Math.max(2,Math.min(28,band-2));
   const xc=i=>P.l+band*(i+.5);
-  const r=(x,y,w,h,c,round)=>h<=0?'':round&&h>4?`<path d="M${x} ${y+h}V${y+4}q0 -4 4 -4h${w-8}q4 0 4 4V${y+h}z" fill="${c}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  const r=(x,y,w,h,c,round)=>h<=0?'':`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
   let b='';days.forEach((d,i)=>{const x=xc(i)-bw/2,yF=f.y(d.adFilled),y0=f.y(0),yA=f.y(d.adViews),rest=d.adViews-d.adFilled;
     b+=r(x,yF,bw,y0-yF,'var(--s1)',rest<=0);if(rest>0)b+=r(x,yA,bw,Math.max(0,yF-yA-2),'var(--s3)',true);});
   const xl=days.map((d,i)=>i%f.every===0||i===n-1?`<text x="${xc(i)}" y="${H-6}" text-anchor="middle">${label(d.d)}</text>`:'').join('');
@@ -220,7 +225,7 @@ function bars(el,days){
 function hbars(el,rows){
   const max=Math.max(1,...rows.map(r=>r.users)),tot=rows.reduce((a,b)=>a+b.users,0)||1,rh=30,h=rows.length*rh+4,lw=76,vw=120;
   el.innerHTML=`<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="사용 횟수별 사용자 수">`+rows.map((r,i)=>{const w=(W-lw-vw)*r.users/max,y=i*rh+4;
-    return `<text x="0" y="${y+15}" style="fill:var(--ink)">${esc(r.bucket)}</text>`+(w>0?`<path d="M${lw} ${y}h${Math.max(0,w-4)}q4 0 4 4v12q0 4 -4 4h-${Math.max(0,w-4)}z" fill="var(--s1)"/>`:'')+
+    return `<text x="0" y="${y+15}" style="fill:var(--ink)">${esc(r.bucket)}</text>`+(w>0?`<rect x="${lw}" y="${y}" width="${w}" height="20" fill="var(--s1)"/>`:'')+
     `<text x="${lw+w+8}" y="${y+15}" style="fill:var(--ink)">${fmt(r.users)}명 · ${pct(r.users,tot)}</text>`;}).join('')+'</svg>';
 }
 
@@ -231,7 +236,7 @@ function render(D){
     ['다시 온 사용자',fmt(T.returningUsers),`사용자의 ${pct(T.returningUsers,T.users)}`],['1인당 사용 횟수',T.uploadsPerUser==null?'–':Number(T.uploadsPerUser).toFixed(1)+'번','기간 안 평균'],
     ['분석 수',fmt(T.uploads),T.uploadsNoDevice?`기기 모름 ${fmt(T.uploadsNoDevice)}건 포함`:'업로드해서 시작한 횟수'],['광고 노출',fmt(T.adViews),`채워짐 ${pct(T.adFilled,T.adViews)}`],
     ['분석당 광고 노출',T.uploads?(T.adViews/T.uploads).toFixed(1):'–','광고 노출 ÷ 분석 수'],['누적 사용자',fmt(T.usersAllTime),'기기 번호를 센 뒤 전체']];
-  $('kpis').innerHTML=k.map(([l,v,n])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
+  $('kpis').innerHTML=k.map(([l,v,n])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="n">${n}</div></div>`).join('');
   W=Math.max(300,Math.round($('c1').clientWidth||560));
   lines($('c1'),days);bars($('c2'),days);hbars($('c3'),D.uses||[]);last=D;
   $('t1').innerHTML='<tr><th>날짜</th><th>분석</th><th>사용자</th><th>새 사용자</th></tr>'+days.slice().reverse().map(d=>`<tr><td>${d.d}</td><td>${fmt(d.uploads)}</td><td>${fmt(d.users)}</td><td>${fmt(d.newUsers)}</td></tr>`).join('');
