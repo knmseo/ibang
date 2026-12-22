@@ -8,6 +8,30 @@ function create(config,live){
  const client=live&&validClient(config?.adsenseClient)?config.adsenseClient:'';
  const seen=new WeakSet(),slots=new Map(),inFlight=new Set();
  let scriptAdded=false;
+ const measure=live&&config?.measureStarts===true&&!!config.metricsPublicKey&&!!config?.functions?.analysisStart,devices=measure&&config.measureDevices===true;
+ /* 팀 대시보드의 '사용자' = 이 브라우저의 무작위 기기 번호(대화 · 이름과 무관). 운영 주소에서만 만들고 보냄 */
+ function device(){
+  try{
+   let id=root.localStorage.getItem('ibang-device');
+   if(!id||!/^[0-9a-f-]{36}$/.test(id)){id=root.crypto.randomUUID();root.localStorage.setItem('ibang-device',id);}
+   return id;
+  }catch{return null;}
+ }
+ function send(body){
+  return root.fetch(config.functions.analysisStart,{method:'POST',
+   headers:{'Content-Type':'application/json',apikey:config.metricsPublicKey},body:JSON.stringify(body),credentials:'omit',
+   referrerPolicy:'no-referrer',keepalive:true});
+ }
+ /* 광고 노출 1번 = 광고 칸이 광고를 요청한 순간. AdSense가 채웠는지(data-ad-status)를 8초까지 기다렸다가 보냄 */
+ function countAd(ad,unit,place){
+  if(!devices||!root.MutationObserver||!root.setTimeout)return;
+  let done=false;
+  const finish=status=>{if(done)return;done=true;watch.disconnect();const d=device();send(d?{ad:unit,place,status,device:d}:{ad:unit,place,status}).catch(()=>{});};
+  const read=()=>{const v=ad.getAttribute&&ad.getAttribute('data-ad-status');if(v==='filled'||v==='unfilled')finish(v);};
+  const watch=new root.MutationObserver(read);
+  watch.observe(ad,{attributes:true,attributeFilter:['data-ad-status']});
+  read();root.setTimeout(()=>finish('unknown'),8000);
+ }
  function loadScript(){
   if(scriptAdded)return;
   const script=document.createElement('script');
@@ -19,7 +43,7 @@ function create(config,live){
   document.head.append(script);
   scriptAdded=true;
  }
- function mount(element,{unit,format}){
+ function mount(element,{unit,format,place}){
   if(seen.has(element))return;
   seen.add(element);
   loadScript();
@@ -31,7 +55,7 @@ function create(config,live){
   ad.dataset.adFormat=format;
   ad.dataset.fullWidthResponsive='true';
   element.replaceChildren(ad);
-  try{(root.adsbygoogle=root.adsbygoogle||[]).push({});}
+  try{(root.adsbygoogle=root.adsbygoogle||[]).push({});countAd(ad,unit,place);}
   catch{element.dataset.adFailed='true';element.replaceChildren();}
  }
  const observer=client&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
@@ -45,21 +69,21 @@ function create(config,live){
   }
  },{rootMargin:'0px 0px 700px 0px',threshold:0}):null; /* 화면 아래 700px 전에 미리 붙여서, 광고 크기가 바뀌어도 보는 화면은 흔들리지 않음 */
 
- function observe(element,unit,format){
+ function observe(element,unit,format,place){
   if(!observer||!element||!validUnit(unit))return false;
   if(seen.has(element)||slots.has(element))return true;
-  slots.set(element,{unit,format});
+  slots.set(element,{unit,format,place});
   observer.observe(element);
   return true;
  }
  function placements(cardSlots,banner){
   return {
-   cards:cardSlots.map((element,i)=>{const units=config?.statsCardUnits||[];return observe(element,units[i%Math.max(1,units.length)],'horizontal');}), // 통계 카드마다 광고 하나 (Hans 요청)
-   bottom:observe(banner,config?.bottomBannerUnit,'rectangle')
+   cards:cardSlots.map((element,i)=>{const units=config?.statsCardUnits||[];return observe(element,units[i%Math.max(1,units.length)],'horizontal','card');}), // 통계 카드마다 광고 하나 (Hans 요청)
+   bottom:observe(banner,config?.bottomBannerUnit,'rectangle','bottom')
   };
  }
  async function recordStart(session){
-  if(!live||config?.measureStarts!==true||!config.metricsPublicKey||!session)return;
+  if(!measure||!session)return;
   // A separate random ID deduplicates delivery across reloads. The analysis
   // session ID is used only as a local sessionStorage key and is never sent.
   const key='ibang-analysis-start:'+session;
@@ -70,9 +94,7 @@ function create(config,live){
    if(previous==='sent')return;
    const id=previous||root.crypto.randomUUID();
    root.sessionStorage.setItem(key,id);
-   const response=await root.fetch(config.functions.analysisStart,{method:'POST',
-    headers:{'Content-Type':'application/json',apikey:config.metricsPublicKey},body:JSON.stringify({id}),credentials:'omit',
-    referrerPolicy:'no-referrer',keepalive:true});
+   const d=devices?device():null,response=await send(d?{id,device:d}:{id});
    if(response.ok)root.sessionStorage.setItem(key,'sent');
   }catch{}finally{inFlight.delete(key);}
  }

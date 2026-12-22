@@ -246,3 +246,6 @@ opening 카드의 `messages`(첫 메시지부터 다섯 개: `who`, `at`, `text`
 ## 변경 기록
 
 `docs/CHANGELOG.md`에 있습니다. 작업이 끝나면 그 파일 맨 끝에 `[design]` 또는 `[func]` 한 줄을 남깁니다.
+
+## 팀 대시보드 (12-22)
+`team/index.html`(thisbang.com/team/, 검색 제외) · `supabase/functions/team-dashboard` · 마이그레이션 `20261222000100_team_dashboard.sql`. 사용자 = 브라우저의 무작위 기기 번호 `ibang-device`(분석 시작 때 `analysis-start`로 {id, device}), 광고 노출 = 광고 칸이 광고를 요청할 때 {ad, place, status, device}. 둘 다 `config.measureDevices`가 true일 때만 보냄(서버 배포 뒤 켬, 순서는 supabase/README.md). 팀 비밀번호는 Supabase 비밀값 `TEAM_DASHBOARD_PASSWORD`.

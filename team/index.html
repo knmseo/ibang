@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀 대시보드 · 이방뭐야</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="../assets/js/core/config.js?v=86bda104"></script>
+<!-- 팀 대시보드(Hans 12-22): 고유 사용자 · 사람(기기)별 사용 횟수 · 광고 노출. 숫자는 Supabase team-dashboard 함수에서, 팀 비밀번호가 맞을 때만.
+     ?demo 를 붙이면 가짜 숫자로 화면만 미리 봄. 검색 · 광고 · GA 없음 -->
+<style>
+:root{--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--good:#53c556}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+main{max-width:1120px;margin:0 auto;padding:28px 18px 64px}
+h1{font-size:24px;font-weight:900;margin:0}
+h2{font-size:15px;font-weight:700;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:13px;margin:2px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.seg{display:flex;gap:2px;background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:3px}
+.seg button{all:unset;cursor:pointer;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:700;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:#2a2a2a;color:var(--ink)}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:16px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.kpi .l{font-size:12px;color:var(--ink2);font-weight:700}
+.kpi .v{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:12px;color:var(--ink2);margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px;margin-bottom:12px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:6px 0 2px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.ln{height:2px;border-radius:2px;vertical-align:3px;width:14px}
+.chart{position:relative;margin-top:6px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--ink2);font:11px 'Noto Sans KR',sans-serif}
+.tip{position:absolute;pointer-events:none;background:#262626;border:1px solid var(--ring);border-radius:10px;padding:8px 10px;font-size:12px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .12s}
+.tip b{display:block;font-size:12px;margin-bottom:2px}
+.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:700;font-size:12px}
+td.id{font-family:ui-monospace,Menlo,monospace;color:var(--ink2)}
+.scroll{max-height:420px;overflow:auto}
+details{margin-top:10px;font-size:13px;color:var(--ink2)}
+details summary{cursor:pointer}
+.note{color:var(--ink2);font-size:12px;margin-top:16px;line-height:1.7}
+.login{max-width:360px;margin:12vh auto 0}
+.login input{width:100%;margin:14px 0 10px;padding:12px 14px;border-radius:12px;border:1px solid var(--axis);background:#111;color:var(--ink);font:inherit}
+.btn{all:unset;cursor:pointer;display:inline-block;padding:11px 16px;border-radius:12px;background:var(--ink);color:#111;font-weight:900;font-size:14px}
+.err{color:#eb6263;font-size:13px;min-height:20px}
+.ghost{all:unset;cursor:pointer;color:var(--ink2);font-size:12px;text-decoration:underline}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section class="login card" id="login">
+    <h1>팀 대시보드</h1>
+    <p class="sub">이방뭐야 운영 숫자. 팀 비밀번호를 넣어 주세요.</p>
+    <form id="lf"><input id="pw" type="password" autocomplete="current-password" placeholder="팀 비밀번호" aria-label="팀 비밀번호" required>
+    <button class="btn" type="submit">열기</button></form>
+    <p class="err" id="lerr" role="alert"></p>
+  </section>
+
+  <div id="app" hidden>
+    <div class="top">
+      <div><h1>팀 대시보드</h1><p class="sub" id="range"></p></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="seg" role="group" aria-label="기간" id="seg">
+          <button data-d="1">오늘</button><button data-d="7">7일</button><button data-d="30">30일</button><button data-d="90">90일</button><button data-d="all">전체</button>
+        </div>
+        <button class="ghost" id="out">잠그기</button>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>날마다 사용자와 분석 수</h2>
+        <p class="sub">사용자 = 그날 분석을 한 기기 수 · 분석 = 업로드해서 분석을 시작한 횟수</p>
+        <div class="legend"><span><i class="ln" style="background:var(--s1)"></i>분석</span><span><i class="ln" style="background:var(--s2)"></i>사용자</span></div>
+        <div class="chart" id="c1"></div>
+        <details><summary>표로 보기</summary><div class="scroll"><table id="t1"></table></div></details>
+      </section>
+      <section class="card">
+        <h2>날마다 광고 노출</h2>
+        <p class="sub">광고 칸이 광고를 불러온 횟수 · AdSense가 광고를 채웠는지</p>
+        <div class="legend"><span><i style="background:var(--s1)"></i>채워짐</span><span><i style="background:var(--s3)"></i>안 채워짐 · 확인 못 함</span></div>
+        <div class="chart" id="c2"></div>
+        <details><summary>표로 보기</summary><div class="scroll"><table id="t2"></table></div></details>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>한 사람이 몇 번 썼나</h2>
+        <p class="sub">기간 안에 분석한 횟수별 사용자 수</p>
+        <div class="chart" id="c3"></div>
+      </section>
+      <section class="card">
+        <h2>광고 위치별</h2>
+        <p class="sub">기간 안 노출 · 채움률</p>
+        <table id="t4"></table>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>사용자별 사용 횟수</h2>
+      <p class="sub">기간 안에 많이 쓴 순서, 최대 50명. 기기 번호는 앞 8자리만 보여요.</p>
+      <div class="scroll"><table id="t3"></table></div>
+    </section>
+
+    <p class="note">
+      · 사용자는 브라우저에 저장한 무작위 기기 번호로 셉니다. 같은 사람이라도 폰과 컴퓨터는 2명, 저장소를 지우면 새 사용자로 셉니다.<br>
+      · 기기 번호를 보내기 전(12월 22일 이전) 분석은 '기기 모름'으로 분석 수에만 들어갑니다.<br>
+      · 광고 노출은 이 사이트가 직접 센 숫자입니다. 실제 수익 · 유효 노출은 AdSense 보고서가 기준입니다.<br>
+      · 날짜는 한국 시간.
+    </p>
+  </div>
+</main>
+<script>
+(function(){
+'use strict';
+const C=window.IB_CONFIG||{},URL_=(C.supabaseUrl||'')+'/functions/v1/team-dashboard',KEY='ibang-team-pw';
+const demo=new URLSearchParams(location.search).has('demo');
+const $=id=>document.getElementById(id);
+const fmt=n=>n==null?'–':Number(n).toLocaleString('ko-KR');
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+const kst=(d=new Date())=>new Date(d.getTime()+9*36e5).toISOString().slice(0,10);
+const addDays=(s,k)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+k);return d.toISOString().slice(0,10);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let span=localStorage.getItem('ibang-team-span')||'30',last=null,rt;
+addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>last&&render(last),150);});
+
+function rangeOf(s){const to=kst();return {from:s==='all'?'2026-01-01':addDays(to,1-Number(s)),to};}
+
+async function load(pw){
+  const {from,to}=rangeOf(span);
+  if(demo)return fake(from,to);
+  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json',apikey:C.metricsPublicKey},body:JSON.stringify({password:pw,from,to}),credentials:'omit',referrerPolicy:'no-referrer'});
+  if(r.status===401)throw new Error('pw');
+  if(r.status===429)throw new Error('잠깐 뒤에 다시 해 주세요 (1분 시도 제한)');
+  if(!r.ok)throw new Error('서버 준비가 안 됐어요 ('+r.status+'). 설정 순서를 확인해 주세요');
+  return r.json();
+}
+
+function fake(from,to){ /* ?demo: 화면 확인용 가짜 숫자 */
+  let x=7;const rnd=()=>(x=(x*48271)%2147483647)/2147483647,daily=[];
+  for(let d=from;d<=to;d=addDays(d,1)){const w=new Date(d).getUTCDay(),b=(w===0||w===6?1.6:1)*(40+rnd()*60);const u=Math.round(b*.7),up=Math.round(b),av=Math.round(up*4.2);daily.push({d,uploads:up,users:u,newUsers:Math.round(u*.6),adViews:av,adFilled:Math.round(av*.55)});}
+  const S=k=>daily.reduce((a,b)=>a+b[k],0),users=Math.round(S('users')*.8);
+  const top=[...Array(50)].map((_,i)=>({id:Math.floor(rnd()*0xffffffff).toString(16).padStart(8,'0'),uses:Math.max(2,Math.round(40/(i+1)+rnd()*3)),total:0,first:from+'T10:00:00+09:00',last:to+'T21:00:00+09:00'})).map(t=>({...t,total:t.uses+Math.round(rnd()*4)}));
+  return {from,to,totals:{usersAllTime:users+400,users,newUsers:Math.round(users*.62),returningUsers:Math.round(users*.31),uploads:S('uploads'),uploadsNoDevice:120,uploadsPerUser:(S('uploads')/users).toFixed(2),adViews:S('adViews'),adFilled:S('adFilled')},
+    daily,uses:[['1번',.62],['2번',.18],['3번',.08],['4–5번',.07],['6–10번',.04],['11번 이상',.01]].map(([bucket,p])=>({bucket,users:Math.round(users*p)})),top,
+    ads:[{unit:'4196230332',placement:'card',views:Math.round(S('adViews')*.45),filled:Math.round(S('adFilled')*.45)},{unit:'5545659387',placement:'card',views:Math.round(S('adViews')*.4),filled:Math.round(S('adFilled')*.42)},{unit:'5552884899',placement:'bottom',views:Math.round(S('adViews')*.15),filled:Math.round(S('adFilled')*.13)}]};
+}
+
+/* ---- 그림: 축 하나, 가는 선 2px, 막대 끝 4px 둥글게, 막대 사이 2px, 마우스 올리면 그날 숫자 ---- */
+let W=560;const H=220,P={l:40,r:10,t:10,b:26}; /* W = 실제 칸 너비(글자가 작아지지 않게) */
+function ticks(max){const raw=max/4,mag=10**Math.floor(Math.log10(raw||1)),step=[1,2,2.5,5,10].map(k=>k*mag).find(s=>s>=raw)||mag*10;const top=Math.max(step,Math.ceil(max/step)*step);const t=[];for(let v=0;v<=top+1e-9;v+=step)t.push(v);return {top,t};}
+function frame(max,days){
+  const {top,t}=ticks(max),y=v=>P.t+(H-P.t-P.b)*(1-v/top),every=Math.max(1,Math.ceil(days.length/7));
+  let g=t.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--grid)':'var(--axis)'}" stroke-width="1"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`).join('');
+  const x=i=>P.l+(W-P.l-P.r)*(days.length<2?.5:i/(days.length-1));
+  return {y,x,g,every};
+}
+function label(d){return d.slice(5).replace('-','/');}
+function hover(el,days,xAt,rows){
+  const tip=document.createElement('div');tip.className='tip';el.append(tip);
+  const svg=el.querySelector('svg'),cross=svg.querySelector('.cross');
+  const show=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;let i=0,b=1e9;days.forEach((_,k)=>{const dx=Math.abs(xAt(k)-px);if(dx<b){b=dx;i=k;}});
+    if(cross){cross.setAttribute('x1',xAt(i));cross.setAttribute('x2',xAt(i));cross.style.opacity=1;}
+    tip.innerHTML=`<b>${days[i].d}</b>`+rows.map(([n,c,k])=>`<div><i style="background:${c}"></i>${n} ${fmt(days[i][k])}</div>`).join('');
+    tip.style.opacity=1;const tx=xAt(i)/W*r.width;tip.style.left=Math.min(Math.max(0,tx+12),r.width-tip.offsetWidth)+'px';tip.style.top='8px';};
+  const hide=()=>{tip.style.opacity=0;if(cross)cross.style.opacity=0;};
+  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',hide);
+}
+function lines(el,days){
+  const max=Math.max(1,...days.map(d=>Math.max(d.uploads,d.users))),f=frame(max,days);
+  const path=k=>days.map((d,i)=>(i?'L':'M')+f.x(i).toFixed(1)+' '+f.y(d[k]).toFixed(1)).join(' ');
+  const xl=days.map((d,i)=>i%f.every===0||i===days.length-1?`<text x="${f.x(i)}" y="${H-6}" text-anchor="middle">${label(d.d)}</text>`:'').join('');
+  const dots=days.length<=31?days.map((d,i)=>`<circle cx="${f.x(i)}" cy="${f.y(d.uploads)}" r="2.5" fill="var(--s1)"/>`).join(''):'';
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날마다 분석 수와 사용자 수">${f.g}${xl}
+    <line class="cross" y1="${P.t}" y2="${H-P.b}" stroke="var(--axis)" stroke-width="1" style="opacity:0"/>
+    <path d="${path('uploads')}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="${path('users')}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>${dots}
+    <rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent"/></svg>`;
+  hover(el,days,f.x,[['분석','var(--s1)','uploads'],['사용자','var(--s2)','users'],['새 사용자','transparent','newUsers']]);
+}
+function bars(el,days){
+  const max=Math.max(1,...days.map(d=>d.adViews)),f=frame(max,days),n=days.length,band=(W-P.l-P.r)/n,bw=Math.max(2,Math.min(28,band-2));
+  const xc=i=>P.l+band*(i+.5);
+  const r=(x,y,w,h,c,round)=>h<=0?'':round&&h>4?`<path d="M${x} ${y+h}V${y+4}q0 -4 4 -4h${w-8}q4 0 4 4V${y+h}z" fill="${c}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  let b='';days.forEach((d,i)=>{const x=xc(i)-bw/2,yF=f.y(d.adFilled),y0=f.y(0),yA=f.y(d.adViews),rest=d.adViews-d.adFilled;
+    b+=r(x,yF,bw,y0-yF,'var(--s1)',rest<=0);if(rest>0)b+=r(x,yA,bw,Math.max(0,yF-yA-2),'var(--s3)',true);});
+  const xl=days.map((d,i)=>i%f.every===0||i===n-1?`<text x="${xc(i)}" y="${H-6}" text-anchor="middle">${label(d.d)}</text>`:'').join('');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날마다 광고 노출">${f.g}${xl}${b}<rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent"/></svg>`;
+  hover(el,days,xc,[['노출','transparent','adViews'],['채워짐','var(--s1)','adFilled']]);
+}
+function hbars(el,rows){
+  const max=Math.max(1,...rows.map(r=>r.users)),tot=rows.reduce((a,b)=>a+b.users,0)||1,rh=30,h=rows.length*rh+4,lw=76,vw=120;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="사용 횟수별 사용자 수">`+rows.map((r,i)=>{const w=(W-lw-vw)*r.users/max,y=i*rh+4;
+    return `<text x="0" y="${y+15}" style="fill:var(--ink)">${esc(r.bucket)}</text>`+(w>0?`<path d="M${lw} ${y}h${Math.max(0,w-4)}q4 0 4 4v12q0 4 -4 4h-${Math.max(0,w-4)}z" fill="var(--s1)"/>`:'')+
+    `<text x="${lw+w+8}" y="${y+15}" style="fill:var(--ink)">${fmt(r.users)}명 · ${pct(r.users,tot)}</text>`;}).join('')+'</svg>';
+}
+
+function render(D){
+  const T=D.totals||{},days=D.daily||[];
+  $('range').textContent=`${D.from} – ${D.to} · 한국 시간`+(demo?' · 미리보기(가짜 숫자)':'');
+  const k=[['고유 사용자',fmt(T.users),'기간 안에 한 번이라도 분석한 기기'],['새 사용자',fmt(T.newUsers),'이 기간에 처음 온 기기'],
+    ['다시 온 사용자',fmt(T.returningUsers),`사용자의 ${pct(T.returningUsers,T.users)}`],['1인당 사용 횟수',T.uploadsPerUser==null?'–':Number(T.uploadsPerUser).toFixed(1)+'번','기간 안 평균'],
+    ['분석 수',fmt(T.uploads),T.uploadsNoDevice?`기기 모름 ${fmt(T.uploadsNoDevice)}건 포함`:'업로드해서 시작한 횟수'],['광고 노출',fmt(T.adViews),`채워짐 ${pct(T.adFilled,T.adViews)}`],
+    ['분석당 광고 노출',T.uploads?(T.adViews/T.uploads).toFixed(1):'–','광고 노출 ÷ 분석 수'],['누적 사용자',fmt(T.usersAllTime),'기기 번호를 센 뒤 전체']];
+  $('kpis').innerHTML=k.map(([l,v,n])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
+  W=Math.max(300,Math.round($('c1').clientWidth||560));
+  lines($('c1'),days);bars($('c2'),days);hbars($('c3'),D.uses||[]);last=D;
+  $('t1').innerHTML='<tr><th>날짜</th><th>분석</th><th>사용자</th><th>새 사용자</th></tr>'+days.slice().reverse().map(d=>`<tr><td>${d.d}</td><td>${fmt(d.uploads)}</td><td>${fmt(d.users)}</td><td>${fmt(d.newUsers)}</td></tr>`).join('');
+  $('t2').innerHTML='<tr><th>날짜</th><th>노출</th><th>채워짐</th><th>채움률</th></tr>'+days.slice().reverse().map(d=>`<tr><td>${d.d}</td><td>${fmt(d.adViews)}</td><td>${fmt(d.adFilled)}</td><td>${pct(d.adFilled,d.adViews)}</td></tr>`).join('');
+  const t=x=>x?new Date(x).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'–';
+  $('t3').innerHTML='<tr><th>기기 번호</th><th>기간 안</th><th>전체</th><th>처음</th><th>마지막</th></tr>'+((D.top||[]).map(r=>`<tr><td class="id">${esc(r.id)}</td><td>${fmt(r.uses)}번</td><td>${fmt(r.total)}번</td><td>${t(r.first)}</td><td>${t(r.last)}</td></tr>`).join('')||'<tr><td colspan="5">아직 없어요</td></tr>');
+  const P_={card:'카드 사이',bottom:'맨 아래'};
+  $('t4').innerHTML='<tr><th>위치 · 광고 단위</th><th>노출</th><th>채워짐</th><th>채움률</th></tr>'+((D.ads||[]).map(a=>`<tr><td>${P_[a.placement]||esc(a.placement)} <span class="id">${esc(a.unit)}</span></td><td>${fmt(a.views)}</td><td>${fmt(a.filled)}</td><td>${pct(a.filled,a.views)}</td></tr>`).join('')||'<tr><td colspan="4">아직 없어요</td></tr>');
+}
+
+async function open_(pw){
+  try{const D=await load(pw);sessionStorage.setItem(KEY,pw);$('login').hidden=true;$('app').hidden=false;render(D);}
+  catch(e){sessionStorage.removeItem(KEY);$('login').hidden=false;$('app').hidden=true;$('lerr').textContent=e.message==='pw'?'비밀번호가 맞지 않아요':e.message;}
+}
+document.querySelectorAll('#seg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.d===span);b.onclick=()=>{span=b.dataset.d;localStorage.setItem('ibang-team-span',span);document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));open_(sessionStorage.getItem(KEY)||'');};});
+$('lf').onsubmit=e=>{e.preventDefault();$('lerr').textContent='';open_($('pw').value);};
+$('out').onclick=()=>{sessionStorage.removeItem(KEY);location.reload();};
+const saved=sessionStorage.getItem(KEY);if(saved||demo)open_(saved||'');
+})();
+</script>
+</body>
+</html>

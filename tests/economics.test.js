@@ -12,6 +12,7 @@ async function browserPlacements(){
  const context={
   URL,crypto,document:{createElement:element,head:{append:s=>scripts.push(s)},visibilityState:'visible'},
   sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
+  localStorage:{getItem:k=>storage.get('L'+k),setItem:(k,v)=>storage.set('L'+k,v)},
   fetch:async (_url,{body,headers})=>{
    assert.equal(headers.apikey,'sb_publishable_fixture');
    receipts.push(JSON.parse(body));return {ok:true};
@@ -25,7 +26,7 @@ async function browserPlacements(){
  context.self=context;
  vm.runInNewContext(fs.readFileSync(__dirname+'/../assets/js/stats/stats-monetization.js','utf8'),context);
  const ads=context.IBStatsMonetization,settings={adsenseClient:'ca-pub-1234567890123456',
-  statsCardUnits:['11','12','13'],bottomBannerUnit:'22',metricsPublicKey:'sb_publishable_fixture',measureStarts:true,functions:{analysisStart:'https://fixture.supabase.co/functions/v1/analysis-start'}};
+  statsCardUnits:['11','12','13'],bottomBannerUnit:'22',metricsPublicKey:'sb_publishable_fixture',measureStarts:true,measureDevices:true,functions:{analysisStart:'https://fixture.supabase.co/functions/v1/analysis-start'}};
  const test=ads.create(settings,false),live=ads.create(settings,true);
  const card=element(),anotherCard=element(),third=element(),banner=element();
  test.placements([card,anotherCard,third],banner);
@@ -57,9 +58,28 @@ async function browserPlacements(){
  await Promise.all([live.recordStart('raw-session-id'),live.recordStart('raw-session-id'),live.recordStart('raw-session-id')]);
  await live.recordStart('raw-session-id');
  assert.equal(receipts.length,1);
- assert.deepEqual(Object.keys(receipts[0]),['id']);
+ assert.deepEqual(Object.keys(receipts[0]),['id','device']); // 업로드 번호 + 기기 번호뿐
+ assert.match(receipts[0].device,/^[0-9a-f-]{36}$/);
  assert.ok(!JSON.stringify(receipts).includes('raw-session-id'));
- console.log('Production-only ad opportunities and anonymous start measurement passed');
+ /* measureDevices가 꺼져 있으면 예전처럼 업로드 번호만 */
+ {const off=ads.create({...settings,measureDevices:false},true);await off.recordStart('other-session');assert.deepEqual(Object.keys(receipts.at(-1)),['id']);receipts.pop();}
+ /* 광고 노출: AdSense가 채우면 'filled'로 1번, 기기 번호 · 단위 번호 · 위치만 */
+ {
+  let watcher,timer;
+  context.MutationObserver=class{constructor(cb){watcher=cb;}observe(){}disconnect(){}};
+  context.setTimeout=f=>{timer=f;};
+  const live2=ads.create(settings,true),slot=element();
+  live2.placements([slot],null);
+  onEntries([{target:slot,isIntersecting:true,intersectionRatio:1}]);
+  slot.ad.getAttribute=()=> 'filled';watcher();timer();
+  await new Promise(r=>setImmediate(r));
+  const ad=receipts.at(-1);
+  assert.deepEqual(Object.keys(ad).sort(),['ad','device','place','status']);
+  assert.deepEqual([ad.ad,ad.place,ad.status],['11','card','filled']);
+  assert.equal(ad.device,receipts[0].device,'같은 브라우저는 같은 기기 번호');
+  assert.equal(receipts.length,2,'광고 하나에 한 번만');
+ }
+ console.log('Production-only ad opportunities, anonymous start and ad view measurement passed');
 }
 
 async function metricsFunction(){
@@ -69,7 +89,8 @@ async function metricsFunction(){
  vm.runInNewContext(stripTypeScriptTypes(source),{
   Deno:{serve:f=>{handler=f;},env:{get:k=>k==='ECONOMICS_METRICS_ENABLED'?String(enabled):env[k]}},
   Response,TextDecoder,createClient:()=>({rpc:async (name,args)=>{
-   assert.equal(name,'ibang_count_analysis_start');received=args.p_id;return {data:true};
+   if(name==='ibang_count_ad_view'){assert.deepEqual(Object.keys(args).sort(),['p_device','p_place','p_status','p_unit']);return {data:true};}
+   assert.equal(name,'ibang_count_analysis_start');assert.ok('p_device' in args);received=args.p_id;return {data:true};
   }})
  });
  const id=crypto.randomUUID(),send=(payload,origin='https://thisbang.com')=>handler(new Request('https://example.invalid',{
@@ -88,6 +109,13 @@ async function metricsFunction(){
  assert.equal(received,undefined);
  assert.equal((await send({id})).status,204);
  assert.equal(received,id);
+ const device=crypto.randomUUID();
+ assert.equal((await send({id:crypto.randomUUID(),device})).status,204);
+ assert.equal((await send({id,device:'not-a-uuid'})).status,400);
+ assert.equal((await send({ad:'4196230332',place:'card',status:'filled',device})).status,204);
+ assert.equal((await send({ad:'4196230332',place:'card',status:'filled',room:'x'})).status,400);
+ assert.equal((await send({ad:'abc',place:'card',status:'filled'})).status,400);
+ assert.equal((await send({ad:'1',place:'side',status:'filled'})).status,400);
  console.log('Metrics Edge Function opt-in, origin, validation and receipt handling passed');
 }
 

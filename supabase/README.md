@@ -44,3 +44,17 @@ Run `node tools/unit-economics.js report.json` with the sums for that period and
   "otherVariableUsd": "1.50"
 }
 ```
+
+## Team dashboard (thisbang.com/team/)
+
+Shows unique users (a random per-browser `ibang-device` ID), how many times each one analysed, and ad views counted by the site. No chat, names, or room data.
+
+Order matters: the old `analysis-start` rejects the new fields, so turn the client on last.
+
+1. SQL Editor: run `migrations/20261222000100_team_dashboard.sql`.
+2. Deploy both functions with the same JWT setting as before: `supabase functions deploy analysis-start` and `supabase functions deploy team-dashboard`.
+3. Set the team password (8+ characters): `supabase secrets set TEAM_DASHBOARD_PASSWORD=...`. Change it the same way; share it only with the team.
+4. In `assets/js/core/config.js` set `measureDevices: true`, run `python3 tools/stamp.py`, and merge.
+5. Open `https://thisbang.com/team/` and enter the password. `?demo` shows fake numbers without the server.
+
+Password attempts are limited to 30 per minute in the database. Uploads before step 4 have no device ID and appear only in the upload count.
