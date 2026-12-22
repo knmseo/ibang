@@ -111,7 +111,7 @@ body{min-height:100svh;background:#080808;color:#FFEEDB;overflow-x:clip}
 .flip-btn::after{content:' ↻'}
 /* 앞면 글자 크기 (통계 카드 디자인) */
 .cf .k{margin-right:72px}
-.cf .big{margin-top:24px;font-size:clamp(40px,15vw,64px);line-height:1;letter-spacing:-.5px;overflow-wrap:anywhere}
+.cf .big{margin-top:24px;font-size:clamp(40px,15vw,64px);line-height:1;letter-spacing:-.5px;word-break:keep-all;overflow-wrap:normal} /* 단어 중간에서 안 끊음: 넘치면 stat-cards.js fitBig이 글자를 줄임 */
 .cf .big-duration{font-size:clamp(28px,10vw,47px);word-break:keep-all}
 .cf>p:not(.lead){margin:16px 0 0;font-size:15px;font-weight:600;line-height:1.55}
 .cf>.big+p{margin-top:18px}

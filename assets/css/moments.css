@@ -4,7 +4,7 @@
 .mo>p{margin:0 0 26px;font-size:14px;opacity:.7}
 .mo-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start;padding:0 8px}
 .mo .card[data-kind]{cursor:auto}
-.mo .card .cf .big.mo-t{font-size:clamp(28px,8vw,38px);overflow-wrap:anywhere}
+.mo .card .cf .big.mo-t{font-size:clamp(28px,8vw,38px)}
 .mo .op-chat{margin-top:16px}
 @media (min-width:900px){.mo{max-width:1680px;padding:0 34px}.mo-grid{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:34px}}
 @media (min-width:1280px){.mo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
