@@ -121,7 +121,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=c0a0d9ef');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=160615df');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -155,9 +155,9 @@
   /* 이야기 순서: 장으로 묶음 (Hans 12-22). 장 안에서는 원래 순서. 목록에 없는 카드는 마지막 장 */
   var CH=[
     {t:'우리 방의 시작',d:'언제 시작해서, 가장 뜨거웠던 날은 언제였을까',k:['opening','peakPeriod','burst','continuous','silence','meetups']},
-    {t:'얼마나 떠들었나',d:'말풍선 · 글자 · 웃음 · 사진을 쌓아 보면',k:['total','chars','milestone','laugh','photos','photoDay','shortLong','longest','settlement']},
+    {t:'얼마나 떠들었나',d:'말풍선 · 글자 · 웃음 · 사진을 쌓아 보면',k:['total','chars','milestone','laugh','photos','photoDay','longest','settlement']},
     {t:'이 방 사람들',d:'누가 말이 많고, 누가 빨리 답하고, 누가 닮았나',k:['talker','personRank','replySpeed','initiative','styleMatch','english','tagged']},
-    {t:'우리 방의 말과 기분',d:'단골 단어 · 드립 · 메아리 · 하루와 일 년의 리듬',k:['word','drip','echo','hours','mood']}
+    {t:'우리 방의 말과 기분',d:'단골 단어 · 드립 · 하루와 일 년의 리듬',k:['word','drip','hours','mood']}
   ];
   var chapterOf=k=>{for(var i=0;i<CH.length;i++)if(CH[i].k.indexOf(k)>=0)return i;return CH.length-1;};
   if(data[0]&&data[0].kind==='opening'){var head=data[0];data=[head].concat(data.slice(1).map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]));}
@@ -195,9 +195,7 @@
       case 'percentile':heading='우리 방의 대화량 순위';item('상위 비율',pct(c.topPercent));item('비교 표본',fmt(c.sampleSize)+'개 방');method='비교 표본 중 이 방 이상의 메시지 수를 기록한 방의 비율입니다.';break;
       case 'continuous':heading='우리 방의 최장 대화';item('예상 배터리 소모','약 '+Math.round(c.minutes/6)+'%p');item('시작 시각',c.startLabel);item('종료 시각',c.endLabel);item('실제 경과 시간',dur(c.minutes)+' ('+fmt(c.minutes)+'분)');item('메시지 수',fmt(c.count)+'개');item('분당 평균',one(c.count/Math.max(1,c.minutes))+'개');item('참여자 수',fmt(c.memberCount)+'명');item('최대 메시지 간격',c.maxGap+'분');method='메시지 간격이 10분 이하이며, 60분 이상 이어지고 메시지가 20개 이상인 구간을 비교합니다. 배터리는 화면을 켜 둔 채 1시간에 10%p로 가정합니다.';break;
       case 'word':heading='우리 방의 단골 단어';if(c.word)item('단어',c.word);item('출현 횟수',fmt(c.count)+'회');(c.words||[]).forEach(w=>item(w.name+'의 단골',w.word+' · '+fmt(w.count)+'회'));item('집계 기간',fmt(c.days||1)+'일');item('하루 평균',one(c.count/Math.max(1,c.days||1))+'회');method='URL · 참여자 이름 · 누구나 매일 쓰는 말(그래, 진짜, 오늘 …)을 뺀 표기 단위 출현 횟수입니다. 하루 평균은 첫 메시지일부터 마지막 메시지일까지, 메시지가 없는 날도 포함해 계산합니다.';break;
-      case 'shortLong':heading='우리 방의 단답과 장문';item('단답 (5자 이하)',pct(c.short));item('중간 (6–59자)',pct(c.middle));item('장문 (60자 이상)',pct(c.long));method='텍스트 메시지의 공백 제외 글자 수로 나눈 비율입니다.';break;
       case 'longest':{const sec=Math.round(c.v/5);heading='우리 방의 가장 긴 말풍선';item('발신자',c.name);item('시각',c.label);item('낭독 시간','약 '+(sec>=60?Math.floor(sec/60)+'분 ':'')+(sec%60)+'초');item('길이',fmt(c.v)+'자');method='공백 제외 150자 이상인 텍스트 메시지 중 가장 긴 기록입니다. 낭독은 1초에 5자로 계산합니다.';break;}
-      case 'echo':heading='우리 방의 메아리';item('시작 시각',c.label);item('연속 반복',c.count+'개');item('참여자',c.members+'명');method='동일 본문이 연속된 구간 중 두 명 이상이 참여한 최장 기록입니다. 이모티콘·스티커·이모지만 있는 본문과 초대 안내는 제외합니다.';break;
       case 'silence':heading='우리 방의 가장 길었던 침묵';item('침묵 기간',dur(c.minutes));if(c.startLabel)item('시작',c.startLabel);item('끝',c.endLabel||c.label);item('대화 재개',c.name);item('어벤져스: 엔드게임','약 '+one(c.minutes/181)+'회');method='시간순으로 인접한 두 메시지 사이의 최장 간격입니다. 영화 1회는 181분으로 계산했습니다.';break;
       case 'settlement':heading='우리 방의 정산';item('정산 추정액',fmt(c.amount)+'원');item('집계한 정산 안내',fmt(c.count)+'건');item('뿌링클 순살',fmt(c.units)+'개');method='정산 단어와 금액이 함께 적힌 메시지를 합산합니다. 인당 금액은 방 인원수를 곱하고, 같은 사람이 하루 안에 반복한 같은 금액은 한 번 셉니다. 치킨은 1마리 '+fmt(c.unitPrice)+'원 기준이며 실제 송금액·매장 가격과 다를 수 있습니다.';break;
       case 'english':heading='우리 방의 영어왕';item('참여자',c.name);item('영문자',fmt(c.letters)+'개');item('전체 영문자 비중',pct(c.share));method='URL을 제외한 A–Z 영문자의 개수를 합산합니다. 영어 단어 수는 아닙니다.';break;

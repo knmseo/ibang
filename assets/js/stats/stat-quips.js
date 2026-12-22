@@ -266,13 +266,11 @@
   pat('word', 'wd_motto', '인용', ['단골말'], f => f.word_emo && f.word_n >= 15 && !f.shown.has(f.word), f => `2026년 이 방의 사훈: '${f.word}'.`, f => `${f.word_n}번`, { q: true });
   pat('memes', 'mm_copyright', '판정', ['사람:원조', '밈'], f => f.meme && meaningful(f.meme[0], f, 8) && f.meme[0].length >= 3,
     f => `'${f.meme[0]}'의 저작권은 ${nm(f, f.meme[1])}에게 있습니다. 로열티는 없음.`, () => '처음 쓴 사람 · 가장 많이 쓴 사람이 다름', { who: f => [f.meme[1]], q: true });
-  pat('echo', 'ec_army', '의인화', ['따라'], f => f.echo >= .006, () => '한 명이 말하면 다 같이 복창합니다. 군대식 단톡.', f => `똑같이 따라 친 메시지 ${pc(f.echo, 1)}`);
   pat('english', 'en_branch', '의인화', ['사람:영어'], f => f.eng_share >= .7 && f.eng_total >= .01 && f.N >= 3,
     f => `이 방의 해외 지사장은 ${nm(f, f.eng_top)}입니다.`, f => `영어의 ${pc(f.eng_share)}`, { who: f => [f.eng_top] });
   pat('longest', 'lo_confess', '법칙', ['새벽'], f => f.longest_hour < 5 && f.longest >= 40, () => '가장 긴 고백은 언제나 새벽에 쓰입니다.', f => `최장 메시지 ${f.longest}자 · ${f.longest_hour}시`);
   pat('longest', 'lo_reply', '인용', ['장문', '최장답'], f => react(f.longest_reply) && f.longest >= 80,
     f => `정성 들인 장문에 돌아온 '${f.longest_reply}'. 이 방은 그렇게 단련됩니다.`, f => `${f.longest}자 → '${f.longest_reply}'`, { q: true });
-  pat('shortLong', 'sl_zip', '의인화', ['단답'], f => f.short >= .23, () => '이 방은 압축 파일로 대화합니다.', f => `두 글자 이하 ${pc(f.short)}`);
   pat('settlement', 'st_minister', '의인화', ['사람:정산', '돈'], f => f.settle_n >= 5 && f.settler_share >= .6 && f.N >= 3,
     f => `이 방의 재무부 장관은 ${nm(f, f.settler)}. 무보수.`, f => `정산 말의 ${pc(f.settler_share)}`, { who: f => [f.settler] });
   pat('settlement', 'st_wifi', '법칙', ['돈'], f => f.settle_rep != null && f.settle_rep >= Math.max(10, (f.rep || 0) * 2),
@@ -306,10 +304,6 @@
     V(() => '최장 대화엔 전원 출석. 이런 날은 드뭅니다.', () => '그날은 한 명도 빠지지 않았습니다.'), f => `최장 대화 ${hm(f.ses_min)} · ${f.N}명 전원`);
   pat('continuous', 'cn_movie', '의인화', ['최장'], f => f.ses_min >= 180,
     V(() => '이 방은 영화 두 편 볼 시간에 쉬지 않고 떠들었습니다.', () => '쉬는 시간 없는 수다 마라톤. 완주자 전원.', () => '중간에 화장실 다녀온 사람도 다시 와서 떠들었습니다.'), f => `최장 대화 ${hm(f.ses_min)}`);
-  pat('shortLong', 'sl_writer', '의인화', ['장문'], f => f.long >= .02,
-    V(() => '이 방엔 장문 작가가 삽니다.', () => '가끔 이 방에 편지가 도착합니다.'), f => `60자 넘는 메시지 ${pc(f.long, 1)}`);
-  pat('shortLong', 'sl_sincere', '판정', ['단답'], f => f.short <= .08,
-    V(() => "이 방은 'ㅇㅇ'을 모릅니다. 다들 성의가 넘칩니다.", () => '단답이 없는 방. 다들 할 말이 있습니다.'), f => `두 글자 이하 ${pc(f.short)}`);
   pat('english', 'en_global', '판정', ['영어'], f => f.eng_total >= .05,
     V(() => '이 방은 반쯤 영어로 굴러갑니다.', () => '한국어 방인 척하는 글로벌 방.'), f => `글자의 ${pc(f.eng_total)}가 영문자`);
   pat('word', 'wd_reign', '인용', ['단골말'], f => f.word_n >= 30 && meaningful(f.word, f, 8) && !f.shown.has(f.word),
@@ -336,8 +330,6 @@
     V(() => '이 방에 한 번은 진심이 길게 도착했습니다.', () => '단톡에 쓰기엔 아까운 분량이 한 번 올라왔습니다.'), f => `최장 메시지 ${f.longest}자`);
   pat('longest', 'lo_short', '판정', ['장문'], f => f.longest <= 40,
     V(() => '이 방의 가장 긴 말도 짧습니다. 길게 쓰면 지는 방.', () => '이 방엔 장문이 없습니다. 다들 요점만 말합니다.'), f => `최장 메시지 ${f.longest}자`);
-  pat('echo', 'ec_some', '판정', ['따라'], f => f.echo >= .0015 && f.echo < .006,
-    V(() => '가끔 같은 말을 같이 칩니다. 맞장구는 복사 붙여넣기로.', () => '좋은 말은 따라 치는 방.'), f => `똑같이 따라 친 메시지 ${pc(f.echo, 2)}`);
   pat('silence', 'sl_never', '판정', ['침묵'], f => f.gap <= 7,
     V(() => '이 방은 일주일 넘게 조용했던 적이 없습니다.', () => '침묵이 오래 못 가는 방.'), f => `가장 긴 공백 ${f.gap}일`);
   pat('silence', 'sl_long', '판정', ['침묵'], f => f.gap >= 60,
@@ -404,7 +396,6 @@
     rs_aged: [() => '이 방에선 답장이 아니라 답신이 옵니다.', () => '급한 일은 이 방에 말하지 마세요.', () => '이 방은 느린 우체통입니다. 답장은 꼭 오긴 옵니다.'],
     hr_alarm: [() => '아침 인사가 살아 있는 방.', () => '이 방의 하루는 출근 · 등교 전에 시작됩니다.', () => '눈 뜨자마자 확인하는 방이 바로 여기입니다.'],
     tot_month: [f => `${f.month_hi}월의 이 방은 다른 방이었습니다.`, f => `1년 중 ${f.month_hi}월에만 유독 할 말이 많았던 방.`, f => `이 방의 성수기는 ${f.month_hi}월이었습니다.`],
-    sl_zip: [() => '두 글자면 충분한 사이.', () => '이 방에서 긴 문장은 사치입니다.', () => "'ㅇㅇ', 'ㄱㄱ', 'ㅇㅋ'. 이 방의 3대 문장."],
     bs_volcano: [f => `${ga(nm(f, f.burster))} 한번 시작하면 알림이 멈추지 않습니다.`, f => `${nm(f, f.burster)}의 연속 메시지는 아무도 끊을 수 없습니다.`, f => `조용하다가 갑자기 혼자 한 페이지를 채우는 사람, ${nm(f, f.burster)}.`],
     pk_work: [() => '평일 낮의 최고 기록. 다들 몰래 폰 보고 있었습니다.', () => '이 방의 전성기는 하필 다들 바쁠 시간이었습니다.'],
     hr_family: [() => '이 방은 해가 져야 문을 엽니다.', () => '낮엔 각자 바쁘고 저녁엔 다 같이 수다.', () => '이 방의 본방은 저녁 6시 이후입니다.'],
@@ -416,7 +407,6 @@
     md_exam_word: [() => "이 방에서 제일 많이 나온 고민은 '시험'입니다.", () => '시험이 끝나면 또 시험 얘기를 하는 방.'],
     bs_night: [() => '폭주는 늘 새벽에 일어납니다.', () => '새벽의 연속 메시지는 아무도 못 막습니다.'],
     op_young_busy: [() => '생긴 지 얼마 안 됐는데 벌써 단골 방.', () => '새 방인데 대화량은 오래된 방 못지않습니다.'],
-    ec_army: [() => '한 명이 말하면 다들 따라 칩니다. 메아리 방.', () => '이 방에선 같은 말을 같이 치는 게 공감입니다.'],
     tk_close: [() => '1등과 2등이 거의 같습니다. 결판은 내년에.', () => '수다왕 자리는 아직 주인이 없습니다.'],
     ms_monopoly: [f => `기념 메시지까지 ${nm(f, f.top)}의 몫이었습니다.`, f => `기념 메시지를 보낸 것도 ${nm(f, f.top)}. 역시 1등.`],
     sl_cpr: [f => `이 방이 조용해지면 꼭 ${ga(nm(f, f.breaker_fixed[0]))} 다시 불을 붙입니다.`, f => `방이 멈추면 ${ga(nm(f, f.breaker_fixed[0]))} 다시 깨웁니다.`],
@@ -443,7 +433,7 @@
 
   /* 화면 카드 → 패턴 묶음. 카드에 없는 패턴 묶음은 쓰지 않음 */
   const ALIAS = { personRank: 'talker', styleMatch: null };
-  const ORDER = ['opening', 'peakPeriod', 'total', 'chars', 'photos', 'photoDay', 'continuous', 'laugh', 'talker', 'replySpeed', 'initiative', 'hours', 'mood', 'burst', 'drip', 'silence', 'meetups', 'word', 'memes', 'echo', 'english', 'shortLong', 'longest', 'settlement', 'milestone'];
+  const ORDER = ['opening', 'peakPeriod', 'total', 'chars', 'photos', 'photoDay', 'continuous', 'laugh', 'talker', 'replySpeed', 'initiative', 'hours', 'mood', 'burst', 'drip', 'silence', 'meetups', 'word', 'memes', 'english', 'longest', 'settlement', 'milestone'];
   const seedOf = chat => { let h = 2166136261; for (const ch of String(chat.room?.name || '') + '|' + chat.msgs.length) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
   /* cards에 한 줄을 붙임. 공개 줄은 card.quip(스냅숏에 남음), 인용 줄은 돌려주는 local[카드 종류]로만(스냅숏 · 저장 이미지 밖). all = 둘 다(화면용).

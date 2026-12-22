@@ -177,9 +177,9 @@
   };
   /* 통계 화면 설정 (Hans 결정): 순서는 고정, 항목마다 켜고 끔. 숫자가 있으면 모두 보여 줌 */
   const STATS={
-    order:['chars','milestone','laugh','photos','talker','personRank','replySpeed','initiative','styleMatch','hours','mood','burst','drip','photoDay','percentile','continuous','meetups','word','memes','shortLong','longest','echo','silence','settlement','tagged','english'],
+    order:['chars','milestone','laugh','photos','talker','personRank','replySpeed','initiative','styleMatch','hours','mood','burst','drip','photoDay','percentile','continuous','meetups','word','memes','longest','silence','settlement','tagged','english'],
     on:{opening:true,peakPeriod:true,total:true,chars:true,laugh:true,photos:true,talker:true,hours:true,burst:true,drip:true,photoDay:true,percentile:true,continuous:true,
-      word:true,milestone:true,initiative:true,styleMatch:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,shortLong:true,longest:true,echo:true,silence:true,settlement:true,tagged:true,english:true}
+      word:true,milestone:true,initiative:true,styleMatch:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,longest:true,silence:true,settlement:true,tagged:true,english:true}
   };
   /* ---------- 복잡한 통계 (개편안 1–7). 모두 기기 안에서, 규칙과 셈으로 ---------- */
   const BOOKS=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */
@@ -413,7 +413,7 @@
   function statCandidates(chat, c=compute(chat), options={}) {
     const msgs=chat.msgs,P=chat.people,N=P.length, n=msgs.length;
     const names=P.map((name,i)=>({name,i}));
-    const chars=Array(N).fill(0),eng=Array(N).fill(0),tags=Array(N).fill(0);
+    const chars=Array(N).fill(0),eng=Array(N).fill(0),tags=Array(N).fill(0),photoMonth=Array(12).fill(0),photoBy=Array(N).fill(0),photoHours=new Map(); /* 사진 달마다 · 사람마다 · 날마다 시간대 (카드 그림용, 숫자만) */
     const months=new Map(),days=new Map(),photoDays=new Map(),words=new Map(),hour=Array(24).fill(0),lengths=[];
     const add=(map,k,v=1)=>map.set(k,(map.get(k)||0)+v);
     const ranked=arr=>names.map(({name,i})=>({name,i,v:arr[i]})).sort((a,b)=>b.v-a.v||a.i-b.i);
@@ -425,10 +425,9 @@
     const pct=(v,total)=>total?100*v/total:0;
     const sum=a=>a.reduce((x,y)=>x+y,0);
     let settleSum=0,settleCount=0;const settleSeen=new Set();
-    let kk=0,photos=0,short=0,long=0,longest=null,peak={count:0},left=0,echo=null,echoStart=0,drip=null,anchor=null,reactors=new Set(),gap=null,sessionStart=0,continuous=null,sessionMaxGap=0,sessionMembers=new Set();
+    let kk=0,photos=0,short=0,long=0,longest=null,peak={count:0},left=0,drip=null,anchor=null,reactors=new Set(),gap=null,sessionStart=0,continuous=null,sessionMaxGap=0,sessionMembers=new Set();
     const tagNames=new Map();
     for(let i=0;i<N;i++){const k=P[i].normalize('NFC').toLowerCase();if(tagNames.has(k))tagNames.set(k,null);else tagNames.set(k,i);}
-    let echoMembers=new Set();
     const replyBy=names.map(()=>[]),wordsBy=names.map(()=>new Map()),week=Array.from({length:7},()=>Array(24).fill(0)),perMsgs=Array(N).fill(0);
     const first=chat.room.firstObserved||msgs[0];
     const validOpening=m=>m&&m.type!=='system'&&(m.type!=='text'||(!isInvitation(m.text)&&String(m.text??'').trim()));
@@ -468,8 +467,8 @@
       sessionMembers.add(m.a);
       // Distinguish actual photos from generic media placeholders.
       const pc=m.type==='photo'?(Number.isInteger(m.photoCount)?m.photoCount:1):0;
-      if(pc>0){photos+=pc;add(photoDays,d,pc);}
-      if(m.type!=='text'){closeDrip();echoStart=i+1;echoMembers=new Set();continue;}
+      if(pc>0){photos+=pc;add(photoDays,d,pc);photoMonth[di.mo-1]+=pc;photoBy[m.a]+=pc;let ph=photoHours.get(d);if(!ph)photoHours.set(d,ph=Array(24).fill(0));ph[h]+=pc;}
+      if(m.type!=='text'){closeDrip();continue;}
       const s=m.text,L=len(s);
       chars[m.a]+=L;lengths.push(L);add(months,di.mo,L);add(days,d,L);
       kk+=(s.match(/ㅋ/g)||[]).length;
@@ -499,12 +498,6 @@
       for(const token of lower.replace(/\([^()\s]{1,8}\)/gu,' ').match(/[\p{L}]{2,}/gu)||[]){
         if(token.length<=24&&!stop.has(token)&&!EMOTE_WORDS.has(token)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(token)){add(words,token);add(wordsBy[m.a],token);}
       }
-      if(isEmoticonText(s)||isInvitation(s)||!s.trim()){echoStart=i+1;echoMembers=new Set();}
-      else{
-        if(i===0||msgs[i-1].type!=='text'||msgs[i-1].text!==s||echoStart>i){echoStart=i;echoMembers=new Set();}
-        echoMembers.add(m.a);
-        if(echoMembers.size>=2&&(!echo||i-echoStart+1>echo.count))echo={count:i-echoStart+1,t:msgs[echoStart].t,members:echoMembers.size,i:echoStart};
-      }
       // Consecutive laughter replies within 2 min / 10 messages; no reply metadata => heuristic.
       if(anchor&&(m.t-anchor.t>2||i-anchor.i>10))closeDrip();
       if(/ㅋ{2,}/u.test(s)&&anchor&&m.a!==anchor.a){reactors.add(m.a);}
@@ -528,7 +521,7 @@
     const shortPct=pct(short,textCount),longPct=pct(long,textCount);
     candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),{total:totalChars,pages:Math.ceil(totalChars/200),meters:totalChars*0.0053},totalChars>0);
     candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),{total:kk,meters:kk*0.006},kk>0);
-    candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),{total:photos},photos>0);
+    candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),{total:photos,byMonth:photoMonth,by:ranked(photoBy).slice(0,6).filter(x=>x.v>0).map(x=>({name:x.name,v:x.v}))},photos>0);
     candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:c.M[x.i].msgs})),total:totalChars},totalChars>0);
     let wk=[0,0,0];week.forEach((row,w)=>row.forEach((v,h)=>{if(v>wk[0])wk=[v,w,h];}));
     candidate('hours','time',40+Math.min(45,pct(topHour,n)),{hours:hour,peakHour:topHourIndex,week,peak:{count:wk[0],weekday:wk[1],hour:wk[2]}},n>0);
@@ -539,11 +532,14 @@
     const spanDays=Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1);
     const rank=names.map(({name,i})=>{const perDay=perMsgs[i]/spanDays;return {name,perDay,topPercent:perDay>0?topPercentOf(perDay):100};}).filter(x=>x.perDay>0).sort((a,b)=>a.topPercent-b.topPercent);
     candidate('personRank','people',58,{people:rank,days:spanDays,assumedMedian:RANK_MEDIAN,estimated:true},rank.length>=1);
-    candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),{...peak,label:when(peak.start)},peak.count>1);
+    /* 터진 10분: 분마다 메시지 수 · 사람마다 (카드 그림용) */
+    const bMin=Array(10).fill(0),bBy=Array(N).fill(0);
+    if(peak.count>1)for(const m of msgs){if(m.t<peak.start)continue;if(m.t-peak.start>=10)break;bMin[Math.min(9,m.t-peak.start)]++;bBy[m.a]++;}
+    candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),{...peak,label:when(peak.start),mins:bMin,by:ranked(bBy).filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v}))},peak.count>1);
     /* 올해 드립: 드립 한 줄 + 2분 안의 반응을 상자에 (사진 · 링크 저장 때는 빠짐) */
     const dripMsgs=drip?openingMessages(chat,msgs[drip.i],m=>m.t>=msgs[drip.i].t&&m.t-msgs[drip.i].t<=2).map(x=>({...x,text:x.text&&maskLine(x.text)})):[];
     candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),{...(drip||{}),label:drip?when(drip.t):'',messages:dripMsgs},!!drip);
-    candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos)},!!photoDay);
+    candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos),hours:photoDay?photoHours.get(photoDay[0]):null},!!photoDay);
     // Global percentile requires a real population baseline; never fabricate.
     const reference=options.reference;
     if(reference?.length>=100){const valid=reference.filter(v=>Number.isFinite(v)&&v>=0);if(valid.length>=100)candidate('percentile','volume',85,{topPercent:100*valid.filter(v=>v>=n).length/valid.length,sampleSize:valid.length,metric:'messageCount'});}
@@ -553,14 +549,9 @@
     /* 단골 단어: 방 전체 + 사람마다 (공유는 본인 선택, Hans 결정 — 스냅숏에서는 빠짐) */
     const personWords=names.map(({name,i})=>{const top=sorted(wordsBy[i])[0];return top&&top[1]>=(1)?{name,word:top[0],count:top[1]}:null;}).filter(Boolean);
     candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),{word:word?.[0],count:word?.[1],days:Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1),words:personWords},!!word);
-    candidate('shortLong','language',42+Math.abs(shortPct-longPct)*.5,{short:shortPct,long:longPct,middle:Math.max(0,100-shortPct-longPct),shortMax:5,longMin:60},textCount>0);
     candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),{...longest,label:longest?when(longest.t):''},!!longest);
-    /* 메아리: 어떤 말을 따라 쳤는지 보이게 그 대화(최대 6줄). messages는 스냅숏 · 공유 링크에서 빠지고 이 기기 안에만 */
-    const echoSet=echo?new Set(msgs.slice(echo.i,echo.i+Math.min(echo.count,6))):null;
-    const echoMsgs=echo?openingMessages(chat,msgs[echo.i],m=>echoSet.has(m),true).map(x=>({...x,text:x.text&&maskLine(x.text)})):[];
-    candidate('echo','language',65+Math.min(35,(echo?.count||0)*5),{...echo,label:echo?when(echo.t):'',messages:echoMsgs},!!echo);
     candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),{...gap,label:gap?when(gap.t):'',startLabel:gap?when(gap.t-gap.minutes):'',endLabel:gap?when(gap.t):''},!!gap);
-    candidate('english','people',40+15*Math.log10(Math.max(1,engRank[0].v)),{name:engRank[0].name,letters:engRank[0].v,share:pct(engRank[0].v,sum(eng))},engRank[0].v>0);
+    candidate('english','people',40+15*Math.log10(Math.max(1,engRank[0].v)),{name:engRank[0].name,letters:engRank[0].v,share:pct(engRank[0].v,sum(eng)),people:engRank.filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v,share:pct(x.v,sum(eng))}))},engRank[0].v>0);
     /* 정산은 카카오톡만 (다른 앱은 송금 문화가 달라 금액이 엉뚱해짐) */
     if(!chat.room.app||chat.room.app==='kakao')candidate('settlement','money',50+10*Math.log10(Math.max(1,settleSum/10000)),{amount:settleSum,count:settleCount,unitPrice:26000,units:Math.floor(settleSum/26000)},settleSum>0);
     candidate('tagged','people',45+15*Math.log10(Math.max(1,tagRank[0].v)),{name:tagRank[0].name,count:tagRank[0].v},tagRank[0].v>0);
