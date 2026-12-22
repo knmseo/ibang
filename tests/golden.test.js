@@ -4,6 +4,8 @@
    다르면 /tmp/ibang-golden/<이름>.json 에 지금 결과를 남겨 diff로 볼 수 있음 */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+/* 엔진이 '오늘'(D+며칠 · 기준일)을 쓰므로 날짜를 고정해야 기준이 날마다 안 바뀜 */
+{const RealDate=Date,NOW=RealDate.UTC(2026,11,22,3,0);global.Date=class extends RealDate{constructor(...a){if(a.length)super(...a);else super(NOW);}static now(){return NOW;}};}
 const E=require('../assets/js/engine/engine.js'),P=require('../assets/js/parse/parse.js');
 const ctx={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/js/engine/data.js'),'utf8'),ctx);const TD=ctx.window.TD;
 const FILE=path.join(__dirname,'golden.json'),write=process.argv.includes('--write');

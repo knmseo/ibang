@@ -71,6 +71,9 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
     const overlaps=await page.evaluate(()=>{const r=[...document.querySelectorAll('.track>.card[data-kind],.track>.ad')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect());let c=0;
      for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i],b=r[j];if(a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)c++;}return c;});
     if(overlaps)errs.push(name+'@'+width+': '+overlaps+' overlapping stat cards');
+    /* PC: 빈틈 채우느라 늘린 카드가 원래보다 30% 넘게 커지면 안 됨 (속이 텅 빈 카드) */
+    const stretched=await page.evaluate(()=>[...document.querySelectorAll('.track>.card.fill')].filter(c=>c.offsetParent).map(c=>[c.dataset.kind,c.offsetHeight/c.querySelector('.cf').offsetHeight]).filter(x=>x[1]>1.3));
+    for(const x of stretched)errs.push(name+'@'+width+': '+x[0]+' stretched x'+x[1].toFixed(2));
     /* 모바일 이야기: 장 제목 · 요약 장이 장마다 있고, 진행 막대 칸 수 = 장 수 */
     const story=await page.evaluate(()=>{const t=document.querySelector('.track.story');if(!t)return null;return {ins:t.querySelectorAll(':scope>.ch-in').length,sums:t.querySelectorAll(':scope>.ch-sum').length,prog:document.querySelectorAll('.st-prog span').length};});
     if(story&&(story.ins!==story.sums||!story.ins))errs.push(name+'@'+width+': story chapters '+JSON.stringify(story));
