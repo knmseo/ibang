@@ -454,8 +454,10 @@
     if(!still)card.querySelectorAll('.cf .big').forEach(countUp);
     if(card===cardEls[n-1]&&window.ibTrack)ibTrack('stats_finished');
   }
+  /* 스크롤하는 동안 마우스 올림 끄기 (멈추고 150ms 뒤 다시) */
+  (function(){var h=document.documentElement,t=0;addEventListener('scroll',function(){if(!t)h.classList.add('scrolling');clearTimeout(t);t=setTimeout(function(){t=0;h.classList.remove('scrolling');},150);},{passive:true});})();
   if(still||!window.IntersectionObserver)cardEls.forEach(reveal);
-  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);reveal(e.target);}});},{threshold:0,rootMargin:'0px 0px 12% 0px'});cardEls.forEach(function(c){io.observe(c);});} /* 화면에 닿기 조금 전에 등장: 목록이 끝난 것처럼 보이지 않게 */
+  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);reveal(e.target);}});},{threshold:0,rootMargin:'0px 0px -12% 0px'});cardEls.forEach(function(c){io.observe(c);});} /* 화면에 닿기 조금 전에 등장: 목록이 끝난 것처럼 보이지 않게 */
 
   rendered=true;ready();
 
