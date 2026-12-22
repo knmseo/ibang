@@ -31,7 +31,9 @@ function create(config,live,options){
   if(!devices||!root.MutationObserver||!root.setTimeout)return;
   let done=false;
   const finish=status=>{if(done)return;done=true;watch.disconnect();const d=device();send(d?{ad:unit,place,status,device:d}:{ad:unit,place,status}).catch(()=>{});};
-  const read=()=>{const v=ad.getAttribute&&ad.getAttribute('data-ad-status');if(v==='filled'||v==='unfilled')finish(v);};
+  /* 'filled'는 AdSense 표시 + 실제 광고 틀(iframe)에 높이가 있을 때만. 승인 전 · 빈 광고는 unfilled */
+  const shown=()=>{const f=ad.querySelector&&ad.querySelector('iframe');return !!f&&f.offsetHeight>0;};
+  const read=()=>{const v=ad.getAttribute&&ad.getAttribute('data-ad-status');if(v==='unfilled')finish(v);else if(v==='filled')root.setTimeout(()=>finish(shown()?'filled':'unfilled'),500);};
   const watch=new root.MutationObserver(read);
   watch.observe(ad,{attributes:true,attributeFilter:['data-ad-status']});
   read();root.setTimeout(()=>finish('unknown'),8000);

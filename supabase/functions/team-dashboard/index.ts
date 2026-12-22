@@ -8,6 +8,7 @@ const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Method
 const reply=(status:number,body?:unknown)=>new Response(body===undefined?null:JSON.stringify(body),
   {status,headers:body===undefined?headers:{...headers,"Content-Type":"application/json"}});
 const ymd=/^\d{4}-\d{2}-\d{2}$/;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const day=(s:string)=>new Date(s+"T00:00:00Z").getTime();
 
 async function same(a:string,b:string){
@@ -22,7 +23,8 @@ Deno.serve(async req=>{
  if(Number(req.headers.get("content-length"))>300)return reply(400);
  let input;
  try{input=JSON.parse((await req.text()).slice(0,300));}catch{return reply(400);}
- const {password,from,to}=input||{};
+ const {password,from,to,device}=input||{};
+ if(device!=null&&(typeof device!=="string"||!uuid.test(device)))return reply(400);
  if(typeof password!=="string"||password.length>200||typeof from!=="string"||typeof to!=="string"||!ymd.test(from)||!ymd.test(to))return reply(400);
  const span=(day(to)-day(from))/864e5;
  if(!(span>=0&&span<=400))return reply(400);
@@ -35,6 +37,7 @@ Deno.serve(async req=>{
   if(gate.error)return reply(503);
   if(gate.data!==true)return reply(429);
   if(!await same(password,secret))return reply(401);
+  if(device)await db.rpc("ibang_team_mark",{p_device:device}); /* 팀 기기(대시보드에 들어온 브라우저)는 모든 숫자에서 뺌 */
   const {data,error}=await db.rpc("ibang_team_dashboard",{p_from:from,p_to:to});
   return error?reply(503):reply(200,data);
  }catch{return reply(503);}
