@@ -1,7 +1,9 @@
-self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=48fa5002','../core/storage.js?v=616e46ec','data.js?v=0a2a6aa6','quote-model.js?v=a64d3561','quote-pick.js?v=a55d6814','phrases.js?v=6fcc9e7b','awards.js?v=9fb6ea71','engine-sample.js?v=4c8a54de','engine-stats.js?v=c783f276','engine-battle.js?v=2af5dca1','engine.js?v=cd099584','../stats/stat-quips.js?v=20f8b0d6');
+self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=48fa5002','../core/storage.js?v=616e46ec','data.js?v=0a2a6aa6','quote-model.js?v=a64d3561','quote-pick.js?v=a55d6814','phrases.js?v=6fcc9e7b','awards.js?v=9fb6ea71','engine-sample.js?v=4c8a54de','engine-stats.js?v=c783f276','engine-battle.js?v=2af5dca1','engine.js?v=05d4a108','../stats/stat-quips.js?v=20f8b0d6');
 
 self.onmessage=async({data})=>{
   try{
+    /* 배포 직후 브라우저가 새 주소로 옛 engine.js를 받아 둔 경우(12-23 'analyze' 오류): 새로고침하면 풀림 */
+    if(typeof Engine==='undefined'||typeof Engine.issuePeople!=='function')throw Error('사이트가 막 업데이트됐어요. 새로고침해 주세요.');
     let chat;
     if(data.key==='upload'){
       await ChatStorage.prune();
