@@ -157,6 +157,35 @@
           if (ok) run.push(u); else { if (run.length > top.length) top = run; run = (u.a === best.a || u.a === best.b) && u.text ? [u] : []; }
         }
         if (run.length > top.length) top = run;
+        /* 숨은 1:1 지도: 말 많은 사람 최대 8명 사이의 답장 수와 예상 대비 배수(숫자만) */
+        const nodes = P.map((p, i) => [i, p.msgs]).filter(x => x[1] >= 20).sort((u, v) => v[1] - u[1]).slice(0, 8).map(x => x[0]);
+        if (!nodes.includes(best.a)) nodes.push(best.a); if (!nodes.includes(best.b)) nodes.push(best.b);
+        const edges = [];
+        for (let u = 0; u < nodes.length; u++) for (let v = u + 1; v < nodes.length; v++) {
+          const x = nodes[u], y = nodes[v], n = R[x][y] + R[y][x]; if (n < 3) continue;
+          const ex = P[x].fed * P[y].turns / Math.max(1, T - P[x].turns) + P[y].fed * P[x].turns / Math.max(1, T - P[y].turns);
+          edges.push([x, y, n, Math.round(n / Math.max(1, ex) * 10) / 10]);
+        }
+        best.net = { nodes, edges };
+        /* 읽씹 확률 곡선: 한쪽이 말을 끝낸 뒤 상대 답이 t분 넘게 없을 확률(하루 넘으면 끝까지 없음으로 셈).
+           상대가 답하기 전에 같은 사람이 또 말하면 마지막 말부터 잼. 표본 15개 미만이면 없음 */
+        const AT = [1, 5, 10, 30, 60, 180, 720, 1440];
+        const wait = (x, y) => {
+          const lat = [];
+          for (let k = 0; k < turns.length; k++) {
+            const u = turns[k]; if (u.a !== x) continue;
+            let got = Infinity, again = false;
+            for (let j = k + 1; j < turns.length; j++) {
+              const v = turns[j]; if (v.start - u.end > 1440) break;
+              if (v.a === x) { again = true; break; }
+              if (v.a === y) { got = v.start - u.end; break; }
+            }
+            if (!again) lat.push(got);
+          }
+          return lat.length >= 15 ? { n: lat.length, s: AT.map(t => Math.round(lat.filter(l => l > t).length / lat.length * 1000) / 1000) } : null;
+        };
+        const ab = wait(best.a, best.b), ba = wait(best.b, best.a);
+        if (ab && ba) best.wait = { at: AT, ab, ba }; /* ab: a가 말한 뒤 b의 답을 기다림 */
         delete best.score; awards.duo = best;
         if (top.length >= 3) text.duo = { lines: top.slice(0, 4).map(u => ({ who: u.a, text: cut(u.text, 20) })), rally: top.length };
       }
