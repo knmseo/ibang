@@ -252,4 +252,4 @@ opening 카드의 `messages`(첫 메시지부터 다섯 개: `who`, `at`, `text`
 
 대시보드 2: 이벤트 표 `ibang_events`(마이그레이션 `20261222000200_team_events.sql`). 클라이언트는 `analytics.js`의 `ibTrack`이 정해진 이름(visit · upload_start · upload_error · analysis_done · stats_finished · certs_open · card_image · card_link · pack_link · shared_open)만 서버로도 보냄. 새 이벤트를 더하려면 analytics.js `EV`, analysis-start `EVENTS`, 표의 check 세 곳을 같이.
 
-시상식 듀오 화면(12-23): `awards.duo.net` = {nodes: 사람 번호, edges: [x, y, 답장 수, 예상 대비 배수]}, `awards.duo.wait` = {at: 분 [1,5,10,30,60,180,720,1440], ab/ba: {n, s: 그 시간 넘게 답이 없을 비율}}. 숫자만이라 스냅숏에 들어감. 그림은 award-show.js `network()` · `curve()`.
+시상식 듀오 화면(12-23): `awards.duo.net` = {nodes: [사람 번호, 메시지 수] 최대 12명, edges: [x, y, x→y 답장, y→x 답장, 예상 대비 배수]}. 숫자만이라 스냅숏에 들어감. 그림은 award-show.js `network()`: 방향별 굽은 선 · 굵기 = 답장 수 · 색 = 배수(1.3배↑ 파랑, 0.8배↓ 점선), 아래에 듀오 말고 숨은 1:1 상위 3쌍. 읽씹 곡선은 뺌.
