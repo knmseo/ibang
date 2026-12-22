@@ -196,6 +196,16 @@
     }catch(e){console.warn('최고의 순간',e);}
   })();
   data=data.filter(c=>c.kind!=='roomName'); /* 톡방 이름은 따로 첫 화면 (+ 인증서 팩 첫 장) */
+  /* 이야기 순서: 장으로 묶음 (Hans 12-22). 장 안에서는 원래 순서. 목록에 없는 카드는 마지막 장 */
+  var CH=[
+    {t:'우리 방의 시작',d:'언제 시작해서, 가장 뜨거웠던 날은 언제였을까',k:['opening','peakPeriod','burst','continuous','silence','meetups']},
+    {t:'얼마나 떠들었나',d:'말풍선 · 글자 · 웃음 · 사진을 쌓아 보면',k:['total','chars','milestone','laugh','photos','photoDay','shortLong','longest','settlement']},
+    {t:'이 방 사람들',d:'누가 말이 많고, 누가 빨리 답하고, 누가 닮았나',k:['talker','personRank','replySpeed','initiative','styleMatch','english','tagged']},
+    {t:'우리 방의 말과 기분',d:'단골 단어 · 드립 · 메아리 · 하루와 일 년의 리듬',k:['word','drip','echo','hours','mood']}
+  ];
+  var chapterOf=k=>{for(var i=0;i<CH.length;i++)if(CH[i].k.indexOf(k)>=0)return i;return CH.length-1;};
+  if(data[0]&&data[0].kind==='opening'){var head=data[0];data=[head].concat(data.slice(1).map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]));}
+  else data=data.map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]);
   var N=data[0].people,room={name:data[0].room};
   var SC=IB.statCards,{m2,fmt,pct,dur,mins,one2}=SC.fmt,V=IB.viz;
   document.getElementById('brand').innerHTML=IB.mark(34)+'이방뭐야';
@@ -259,7 +269,7 @@
   (function () {
     var ROW = 4, GAP = 34, mq = window.matchMedia ? matchMedia('(min-width:900px)') : { matches: false };
     var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card,.ad'); }); };
-    var fit = function (el) { if (!mq.matches) return; /* 모바일은 아래 가로 벤토 */ var h = el.offsetHeight; if (!h) return; var n = 'span ' + Math.max(1, Math.ceil((h + GAP) / ROW)); if (el.style.gridRowEnd !== n) el.style.gridRowEnd = n; };
+    var fit = function (el) { if (!mq.matches) return; /* 모바일은 아래 이야기 넘기기 */ var h = el.offsetHeight; if (!h) return; var n = 'span ' + Math.max(1, Math.ceil((h + GAP) / ROW)); if (el.style.gridRowEnd !== n) el.style.gridRowEnd = n; };
     if (typeof ResizeObserver === 'undefined') return;
     var ro = new ResizeObserver(function (es) { es.forEach(function (e) { fit(e.target); }); });
     items().forEach(function (el) { ro.observe(el); });
@@ -267,73 +277,52 @@
     if (mq.addEventListener) mq.addEventListener('change', all);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
   })();
-  /* 모바일: 가로로 넘기는 벤토 (Hans 12-22). 내용은 PC · 예전 모바일과 같고, 상자는 정사각 · 가로 · 큰 정사각.
-     상자마다 글자 배율 z를 찾음: 폭 W/z에서 내용 높이 × z가 상자 높이 안에 들어가는 가장 큰 z(최대 1).
-     모양은 작은 것부터(정사각 → 중간 → 가로 → 큰 정사각) 대 보고 배율이 기준 이상인 첫 모양. 가로 · 큰 상자는 화면보다 넓을 수 있음(넘겨서 봄). 넓은 그래프(w2)는 가로부터. 폭이 바뀔 때만 다시 */
+  /* 모바일: 이야기처럼 한 장씩 (Hans 12-22, 다른 연말 결산들처럼). 장(시작 → 수다 → 사람들 → 리듬)마다 제목 장 · 카드들 · 요약 한 장(숫자 바둑판, 누르면 그 카드로).
+     옆으로 넘기면 한 장씩 멈춤. 위의 진행 막대는 장마다 한 칸. PC에서는 제목 · 요약 장을 숨기고 격자 그대로 */
   (function () {
-    var mq = window.matchMedia ? matchMedia('(max-width:899px)') : { matches: false }, G = 22, jobs = 0;
-    var cards = function () { return [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')); };
-    /* 넓으면 두 단(글 왼쪽 · 그림 오른쪽). 그림이 하나뿐인 카드만 */
-    var twoOk = function (cf) { return cf.querySelectorAll(':scope>.vz,:scope>.op-chat,:scope>.rec').length === 1; };
-    /* 넓은 상자 배치: 그림이 가로로 길면(.hz) 글 · 한 줄 평 위, 그림 아래 전체 폭. 아니면(.two) 글 왼쪽 · 그림 오른쪽 */
-    var mode = function (cf, w) { var wide = w >= 560 && twoOk(cf), hz = wide && cf.dataset.hz === '1'; cf.classList.toggle('hz', hz); cf.classList.toggle('two', wide && !hz); };
-    var need = function (cf, w) { cf.style.setProperty('--cw', w + 'px'); cf.style.setProperty('--ch', 'auto'); mode(cf, w); return cf.offsetHeight; }; /* 큰 글자 맞춤은 모양을 정한 뒤 한 번만 */
-    var zFor = function (cf, W, H) {
-      var h1 = need(cf, W); if (h1 <= H) return 1;
-      /* 넓힐수록 낮아지므로 H/h1은 늘 들어감: 거기서 1 쪽으로 세 번만 좁힘 */
-      var lo = H / h1, hi = 1; if (lo < .5) return lo; for (var t = 0; t < 3; t++) { var z = (lo + hi) / 2; if (need(cf, W / z) * z <= H) lo = z; else hi = z; }
-      /* 폭이 넓어지면 배치(.hz/.two)가 바뀌어 높이가 늘 수도 있음: 실제로 들어가는지 확인하고 아니면 조금씩 줄임 */
-      for (var u = 0; u < 6 && need(cf, W / lo) * lo > H; u++) lo *= .95;
-      return lo;
+    var mq = window.matchMedia ? matchMedia('(max-width:899px)') : { matches: false };
+    var e = esc, prog = document.createElement('div'); prog.className = 'st-prog'; prog.setAttribute('aria-hidden', 'true');
+    prog.innerHTML = CH.map(function (ch) { return '<span><i></i></span>'; }).join('');
+    track.parentNode.insertBefore(prog, track);
+    CH.forEach(function (ch, ci) {
+      var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')).filter(function (c) { return chapterOf(c.dataset.kind) === ci; });
+      if (!cs.length) return;
+      var intro = document.createElement('section'); intro.className = 'ch-in'; intro.dataset.ch = ci;
+      intro.innerHTML = '<small>' + (ci + 1) + ' / ' + CH.length + '</small><h3>' + e(ch.t) + '</h3><p>' + e(ch.d) + '</p><span class="ch-n">' + cs.length + '장 · 옆으로 넘겨 보세요 →</span>';
+      track.insertBefore(intro, cs[0]);
+      var sum = document.createElement('section'); sum.className = 'ch-sum'; sum.dataset.ch = ci;
+      sum.innerHTML = '<h3>' + e(ch.t) + ' 한눈에</h3><div class="ch-g">' + cs.map(function (c) {
+        var k = c.querySelector('.k'), b = c.querySelector('.big'); if (b) { b = b.cloneNode(true); [].forEach.call(b.querySelectorAll('.big-label'), function (x) { x.remove(); }); }
+        return '<button type="button" data-go="' + c.dataset.i + '" style="--vz:' + e(c.style.getPropertyValue('--vz')) + '"><small>' + e(k ? k.textContent.replace(/^우리 방(의|이| 사람들의)?\s*/, '') : '') + '</small><b>' + e(b ? b.textContent : '') + '</b></button>';
+      }).join('') + '</div>';
+      var last = cs[cs.length - 1], after = last.nextElementSibling; while (after && after.classList.contains('ad')) after = after.nextElementSibling;
+      track.insertBefore(sum, after);
+    });
+    track.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.ch-sum [data-go]'); if (!b) return; ev.stopPropagation();
+      var c = track.querySelector('.card[data-i="' + b.dataset.go + '"]'); if (c) track.scrollTo({ left: c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
+    }, true);
+    var raf = 0, sync = function () {
+      raf = 0; if (!mq.matches) return;
+      var mid = track.scrollLeft + track.clientWidth / 2, kids = [].slice.call(track.children).filter(function (x) { return x.offsetParent; }), cur = -1, inCh = 0, at = 0;
+      kids.forEach(function (x) { var c = x.dataset.ch != null ? +x.dataset.ch : x.dataset.kind ? chapterOf(x.dataset.kind) : null; if (c != null && x.offsetLeft <= mid) cur = c; });
+      /* 이 장 안에서 몇 번째인지 */
+      var mine = kids.filter(function (x) { var c = x.dataset.ch != null ? +x.dataset.ch : x.dataset.kind ? chapterOf(x.dataset.kind) : null; return c === cur; });
+      mine.forEach(function (x, k) { if (x.offsetLeft <= mid) at = k + 1; }); inCh = mine.length || 1;
+      [].forEach.call(prog.children, function (sp, k) { sp.firstChild.style.transform = 'scaleX(' + (k < cur ? 1 : k > cur ? 0 : at / inCh) + ')'; });
     };
-    var lay = function () {
-      var cs = cards();
-      cs.forEach(function (c) { c.classList.remove('h-sq', 'h-mid', 'h-wide', 'h-big'); var cf = c.querySelector('.cf'); cf.classList.remove('two', 'hz'); ['--cw', '--ch', '--z'].forEach(function (k) { cf.style.removeProperty(k); }); });
-      track.classList.toggle('hb', mq.matches);
-      if (!mq.matches) { jobs++; track.style.removeProperty('--S'); SC.fitBig(track); return; }
-      /* 정사각 한 변: 화면 높이의 두 줄이 들어가고, 화면 폭보다 넓지 않게 */
-      var S = Math.round(Math.max(220, Math.min((innerHeight - 230 - G) / 2, innerWidth - 40 - 30)));
-      track.style.setProperty('--S', S + 'px'); track.style.setProperty('--g', G + 'px');
-      var C = (S - G) / 2; track.style.setProperty('--c', C + 'px');
-      /* [이름, 폭, 높이, 이 배율보다 작아지면 다음 모양] — 작은 상자부터: 빈 공간이 가장 적은 걸 고름 */
-      var shapes = [['h-sq', S, S, .72], ['h-mid', 3 * C + 2 * G, S, .7], ['h-wide', 2 * S + G, S, .66], ['h-big', 2 * S + G, 2 * S + G, 0]];
-      /* 재는 건 화면 밖 복제본에서 (격자 전체를 매번 다시 배치하지 않게) */
-      var host = document.createElement('div'); host.className = 'track hb'; host.setAttribute('aria-hidden', 'true');
-      host.style.cssText = 'position:absolute;left:-10000px;top:0;display:block;width:auto;padding:0;visibility:hidden;contain:layout style;pointer-events:none';
-      document.body.appendChild(host);
-      /* 한 번에 다 하면 폰에서 화면이 멈춤: 앞 카드부터 조금씩(25ms) 나눠서 */
-      var job = ++jobs, i = 0;
-      (function step() {
-        if (job !== jobs) { host.remove(); return; }
-        for (var t0 = performance.now(); i < cs.length && performance.now() - t0 < 25; i++) one(cs[i]);
-        if (i < cs.length) setTimeout(step, 0); else host.remove();
-      })();
-      function one(c) {
-        var m = c.cloneNode(true); host.replaceChildren(m);
-        var cf = m.querySelector('.cf'), k = c.classList.contains('w2') ? 1 : 0, z = 1;
-        /* 그림이 가로로 긴지: 한 칸 폭(300)에서 높이/폭 < .7. 그림 앞 글 줄 수(--tr)만큼 한 줄 평이 오른쪽에 걸침 */
-        var vz = cf.querySelector(':scope>.vz'); cf.dataset.hz = ''; need(cf, 300);
-        if (vz && twoOk(cf) && vz.offsetHeight / Math.max(1, vz.offsetWidth) < .7) { cf.dataset.hz = '1'; var n = 0; for (var e = cf.firstElementChild; e && e !== vz; e = e.nextElementSibling) if (getComputedStyle(e).position !== 'absolute') n++; cf.style.setProperty('--tr', n); }
-        /* 가로 그림 배치(.hz)를 먼저 대 보고, 그 모양에서 안 되면 글 왼쪽 · 그림 오른쪽(.two)으로도 대 봄 (트랙처럼 폭 따라 커지는 그림) */
-        var hzOk = cf.dataset.hz;
-        for (; k < shapes.length; k++) {
-          cf.dataset.hz = hzOk; z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= shapes[k][3]) break;
-          if (hzOk) { cf.dataset.hz = ''; z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= shapes[k][3]) break; }
-        }
-        if (k >= shapes.length) cf.dataset.hz = hzOk;
-        cf = c.querySelector('.cf');
-        k = Math.min(k, shapes.length - 1); var sh = shapes[k];
-        c.classList.add(sh[0]);
-        cf.style.setProperty('--z', z); cf.style.setProperty('--cw', (sh[1] / z) + 'px'); cf.style.setProperty('--ch', (sh[2] / z) + 'px');
-        cf.dataset.hz = m.querySelector('.cf').dataset.hz || ''; cf.style.setProperty('--tr', m.querySelector('.cf').style.getPropertyValue('--tr')); mode(cf, sh[1] / z);
-        SC.fitBig(cf);
-      }
-    };
-    var w = -1, raf = 0, go = function () { var nw = innerWidth; if (track.clientWidth && nw !== w) { w = nw; lay(); } };
-    var later = function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; go(); }); };
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(later).observe(track); else go();
-    addEventListener('resize', later);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { w = -1; later(); });
+    track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+    var lay = function () { track.classList.toggle('story', mq.matches); prog.hidden = !mq.matches; if (mq.matches) sync(); SC.fitBig(track); };
+    if (mq.addEventListener) mq.addEventListener('change', lay);
+    var w0 = -1; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (track.clientWidth && track.clientWidth !== w0) { w0 = track.clientWidth; lay(); } }).observe(track); else lay();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SC.fitBig(track); });
+  })();
+  /* PC: 밀도에 차이 (벤토 위계). 점수 높은 그래프 카드 몇 장은 두 칸, 점수가 낮은 카드는 숫자만(그림은 상세보기에서) */
+  (function () {
+    var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')), sc = function (c) { var d = data[+c.dataset.i]; return d && d.score != null ? d.score : 50; };
+    var ranked = cs.slice().sort(function (a, b) { return sc(b) - sc(a); });
+    ranked.slice(0, 3).forEach(function (c) { if (c.querySelector('.cf>.vz')) c.classList.add('hero'); });
+    ranked.slice(Math.round(ranked.length * .7)).forEach(function (c) { if (!c.classList.contains('w2') && !c.classList.contains('hero') && c.dataset.kind !== 'opening') c.classList.add('lite'); });
   })();
   track.removeAttribute('aria-busy');
   var cardEls = [].slice.call(track.querySelectorAll('.card'));
