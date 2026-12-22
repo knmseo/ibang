@@ -207,6 +207,7 @@
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
   /* 저장 형식 버전은 config.js 한 곳에서 */
   const SNAPSHOT_VERSION=(typeof module!=='undefined'&&module.exports?require('../core/config.js'):root.IB_CONFIG).snapshotVersion;
+  /* rev 12-23b: 주소(해시)를 바꿔 옛 캐시를 버리게 함 */
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     /* 최고의 순간 엔진(장면 찾기)은 뺌(Hans 12-23). 남은 것: 사람 정보, 1:1 대결, 시상식 + 칭호 */
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
