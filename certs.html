@@ -4,6 +4,9 @@
 <script src="assets/js/core/analytics.js?v=11e6a168"></script>
 <meta name="google-adsense-account" content="ca-pub-4991202420947732">
 <meta charset="utf-8">
+<!-- 시상식이 뜨기 전에 칭호 화면이 잠깐 보이지 않게: 시상식 바탕색으로 가려 둠 (certs.js가 풂) -->
+<style>html.aw-wait{background:#1A1A1A}html.aw-wait body{visibility:hidden}html.aw-wait #awShow{visibility:visible}</style>
+<script>document.documentElement.classList.add('aw-wait');setTimeout(function(){document.documentElement.classList.remove('aw-wait')},10000)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>인증서 · 이방뭐야</title>
 <meta name="claude:search" content="채팅 대화 분석 서비스의 인증서 발급 규칙을 샘플 단톡방과 1:1 대화에 돌려 보는 시뮬레이터. 사람별 대표 인증서 한 장과 발급 가능 목록, 1:1 대결 판정, 발급 순번을 보여 주고, 디버그 보기로 항목별 판정 근거와 강도 점수를 확인한다. 티켓 모양 카드와 표가 있는 내부 검토용 도구.">
@@ -136,7 +139,7 @@ main.wrap>section{margin-block:24px}
 <script src="assets/js/cards/battle.js?v=97a01838"></script>
 <script src="assets/js/cards/capture.js?v=c19b6f07"></script>
 <script src="assets/js/cards/cert-links.js?v=144c4928"></script>
-<script src="assets/js/pages/certs.js?v=b19bcb28"></script>
+<script src="assets/js/pages/certs.js?v=1f7c0b74"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="assets/js/core/site.js?v=e767bf12"></script>
 </body>
