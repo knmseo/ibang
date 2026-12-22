@@ -14,7 +14,7 @@ const root = fs.readdirSync(R).filter(f => f.endsWith('.html')), guides = fs.rea
 const text = s => s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 for (const f of [...root, ...guides]) {
   const s = read(f), head = (s.match(/<head[^>]*>([\s\S]*?)<\/head>/) || [])[1] || '';
-  assert.ok(/analytics\.js\?v=\d+/.test(head), f + ': <head>에 analytics.js 없음');
+  assert.ok(/analytics\.js\?v=[0-9a-f]+/.test(head), f + ': <head>에 analytics.js 없음');
   assert.ok(head.includes('name="google-adsense-account" content="' + CLIENT + '"'), f + ': <head>에 google-adsense-account 메타 없음');
 }
 /* 앱 화면(대화가 있어야 보임)을 뺀 루트 페이지는 sitemap에 있어야 함 */

@@ -25,8 +25,6 @@ main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
 h1{font-size:32px;font-weight:500;margin:0;letter-spacing:-.01em;line-height:1.2}
 h2{font-size:15px;font-weight:500;margin:0 0 4px}
 .sub{color:var(--ink2);font-size:13px;margin:6px 0 0}
-.eyebrow{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:13px;margin-bottom:10px}
-.eyebrow::before{content:'';width:10px;height:10px;background:var(--accent)}
 .top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
 .card{position:relative;background:var(--panel);padding:24px;contain:layout paint}
 .card::before{content:'';position:absolute;left:0;top:0;width:10px;height:1px;background:var(--accent)} /* 판 왼쪽 위 눈금 */
@@ -42,7 +40,10 @@ h2{font-size:15px;font-weight:500;margin:0 0 4px}
 .kpi:first-child::before{display:block}
 .kpi .v{font-size:28px;font-weight:400;letter-spacing:-.01em;line-height:1.2;font-variant-numeric:tabular-nums}
 .kpi .l{font-size:14px;color:var(--ink2);margin-top:8px}
-.kpi .n{font-size:12px;color:var(--ink3);margin-top:2px}
+.kpi .n{font-size:12px;color:var(--ink3);margin-top:2px;font-family:'Geist Mono',monospace;min-height:18px}
+.kpi .n.up{color:#53c556}.kpi .n.down{color:#ff5a5a}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1px;background:#000;margin-bottom:1px}
+td small{color:var(--ink3);margin-left:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr));gap:1px;background:#000;margin-bottom:1px}
 .lazy{content-visibility:auto;contain-intrinsic-size:auto 420px}
 section.solo{margin-top:1px}
@@ -89,58 +90,45 @@ details summary{cursor:pointer}
 
   <div id="app" hidden>
     <div class="top">
-      <div><div class="eyebrow">이방뭐야 운영</div><h1>Dashboard</h1><p class="sub" id="range"></p></div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <div class="seg" role="group" aria-label="기간" id="seg">
-          <button data-d="1">오늘</button><button data-d="7">7일</button><button data-d="30">30일</button><button data-d="90">90일</button><button data-d="all">전체</button>
-        </div>
+      <div><h1>Dashboard</h1><p class="sub" id="range"></p></div>
+      <div class="seg" role="group" aria-label="기간" id="seg">
+        <button data-d="1">오늘</button><button data-d="7">7일</button><button data-d="30">30일</button><button data-d="90">90일</button><button data-d="all">전체</button>
       </div>
     </div>
 
     <div class="kpis" id="kpis"></div>
 
     <div class="grid">
-      <section class="card">
-        <h2>날마다 사용자와 분석 수</h2>
-        <p class="sub">사용자 = 그날 분석을 한 기기 수 · 분석 = 업로드해서 분석을 시작한 횟수</p>
-        <div class="legend"><span><i class="ln" style="background:var(--s1)"></i>분석</span><span><i class="ln" style="background:var(--s2)"></i>사용자</span></div>
+      <section class="card"><h2>추이</h2>
+        <div class="legend"><span><i class="ln" style="background:var(--s1)"></i>방문자</span><span><i class="ln" style="background:var(--s2)"></i>사용자</span><span><i class="ln" style="background:var(--s3)"></i>분석</span></div>
         <div class="chart" id="c1"></div>
-        <details><summary>표로 보기</summary><div class="scroll"><table id="t1"></table></div></details>
+        <details><summary>표</summary><div class="scroll"><table id="t1"></table></div></details>
       </section>
-      <section class="card">
-        <h2>날마다 광고 노출</h2>
-        <p class="sub">광고 칸이 광고를 불러온 횟수 · AdSense가 광고를 채웠는지</p>
-        <div class="legend"><span><i style="background:var(--s1)"></i>채워짐</span><span><i style="background:var(--s3)"></i>안 채워짐 · 확인 못 함</span></div>
-        <div class="chart" id="c2"></div>
-        <details><summary>표로 보기</summary><div class="scroll"><table id="t2"></table></div></details>
-      </section>
+      <section class="card"><h2>퍼널</h2><div class="chart" id="c2"></div></section>
     </div>
 
     <div class="grid lazy">
-      <section class="card">
-        <h2>한 사람이 몇 번 썼나</h2>
-        <p class="sub">기간 안에 분석한 횟수별 사용자 수</p>
-        <div class="chart" id="c3"></div>
-      </section>
-      <section class="card">
-        <h2>광고 위치별</h2>
-        <p class="sub">기간 안 노출 · 채움률</p>
-        <table id="t4"></table>
-      </section>
+      <section class="card"><h2>유입</h2><table id="t2"></table></section>
+      <section class="card"><h2>공유</h2><table id="t3"></table></section>
     </div>
 
-    <section class="card lazy solo">
-      <h2>사용자별 사용 횟수</h2>
-      <p class="sub">기간 안에 많이 쓴 순서, 최대 50명. 기기 번호는 앞 8자리만 보여요.</p>
-      <div class="scroll"><table id="t3"></table></div>
-    </section>
+    <div class="grid lazy">
+      <section class="card"><h2>광고</h2>
+        <div class="legend"><span><i style="background:var(--s1)"></i>채워짐</span><span><i style="background:var(--s3)"></i>빈 칸</span></div>
+        <div class="chart" id="c3"></div>
+        <table id="t4" style="margin-top:12px"></table>
+      </section>
+      <section class="card"><h2>분석 시간대</h2><div class="chart" id="c4"></div>
+        <h2 style="margin-top:24px">한 사람당 분석 횟수</h2><div class="chart" id="c5"></div></section>
+    </div>
 
-    <p class="note">
-      · 사용자는 브라우저에 저장한 무작위 기기 번호로 셉니다. 같은 사람이라도 폰과 컴퓨터는 2명, 저장소를 지우면 새 사용자로 셉니다.<br>
-      · 기기 번호를 보내기 전(12월 22일 이전) 분석은 '기기 모름'으로 분석 수에만 들어갑니다.<br>
-      · 광고 노출은 이 사이트가 직접 센 숫자입니다. 실제 수익 · 유효 노출은 AdSense 보고서가 기준입니다.<br>
-      · 날짜는 한국 시간.
-    </p>
+    <div class="tri lazy">
+      <section class="card"><h2>올린 앱</h2><table id="t5"></table></section>
+      <section class="card"><h2>방 크기</h2><div class="chart" id="c6"></div></section>
+      <section class="card"><h2>화면</h2><div class="chart" id="c7"></div></section>
+    </div>
+
+    <section class="card lazy solo"><h2>많이 쓴 사용자</h2><div class="scroll"><table id="t6"></table></div></section>
   </div>
 </main>
 <script>
@@ -150,101 +138,125 @@ const C=window.IB_CONFIG||{},URL_=(C.supabaseUrl||'')+'/functions/v1/team-dashbo
 const demo=new URLSearchParams(location.search).has('demo');
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null?'–':Number(n).toLocaleString('ko-KR');
-const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+const pct=(a,b,d=0)=>b?(a/b*100).toFixed(d)+'%':'–';
 const kst=(d=new Date())=>new Date(d.getTime()+9*36e5).toISOString().slice(0,10);
 const addDays=(s,k)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+k);return d.toISOString().slice(0,10);};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let span=localStorage.getItem('ibang-team-span')||'30',last=null,rt;
 addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>last&&render(last),150);});
+const NAME={visit:'방문',upload_start:'업로드 시작',analysis_done:'분석 완료',stats_finished:'통계 끝까지',certs_open:'시상식 · 칭호',share:'저장 · 공유',
+  kakao:'카카오톡',instagram:'인스타그램',whatsapp:'왓츠앱',line:'라인',auto:'자동 감지',direct:'직접 · 주소 입력',shared:'공유 링크',google:'구글',naver:'네이버',everytime:'에브리타임',x:'X',youtube:'유튜브',tiktok:'틱톡',threads:'스레드',discord:'디스코드',other:'기타',
+  card_image:'카드 사진 저장',card_link:'카드 링크',pack_link:'방 전체 링크',mobile:'모바일',pc:'PC',unknown:'모름','2':'2명','3-5':'3–5명','6-10':'6–10명','11-30':'11–30명','31plus':'31명 이상'};
+const nm=k=>NAME[k]||k;
 
 function rangeOf(s){const to=kst();return {from:s==='all'?'2026-01-01':addDays(to,1-Number(s)),to};}
-
 async function load(pw){
   const {from,to}=rangeOf(span);
   if(demo)return fake(from,to);
   const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json',apikey:C.metricsPublicKey},body:JSON.stringify({password:pw,from,to}),credentials:'omit',referrerPolicy:'no-referrer'});
   if(r.status===401)throw new Error('pw');
-  if(r.status===429)throw new Error('잠깐 뒤에 다시 해 주세요 (1분 시도 제한)');
-  if(!r.ok)throw new Error('서버 준비가 안 됐어요 ('+r.status+'). 설정 순서를 확인해 주세요');
+  if(r.status===429)throw new Error('잠깐 뒤에 다시 해 주세요');
+  if(!r.ok)throw new Error('서버 준비가 안 됐어요 ('+r.status+')');
   return r.json();
 }
-
 function fake(from,to){ /* ?demo: 화면 확인용 가짜 숫자 */
   let x=7;const rnd=()=>(x=(x*48271)%2147483647)/2147483647,daily=[];
-  for(let d=from;d<=to;d=addDays(d,1)){const w=new Date(d).getUTCDay(),b=(w===0||w===6?1.6:1)*(40+rnd()*60);const u=Math.round(b*.7),up=Math.round(b),av=Math.round(up*4.2);daily.push({d,uploads:up,users:u,newUsers:Math.round(u*.6),adViews:av,adFilled:Math.round(av*.55)});}
-  const S=k=>daily.reduce((a,b)=>a+b[k],0),users=Math.round(S('users')*.8);
-  const top=[...Array(50)].map((_,i)=>({id:Math.floor(rnd()*0xffffffff).toString(16).padStart(8,'0'),uses:Math.max(2,Math.round(40/(i+1)+rnd()*3)),total:0,first:from+'T10:00:00+09:00',last:to+'T21:00:00+09:00'})).map(t=>({...t,total:t.uses+Math.round(rnd()*4)}));
-  return {from,to,totals:{usersAllTime:users+400,users,newUsers:Math.round(users*.62),returningUsers:Math.round(users*.31),uploads:S('uploads'),uploadsNoDevice:120,uploadsPerUser:(S('uploads')/users).toFixed(2),adViews:S('adViews'),adFilled:S('adFilled')},
-    daily,uses:[['1번',.62],['2번',.18],['3번',.08],['4–5번',.07],['6–10번',.04],['11번 이상',.01]].map(([bucket,p])=>({bucket,users:Math.round(users*p)})),top,
+  for(let d=from;d<=to;d=addDays(d,1)){const w=new Date(d).getUTCDay(),b=(w===0||w===6?1.6:1)*(40+rnd()*60);const u=Math.round(b*.7),up=Math.round(b),av=Math.round(up*4.2);
+    daily.push({d,uploads:up,users:u,newUsers:Math.round(u*.6),visitors:Math.round(u*2.4),shares:Math.round(up*.35),adViews:av,adFilled:Math.round(av*.55)});}
+  const S=k=>daily.reduce((a,b)=>a+b[k],0),users=Math.round(S('users')*.8),vis=Math.round(S('visitors')*.85);
+  const top=[...Array(30)].map((_,i)=>{const uses=Math.max(2,Math.round(40/(i+1)+rnd()*3));return {id:Math.floor(rnd()*0xffffffff).toString(16).padStart(8,'0'),uses,total:uses+Math.round(rnd()*4),first:from+'T10:00:00+09:00',last:to+'T21:00:00+09:00'};});
+  const split=(tot,ks,ps)=>ks.map((k,i)=>({k,n:Math.round(tot*ps[i])}));
+  return {from,to,totals:{usersAllTime:users+400,users,newUsers:Math.round(users*.62),returningUsers:Math.round(users*.31),multiDayUsers:Math.round(users*.18),uploads:S('uploads'),uploadsNoDevice:0,uploadsPerUser:(S('uploads')/users).toFixed(2),
+      adViews:S('adViews'),adFilled:S('adFilled'),visitors:vis,shares:S('shares'),sharers:Math.round(users*.22),sharedOpens:Math.round(S('shares')*1.8),viaShare:Math.round(users*.2),errors:Math.round(S('uploads')*.06)},
+    prev:{users:Math.round(users*.8),uploads:Math.round(S('uploads')*.85),adViews:Math.round(S('adViews')*1.1),visitors:Math.round(vis*.7),shares:Math.round(S('shares')*.9)},daily,
+    funnel:[['visit',1],['upload_start',.48],['analysis_done',.41],['stats_finished',.27],['certs_open',.22],['share',.11]].map(([step,p])=>({step,users:Math.round(vis*p)})),
+    sources:[['kakao',.34,.52],['instagram',.22,.38],['shared',.18,.44],['direct',.12,.5],['everytime',.07,.61],['google',.04,.2],['other',.03,.15]].map(([k,p,c])=>({k,visitors:Math.round(vis*p),analysed:Math.round(vis*p*c)})),
+    apps:split(S('uploads'),['kakao','instagram','auto','line','whatsapp'],[.62,.2,.1,.05,.03]),sizes:split(S('uploads'),['3-5','2','6-10','11-30','31plus'],[.38,.3,.2,.1,.02]),
+    screens:split(vis,['mobile','pc'],[.83,.17]),shareKinds:split(S('shares'),['card_image','pack_link','card_link'],[.6,.28,.12]),errorKinds:split(Math.round(S('uploads')*.06),['instagram','line','kakao'],[.5,.3,.2]),
+    hours:[...Array(24)].map((_,h)=>Math.round(S('uploads')/24*(h<7?.3:h<12?.8:h<18?1:h<23?2.1:1.2))),
+    uses:[['1',.62],['2',.18],['3',.08],['4–5',.07],['6–10',.04],['11+',.01]].map(([bucket,p])=>({bucket,users:Math.round(users*p)})),top,
     ads:[{unit:'4196230332',placement:'card',views:Math.round(S('adViews')*.45),filled:Math.round(S('adFilled')*.45)},{unit:'5545659387',placement:'card',views:Math.round(S('adViews')*.4),filled:Math.round(S('adFilled')*.42)},{unit:'5552884899',placement:'bottom',views:Math.round(S('adViews')*.15),filled:Math.round(S('adFilled')*.13)}]};
 }
 
-/* ---- 그림: 축 하나, 가는 선 2px, 막대 끝 4px 둥글게, 막대 사이 2px, 마우스 올리면 그날 숫자 ---- */
-let W=560;const H=220,P={l:40,r:10,t:10,b:26}; /* W = 실제 칸 너비(글자가 작아지지 않게) */
+/* ---- 그림: 축 하나, 선 2px, 네모 막대, 막대 사이 2px, 올리면 그날 숫자 ---- */
+let W=560;const H=220,P={l:40,r:10,t:10,b:26};
 function ticks(max){const raw=max/4,mag=10**Math.floor(Math.log10(raw||1)),step=[1,2,2.5,5,10].map(k=>k*mag).find(s=>s>=raw)||mag*10;const top=Math.max(step,Math.ceil(max/step)*step);const t=[];for(let v=0;v<=top+1e-9;v+=step)t.push(v);return {top,t};}
-function frame(max,days){
-  const {top,t}=ticks(max),y=v=>P.t+(H-P.t-P.b)*(1-v/top),every=Math.max(1,Math.ceil(days.length/7));
-  let g=t.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--grid)':'var(--axis)'}" stroke-width="1"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`).join('');
-  const x=i=>P.l+(W-P.l-P.r)*(days.length<2?.5:i/(days.length-1));
-  return {y,x,g,every};
-}
-function label(d){return d.slice(5).replace('-','/');}
-function hover(el,days,xAt,rows){
+function frame(max){const {top,t}=ticks(max),y=v=>P.t+(H-P.t-P.b)*(1-v/top);
+  return {y,g:t.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--grid)':'var(--axis)'}"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`).join('')};}
+const md=d=>d.slice(5).replace('-','/');
+function hover(el,n,xAt,html){
   const tip=document.createElement('div');tip.className='tip';el.append(tip);
   const svg=el.querySelector('svg'),cross=svg.querySelector('.cross');
-  const show=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;let i=0,b=1e9;days.forEach((_,k)=>{const dx=Math.abs(xAt(k)-px);if(dx<b){b=dx;i=k;}});
+  const show=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;let i=0,b=1e9;for(let k=0;k<n;k++){const dx=Math.abs(xAt(k)-px);if(dx<b){b=dx;i=k;}}
     if(cross){cross.setAttribute('x1',xAt(i));cross.setAttribute('x2',xAt(i));cross.style.opacity=1;}
-    tip.innerHTML=`<b>${days[i].d}</b>`+rows.map(([n,c,k])=>`<div><i style="background:${c}"></i>${n} ${fmt(days[i][k])}</div>`).join('');
-    tip.style.opacity=1;const tx=xAt(i)/W*r.width;tip.style.left=Math.min(Math.max(0,tx+12),r.width-tip.offsetWidth)+'px';tip.style.top='8px';};
-  const hide=()=>{tip.style.opacity=0;if(cross)cross.style.opacity=0;};
-  let raf=0,ev=null;const queue=e=>{ev=e;if(!raf)raf=requestAnimationFrame(()=>{raf=0;show(ev);});}; /* 한 화면 그릴 때 한 번만 */
-  svg.addEventListener('pointermove',queue,{passive:true});svg.addEventListener('pointerdown',queue,{passive:true});svg.addEventListener('pointerleave',hide);
+    tip.innerHTML=html(i);tip.style.opacity=1;const tx=xAt(i)/W*r.width;tip.style.left=Math.min(Math.max(0,tx+12),r.width-tip.offsetWidth)+'px';tip.style.top='8px';};
+  let raf=0,ev=null;const queue=e=>{ev=e;if(!raf)raf=requestAnimationFrame(()=>{raf=0;show(ev);});};
+  svg.addEventListener('pointermove',queue,{passive:true});svg.addEventListener('pointerdown',queue,{passive:true});
+  svg.addEventListener('pointerleave',()=>{tip.style.opacity=0;if(cross)cross.style.opacity=0;});
 }
-function lines(el,days){
-  const max=Math.max(1,...days.map(d=>Math.max(d.uploads,d.users))),f=frame(max,days);
-  const path=k=>days.map((d,i)=>(i?'L':'M')+f.x(i).toFixed(1)+' '+f.y(d[k]).toFixed(1)).join(' ');
-  const xl=days.map((d,i)=>i%f.every===0||i===days.length-1?`<text x="${f.x(i)}" y="${H-6}" text-anchor="middle">${label(d.d)}</text>`:'').join('');
-  const dots=days.length<=31?days.map((d,i)=>`<circle cx="${f.x(i)}" cy="${f.y(d.uploads)}" r="2.5" fill="var(--s1)"/>`).join(''):'';
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날마다 분석 수와 사용자 수">${f.g}${xl}
-    <line class="cross" y1="${P.t}" y2="${H-P.b}" stroke="var(--axis)" stroke-width="1" style="opacity:0"/>
-    <path d="${path('uploads')}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
-    <path d="${path('users')}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>${dots}
-    <rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent"/></svg>`;
-  hover(el,days,f.x,[['분석','var(--s1)','uploads'],['사용자','var(--s2)','users'],['새 사용자','transparent','newUsers']]);
+const row=(n,c,v)=>`<div><i style="background:${c}"></i>${n} ${v}</div>`;
+function lines(el,days,series){
+  const max=Math.max(1,...days.flatMap(d=>series.map(s=>d[s[0]]||0))),f=frame(max),n=days.length,x=i=>P.l+(W-P.l-P.r)*(n<2?.5:i/(n-1)),every=Math.max(1,Math.ceil(n/7));
+  const xl=days.map((d,i)=>i%every===0||i===n-1?`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${md(d.d)}</text>`:'').join('');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날마다 추이">${f.g}${xl}<line class="cross" y1="${P.t}" y2="${H-P.b}" stroke="var(--axis)" style="opacity:0"/>`+
+    series.map(([k,c])=>n===1?`<circle cx="${x(0)}" cy="${f.y(days[0][k]||0)}" r="4" fill="${c}"/>`:`<path d="${days.map((d,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+f.y(d[k]||0).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`).join('')+
+    `<rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent"/></svg>`;
+  hover(el,n,x,i=>`<b>${days[i].d}</b>`+series.map(([k,c,name])=>row(name,c,fmt(days[i][k]))).join(''));
 }
-function bars(el,days){
-  const max=Math.max(1,...days.map(d=>d.adViews)),f=frame(max,days),n=days.length,band=(W-P.l-P.r)/n,bw=Math.max(2,Math.min(28,band-2));
-  const xc=i=>P.l+band*(i+.5);
-  const r=(x,y,w,h,c,round)=>h<=0?'':`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
-  let b='';days.forEach((d,i)=>{const x=xc(i)-bw/2,yF=f.y(d.adFilled),y0=f.y(0),yA=f.y(d.adViews),rest=d.adViews-d.adFilled;
-    b+=r(x,yF,bw,y0-yF,'var(--s1)',rest<=0);if(rest>0)b+=r(x,yA,bw,Math.max(0,yF-yA-2),'var(--s3)',true);});
-  const xl=days.map((d,i)=>i%f.every===0||i===n-1?`<text x="${xc(i)}" y="${H-6}" text-anchor="middle">${label(d.d)}</text>`:'').join('');
+function stacked(el,days){
+  const max=Math.max(1,...days.map(d=>d.adViews)),f=frame(max),n=days.length,band=(W-P.l-P.r)/n,bw=Math.max(2,Math.min(28,band-2)),xc=i=>P.l+band*(i+.5),every=Math.max(1,Math.ceil(n/7));
+  const r=(x,y,h,c)=>h<=0?'':`<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${c}"/>`;
+  let b='';days.forEach((d,i)=>{const x=xc(i)-bw/2,yF=f.y(d.adFilled),yA=f.y(d.adViews);b+=r(x,yF,f.y(0)-yF,'var(--s1)')+r(x,yA,Math.max(0,yF-yA-2),'var(--s3)');});
+  const xl=days.map((d,i)=>i%every===0||i===n-1?`<text x="${xc(i)}" y="${H-6}" text-anchor="middle">${md(d.d)}</text>`:'').join('');
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날마다 광고 노출">${f.g}${xl}${b}<rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent"/></svg>`;
-  hover(el,days,xc,[['노출','transparent','adViews'],['채워짐','var(--s1)','adFilled']]);
+  hover(el,n,xc,i=>`<b>${days[i].d}</b>`+row('채워짐','var(--s1)',fmt(days[i].adFilled))+row('빈 칸','var(--s3)',fmt(days[i].adViews-days[i].adFilled)));
 }
-function hbars(el,rows){
-  const max=Math.max(1,...rows.map(r=>r.users)),tot=rows.reduce((a,b)=>a+b.users,0)||1,rh=30,h=rows.length*rh+4,lw=76,vw=120;
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="사용 횟수별 사용자 수">`+rows.map((r,i)=>{const w=(W-lw-vw)*r.users/max,y=i*rh+4;
-    return `<text x="0" y="${y+15}" style="fill:var(--ink)">${esc(r.bucket)}</text>`+(w>0?`<rect x="${lw}" y="${y}" width="${w}" height="20" fill="var(--s1)"/>`:'')+
-    `<text x="${lw+w+8}" y="${y+15}" style="fill:var(--ink)">${fmt(r.users)}명 · ${pct(r.users,tot)}</text>`;}).join('')+'</svg>';
+function hours(el,hs){
+  const h=150,max=Math.max(1,...hs),band=(W-8)/24,bw=band-2,y=v=>8+(h-30)*(1-v/max),peak=hs.indexOf(Math.max(...hs));
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="시간대별 분석 수"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/>`+
+    hs.map((v,i)=>(v?`<rect x="${4+band*i+1}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" fill="var(--s1)" opacity="${i===peak?1:.55}"/>`:'')+(i%6===0||i===23?`<text x="${4+band*(i+.5)}" y="${h-6}" text-anchor="middle">${i}시</text>`:'')).join('')+
+    `<rect width="${W}" height="${h}" fill="transparent"/></svg>`;
+  hover(el,24,i=>4+band*(i+.5),i=>`<b>${i}시</b>`+row('분석','var(--s1)',fmt(hs[i])));
 }
+/* 가로 막대: [{label,value,note}] · 첫 줄 대비 %는 note로 */
+function hbars(el,rows,w=W){
+  const max=Math.max(1,...rows.map(r=>r.value)),rh=30,h=rows.length*rh+2,lw=Math.min(120,w*.3),vw=Math.min(130,w*.32);
+  el.innerHTML=rows.length?`<svg viewBox="0 0 ${w} ${h}" role="img">`+rows.map((r,i)=>{const bw=(w-lw-vw)*r.value/max,y=i*rh+2;
+    return `<text x="0" y="${y+15}" style="fill:var(--ink);font-family:inherit;font-size:13px">${esc(r.label)}</text>`+(bw>0?`<rect x="${lw}" y="${y}" width="${bw}" height="20" fill="var(--s1)"/>`:'')+
+    `<text x="${lw+bw+8}" y="${y+15}" style="fill:var(--ink)">${fmt(r.value)}${r.note?` <tspan style="fill:var(--ink3)">${r.note}</tspan>`:''}</text>`;}).join('')+'</svg>':'<p class="sub">–</p>';
+}
+const table=(el,head,rows)=>{el.innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+(rows.map(r=>'<tr>'+r.map((c,i)=>`<td${String(c).startsWith('<code>')?' class="id"':''}>${c}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${head.length}">–</td></tr>`);};
 
 function render(D){
-  const T=D.totals||{},days=D.daily||[];
-  $('range').textContent=`${D.from} – ${D.to} · 한국 시간`+(demo?' · 미리보기(가짜 숫자)':'');
-  const k=[['고유 사용자',fmt(T.users),'기간 안에 한 번이라도 분석한 기기'],['새 사용자',fmt(T.newUsers),'이 기간에 처음 온 기기'],
-    ['다시 온 사용자',fmt(T.returningUsers),`사용자의 ${pct(T.returningUsers,T.users)}`],['1인당 사용 횟수',T.uploadsPerUser==null?'–':Number(T.uploadsPerUser).toFixed(1)+'번','기간 안 평균'],
-    ['분석 수',fmt(T.uploads),T.uploadsNoDevice?`기기 모름 ${fmt(T.uploadsNoDevice)}건 포함`:'업로드해서 시작한 횟수'],['광고 노출',fmt(T.adViews),`채워짐 ${pct(T.adFilled,T.adViews)}`],
-    ['분석당 광고 노출',T.uploads?(T.adViews/T.uploads).toFixed(1):'–','광고 노출 ÷ 분석 수'],['누적 사용자',fmt(T.usersAllTime),'기기 번호를 센 뒤 전체']];
-  $('kpis').innerHTML=k.map(([l,v,n])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="n">${n}</div></div>`).join('');
+  last=D;const T=D.totals||{},Pv=D.prev||{},days=D.daily||[],cmp=span!=='all';
+  $('range').textContent=`${D.from} – ${D.to}`+(demo?' · demo':'');
+  const delta=(a,b)=>!cmp||!b?['','']:[a>=b?'up':'down',(a>=b?'▲ ':'▼ ')+Math.abs(Math.round((a-b)/b*100))+'%'];
+  const k=[['방문자',fmt(T.visitors),delta(T.visitors,Pv.visitors)],['사용자',fmt(T.users),delta(T.users,Pv.users)],['분석',fmt(T.uploads),delta(T.uploads,Pv.uploads)],
+    ['방문 → 분석',pct(T.users,T.visitors),['','']],['다시 온 사용자',pct(T.returningUsers,T.users),['','']],
+    ['분석당 공유',T.uploads?(T.shares/T.uploads).toFixed(2):'–',delta(T.shares,Pv.shares)],['공유로 온 새 사용자',fmt(T.viaShare),['',T.newUsers?'새 사용자의 '+pct(T.viaShare,T.newUsers):'']],
+    ['분석당 광고',T.uploads?(T.adViews/T.uploads).toFixed(1):'–',['',T.adViews?'채움 '+pct(T.adFilled,T.adViews):'']]];
+  $('kpis').innerHTML=k.map(([l,v,[c,n]])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="n ${c}">${n}</div></div>`).join('');
   W=Math.max(300,Math.round($('c1').clientWidth||560));
-  lines($('c1'),days);bars($('c2'),days);hbars($('c3'),D.uses||[]);last=D;
-  $('t1').innerHTML='<tr><th>날짜</th><th>분석</th><th>사용자</th><th>새 사용자</th></tr>'+days.slice().reverse().map(d=>`<tr><td>${d.d}</td><td>${fmt(d.uploads)}</td><td>${fmt(d.users)}</td><td>${fmt(d.newUsers)}</td></tr>`).join('');
-  $('t2').innerHTML='<tr><th>날짜</th><th>노출</th><th>채워짐</th><th>채움률</th></tr>'+days.slice().reverse().map(d=>`<tr><td>${d.d}</td><td>${fmt(d.adViews)}</td><td>${fmt(d.adFilled)}</td><td>${pct(d.adFilled,d.adViews)}</td></tr>`).join('');
+  lines($('c1'),days,[['visitors','var(--s1)','방문자'],['users','var(--s2)','사용자'],['uploads','var(--s3)','분석']]);
+  const F=D.funnel||[],f0=(F[0]||{}).users||0;
+  hbars($('c2'),F.map((s,i)=>({label:nm(s.step),value:s.users,note:i&&f0?pct(s.users,f0):''})));
+  table($('t1'),['','방문자','사용자','새 사용자','분석','공유'],days.slice().reverse().map(d=>[d.d,fmt(d.visitors),fmt(d.users),fmt(d.newUsers),fmt(d.uploads),fmt(d.shares)]));
+  table($('t2'),['','방문자','분석까지','전환'],(D.sources||[]).map(s=>[nm(s.k),fmt(s.visitors),fmt(s.analysed),pct(s.analysed,s.visitors)]));
+  table($('t3'),['',''],[...(D.shareKinds||[]).map(s=>[nm(s.k),fmt(s.n)]),['공유한 사용자',fmt(T.sharers)+`<small>${pct(T.sharers,T.users)}</small>`],['공유 링크 열림',fmt(T.sharedOpens)],['열고 분석까지 한 새 사용자',fmt(T.viaShare)]]);
+  stacked($('c3'),days);
+  const PL={card:'카드 사이',bottom:'맨 아래'};
+  table($('t4'),['','노출','채움'],(D.ads||[]).map(a=>[`${PL[a.placement]||esc(a.placement)}<small>${esc(a.unit)}</small>`,fmt(a.views),pct(a.filled,a.views)]));
+  hours($('c4'),D.hours||Array(24).fill(0));
+  const U=D.uses||[],ut=U.reduce((a,b)=>a+b.users,0);
+  hbars($('c5'),U.map(u=>({label:u.bucket+'번',value:u.users,note:pct(u.users,ut)})));
+  const err=Object.fromEntries((D.errorKinds||[]).map(e=>[e.k,e.n])),apps=D.apps||[];
+  table($('t5'),['','업로드','실패'],apps.map(a=>[nm(a.k),fmt(a.n),err[a.k]?fmt(err[a.k])+`<small>${pct(err[a.k],a.n)}</small>`:'0']));
+  const w3=Math.max(260,Math.round($('c6').clientWidth||300)),tot=a=>a.reduce((x,y)=>x+y.n,0);
+  const ord=['2','3-5','6-10','11-30','31plus'],sz=(D.sizes||[]).slice().sort((a,b)=>ord.indexOf(a.k)-ord.indexOf(b.k));
+  hbars($('c6'),sz.map(x=>({label:nm(x.k),value:x.n,note:pct(x.n,tot(sz))})),w3);
+  hbars($('c7'),(D.screens||[]).map(x=>({label:nm(x.k),value:x.n,note:pct(x.n,tot(D.screens))})),w3);
   const t=x=>x?new Date(x).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'–';
-  $('t3').innerHTML='<tr><th>기기 번호</th><th>기간 안</th><th>전체</th><th>처음</th><th>마지막</th></tr>'+((D.top||[]).map(r=>`<tr><td class="id">${esc(r.id)}</td><td>${fmt(r.uses)}번</td><td>${fmt(r.total)}번</td><td>${t(r.first)}</td><td>${t(r.last)}</td></tr>`).join('')||'<tr><td colspan="5">아직 없어요</td></tr>');
-  const P_={card:'카드 사이',bottom:'맨 아래'};
-  $('t4').innerHTML='<tr><th>위치 · 광고 단위</th><th>노출</th><th>채워짐</th><th>채움률</th></tr>'+((D.ads||[]).map(a=>`<tr><td>${P_[a.placement]||esc(a.placement)} <span class="id">${esc(a.unit)}</span></td><td>${fmt(a.views)}</td><td>${fmt(a.filled)}</td><td>${pct(a.filled,a.views)}</td></tr>`).join('')||'<tr><td colspan="4">아직 없어요</td></tr>');
+  table($('t6'),['','기간','전체','처음','마지막'],(D.top||[]).map(r=>['<code>'+esc(r.id)+'</code>',fmt(r.uses),fmt(r.total),t(r.first),t(r.last)]));
 }
 
 async function open_(pw){

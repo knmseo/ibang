@@ -132,7 +132,7 @@
             if(!d.done)return;nnPhase(5);doneMsg=d;
             if(d.quips&&liveCards)for(var qi in d.quips)if(liveCards[qi])liveCards[qi].quip=d.quips[qi]; /* 통계 카드 한 줄(stat-quips.js) */
             if(!d.cached){
-              monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_done',{cards:(liveCards||[]).length});
+              monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_done',{cards:(liveCards||[]).length,size:(function(){var t=(liveCards||[]).find(function(c){return c.kind==='total'||c.kind==='opening'}),n=t&&(Array.isArray(t.people)?t.people.length:Number(t.people));return !n?'':n<=2?'2':n<=5?'3-5':n<=10?'6-10':n<=30?'11-30':'31plus';})()});
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==IB_CONFIG.snapshotVersion||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
               if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
               if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null,quips:d.localQuips||{}})))throw Error('분석 세션이 만료되었어요.');

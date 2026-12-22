@@ -105,7 +105,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let worker,threads=null;
   /* 인스타그램 ZIP: 방을 고르고, 고른 방이 실패하면 ZIP을 다시 올리지 않고 목록으로 돌아감 */
   const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
-  const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
+  const fail=msg=>{if(msg&&window.ibTrack)ibTrack('upload_error',{app:(document.getElementById('uploadFormat')||{}).value||''});if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
     worker=new Worker('assets/js/parse/parse-worker.js?v=179a8098');
     worker.onmessage=async ({data})=>{

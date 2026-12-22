@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-/* 받는 것 두 가지 (대화 · 이름 · 방 정보는 없음):
+/* 받는 것 세 가지 (대화 · 이름 · 방 정보는 없음):
+   - 이벤트: {ev, prop?, prop2?, device?}  ev = 정해진 이름, prop = 짧은 낱말(유입 · 올린 앱 · 방 크기 구간 · 화면 종류)
    - 분석 시작: {id, device?}  id = 업로드마다 새 무작위 번호, device = 브라우저에 저장한 무작위 기기 번호(팀 대시보드의 '사용자')
    - 광고 노출: {ad, place, status, device?}  ad = AdSense 광고 단위 번호 */
 const origin="https://thisbang.com";
@@ -8,7 +9,9 @@ const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Method
   "Access-Control-Allow-Headers":"apikey, content-type","Vary":"Origin","Cache-Control":"no-store"};
 const empty=(status:number)=>new Response(null,{status,headers});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const MAX=200;
+const MAX=240;
+const EVENTS=['visit','upload_start','upload_error','analysis_done','stats_finished','certs_open','card_image','card_link','pack_link','shared_open'];
+const word=(v:unknown)=>v==null||(typeof v==="string"&&/^[a-z0-9_-]{1,16}$/.test(v));
 const only=(o:Record<string,unknown>,need:string[],opt:string[])=>need.every(k=>k in o)&&Object.keys(o).every(k=>need.includes(k)||opt.includes(k));
 
 Deno.serve(async req=>{
@@ -38,6 +41,9 @@ Deno.serve(async req=>{
  }else if(only(input,["ad","place","status"],["device"])){
   if(typeof input.ad!=="string"||!/^\d{1,16}$/.test(input.ad)||!["card","bottom"].includes(input.place)||!["filled","unfilled","unknown"].includes(input.status))return empty(400);
   call=["ibang_count_ad_view",{p_device:device,p_unit:input.ad,p_place:input.place,p_status:input.status}];
+ }else if(only(input,["ev"],["prop","prop2","device"])){
+  if(!EVENTS.includes(input.ev)||!word(input.prop)||!word(input.prop2))return empty(400);
+  call=["ibang_count_event",{p_device:device,p_ev:input.ev,p_prop:input.prop??null,p_prop2:input.prop2??null}];
  }else return empty(400);
  try{
   const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
