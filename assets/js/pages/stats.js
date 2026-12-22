@@ -111,7 +111,7 @@
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=cbec9690');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=0e7d1c30');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -123,11 +123,12 @@
             if((d.cards||d.done)&&d.version!==IB_CONFIG.snapshotVersion)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(d.cards)liveCards=d.cards;
             if(!d.done)return;nnPhase(5);doneMsg=d;
+            if(d.quips&&liveCards)for(var qi in d.quips)if(liveCards[qi])liveCards[qi].quip=d.quips[qi]; /* 통계 카드 한 줄(stat-quips.js) */
             if(!d.cached){
               monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_done',{cards:(liveCards||[]).length});
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==IB_CONFIG.snapshotVersion||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
               if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
-              if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null})))throw Error('분석 세션이 만료되었어요.');
+              if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null,quips:d.localQuips||{}})))throw Error('분석 세션이 만료되었어요.');
             }
             if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==IB_CONFIG.snapshotVersion||!row.snapshot.result)throw Error('분석 결과가 저장되지 않았습니다. 대화 파일을 다시 올려 주세요.');}
             worker.terminate();
