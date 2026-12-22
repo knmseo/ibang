@@ -75,7 +75,7 @@
     }
   }
   /* 한 줄 코멘트(stat-quips.js): 주장 한 줄 + 작은 근거 줄. 인용이 든 줄은 사진 저장에서 빠짐 */
-  function quip(q){if(!q||!q.line)return '';return '<p class="lead qp"'+(q.local?' data-snap-hide':'')+'>'+esc(q.line)+(q.ev?'<small>'+esc(q.ev)+'</small>':'')+'</p>';}
+  function quip(q){if(!q||!q.line)return '';return '<p class="lead qp"'+(q.local?' data-snap-hide':'')+'>'+esc(q.line)+'</p>';} /* 근거 숫자(q.ev)는 안 보임 (Hans 12-22) */
   // Explain every card from its measured, locally stored aggregate data.
   const withViz=(c,html)=>{const v=IB.statViz&&!(c.kind==='opening'&&c.messages&&c.messages.length)?IB.statViz(c,{people:N}):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
   IB.statCards = {
