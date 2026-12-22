@@ -21,7 +21,7 @@
     measureStarts: true,
     /* 팀 대시보드용 기기 번호 · 광고 노출 보내기. Supabase에 20261222000100 마이그레이션과 새 analysis-start를 올린 뒤에 true
        (먼저 켜면 예전 함수가 받지 않아 분석 수가 안 셈) */
-    measureDevices: false,
+    measureDevices: true,
     /* 기기에 저장한 분석 결과의 형식. 바꾸면 예전 결과는 다시 올려야 함 */
     snapshotVersion: 58
   });
