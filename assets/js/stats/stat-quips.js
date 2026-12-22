@@ -33,7 +33,7 @@
   }
   const react = s => !!s && REACT.has(s.trim());
   /* 받침에 맞는 조사: J(이름,'이','가') */
-  function J(w, a, b) { const c = String(w).slice(-1).charCodeAt(0); if (c < 0xAC00 || c > 0xD7A3) return a + '(' + b + ')'; return (c - 0xAC00) % 28 ? a : b; }
+  function J(w, a, b) { const c = String(w).replace(/\s*[(\[][^)\]]*[)\]]\s*$/u, '').slice(-1).charCodeAt(0); /* '김서진(111)' → '진' */ if (c < 0xAC00 || c > 0xD7A3) return a + '(' + b + ')'; return (c - 0xAC00) % 28 ? a : b; }
   const hm = m => { m = Math.round(m); return m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + (m % 60) + '분' : ''); };
   const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
 
@@ -169,8 +169,8 @@
 
   /* 패턴: card · id · kind(판정/법칙/의인화/이유/인용) · tags · cond · line · ev · who(이름이 든 사람) · q(인용 = 이 기기에서만) · role(두 사람 짝) */
   const P = [];
-  const pat = (card, id, kind, tags, cond, line, ev, o = {}) => P.push({ card, id, kind, tags, cond, line, ev, who: o.who || (() => []), q: !!o.q, role: !!o.role });
-  const V = (...opts) => f => opts[f.seed % opts.length](f);
+  const pat = (card, id, kind, tags, cond, line, ev, o = {}) => P.push({ card, id, kind, tags, cond, lines: Array.isArray(line) ? line : [line], ev, who: o.who || (() => []), q: !!o.q, role: !!o.role });
+  const V = (...opts) => opts; /* 같은 패턴의 다른 말투. 더 많은 말투는 아래 MORE */
   const nm = (f, i) => f.P[i];
   pat('opening', 'op_first_vs_now', '판정', ['시작'], f => meaningful(f.first_text, f) && (hang(f.first_text) >= 3 || /(안녕|하이|헤이|반가)/u.test(f.first_text)) && f.per_day_now >= 20,
     f => `'${f.first_text}' 한마디가 이렇게 커질 줄 아무도 몰랐습니다.`, f => `첫 메시지 · 최근 하루 ${f.per_day_now.toFixed(0)}개`, { q: true });
@@ -265,6 +265,76 @@
   pat('milestone', 'ms_monopoly', '의인화', ['사람:기념'], f => f.ms && f.ms_by === f.top && f.N >= 3,
     f => `기념비도 ${nm(f, f.top)}${J(nm(f, f.top), '이', '가')} 가져갔습니다. 독점 기업.`, f => `${f.ms.toLocaleString('ko-KR')}번째 메시지 · 메시지 1위`, { who: f => [f.top] });
 
+  /* 말투 수 = 얼마나 자주 나오는가(시험용 방 158개에서 조건이 맞은 비율, 12-22):
+     20% 이상 5개 · 10–20% 4개 · 5–10% 3개 · 2–5% 2개 · 2% 미만 1개. 흔한 줄일수록 사람마다 다른 말투를 봄 */
+  const ga = s => s + J(s, '이', '가'), eun = s => s + J(s, '은', '는');
+  const MORE = {
+    tk_driver: [f => `${ga(nm(f, f.starter))} 불을 붙이면 ${ga(nm(f, f.top))} 장작을 다 넣습니다.`, f => `말은 ${ga(nm(f, f.starter))} 꺼내고, 끝까지 떠드는 건 ${nm(f, f.top)}.`,
+      f => `이 방의 오프닝 담당 ${nm(f, f.starter)}, 본방 담당 ${nm(f, f.top)}.`, f => `${ga(nm(f, f.starter))} 문을 열면 ${ga(nm(f, f.top))} 문 닫을 때까지 남아 있습니다.`],
+    pk_library: [() => '평소엔 조용한 방이 그날만 축제를 열었습니다.', () => '1년 치 텐션을 하루에 몰아 쓴 방.', () => '그날만 다른 방이 된 줄 알았습니다.', () => '이 방의 법칙: 조용한 방이 한번 터지면 아무도 못 말린다.'],
+    sl_revive: [f => `'${f.breaker_text}' 한마디에 방이 다시 숨을 쉬기 시작했습니다.`, f => `긴 겨울잠을 깨운 주문: '${f.breaker_text}'.`,
+      f => `다들 잊은 줄 알았는데 '${f.breaker_text}'로 돌아왔습니다.`, f => `이 방의 부활 비밀번호는 '${f.breaker_text}'.`],
+    in_catch: [f => `${ga(nm(f, f.starter))} 말을 걸면 ${ga(nm(f, f.responder))} 받습니다. 이 방의 고정 배터리.`, f => `질문 담당 ${nm(f, f.starter)}, 대답 담당 ${nm(f, f.responder)}. 분업이 완벽합니다.`,
+      f => `${nm(f, f.starter)}의 말이 허공에 떨어지지 않는 건 ${nm(f, f.responder)} 덕분입니다.`, f => `이 방의 핑퐁 국가대표: 서브 ${nm(f, f.starter)}, 리시브 ${nm(f, f.responder)}.`],
+    dr_long: [() => '매일은 아니어도 끝은 없는 방.', () => '연락은 뜸해도 방은 안 나가는 사이.', () => '이 방은 생존 신고만으로 1년을 버텼습니다.', () => '자주 안 와도 다들 알림은 켜 두는 방.'],
+    in_echo: [() => '이 방에서 혼잣말은 기본 옵션입니다.', () => '말을 걸면 가끔 대답 대신 침묵이 옵니다. 다들 읽긴 읽습니다.', () => '이 방의 읽씹은 사고가 아니라 문화입니다.', () => "이 방은 답장보다 '1'이 먼저 사라집니다."],
+    op_founder: [f => `방을 연 건 ${nm(f, f.first_by)}, 방을 차지한 건 ${nm(f, f.top)}.`, f => `${ga(nm(f, f.first_by))} 문을 열었더니 ${ga(nm(f, f.top))} 이사 왔습니다.`,
+      f => `첫마디는 ${nm(f, f.first_by)}의 것, 나머지는 거의 ${nm(f, f.top)}의 것.`, f => `창립 멤버 ${nm(f, f.first_by)}, 현직 대표 ${nm(f, f.top)}.`],
+    rs_weekend: [() => '주말엔 다들 폰을 내려놓습니다. 건강한 방.', () => '이 방의 답장은 평일에만 배송됩니다.', () => '주말의 이 방은 부재중 자동 응답 모드.', () => '주말엔 각자의 삶이 있는 방.'],
+    rs_glued: [f => `${nm(f, f.fastest)}의 답장은 읽기 전에 옵니다.`, f => `이 방의 119는 ${nm(f, f.fastest)}. 부르면 바로 출동합니다.`,
+      f => `${nm(f, f.fastest)}에게 알림은 소리가 아니라 반사 신경입니다.`, f => `${nm(f, f.fastest)}의 엄지는 쉬는 날이 없습니다.`],
+    pk_night: [() => '이 방의 최고 기록은 다들 자야 할 시간에 나왔습니다.', () => '최고의 날은 사실 최고의 밤이었습니다.', () => '그날 이 방에 잠은 없었습니다.', () => '다음 날 아침 다들 피곤했던 이유가 여기 있습니다.'],
+    in_night: [() => "이 방의 '좋은 아침'은 자정쯤 옵니다.", () => '대화는 불 끄고 누운 다음부터가 진짜입니다.', () => '이 방의 출근 시간은 밤 11시.', () => '다들 자려고 누우면 이 방이 깨어납니다.'],
+    lg_rare: [() => 'ㅋ가 귀한 방. 여기서 받은 ㅋ는 진짜입니다.', () => '이 방은 웃음을 아껴 씁니다. 꼭 필요할 때만.', () => '이 방의 개그 심사는 국가고시 수준입니다.', () => '웃음 대신 용건이 오가는 방. 효율 최고.'],
+    lg_night: [() => '낮에 안 웃기던 말도 새벽엔 웃깁니다. 이 방이 증명했습니다.', () => '이 방의 개그는 새벽에 숙성됩니다.', () => '새벽이 되면 다들 웃음 장벽이 낮아집니다.', () => '이 방의 코미디 쇼는 심야 편성입니다.'],
+    pk_sage: [() => '폭풍 같은 하루 뒤, 다음 날은 고요했습니다.', () => '그날 할 말을 다 해서 다음 날엔 남은 말이 없었습니다.', () => '축제 다음 날의 이 방: 다들 조용히 반성 중.', () => '하루 만에 1주일 치를 쓰고 다음 날은 휴업.'],
+    mt_talk: [() => "'언제 한번 보자'가 이 방의 인사말입니다.", () => '약속은 많이 잡고 만남은 아껴 씁니다.', () => "이 방에서 '보자'는 약속이 아니라 안부입니다.", () => "'보자'는 자주, 실제로 보는 건 가끔. 그래서 반갑습니다."],
+    rs_nightshift: [() => '낮엔 느긋, 새벽엔 칼답. 이 방의 야간 근무.', () => '해가 지면 다들 답장이 빨라집니다.', () => '이 방은 밤에만 영업하는 심야 식당입니다.'],
+    hr_24: [() => '이 방엔 영업시간이 없습니다.', () => '언제 들어와도 누군가는 깨어 있는 방.', () => '이 방의 알림은 밤낮을 가리지 않습니다.'],
+    pk_word: [f => `그날 이 방의 키워드는 '${f.peak_word}'였습니다.`, f => `'${f.peak_word}'만 들어도 그날이 떠오르는 방.`, f => `그날의 주인공은 사람이 아니라 '${f.peak_word}'였습니다.`],
+    rs_fast_short: [() => "빠르긴 빠른데, 대부분 'ㅇㅇ'입니다.", () => '이 방의 칼답 비결은 두 글자 이하로 끝내기.', () => '답장은 광속, 내용은 압축.'],
+    ms_line: [f => `기념비적인 ${f.ms.toLocaleString('ko-KR')}번째 메시지가 '${f.ms_text}'였다는 건 아무도 몰랐습니다.`, f => `${f.ms.toLocaleString('ko-KR')}번째 메시지를 장식한 명대사: '${f.ms_text}'.`,
+      f => `이 방의 ${f.ms.toLocaleString('ko-KR')}번째 메시지는 '${f.ms_text}'. 역사는 원래 이렇게 시시합니다.`],
+    rs_aged: [() => '이 방에선 답장이 아니라 답신이 옵니다.', () => '급한 일은 이 방에 말하지 마세요.', () => '이 방은 느린 우체통입니다. 답장은 꼭 오긴 옵니다.'],
+    hr_alarm: [() => '아침 인사가 살아 있는 방.', () => '이 방의 하루는 출근 · 등교 전에 시작됩니다.', () => '눈 뜨자마자 확인하는 방이 바로 여기입니다.'],
+    tot_month: [f => `${f.month_hi}월의 이 방은 다른 방이었습니다.`, f => `1년 중 ${f.month_hi}월에만 유독 할 말이 많았던 방.`, f => `이 방의 성수기는 ${f.month_hi}월이었습니다.`],
+    sl_zip: [() => '두 글자면 충분한 사이.', () => '이 방에서 긴 문장은 사치입니다.', () => "'ㅇㅇ', 'ㄱㄱ', 'ㅇㅋ'. 이 방의 3대 문장."],
+    bs_volcano: [f => `${ga(nm(f, f.burster))} 한번 시작하면 알림이 멈추지 않습니다.`, f => `${nm(f, f.burster)}의 연속 메시지는 아무도 끊을 수 없습니다.`, f => `조용하다가 갑자기 혼자 한 페이지를 채우는 사람, ${nm(f, f.burster)}.`],
+    pk_work: [() => '평일 낮의 최고 기록. 다들 몰래 폰 보고 있었습니다.', () => '이 방의 전성기는 하필 다들 바쁠 시간이었습니다.'],
+    hr_family: [() => '이 방은 해가 져야 문을 엽니다.', () => '낮엔 각자 바쁘고 저녁엔 다 같이 수다.', () => '이 방의 본방은 저녁 6시 이후입니다.'],
+    sl_interest: [() => '오래 쉬고 돌아온 날, 밀린 말이 한꺼번에 쏟아졌습니다.', () => '침묵은 길었지만 복귀는 화끈했습니다.', () => '쉬는 동안 할 말을 모아 둔 방.'],
+    hr_lunch: [() => '이 방의 피크 타임은 점심시간입니다.', () => '밥 먹으면서 하는 단톡이 제일 재밌습니다.'],
+    lg_coaster: [() => 'ㅋㅋ와 ㅠㅠ가 번갈아 나오는 방.', () => '이 방은 웃기다가도 금방 울립니다.', () => '감정 표현만큼은 아끼지 않는 방.'],
+    tot_many_short: [() => '메시지는 많고 문장은 짧은 방.', () => '양으로 승부하는 방. 길이는 상관없습니다.'],
+    tk_solo: [() => '1등은 정해져 있었습니다. 나머지는 2등 싸움.', () => '이 방의 수다 순위는 시작부터 끝났습니다.'],
+    md_exam_word: [() => "이 방에서 제일 많이 나온 고민은 '시험'입니다.", () => '시험이 끝나면 또 시험 얘기를 하는 방.'],
+    bs_night: [() => '폭주는 늘 새벽에 일어납니다.', () => '새벽의 연속 메시지는 아무도 못 막습니다.'],
+    op_young_busy: [() => '생긴 지 얼마 안 됐는데 벌써 단골 방.', () => '새 방인데 대화량은 오래된 방 못지않습니다.'],
+    ec_army: [() => '한 명이 말하면 다들 따라 칩니다. 메아리 방.', () => '이 방에선 같은 말을 같이 치는 게 공감입니다.'],
+    tk_close: [() => '1등과 2등이 거의 같습니다. 결판은 내년에.', () => '수다왕 자리는 아직 주인이 없습니다.'],
+    ms_monopoly: [f => `기념 메시지까지 ${nm(f, f.top)}의 몫이었습니다.`, f => `기념 메시지를 보낸 것도 ${nm(f, f.top)}. 역시 1등.`],
+    sl_cpr: [f => `이 방이 조용해지면 꼭 ${ga(nm(f, f.breaker_fixed[0]))} 다시 불을 붙입니다.`, f => `방이 멈추면 ${ga(nm(f, f.breaker_fixed[0]))} 다시 깨웁니다.`],
+    lo_confess: [() => '가장 긴 메시지는 새벽에 나왔습니다. 낮엔 못 할 말이었나 봅니다.', () => '새벽에는 손가락이 길어집니다.'],
+    lg_receipt: [() => "이 방의 'ㅋㅋ'은 '알겠어'와 같은 뜻입니다.", () => '웃음 반, 단답 반. 이 방의 대화법.'],
+    sl_dating: [() => '뜨거웠다가 사라졌다가. 이 방은 밀당 중.', () => '매일 떠들다가 한참 조용한, 기복의 방.'],
+    op_first_vs_now: [f => `시작은 '${f.first_text}' 한마디였습니다.`, f => `모든 건 '${f.first_text}'에서 시작됐습니다.`],
+    md_exam_more: [() => '시험 기간에 대화가 늘어나는 방. 다들 공부는 언제 했나요.', () => '시험이 다가오면 이 방이 더 시끄러워집니다.'],
+    lg_comedian: [f => `이 방의 개그 콤비: 웃기는 ${nm(f, f.joker)}, 웃는 ${nm(f, f.laugher)}.`],
+    tk_freq: [() => '1위는 길게 말하지 않습니다. 대신 자주 말합니다.', () => '짧게, 자주, 많이. 1위의 수다 공식.'],
+    mt_planner: [f => `약속을 꺼내는 건 늘 ${nm(f, f.planner)}. 이 방의 총무.`, f => `${nm(f, f.planner)} 없으면 이 방은 아무 데도 못 갑니다.`],
+    hr_counsel: [f => `새벽 이 방의 단골 주제는 '${f.late_word}'.`, f => `새벽이 되면 다들 '${f.late_word}' 얘기를 합니다.`],
+    en_branch: [f => `이 방의 영어는 거의 ${ga(nm(f, f.eng_top))} 씁니다.`, f => `${nm(f, f.eng_top)} 덕분에 이 방은 반쯤 글로벌합니다.`],
+    tot_even: [() => '누구 하나 빠지지 않고 고르게 떠드는 방.'],
+    wd_motto: [f => `올해 이 방을 한 단어로: '${f.word}'.`],
+    in_bell: [f => `'${f.open_word}'${J(f.open_word, '은', '는')} 이 방의 대화 시작 신호입니다.`],
+    tk_thesis: [() => '말수 적은 사람이 제일 길게 씁니다.'],
+    st_minister: [f => `이 방의 돈 계산은 ${ga(nm(f, f.settler))} 다 합니다.`],
+    md_exam: [() => '시험 기간엔 웃음이 줄어드는 방. 다들 공부 중.'],
+    st_wifi: [() => '정산 얘기만 나오면 답장이 느려집니다.'],
+    tot_blog: [f => `${ga(nm(f, f.top))} 말하고 나머지는 댓글을 다는 방.`]
+  };
+  for (const p of P) p.lines.push(...(MORE[p.id] || []));
+
   /* 화면 카드 → 패턴 묶음. 카드에 없는 패턴 묶음은 쓰지 않음 */
   const ALIAS = { personRank: 'talker', chars: 'total', continuous: 'silence', styleMatch: null };
   const ORDER = ['opening', 'peakPeriod', 'total', 'laugh', 'talker', 'replySpeed', 'initiative', 'hours', 'mood', 'burst', 'drip', 'silence', 'meetups', 'word', 'memes', 'echo', 'english', 'shortLong', 'longest', 'settlement', 'milestone'];
@@ -272,7 +342,19 @@
 
   /* cards에 한 줄을 붙임. 공개 줄은 card.quip(스냅숏에 남음), 인용 줄은 돌려주는 local[카드 종류]로만(스냅숏 · 저장 이미지 밖). all = 둘 다(화면용).
      awards: 시상식 결과 — 방장 · 듀오와 같은 사람/짝을 다시 부르지 않음 */
-  function attach(chat, cards, { awards } = {}) {
+  /* 말투 고르기: 이 기기에서 최근 40개 방에 덜 나온 말투부터. 같은 방을 다시 올리면 처음과 같은 말투.
+     기록은 발급 원장 db.quips = {rooms: {방 지문: {패턴: 번호}}, order: [방 지문...]} (대화 내용 없음) */
+  function variant(p, f, book, fp) {
+    const k = p.lines.length; if (k === 1) return 0;
+    const mine = book && fp && book.rooms[fp];
+    if (mine && mine[p.id] != null && mine[p.id] < k) return mine[p.id];
+    const use = Array(k).fill(0);
+    if (book) for (const r of Object.values(book.rooms)) if (r[p.id] != null && r[p.id] < k) use[r[p.id]]++;
+    const low = Math.min(...use), start = (f.seed + p.id.length) % k;
+    for (let j = 0; j < k; j++) { const v = (start + j) % k; if (use[v] === low) return v; }
+    return start;
+  }
+  function attach(chat, cards, { awards, db, fp } = {}) {
     const local = {}, all = {};
     let f; try { f = feats(chat, { dplus: cards.find(c => c.kind === 'opening')?.dplus }); } catch (e) { f = null; }
     if (!f) return { local, all };
@@ -280,6 +362,7 @@
     f.shown = new Set(cards.flatMap(c => [c.word, ...(c.words || []).map(w => w.word), ...(c.memes || []).map(m => m.word)]).filter(Boolean));
     const host = awards?.host?.i, duo = awards?.duo ? [awards.duo.a, awards.duo.b].sort().join() : null;
     const slot = new Map(); cards.forEach((c, i) => { const g = c.kind in ALIAS ? ALIAS[c.kind] : c.kind; if (g && !slot.has(g)) slot.set(g, i); });
+    const book = db ? (db.quips = db.quips && db.quips.rooms ? db.quips : { rooms: {}, order: [] }) : null, picked = {};
     const used = new Set(), kinds = new Map(), ppl = new Map(); let named = 0, roles = 0;
     for (const g of ORDER) {
       if (!slot.has(g)) continue;
@@ -292,10 +375,15 @@
         if (host != null && who.includes(host) && /driver|catch|cpr/.test(p.id)) continue;
         p.tags.forEach(t => used.add(t)); inc(kinds, p.kind);
         new Set(who).forEach(w => inc(ppl, w)); named += who.length ? 1 : 0; roles += p.role ? 1 : 0;
-        const q = { line: p.line(f), ev: p.ev(f), id: p.id }, i = slot.get(g);
+        const v = variant(p, f, book, fp); picked[p.id] = v;
+        const q = { line: p.lines[v](f), ev: p.ev(f), id: p.id, v }, i = slot.get(g);
         if (p.q) local[cards[i].kind] = all[i] = { ...q, local: true }; else all[i] = cards[i].quip = q;
         break;
       }
+    }
+    if (book && fp) {
+      book.rooms[fp] = picked; book.order = book.order.filter(x => x !== fp).concat(fp);
+      while (book.order.length > 40) delete book.rooms[book.order.shift()];
     }
     return { local, all };
   }

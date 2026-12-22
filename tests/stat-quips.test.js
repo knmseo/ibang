@@ -31,3 +31,15 @@ assert.strictEqual(Q.J('민준','이','가'),'이');assert.strictEqual(Q.J('지�
 /* 메시지가 적은 방은 아무것도 붙이지 않음 */
 assert.deepStrictEqual(Q.attach({room:{name:'x'},people,msgs:msgs.slice(0,50)},[{kind:'total'}]).all,{});
 console.log('stat-quips ok ·',lines.length,'lines');
+/* 말투: 같은 방을 다시 올리면 같은 말투, 다른 방은 덜 쓴 말투부터. 원장에는 패턴 번호만 */
+{
+  const db={},c1=cards.map(c=>({kind:c.kind})),c2=cards.map(c=>({kind:c.kind})),c3=cards.map(c=>({kind:c.kind}));
+  const a=Q.attach(chat,c1,{db,fp:'A'}),b=Q.attach(chat,c2,{db,fp:'A'});
+  assert.deepStrictEqual(a.all,b.all,'같은 방은 같은 말투');
+  const other={...chat,room:{name:'다른 방'}},c=Q.attach(other,c3,{db,fp:'B'});
+  const multi=Object.values(a.all).filter(q=>Q.P.find(p=>p.id===q.id).lines.length>1);
+  assert.ok(multi.some(q=>Object.values(c.all).find(x=>x.id===q.id&&x.v!==q.v)),'다른 방은 다른 말투');
+  assert.ok(!JSON.stringify(db.quips).match(/[가-힣]/),'원장에 문장 · 이름 없음');
+  assert.strictEqual(Q.J('김서진(111)','이','가'),'이');
+}
+console.log('stat-quips variants ok');
