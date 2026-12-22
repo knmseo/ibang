@@ -264,11 +264,13 @@
   })();
   /* 모바일: 가로로 넘기는 벤토 (Hans 12-22). 내용은 PC · 예전 모바일과 같고, 상자는 정사각 · 가로 · 큰 정사각.
      상자마다 글자 배율 z를 찾음: 폭 W/z에서 내용 높이 × z가 상자 높이 안에 들어가는 가장 큰 z(최대 1).
-     정사각에서 배율이 .72 미만이면 가로, 가로에서 .62 미만이면 큰 정사각(두 줄). 가로 · 큰 상자는 화면보다 넓을 수 있음(넘겨서 봄). 넓은 그래프(w2)는 가로부터. 폭이 바뀔 때만 다시 */
+     모양은 작은 것부터(정사각 → 중간 → 가로 → 큰 정사각) 대 보고 배율이 기준 이상인 첫 모양. 가로 · 큰 상자는 화면보다 넓을 수 있음(넘겨서 봄). 넓은 그래프(w2)는 가로부터. 폭이 바뀔 때만 다시 */
   (function () {
     var mq = window.matchMedia ? matchMedia('(max-width:899px)') : { matches: false }, G = 22, jobs = 0;
     var cards = function () { return [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')); };
-    var need = function (cf, w) { cf.style.setProperty('--cw', w + 'px'); cf.style.setProperty('--ch', 'auto'); return cf.offsetHeight; }; /* 큰 글자 맞춤은 모양을 정한 뒤 한 번만 */
+    /* 넓으면 두 단(글 왼쪽 · 그림 오른쪽). 그림이 하나뿐인 카드만 */
+    var twoOk = function (cf) { return cf.querySelectorAll(':scope>.vz,:scope>.op-chat,:scope>.rec').length === 1; };
+    var need = function (cf, w) { cf.style.setProperty('--cw', w + 'px'); cf.style.setProperty('--ch', 'auto'); cf.classList.toggle('two', w >= 560 && twoOk(cf)); return cf.offsetHeight; }; /* 큰 글자 맞춤은 모양을 정한 뒤 한 번만 */
     var zFor = function (cf, W, H) {
       var h1 = need(cf, W); if (h1 <= H) return 1;
       /* 넓힐수록 낮아지므로 H/h1은 늘 들어감: 거기서 1 쪽으로 세 번만 좁힘 */
@@ -277,13 +279,15 @@
     };
     var lay = function () {
       var cs = cards();
-      cs.forEach(function (c) { c.classList.remove('h-sq', 'h-wide', 'h-big'); var cf = c.querySelector('.cf'); ['--cw', '--ch', '--z'].forEach(function (k) { cf.style.removeProperty(k); }); });
+      cs.forEach(function (c) { c.classList.remove('h-sq', 'h-mid', 'h-wide', 'h-big'); var cf = c.querySelector('.cf'); cf.classList.remove('two'); ['--cw', '--ch', '--z'].forEach(function (k) { cf.style.removeProperty(k); }); });
       track.classList.toggle('hb', mq.matches);
       if (!mq.matches) { jobs++; track.style.removeProperty('--S'); SC.fitBig(track); return; }
       /* 정사각 한 변: 화면 높이의 두 줄이 들어가고, 화면 폭보다 넓지 않게 */
       var S = Math.round(Math.max(220, Math.min((innerHeight - 230 - G) / 2, innerWidth - 40 - 30)));
       track.style.setProperty('--S', S + 'px'); track.style.setProperty('--g', G + 'px');
-      var shapes = [['h-sq', S, S], ['h-wide', 2 * S + G, S], ['h-big', 2 * S + G, 2 * S + G]];
+      var C = (S - G) / 2; track.style.setProperty('--c', C + 'px');
+      /* [이름, 폭, 높이, 이 배율보다 작아지면 다음 모양] — 작은 상자부터: 빈 공간이 가장 적은 걸 고름 */
+      var shapes = [['h-sq', S, S, .72], ['h-mid', 3 * C + 2 * G, S, .7], ['h-wide', 2 * S + G, S, .66], ['h-big', 2 * S + G, 2 * S + G, 0]];
       /* 재는 건 화면 밖 복제본에서 (격자 전체를 매번 다시 배치하지 않게) */
       var host = document.createElement('div'); host.className = 'track hb'; host.setAttribute('aria-hidden', 'true');
       host.style.cssText = 'position:absolute;left:-10000px;top:0;display:block;width:auto;padding:0;visibility:hidden;contain:layout style;pointer-events:none';
@@ -298,11 +302,12 @@
       function one(c) {
         var m = c.cloneNode(true); host.replaceChildren(m);
         var cf = m.querySelector('.cf'), k = c.classList.contains('w2') ? 1 : 0, z = 1;
-        for (; k < 3; k++) { z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= (k ? .62 : .72)) break; /* 글자가 정사각은 72%, 가로는 62%보다 작아지면 다음 모양 */ }
+        for (; k < shapes.length; k++) { z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= shapes[k][3]) break; }
         cf = c.querySelector('.cf');
-        k = Math.min(k, 2); var sh = shapes[k];
+        k = Math.min(k, shapes.length - 1); var sh = shapes[k];
         c.classList.add(sh[0]);
         cf.style.setProperty('--z', z); cf.style.setProperty('--cw', (sh[1] / z) + 'px'); cf.style.setProperty('--ch', (sh[2] / z) + 'px');
+        cf.classList.toggle('two', sh[1] / z >= 560 && twoOk(cf));
         SC.fitBig(cf);
       }
     };

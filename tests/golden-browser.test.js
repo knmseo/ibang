@@ -71,6 +71,11 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
     const overlaps=await page.evaluate(()=>{const r=[...document.querySelectorAll('.track>.card[data-kind],.track>.ad')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect());let c=0;
      for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i],b=r[j];if(a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)c++;}return c;});
     if(overlaps)errs.push(name+'@'+width+': '+overlaps+' overlapping stat cards');
+    /* 모바일 가로 벤토: 상자마다 내용이 넘치지 않고(잘림), 빈 공간이 많지 않게(정사각 · 배율 1은 더 줄일 수 없어 예외) */
+    const fills=await page.evaluate(()=>[...document.querySelectorAll('.track.hb>.card[data-kind]')].map(c=>{const cf=c.querySelector('.cf'),z=+cf.style.getPropertyValue('--z')||1;let b=0;
+     for(const k of cf.children){if(getComputedStyle(k).position==='absolute')continue;b=Math.max(b,k.offsetTop+k.offsetHeight);}
+     return {k:c.dataset.kind,f:(b+48)*z/c.clientHeight,min:c.classList.contains('h-sq')&&z>=.999};}));
+    for(const x of fills){if(x.f>1.04)errs.push(name+'@'+width+': '+x.k+' content clipped ('+x.f.toFixed(2)+')');else if(x.f<.6&&!x.min)errs.push(name+'@'+width+': '+x.k+' too much empty space ('+x.f.toFixed(2)+')');}
     await page.screenshot({path:shots+'/'+name+'.png',fullPage:true});
     const key=name+'@'+width,h={text:sha(snap.text),svg:sha(snap.svgs.join('\n')),counts:JSON.stringify(snap.counts)};
     got[key]=h;
