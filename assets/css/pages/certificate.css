@@ -1,5 +1,5 @@
 /* 공유 링크로 연 인증서 한 장 (디자인 담당). 대화 내용 없이 숫자만 담긴 링크에서 티켓을 다시 그림 */
-body{min-height:100svh;background:radial-gradient(120% 90% at 30% 10%,#252525 0%,#131313 55%,#080808 100%) fixed;color:#FFEEDB;overflow-x:clip}
+body{min-height:100svh;background:#080808;color:#FFEEDB;overflow-x:clip}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto;padding:18px 20px}
 .top .brand{color:#fff;font-size:20px;white-space:nowrap}
 .top .brand svg{width:30px;height:30px}
@@ -35,3 +35,5 @@ main>#acts{display:none}
 .pk-me{width:100%;max-width:720px;margin:0 auto 34px;text-align:center}
 .pk-me h2{margin:0;font-weight:900;font-size:26px;letter-spacing:-.02em}.pk-me p{margin:6px 0 0;color:#BDBDBD;font-size:14px}
 .empty a{color:#FFE45C}
+
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 30% 10%,#252525 0%,#131313 55%,#080808 100%);will-change:transform}

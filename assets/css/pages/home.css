@@ -37,7 +37,10 @@ html[lang="ja"] h1 span{margin-left:.8em}
 .fan .tk{position:absolute;left:50%;bottom:0;width:340px;transform-origin:50% 100%;transform:translateX(-50%)}
 .fan .tk[hidden]{display:none}
 /* 히어로 통계 카드(그림자 DOM 안 · 스타일은 통계 페이지와 같음) */
-.fan .sc{height:540px}
+.fan .sc{height:540px;animation:scBob 6s ease-in-out calc(var(--i,0) * -1.3s) infinite}
+.fan.off .sc{animation-play-state:paused}
+@keyframes scBob{50%{translate:0 -10px}} /* translate 속성만: spreadFan의 transform과 따로 움직이고 다시 그리지 않음 */
+@media (prefers-reduced-motion:reduce){.fan .sc{animation:none}}
 @media(max-width:700px){.cta{font-size:22px;min-height:72px;padding:0 26px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.cta-g{width:100%}.fan{margin-top:22px}}
 /* 버전 칩 (디자인 담당) */
 .hero-legal{position:absolute;right:clamp(10px,2vw,24px);bottom:clamp(10px,2vw,20px);z-index:20;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:4px;border-radius:999px;background:rgba(10,12,40,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}

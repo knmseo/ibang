@@ -19,7 +19,7 @@
 .dr-chat{flex:none}
 /* 어두운 패널: 그래프 · 막대는 노랑 */
 .card.dk .op-chat .ibc{--ibc-bg:rgba(255,255,255,.08)}
-.track>.card:not(.sk){translate:0 16px;transition:opacity .35s ease,translate .45s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+.track>.card:not(.sk){will-change:transform;translate:0 16px;transition:opacity .35s ease,translate .45s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
 .track>.card.in{translate:0 0}
 /* PC: 벤토 격자 (3칸, 빈칸은 뒤 위젯이 채움). 광고도 한 칸씩 */
 @media (min-width:900px){
@@ -45,9 +45,9 @@
 @media (min-width:900px){.track{column-gap:34px!important;row-gap:0!important;grid-auto-rows:4px;align-items:start!important;padding:28px 34px 10px!important}.track>.card,.track>.ad{align-self:start}.card .cf{height:auto!important}.card.h2{grid-row:auto}}
 .card .ibc-r .ibc-b{background:var(--vz);color:#1C1C1C}
 /* 마우스를 올리면: 살짝 떠오르고 테두리가 바깥으로 벌어지며 또렷해짐 */
-.track>.card[data-kind]:not(.sk){top:0;transition:opacity .6s ease,translate .8s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1),outline-offset .3s cubic-bezier(.2,.8,.2,1),outline-color .3s,box-shadow .3s}
+.track>.card[data-kind]:not(.sk){transition:opacity .6s ease,translate .8s cubic-bezier(.2,.8,.2,1),outline-offset .3s cubic-bezier(.2,.8,.2,1),outline-color .3s,box-shadow .3s}
 @media (hover:hover){
-  .track>.card.in:hover{top:-4px;outline-offset:8px;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--vz) 45%,transparent)!important}
+  .track>.card.in:hover{translate:0 -4px;outline-offset:8px;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--vz) 45%,transparent)!important}
   .card[data-kind]:not([style*="rgba"]):hover{outline-color:color-mix(in srgb,var(--oc) 85%,#fff)}
   .card[data-kind][style*="rgba"]:hover{outline-color:rgba(244,241,234,.5)}
 }

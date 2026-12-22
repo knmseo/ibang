@@ -366,8 +366,11 @@
           ctx.font = (x.d.on ? '800 12px' : '700 11px') + ' "Noto Sans KR",sans-serif'; ctx.fillStyle = x.d.on ? ink : alpha(ink, .75); ctx.textAlign = 'center'; ctx.fillText(x.d.n, x.e[0], x.e[1] - 10 * x.e[3]);
         });
         if (!drag && !still && now > idleUntil) yaw += .0035;
-        requestAnimationFrame(draw);
+        if (on) requestAnimationFrame(draw); else run = false;
       }
+      /* 화면 밖에선 그리기를 멈추고, 다시 보이면 이어서 돌림 (계속 돌면 다른 애니메이션이 끊김) */
+      var on = true, run = true;
+      if (window.IntersectionObserver) new IntersectionObserver(function (es) { on = es[0].isIntersecting; if (on && !run) { run = true; requestAnimationFrame(draw); } }).observe(cv);
       cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yaw, pitch: pitch }; cv.setPointerCapture(e.pointerId); });
       cv.addEventListener('pointermove', function (e) { if (!drag) return; yaw = drag.yaw + (e.clientX - drag.x) * .01; pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * .01)); });
       ['pointerup', 'pointercancel'].forEach(function (t) { cv.addEventListener(t, function () { drag = null; idleUntil = performance.now() + 2500; }); });
