@@ -16,6 +16,9 @@
     if(shared){var ph=await shared.packHash;if(ph){location.href='certificate.html#'+ph;return;}throw Error('이 링크에는 시상식이 없어요');}
     location.href='certs.html?room='+key;
   }
+  /* 스냅숏(Engine.snapshot)은 원문이 든 칸(대화 · 단어 · 반복 문장)을 빼고 저장함. 이 기기 안 기록(local)에만 따로 두고,
+     돌아와서 다시 열 때 붙임 (올해의 드립 · 메아리 · 단골 단어가 사라지던 문제, Hans 12-22) */
+  function privateText(cs){var o={};(cs||[]).forEach(function(c){var t={},any=false;['excerpt','word','words','lines','messages'].forEach(function(k){if(c&&c[k]!=null){t[k]=c[k];any=true;}});if(any)o[c.kind]=t;});return o;}
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   /* 분석 중: 왼쪽 대화 말풍선이 위로 흘러 신경망(층 4 · 6 · 6 · 4)을 지나 오른쪽 두 판정(말이 되나 · 웃긴가)으로. 실제 계산이 아니라 그림 */
   function showNN(){
@@ -118,7 +121,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=ee2a9590');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=f1ed15eb');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -135,7 +138,7 @@
               monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_done',{cards:(liveCards||[]).length,size:(function(){var t=(liveCards||[]).find(function(c){return c.kind==='total'||c.kind==='opening'}),n=t&&(Array.isArray(t.people)?t.people.length:Number(t.people));return !n?'':n<=2?'2':n<=5?'3-5':n<=10?'6-10':n<=30?'11-30':'31plus';})()});
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==IB_CONFIG.snapshotVersion||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
               if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
-              if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null,quips:d.localQuips||{}})))throw Error('분석 세션이 만료되었어요.');
+              if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null,quips:d.localQuips||{},text:privateText(liveCards)})))throw Error('분석 세션이 만료되었어요.');
             }
             if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==IB_CONFIG.snapshotVersion||!row.snapshot.result)throw Error('분석 결과가 저장되지 않았습니다. 대화 파일을 다시 올려 주세요.');}
             worker.terminate();
@@ -151,7 +154,9 @@
   /* 통계 끝: 통계적으로 뽑은 최고의 순간 (Hans 12-22, 예전엔 인증서 페이지의 팩). 발급 번호는 인증서 페이지와 같은 원장 */
   function moBox(it,k,ticket,quotes){
     var x=it.x,m=x.main,s=m?m.s:x,rid=m?m.s.id:x.rid||'',e=IB.esc;
-    var q=(quotes&&quotes[rid+'/'+(m?m.target:it.i)]||[]).filter(r=>r&&r.text&&r.role!=='context').slice(0,5);
+    /* 앞뒤 맥락 줄도 보여 줌 (Hans 12-22): 장면 앞 맥락 최대 4줄 + 장면부터 최대 6줄 */
+    var all=(quotes&&quotes[rid+'/'+(m?m.target:it.i)]||[]).filter(r=>r&&r.text),f0=all.findIndex(r=>r.role!=='context');
+    var q=f0<0?all.slice(0,8):all.slice(Math.max(0,f0-4),f0+6);
     var chat=q.length&&IB.chat&&q.some(r=>r.who)?'<div class="op-chat" data-snap-hide>'+IB.chat(q,{me:it.name,compact:true,noDays:true})+'</div>':'';
     var sub=m?m.s.sub||x.sub:x.sub;
     var inner='<div class="k">'+e(s.category||'2026 최고의 순간')+'</div><div class="big mo-t">'+e(m?m.s.name:x.title)+'</div><p>'+e(it.name)+(sub?' · '+e(sub):'')+'</p>'+chat+'<div hidden>'+ticket+'</div>';
@@ -206,7 +211,7 @@
       case 'total':heading='우리 방의 말풍선';item('메시지 수',fmt(c.total)+'개');item('참여자',fmt(c.people)+'명');item('쌓은 높이',(c.total*0.0091).toFixed(2)+'m');item('아파트 높이',fmt(Math.max(1,Math.round(c.total*0.0091/3)))+'층');method='말풍선 한 개를 한 줄(35px, 약 0.91cm)로 가정합니다. 아파트 층당 3m 기준입니다. 2026년 실제 발신 메시지(텍스트, 사진 등 미디어, 이모티콘)를 포함하고 시스템 메시지는 제외합니다.';break;
       case 'roomName':heading='우리 방의 이름';item('이름',c.name);c.traits.forEach(t=>item(t.name,t.value+' · ×'+t.times));method='예전 인증서 기준을 방 전체로 모아, 기준의 몇 배(×)인지가 가장 큰 말투 하나와 주제 하나를 이어 붙였습니다.';break;
       case 'chars':{const m=c.meters||c.total*0.0053;heading='우리 방의 원고';item('글자 수',fmt(c.total)+'자');item('한 줄 길이',m2(m));item('400m 트랙',one(m/400)+'바퀴');method='공백을 제외한 글자를 한 줄로 이은 길이를 추정합니다(한 글자 5.3mm). 운동장 한 바퀴는 400m 기준입니다.';break;}
-      case 'laugh':heading='우리 방의 웃음 길이';item('ㅋ 개수',fmt(c.total));item('추정 길이',c.meters.toFixed(3)+'m');method='ㅋ 한 글자를 4.5mm로 가정하여 개수에 곱합니다. 실제 길이를 측정한 값은 아닙니다.';break;
+      case 'laugh':heading='우리 방의 웃음 길이';item('ㅋ 개수',fmt(c.total));item('추정 길이',c.meters.toFixed(3)+'m');method='ㅋ 한 글자를 6mm로 가정하여 개수에 곱합니다. 실제 길이를 측정한 값은 아닙니다.';break;
       case 'photos':heading='우리 방의 사진첩';item('확인된 사진',fmt(c.total)+'장');method='내보내기 파일에서 사진 수를 확인할 수 있는 기록만 집계합니다. 일반 파일·동영상·종류 미확인 미디어는 제외합니다.';break;
       case 'talker':heading='우리 방의 수다왕';c.top.forEach((x,i)=>item((i+1)+'위 · '+x.name,fmt(x.chars)+'자 · '+pct(x.share)+' · '+fmt(x.messages)+'개 메시지'));method='공백을 제외한 글자 수 순위입니다. 메시지 수는 참고값입니다.';break;
       case 'hours':heading='우리 방의 요일 × 시간';if(c.week)['일','월','화','수','목','금','토'].forEach((w,k)=>{const row=c.week[k],top=row.indexOf(Math.max(...row));item(w+'요일',fmt(row.reduce((a,b)=>a+b,0))+'개 · 최다 '+top+'시');});c.hours.forEach((v,i)=>item(String(i).padStart(2,'0')+'시',fmt(v)+'개'));method='메시지 기록 시각을 요일과 시(hour)로 나누어 7 × 24칸에 합산합니다. 진한 칸일수록 메시지가 많습니다.';break;
@@ -270,16 +275,20 @@
     var cards = function () { return [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')); };
     /* 넓으면 두 단(글 왼쪽 · 그림 오른쪽). 그림이 하나뿐인 카드만 */
     var twoOk = function (cf) { return cf.querySelectorAll(':scope>.vz,:scope>.op-chat,:scope>.rec').length === 1; };
-    var need = function (cf, w) { cf.style.setProperty('--cw', w + 'px'); cf.style.setProperty('--ch', 'auto'); cf.classList.toggle('two', w >= 560 && twoOk(cf)); return cf.offsetHeight; }; /* 큰 글자 맞춤은 모양을 정한 뒤 한 번만 */
+    /* 넓은 상자 배치: 그림이 가로로 길면(.hz) 글 · 한 줄 평 위, 그림 아래 전체 폭. 아니면(.two) 글 왼쪽 · 그림 오른쪽 */
+    var mode = function (cf, w) { var wide = w >= 560 && twoOk(cf), hz = wide && cf.dataset.hz === '1'; cf.classList.toggle('hz', hz); cf.classList.toggle('two', wide && !hz); };
+    var need = function (cf, w) { cf.style.setProperty('--cw', w + 'px'); cf.style.setProperty('--ch', 'auto'); mode(cf, w); return cf.offsetHeight; }; /* 큰 글자 맞춤은 모양을 정한 뒤 한 번만 */
     var zFor = function (cf, W, H) {
       var h1 = need(cf, W); if (h1 <= H) return 1;
       /* 넓힐수록 낮아지므로 H/h1은 늘 들어감: 거기서 1 쪽으로 세 번만 좁힘 */
       var lo = H / h1, hi = 1; if (lo < .5) return lo; for (var t = 0; t < 3; t++) { var z = (lo + hi) / 2; if (need(cf, W / z) * z <= H) lo = z; else hi = z; }
+      /* 폭이 넓어지면 배치(.hz/.two)가 바뀌어 높이가 늘 수도 있음: 실제로 들어가는지 확인하고 아니면 조금씩 줄임 */
+      for (var u = 0; u < 6 && need(cf, W / lo) * lo > H; u++) lo *= .95;
       return lo;
     };
     var lay = function () {
       var cs = cards();
-      cs.forEach(function (c) { c.classList.remove('h-sq', 'h-mid', 'h-wide', 'h-big'); var cf = c.querySelector('.cf'); cf.classList.remove('two'); ['--cw', '--ch', '--z'].forEach(function (k) { cf.style.removeProperty(k); }); });
+      cs.forEach(function (c) { c.classList.remove('h-sq', 'h-mid', 'h-wide', 'h-big'); var cf = c.querySelector('.cf'); cf.classList.remove('two', 'hz'); ['--cw', '--ch', '--z'].forEach(function (k) { cf.style.removeProperty(k); }); });
       track.classList.toggle('hb', mq.matches);
       if (!mq.matches) { jobs++; track.style.removeProperty('--S'); SC.fitBig(track); return; }
       /* 정사각 한 변: 화면 높이의 두 줄이 들어가고, 화면 폭보다 넓지 않게 */
@@ -302,12 +311,21 @@
       function one(c) {
         var m = c.cloneNode(true); host.replaceChildren(m);
         var cf = m.querySelector('.cf'), k = c.classList.contains('w2') ? 1 : 0, z = 1;
-        for (; k < shapes.length; k++) { z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= shapes[k][3]) break; }
+        /* 그림이 가로로 긴지: 한 칸 폭(300)에서 높이/폭 < .7. 그림 앞 글 줄 수(--tr)만큼 한 줄 평이 오른쪽에 걸침 */
+        var vz = cf.querySelector(':scope>.vz'); cf.dataset.hz = ''; need(cf, 300);
+        if (vz && twoOk(cf) && vz.offsetHeight / Math.max(1, vz.offsetWidth) < .7) { cf.dataset.hz = '1'; var n = 0; for (var e = cf.firstElementChild; e && e !== vz; e = e.nextElementSibling) if (getComputedStyle(e).position !== 'absolute') n++; cf.style.setProperty('--tr', n); }
+        /* 가로 그림 배치(.hz)를 먼저 대 보고, 그 모양에서 안 되면 글 왼쪽 · 그림 오른쪽(.two)으로도 대 봄 (트랙처럼 폭 따라 커지는 그림) */
+        var hzOk = cf.dataset.hz;
+        for (; k < shapes.length; k++) {
+          cf.dataset.hz = hzOk; z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= shapes[k][3]) break;
+          if (hzOk) { cf.dataset.hz = ''; z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= shapes[k][3]) break; }
+        }
+        if (k >= shapes.length) cf.dataset.hz = hzOk;
         cf = c.querySelector('.cf');
         k = Math.min(k, shapes.length - 1); var sh = shapes[k];
         c.classList.add(sh[0]);
         cf.style.setProperty('--z', z); cf.style.setProperty('--cw', (sh[1] / z) + 'px'); cf.style.setProperty('--ch', (sh[2] / z) + 'px');
-        cf.classList.toggle('two', sh[1] / z >= 560 && twoOk(cf));
+        cf.dataset.hz = m.querySelector('.cf').dataset.hz || ''; cf.style.setProperty('--tr', m.querySelector('.cf').style.getPropertyValue('--tr')); mode(cf, sh[1] / z);
         SC.fitBig(cf);
       }
     };

@@ -6,7 +6,7 @@
 .track>.ad{width:100%;margin:0;min-height:100px}
 .card{width:auto!important;height:auto!important;min-height:200px;border-radius:24px!important;border:1.5px solid rgba(255,255,255,.08)!important;box-shadow:none!important;--r:0deg!important}
 .card.dk{border-color:#333!important}
-.card .cf{position:relative!important;inset:auto!important;min-height:200px;box-sizing:border-box;padding:22px 22px 58px!important;border-radius:24px}
+.card .cf{position:relative!important;inset:auto!important;min-height:200px;box-sizing:border-box;padding:22px 22px 24px!important;border-radius:24px} /* 아래 버튼 자리 없음: 상세보기는 오른쪽 위 */
 .cf .k{border-bottom:0;padding-bottom:0;margin-right:96px;font-size:15px;font-weight:800;letter-spacing:-.01em}
 .cf .big{margin-top:14px;font-family:'Noto Sans KR',sans-serif;font-weight:800;font-size:clamp(34px,10vw,48px);letter-spacing:-.03em;line-height:1.12}
 .cf .big-duration{font-size:clamp(26px,8vw,38px)}.cf .big-date{font-size:clamp(26px,8vw,38px)}
@@ -14,7 +14,7 @@
 .cf>p:not(.lead){margin:10px 0 0;font-size:14px;font-weight:500;line-height:1.5;opacity:.85}
 .cf>.big+p{margin-top:12px}
 .save{top:16px!important;right:16px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;color:inherit!important;border:0!important}
-.flip-btn{right:16px!important;bottom:14px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;border:0!important;background:color-mix(in srgb,currentColor 14%,transparent)!important}
+.flip-btn{right:16px!important;top:16px!important;bottom:auto!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;border:0!important;background:color-mix(in srgb,currentColor 14%,transparent)!important}
 .op-chat{flex:none;max-height:260px}
 .dr-chat{flex:none}
 /* 어두운 패널: 그래프 · 막대는 노랑 */
@@ -112,7 +112,7 @@
   .track.hb>.card.h-mid{grid-column:span 3}
   .track.hb>.card.h-wide{grid-column:span 4}
   .track.hb>.card.h-big{grid-column:span 4;grid-row:span 2}
-  .track.hb>.card .cf{min-height:0!important;flex:none!important;width:var(--cw)!important;height:var(--ch)!important;transform:scale(var(--z));transform-origin:0 0;padding:18px 18px 48px!important}
+  .track.hb>.card .cf{min-height:0!important;flex:none!important;width:var(--cw)!important;height:var(--ch)!important;transform:scale(var(--z));transform-origin:0 0;padding:18px 18px 20px!important}
   .track.hb>.card .cf>.big{margin-top:8px}
   .track.hb>.card .cf>p:not(.lead){margin-top:6px}
   .track.hb>.card .cf>.vz,.track.hb>.card .cf>.op-chat,.track.hb>.card .cf>.rec{margin-top:12px}
@@ -122,4 +122,9 @@
   .track.hb>.card .cf.two>*{grid-column:1}
   .track.hb>.card .cf.two>.vz,.track.hb>.card .cf.two>.op-chat,.track.hb>.card .cf.two>.rec{grid-column:2;grid-row:1 / -1;margin-top:40px;align-self:start} /* 위는 사진 저장 버튼 자리 */
   .track.hb>.card .cf.two>.ladder2,.track.hb>.card .cf.two .vz-ladder{grid-template-columns:1fr}
+  /* 가로로 긴 그림(히트맵 · 막대 · 꺾은선 등, .hz): 글은 왼쪽 위 · 한 줄 평은 오른쪽 위, 그림은 아래 전체 폭으로 가장 크게 */
+  .track.hb>.card .cf.hz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:26px;align-content:start}
+  .track.hb>.card .cf.hz>*{grid-column:1}
+  .track.hb>.card .cf.hz>.qp{grid-column:2;grid-row:1 / span var(--tr,3);align-self:end;margin-top:40px}
+  .track.hb>.card .cf.hz>.vz{grid-column:1 / -1;margin-top:16px}
 }

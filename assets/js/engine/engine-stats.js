@@ -527,7 +527,7 @@
     const topHour=Math.max(...hour),topHourIndex=hour.indexOf(topHour);
     const shortPct=pct(short,textCount),longPct=pct(long,textCount);
     candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),{total:totalChars,pages:Math.ceil(totalChars/200),meters:totalChars*0.0053},totalChars>0);
-    candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),{total:kk,meters:kk*0.0045},kk>0);
+    candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),{total:kk,meters:kk*0.006},kk>0);
     candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),{total:photos},photos>0);
     candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:c.M[x.i].msgs})),total:totalChars},totalChars>0);
     let wk=[0,0,0];week.forEach((row,w)=>row.forEach((v,h)=>{if(v>wk[0])wk=[v,w,h];}));
