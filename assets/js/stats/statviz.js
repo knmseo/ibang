@@ -386,17 +386,35 @@
   IB.statViz = function (c, ctx) {
     ctx = ctx || {};
     switch (c.kind) {
-      case 'opening': { var d = Math.min(365, c.dplus || 0); return tiles(d, { total: 365, dense: true, a: '1칸 = 하루', b: d + ' / 365일', label: '1년 365일 중 ' + d + '일' }); }
+      case 'opening': {
+        /* 첫 메시지 대화가 있으면 작은 1년 띠(1월–12월, 처음 말한 날부터 오늘까지)만 */
+        if (ctx.chat) { var ym = /(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/.exec(c.asOf || ''), today = ym ? Math.round((Date.UTC(+ym[1], ym[2] - 1, +ym[3]) - Date.UTC(+ym[1], 0, 1)) / 864e5) : 364, st = Math.max(0, today - (c.dplus || 0)), M = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+          return box('vz-year', '<div class="vy-bar"><i style="left:' + r1(st / 365 * 100) + '%;width:' + r1((today - st) / 365 * 100) + '%"></i>' + M.map(function (m, k) { return '<b style="left:' + r1(m / 365 * 100) + '%"></b>'; }).join('') + '</div><div class="vy-lab">' + M.map(function (m, k) { return '<span style="left:' + r1(m / 365 * 100) + '%">' + (k + 1) + '</span>'; }).join('') + '</div>', '1년 중 이 방이 있던 날'); }
+        var d = Math.min(365, c.dplus || 0); return tiles(d, { total: 365, dense: true, a: '1칸 = 하루', b: d + ' / 365일', label: '1년 365일 중 ' + d + '일' }); }
       case 'peakPeriod':
         if (c.period === 'day' && c.around) return cols(c.around.map(function (r) { return { label: r.label, v: r.chars, on: r.on, title: (r.date || r.label) + ' · ' + fmt(r.chars) + '자' }; }), { dense: true, label: '최다 활동일 전후 4주 글자 수' });
         return cols((c.monthlyChars || []).map(function (v, i) { return { label: String(i + 1), v: v, on: c.label === (i + 1) + '월', title: (i + 1) + '월 · ' + fmt(v) + '자' }; }), { dense: true, label: '달마다 글자 수' });
       case 'total': { var fl = Math.max(1, Math.round(c.total * 0.0091 / 3)), u = unitFor(fl, 24); return stack(fl / u, { top: '약 ' + fmt(fl) + '층', base: '1층', a: '상자 1개 = ' + fmt(u) + '층', b: '아파트 약 ' + fmt(fl) + '층 높이', label: '말풍선을 쌓으면 아파트 약 ' + fmt(fl) + '층' }); }
       case 'chars': { var laps = (c.meters || c.total * 0.0053) / 400, lu = unitFor(laps, 6); return track(laps, { big: one(laps) + '바퀴', small: '400m 트랙', a: lu > 1 ? '레인 1줄 = ' + fmt(lu) + '바퀴' : '레인 1줄 = 1바퀴', b: '400m 트랙 약 ' + one(laps) + '바퀴', label: '400m 트랙 약 ' + one(laps) + '바퀴' }); }
       case 'laugh': { var lm = landmarks(c.meters || 0), passed = lm.ms.filter(function (m) { return m.at <= c.meters; }).pop(); return ruler(c.meters || 0, { max: lm.max, ms: lm.ms, end: one(c.meters) + 'm', b: passed ? passed.label + ' 넘음' : '', label: 'ㅋ를 이으면 ' + one(c.meters) + 'm' }); }
-      case 'photos': return tileCount(c.total || 0, 'photo', '사진 {n}장', '사진 ' + fmt(c.total) + '장');
-      case 'burst': { var cnt = c.count || 0, u = unitFor(cnt, 80); return tiles(cnt / u, { dense: true, a: '1칸 = 메시지 ' + fmt(u) + '개', b: '분당 ' + one(cnt / 10) + '개', label: '10분 동안 ' + fmt(cnt) + '개' }); }
-      case 'drip': return '';
-      case 'photoDay': return meter(c.share, { a: '이날 사진 ' + fmt(c.total) + '장', b: '전체의 ' + one(c.share) + '%', label: '전체 사진 중 이날 비중' });
+      case 'photos': { /* 달마다 사진 + 누가 찍었나 */
+        var pm = c.byMonth, hi = pm ? pm.indexOf(Math.max.apply(null, pm)) : -1;
+        if (!pm) return tileCount(c.total || 0, 'photo', '사진 {n}장', '사진 ' + fmt(c.total) + '장');
+        return cols(pm.map(function (v, i) { return { label: String(i + 1), v: v, on: i === hi, title: (i + 1) + '월 · 사진 ' + fmt(v) + '장' }; }), { dense: true, label: '달마다 사진' }) +
+          (c.by && c.by.length > 1 ? split(c.by.map(function (x) { return { label: x.name, v: x.v }; }), { label: '누가 사진을 올렸나' }) : ''); }
+      case 'burst': { /* 10분을 1분씩: 분마다 메시지 + 누가 터뜨렸나 */
+        if (!c.mins) { var cnt = c.count || 0, u = unitFor(cnt, 80); return tiles(cnt / u, { dense: true, a: '1칸 = 메시지 ' + fmt(u) + '개' }); }
+        var bm = Math.max.apply(null, c.mins);
+        return cols(c.mins.map(function (v, i) { return { label: (i + 1) + '분', v: v, on: v === bm, text: v, title: (i + 1) + '분째 · ' + v + '개' }; }), { values: true, label: '1분마다 메시지 수' }) +
+          (c.by && c.by.length > 1 ? split(c.by.map(function (x) { return { label: x.name, v: x.v }; }), { label: '누가 보냈나' }) : ''); }
+      case 'drip': { /* 웃은 사람: 방 사람 수만큼 칸, 웃은 사람만 ㅋ */
+        var all = Math.max(c.count || 0, (ctx.people || 0) - 1);
+        return all > 0 ? tiles(c.count || 0, { total: all, glyph: 'laugh', a: '웃은 사람 ' + (c.count || 0) + '명', b: '말한 사람 빼고 ' + all + '명 중', label: '드립에 웃은 사람' }) : ''; }
+      case 'photoDay': { /* 그날 시간대별 사진 */
+        if (!c.hours) return meter(c.share, { a: '이날 사진 ' + fmt(c.total) + '장', b: '전체의 ' + one(c.share) + '%', label: '전체 사진 중 이날' });
+        var hm = Math.max.apply(null, c.hours);
+        return cols(c.hours.map(function (v, h) { return { label: h % 6 === 0 ? h + '시' : '', v: v, on: v === hm && v > 0, title: h + '시 · 사진 ' + v + '장' }; }), { dense: true, label: '그날 시간대별 사진' }) +
+          cap('전체 사진의 ' + one(c.share) + '%', '가장 많이 ' + c.hours.indexOf(hm) + '시'); }
       case 'percentile': return bell(c.topPercent);
       case 'continuous': {
         if (!c.hist) return '';
@@ -404,13 +422,13 @@
         for (var t = Math.ceil(t0 / step) * step; t < t0 + mins; t += step) { var at = (t - t0) / mins * 100; if (at > 12 && at < 88) tk.push({ at: at, label: clk(t) }); }
         return timeline(c.hist, { a: '시작 ' + clk(t0), b: '끝 ' + clk(t0 + c.minutes), ticks: tk, label: clk(t0) + '부터 ' + clk(t0 + c.minutes) + '까지 ' + fmt(c.count) + '개' });
       }
-      case 'shortLong': return split([{ label: '단답', v: c.short }, { label: '중간', v: c.middle }, { label: '장문', v: c.long }], { label: '메시지 길이별 비율' });
       case 'longest': { var sec = Math.round((c.v || 0) / 5), full = Math.max(60, Math.ceil(sec / 60) * 60), ts = function (s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }; return meter(sec / full * 100, { head: ['소리 내어 읽으면', ts(sec)], a: '0:00', b: ts(full), label: '소리 내어 읽으면 약 ' + ts(sec) }); }
       case 'silence': { var mv = (c.minutes || 0) / 181; return tileCount(mv, 'film', '영화 {n}편', ''); } /* 몇 편인지는 카드 맨 위 큰 글자 */
       case 'settlement': return tileCount(c.units || 0, 'chicken', '{n}마리', '뿌링클 순살 ' + fmt(c.units) + '마리');
       case 'tagged': return tileCount(c.count || 0, 'at', '{n}번', '불린 횟수 ' + fmt(c.count) + '번');
-      case 'echo': if (c.messages && c.messages.length) return ''; /* 따라 친 대화가 있으면 그것으로 */ return tiles(Math.min(40, c.count || 0), { glyph: 'echo', a: '같은 말 연속', b: fmt(c.count) + '번', label: fmt(c.count) + '연속' });
-      case 'english': return meter(c.share, { a: c.name + ' ' + one(c.share) + '%', b: '나머지 ' + one(100 - c.share) + '%', label: '전체 영문자 중 비중' });
+      case 'english': { /* 사람마다 영어 지분 */
+        if (c.people && c.people.length > 1) return bars(c.people.map(function (x) { return { name: x.name, label: one(x.share) + '%', share: x.share }; }), { label: '사람마다 영문자 비율' });
+        return meter(c.share, { a: c.name + ' ' + one(c.share) + '%', b: '나머지 ' + one(100 - c.share) + '%', label: '전체 영문자 중 ' + c.name }); }
       default: return '';
     }
   };

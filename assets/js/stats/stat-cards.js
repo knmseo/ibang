@@ -39,7 +39,7 @@
       case 'photoDay':return title('우리 방의 사진이 가장 많았던 날')+big(fmt(c.total)+'장')+p(c.label+' · 전체 사진의 '+pct(c.share));
       case 'percentile':return title('우리 방의 대화량 순위')+big(pct(c.topPercent));
       case 'continuous':return title('우리 방의 최장 대화')+'<div class="big big-duration">'+esc(dur(c.minutes))+'</div>'+p(c.startLabel)+p(fmt(c.count)+'개 메시지 · '+c.memberCount+'명');
-      case 'word':return title('우리 방의 단골 단어')+(c.word?big('“'+c.word+'”')+p(fmt(c.count)+'회'):big(fmt(c.count)+'회'))+(c.words&&c.words.length?'<ol class="rec">'+c.words.slice(0,6).map(w=>'<li><b>'+esc(w.word)+'</b><span>'+esc(w.name)+'의 단골</span><em>'+fmt(w.count)+'회</em></li>').join('')+'</ol>':'');
+      case 'word':return title('우리 방의 단골 단어')+(c.word?big('“'+c.word+'”')+p(fmt(c.count)+'회'):big(fmt(c.count)+'회'))+(c.words&&c.words.length?'<ol class="rec rec-b">'+c.words.slice(0,6).map((w,_,A)=>{const mx=Math.max(...A.slice(0,6).map(x=>x.count))||1;return '<li style="--v:'+Math.max(3,Math.round(w.count/mx*100))+'%"><b>'+esc(w.word)+'</b><span>'+esc(w.name)+'의 단골</span><em>'+fmt(w.count)+'회</em><i class="rb" aria-hidden="true"></i></li>';}).join('')+'</ol>' /* 사람마다 단골 단어 + 횟수 막대 */:'');
       case 'replySpeed':{const ps=c.people,slow=Math.max(...ps.map(x=>x.median))||1;return title('우리 방의 답장 속도 중앙값')+big(ps[0].name)+p('답장까지 보통 '+mins(ps[0].median))+bars(ps.slice(0,12).map(x=>({name:x.name,label:mins(x.median),share:Math.max(6,100*(slow-x.median+1)/(slow+1))})));}
       case 'personRank':return title('우리 방 사람들의 대화량 순위')+big(c.people[0].name)+p('상위 '+c.people[0].topPercent+'% · 하루 평균 '+one2(c.people[0].perDay)+'개')+bars(c.people.slice(0,12).map(x=>({name:x.name,label:'상위 '+x.topPercent+'%',share:Math.max(4,100-x.topPercent)})));
       case 'initiative':{const ps=c.people,mx=Math.max(1,...ps.map(x=>Math.max(x.opens,x.closes)));return title('우리 방의 대화 주도권')+big(ps[0].name)+p('대화를 가장 많이 여는 사람 · '+fmt(ps[0].opens)+'번')+
@@ -63,9 +63,7 @@
       case 'mood':{const ln=c.line,mx=Math.max(...ln.filter(v=>v!=null).map(Math.abs),.5);
         return title('우리 방의 기분 그래프')+'<div class="big big-date">'+c.best+'월이 가장 즐거웠어요</div>'+V.line([{name:'기분',v:ln,on:true}],{min:-mx,max:mx,zero:0,area:true,h:132,side:['😊','😢'],marks:[{i:c.worst-1,cls:'lo'}],focus:{i:c.best-1,top:'최고',value:c.best+'월',bottom:'😊'},x:[1,3,5,7,9,11].map(m=>({i:m-1,label:m+'월'})),label:'달마다 기분'})+p(c.worst+'월이 가장 힘들었어요'+(c.why?' · '+c.why:''));}
       case 'meetups':{const mx=Math.max(1,...c.byMonth);return title('우리 방의 만남')+big('약 '+fmt(c.count)+'번')+V.cols(c.byMonth.map((v,i)=>({label:i+1,v,title:(i+1)+'월 '+v+'번'})),{units:true,h:Math.max(30,mx*15),label:'달마다 만난 횟수'})+(c.longestGap?p('가장 오래 못 만난 기간 '+fmt(c.longestGap)+'일'):'')+'<p class="est">평소보다 아주 긴 낮 공백으로 추정</p>';}
-      case 'shortLong':return title('우리 방의 단답과 장문')+big(pct(c.short)+' / '+pct(c.long));
       case 'longest':return title('우리 방의 가장 긴 말풍선')+big(fmt(c.v)+'자')+p(c.name+' · '+c.label);
-      case 'echo':return title('우리 방의 메아리')+big(c.count+'연속')+p(c.members+'명이 같은 말을 보냈어요 · '+c.label)+(c.messages&&c.messages.length&&IB.chat?'<div class="op-chat dr-chat">'+IB.chat(c.messages,{compact:true,noDays:true})+'</div>':'');
       /* 맨 위는 '어벤져스: 엔드게임 몇 편', 정확한 시간은 작게 (Hans 12-22) */
       case 'silence':{const mv=Math.round((c.minutes||0)/181*10)/10;return title('우리 방의 가장 길었던 침묵')+'<div class="big"><span class="big-label">어벤져스: 엔드게임</span>약 '+mv.toLocaleString('ko-KR')+'편</div>'+'<p class="est">'+esc(dur(c.minutes))+' · '+esc((c.startLabel||'')+' ~ '+(c.endLabel||c.label))+'</p>';}
       case 'settlement':return title('우리 방의 정산')+'<div class="big"><span class="big-label">뿌링클 순살</span>'+esc(fmt(c.units)+'개')+'</div>'+p('정산 추정액 '+fmt(c.amount)+'원');
@@ -77,7 +75,7 @@
   /* 한 줄 코멘트(stat-quips.js): 주장 한 줄 + 작은 근거 줄. 인용이 든 줄은 사진 저장에서 빠짐 */
   function quip(q){if(!q||!q.line)return '';return '<p class="lead qp"'+(q.local?' data-snap-hide':'')+'>'+esc(q.line)+'</p>';} /* 근거 숫자(q.ev)는 안 보임 (Hans 12-22) */
   // Explain every card from its measured, locally stored aggregate data.
-  const withViz=(c,html)=>{const v=IB.statViz&&!(c.kind==='opening'&&c.messages&&c.messages.length)?IB.statViz(c,{people:N}):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
+  const withViz=(c,html)=>{const v=IB.statViz?IB.statViz(c,{people:N,chat:!!(c.messages&&c.messages.length)}):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
   IB.statCards = {
     html: function (c, n, people) { N = people; V = IB.viz; return card(n, withViz(c, render(c)) + quip(c.quip), c.kind); },
     /* 같은 상자 모양에 다른 내용(최고의 순간). foot = 오른쪽 아래 버튼 자리 */

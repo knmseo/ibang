@@ -297,3 +297,17 @@
 .dv:not(.in) .vz-col1{opacity:0;translate:0 10px}
 
 @media (prefers-reduced-motion:reduce){.card .vz *,.card .vz-plot svg,.dv .vz *,.dv .vz-plot svg{transition:none!important}}
+
+/* 12-23: 나눔 막대 사람 6명까지, 1년 띠(방의 시작), 단골 단어 막대 */
+.vz-split .s3,.vz-split .s3 b{opacity:.42}.vz-split .s4,.vz-split .s4 b{opacity:.32}.vz-split .s5,.vz-split .s5 b{opacity:.2}
+.vz-split .vz-leg{flex-wrap:wrap}
+.vz-year{margin:10px 0 2px}
+.vy-bar{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--vz) 14%,transparent)}
+.vy-bar i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--vz);transform-origin:left}
+.vy-bar b{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.18)}
+.vy-lab{position:relative;height:16px;margin-top:4px;font-size:10px;color:rgba(255,255,255,.5)}
+.vy-lab span{position:absolute;transform:translateX(2px)}
+.card .vy-bar i{transition:transform .9s cubic-bezier(.2,.8,.2,1) var(--vz-b,.2s)}.card:not(.in) .vy-bar i{transform:scaleX(0)}
+.card .rec-b li{position:relative}
+.card .rec-b .rb{position:absolute;left:0;bottom:-1px;height:2px;width:var(--v);background:var(--vz);border-radius:1px;transform-origin:left;transition:transform .8s cubic-bezier(.2,.8,.2,1) .6s}
+.card:not(.in) .rec-b .rb{transform:scaleX(0)}
