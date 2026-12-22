@@ -2,7 +2,7 @@ document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야
 /* 히어로: 샘플 단톡방(야식 원정대)의 실제 통계 카드 (Hans 12-22, 예전엔 인증서 카드 부채).
    카드는 통계 페이지와 같은 그리기(IB.statCards) · 같은 스타일을 그림자 DOM 안에서 써서 이 페이지 스타일과 섞이지 않음 */
 const fan = document.getElementById('fan'), S = window.HOME_STATS;
-const CSS = ['assets/css/pages/stats.css?v=906c4648', 'assets/css/statviz.css?v=1acd671e', 'assets/css/pages/stats-feed.css?v=3105fcb0'];
+const CSS = ['assets/css/pages/stats.css?v=58cd58f0', 'assets/css/statviz.css?v=1acd671e', 'assets/css/pages/stats-feed.css?v=3105fcb0'];
 fan.innerHTML = S.cards.map(() => '<div class="tk sc"></div>').join('');
 [...fan.children].forEach((host, i) => {
   const root = host.attachShadow({ mode: 'open' });

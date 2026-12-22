@@ -74,10 +74,12 @@
       default:return '';
     }
   }
+  /* 한 줄 코멘트(stat-quips.js): 주장 한 줄 + 작은 근거 줄. 인용이 든 줄은 사진 저장에서 빠짐 */
+  function quip(q){if(!q||!q.line)return '';return '<p class="lead qp"'+(q.local?' data-snap-hide':'')+'>'+esc(q.line)+(q.ev?'<small>'+esc(q.ev)+'</small>':'')+'</p>';}
   // Explain every card from its measured, locally stored aggregate data.
   const withViz=(c,html)=>{const v=IB.statViz&&!(c.kind==='opening'&&c.messages&&c.messages.length)?IB.statViz(c,{people:N}):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};
   IB.statCards = {
-    html: function (c, n, people) { N = people; V = IB.viz; return card(n, withViz(c, render(c)), c.kind); },
+    html: function (c, n, people) { N = people; V = IB.viz; return card(n, withViz(c, render(c)) + quip(c.quip), c.kind); },
     /* 같은 상자 모양에 다른 내용(최고의 순간). foot = 오른쪽 아래 버튼 자리 */
     box: function (n, inner, kind, foot) { return card(n, inner, kind, foot); },
     fmt: { m2: m2, fmt: fmt, pct: pct, dur: dur, mins: mins, one2: one2 }
