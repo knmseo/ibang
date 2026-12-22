@@ -149,11 +149,13 @@ const NAME={visit:'방문',upload_start:'업로드 시작',analysis_done:'분석
   card_image:'카드 사진 저장',card_link:'카드 링크',pack_link:'방 전체 링크',mobile:'모바일',pc:'PC',unknown:'모름','2':'2명','3-5':'3–5명','6-10':'6–10명','11-30':'11–30명','31plus':'31명 이상'};
 const nm=k=>NAME[k]||k;
 
+/* 이 브라우저의 기기 번호(사이트와 같은 ibang-device). 대시보드에 들어오면 팀 기기로 빠짐 */
+function dev(){try{let id=localStorage.getItem('ibang-device');if(!id||!/^[0-9a-f-]{36}$/.test(id)){id=crypto.randomUUID();localStorage.setItem('ibang-device',id);}return id;}catch(e){return undefined;}}
 function rangeOf(s){const to=kst();return {from:s==='all'?'2026-01-01':addDays(to,1-Number(s)),to};}
 async function load(pw){
   const {from,to}=rangeOf(span);
   if(demo)return fake(from,to);
-  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json',apikey:C.metricsPublicKey},body:JSON.stringify({password:pw,from,to}),credentials:'omit',referrerPolicy:'no-referrer'});
+  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json',apikey:C.metricsPublicKey},body:JSON.stringify({password:pw,from,to,device:dev()}),credentials:'omit',referrerPolicy:'no-referrer'});
   if(r.status===401)throw new Error('pw');
   if(r.status===429)throw new Error('잠깐 뒤에 다시 해 주세요');
   if(!r.ok)throw new Error('서버 준비가 안 됐어요 ('+r.status+')');
@@ -229,12 +231,12 @@ const table=(el,head,rows)=>{el.innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).jo
 
 function render(D){
   last=D;const T=D.totals||{},Pv=D.prev||{},days=D.daily||[],cmp=span!=='all';
-  $('range').textContent=`${D.from} – ${D.to}`+(demo?' · demo':'');
+  $('range').textContent=`${D.from} – ${D.to}`+(D.teamDevices?` · 팀 기기 ${D.teamDevices}대 제외`:'')+(demo?' · demo':'');
   const delta=(a,b)=>!cmp||!b?['','']:[a>=b?'up':'down',(a>=b?'▲ ':'▼ ')+Math.abs(Math.round((a-b)/b*100))+'%'];
   const k=[['방문자',fmt(T.visitors),delta(T.visitors,Pv.visitors)],['사용자',fmt(T.users),delta(T.users,Pv.users)],['분석',fmt(T.uploads),delta(T.uploads,Pv.uploads)],
     ['방문 → 분석',pct(T.users,T.visitors),['','']],['다시 온 사용자',pct(T.returningUsers,T.users),['','']],
     ['분석당 공유',T.uploads?(T.shares/T.uploads).toFixed(2):'–',delta(T.shares,Pv.shares)],['공유로 온 새 사용자',fmt(T.viaShare),['',T.newUsers?'새 사용자의 '+pct(T.viaShare,T.newUsers):'']],
-    ['분석당 광고',T.uploads?(T.adViews/T.uploads).toFixed(1):'–',['',T.adViews?'채움 '+pct(T.adFilled,T.adViews):'']]];
+    ['분석당 광고 요청',T.uploads?(T.adViews/T.uploads).toFixed(1):'–',['',T.adViews?'채움 '+pct(T.adFilled,T.adViews):'']]];
   $('kpis').innerHTML=k.map(([l,v,[c,n]])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="n ${c}">${n}</div></div>`).join('');
   W=Math.max(300,Math.round($('c1').clientWidth||560));
   lines($('c1'),days,[['visitors','var(--s1)','방문자'],['users','var(--s2)','사용자'],['uploads','var(--s3)','분석']]);
@@ -245,7 +247,7 @@ function render(D){
   table($('t3'),['',''],[...(D.shareKinds||[]).map(s=>[nm(s.k),fmt(s.n)]),['공유한 사용자',fmt(T.sharers)+`<small>${pct(T.sharers,T.users)}</small>`],['공유 링크 열림',fmt(T.sharedOpens)],['열고 분석까지 한 새 사용자',fmt(T.viaShare)]]);
   stacked($('c3'),days);
   const PL={card:'카드 사이',bottom:'맨 아래'};
-  table($('t4'),['','노출','채움'],(D.ads||[]).map(a=>[`${PL[a.placement]||esc(a.placement)}<small>${esc(a.unit)}</small>`,fmt(a.views),pct(a.filled,a.views)]));
+  table($('t4'),['','요청','채움'],(D.ads||[]).map(a=>[`${PL[a.placement]||esc(a.placement)}<small>${esc(a.unit)}</small>`,fmt(a.views),pct(a.filled,a.views)]));
   hours($('c4'),D.hours||Array(24).fill(0));
   const U=D.uses||[],ut=U.reduce((a,b)=>a+b.users,0);
   hbars($('c5'),U.map(u=>({label:u.bucket+'번',value:u.users,note:pct(u.users,ut)})));
