@@ -279,15 +279,20 @@
       return bad;
     };
     var shape = function () {
-      all.forEach(function (el) { el.style.gridRow = el.style.gridColumn = el.style.height = ''; el.classList.remove('b-sq', 'b-tall', 'b-wide'); });
+      all.forEach(function (el) { el.style.gridRow = el.style.gridColumn = el.style.height = ''; el.classList.remove('b-sq', 'b-tall', 'b-wide', 'b-noqp'); });
       track.classList.toggle('bento', mq.matches);
       if (!mq.matches || !cs.length) return;
       var S = cs[0].offsetWidth, alt = 0; k = rows(S);
       plan = cs.map(function (c) {
         var cf = c.querySelector('.cf'), big = cf.querySelector('.big'), line = big && big.nextElementSibling;
         if (line && line.tagName === 'P') line.classList.add('b-line'); else line = big;
-        var sq = bottom(cf, line) <= S;
-        if (c.classList.contains('w2') || bottom(cf) > 2 * S + G) return 'b-wide';
+        var sq = bottom(cf, line) <= S, qp = cf.querySelector('.qp');
+        c.classList.remove('b-noqp');
+        if (c.classList.contains('w2')) return 'b-wide';
+        if (bottom(cf) > 2 * S + G) { /* 한 줄 평 상자 때문에 넘치면 작은 상자에서는 그것만 빼 봄 */
+          if (!qp) return 'b-wide'; c.classList.add('b-noqp');
+          if (bottom(cf) > 2 * S + G) { c.classList.remove('b-noqp'); return 'b-wide'; }
+        }
         c.dataset.sq = sq ? 1 : ''; return alt++ % 2 && sq ? 'b-sq' : 'b-tall';
       });
       cs.forEach(function (c) { c.classList.add('b-wide'); }); /* 가로 높이를 재려면 가로 모양이어야 함 */
@@ -296,7 +301,7 @@
         for (var j = g.length - 1; j >= 0 && !done; j--) { var i = g[j], was = plan[i], to = was === 'b-tall' ? 'b-sq' : 'b-tall'; if (to === 'b-sq' && !cs[i].dataset.sq) continue; plan[i] = to; if (pack(false).length < bad.length) done = true; else plan[i] = was; }
         if (!done) plan[g[g.length - 1]] = 'b-wide';
       }
-      cs.forEach(function (c, i) { c.classList.remove('b-wide'); c.classList.add(plan[i]); if (plan[i] !== 'b-wide') c.style.height = ((plan[i] === 'b-sq' ? k : 2 * k) * U - G) + 'px'; });
+      cs.forEach(function (c, i) { c.classList.remove('b-wide'); if (plan[i] === 'b-wide') c.classList.remove('b-noqp'); c.classList.add(plan[i]); if (plan[i] !== 'b-wide') c.style.height = ((plan[i] === 'b-sq' ? k : 2 * k) * U - G) + 'px'; });
       pack(true);
     };
     var w = -1, raf = 0;
