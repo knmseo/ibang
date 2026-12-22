@@ -249,3 +249,5 @@ opening 카드의 `messages`(첫 메시지부터 다섯 개: `who`, `at`, `text`
 
 ## 팀 대시보드 (12-22)
 `team/index.html`(thisbang.com/team/, 검색 제외) · `supabase/functions/team-dashboard` · 마이그레이션 `20261222000100_team_dashboard.sql`. 사용자 = 브라우저의 무작위 기기 번호 `ibang-device`(분석 시작 때 `analysis-start`로 {id, device}), 광고 노출 = 광고 칸이 광고를 요청할 때 {ad, place, status, device}. 둘 다 `config.measureDevices`가 true일 때만 보냄(서버 배포 뒤 켬, 순서는 supabase/README.md). 팀 비밀번호는 Supabase 비밀값 `TEAM_DASHBOARD_PASSWORD`.
+
+대시보드 2: 이벤트 표 `ibang_events`(마이그레이션 `20261222000200_team_events.sql`). 클라이언트는 `analytics.js`의 `ibTrack`이 정해진 이름(visit · upload_start · upload_error · analysis_done · stats_finished · certs_open · card_image · card_link · pack_link · shared_open)만 서버로도 보냄. 새 이벤트를 더하려면 analytics.js `EV`, analysis-start `EVENTS`, 표의 check 세 곳을 같이.

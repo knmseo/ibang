@@ -4,6 +4,7 @@
   const st = { room: IB.room() };
   /* 흐름(Hans 12-22): 방 이름 → 통계(끝에 최고의 순간) → 여기: 시상식(전체 화면) → 사람별 칭호. 예전 ?view=me 주소도 같은 화면 */
   document.body.classList.add('me-view');
+  if (st.room === 'upload' && window.ibTrack) ibTrack('certs_open');
   let pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, activePerson = null, privateQuotes = null, privateCitations = null, statsCards = [];
   async function exec() {
     if (st.room === 'upload') {

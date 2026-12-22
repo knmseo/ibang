@@ -89,6 +89,7 @@ async function metricsFunction(){
  vm.runInNewContext(stripTypeScriptTypes(source),{
   Deno:{serve:f=>{handler=f;},env:{get:k=>k==='ECONOMICS_METRICS_ENABLED'?String(enabled):env[k]}},
   Response,TextDecoder,createClient:()=>({rpc:async (name,args)=>{
+   if(name==='ibang_count_event'){assert.deepEqual(Object.keys(args).sort(),['p_device','p_ev','p_prop','p_prop2']);return {data:true};}
    if(name==='ibang_count_ad_view'){assert.deepEqual(Object.keys(args).sort(),['p_device','p_place','p_status','p_unit']);return {data:true};}
    assert.equal(name,'ibang_count_analysis_start');assert.ok('p_device' in args);received=args.p_id;return {data:true};
   }})
@@ -116,6 +117,11 @@ async function metricsFunction(){
  assert.equal((await send({ad:'4196230332',place:'card',status:'filled',room:'x'})).status,400);
  assert.equal((await send({ad:'abc',place:'card',status:'filled'})).status,400);
  assert.equal((await send({ad:'1',place:'side',status:'filled'})).status,400);
+ assert.equal((await send({ev:'visit',prop:'kakao',prop2:'mobile',device})).status,204);
+ assert.equal((await send({ev:'analysis_done',prop:'3-5'})).status,204);
+ assert.equal((await send({ev:'made_up'})).status,400,'정해진 이벤트만');
+ assert.equal((await send({ev:'visit',prop:'방 이름'})).status,400,'prop은 짧은 영문 낱말만');
+ assert.equal((await send({ev:'visit',text:'x'})).status,400);
  console.log('Metrics Edge Function opt-in, origin, validation and receipt handling passed');
 }
 

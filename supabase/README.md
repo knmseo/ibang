@@ -58,3 +58,7 @@ Order matters: the old `analysis-start` rejects the new fields, so turn the clie
 5. Open `https://thisbang.com/team/` and enter the password. `?demo` shows fake numbers without the server.
 
 Password attempts are limited to 30 per minute in the database. Uploads before step 4 have no device ID and appear only in the upload count.
+
+### Dashboard 2: funnel, sources, sharing
+
+Run `migrations/20261222000200_team_events.sql`, then redeploy `analysis-start` (it now also accepts `{ev, prop?, prop2?, device?}`). `team-dashboard` is unchanged. Until both are done the site's event pings get a 400 and are dropped; uploads and ad views keep counting.
