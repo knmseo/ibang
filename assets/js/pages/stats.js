@@ -16,6 +16,9 @@
     if(shared){var ph=await shared.packHash;if(ph){location.href='certificate.html#'+ph;return;}throw Error('이 링크에는 시상식이 없어요');}
     location.href='certs.html?room='+key;
   }
+  /* 스냅숏(Engine.snapshot)은 원문이 든 칸(대화 · 단어 · 반복 문장)을 빼고 저장함. 이 기기 안 기록(local)에만 따로 두고,
+     돌아와서 다시 열 때 붙임 (올해의 드립 · 메아리 · 단골 단어가 사라지던 문제, Hans 12-22) */
+  function privateText(cs){var o={};(cs||[]).forEach(function(c){var t={},any=false;['excerpt','word','words','lines','messages'].forEach(function(k){if(c&&c[k]!=null){t[k]=c[k];any=true;}});if(any)o[c.kind]=t;});return o;}
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   /* 분석 중: 왼쪽 대화 말풍선이 위로 흘러 신경망(층 4 · 6 · 6 · 4)을 지나 오른쪽 두 판정(말이 되나 · 웃긴가)으로. 실제 계산이 아니라 그림 */
   function showNN(){
@@ -118,7 +121,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=a0d0b5e9');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=860fa96b');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -135,7 +138,7 @@
               monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_done',{cards:(liveCards||[]).length,size:(function(){var t=(liveCards||[]).find(function(c){return c.kind==='total'||c.kind==='opening'}),n=t&&(Array.isArray(t.people)?t.people.length:Number(t.people));return !n?'':n<=2?'2':n<=5?'3-5':n<=10?'6-10':n<=30?'11-30':'31plus';})()});
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==IB_CONFIG.snapshotVersion||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
               if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
-              if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null,quips:d.localQuips||{}})))throw Error('분석 세션이 만료되었어요.');
+              if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot,{quotes:d.quotes||{},citations:d.citations||{},opening:liveCards?.[0]?.messages||null,quips:d.localQuips||{},text:privateText(liveCards)})))throw Error('분석 세션이 만료되었어요.');
             }
             if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==IB_CONFIG.snapshotVersion||!row.snapshot.result)throw Error('분석 결과가 저장되지 않았습니다. 대화 파일을 다시 올려 주세요.');}
             worker.terminate();
@@ -151,7 +154,9 @@
   /* 통계 끝: 통계적으로 뽑은 최고의 순간 (Hans 12-22, 예전엔 인증서 페이지의 팩). 발급 번호는 인증서 페이지와 같은 원장 */
   function moBox(it,k,ticket,quotes){
     var x=it.x,m=x.main,s=m?m.s:x,rid=m?m.s.id:x.rid||'',e=IB.esc;
-    var q=(quotes&&quotes[rid+'/'+(m?m.target:it.i)]||[]).filter(r=>r&&r.text&&r.role!=='context').slice(0,5);
+    /* 앞뒤 맥락 줄도 보여 줌 (Hans 12-22): 장면 앞 맥락 최대 4줄 + 장면부터 최대 6줄 */
+    var all=(quotes&&quotes[rid+'/'+(m?m.target:it.i)]||[]).filter(r=>r&&r.text),f0=all.findIndex(r=>r.role!=='context');
+    var q=f0<0?all.slice(0,8):all.slice(Math.max(0,f0-4),f0+6);
     var chat=q.length&&IB.chat&&q.some(r=>r.who)?'<div class="op-chat" data-snap-hide>'+IB.chat(q,{me:it.name,compact:true,noDays:true})+'</div>':'';
     var sub=m?m.s.sub||x.sub:x.sub;
     var inner='<div class="k">'+e(s.category||'2026 최고의 순간')+'</div><div class="big mo-t">'+e(m?m.s.name:x.title)+'</div><p>'+e(it.name)+(sub?' · '+e(sub):'')+'</p>'+chat+'<div hidden>'+ticket+'</div>';
@@ -191,6 +196,16 @@
     }catch(e){console.warn('최고의 순간',e);}
   })();
   data=data.filter(c=>c.kind!=='roomName'); /* 톡방 이름은 따로 첫 화면 (+ 인증서 팩 첫 장) */
+  /* 이야기 순서: 장으로 묶음 (Hans 12-22). 장 안에서는 원래 순서. 목록에 없는 카드는 마지막 장 */
+  var CH=[
+    {t:'우리 방의 시작',d:'언제 시작해서, 가장 뜨거웠던 날은 언제였을까',k:['opening','peakPeriod','burst','continuous','silence','meetups']},
+    {t:'얼마나 떠들었나',d:'말풍선 · 글자 · 웃음 · 사진을 쌓아 보면',k:['total','chars','milestone','laugh','photos','photoDay','shortLong','longest','settlement']},
+    {t:'이 방 사람들',d:'누가 말이 많고, 누가 빨리 답하고, 누가 닮았나',k:['talker','personRank','replySpeed','initiative','styleMatch','english','tagged']},
+    {t:'우리 방의 말과 기분',d:'단골 단어 · 드립 · 메아리 · 하루와 일 년의 리듬',k:['word','drip','echo','hours','mood']}
+  ];
+  var chapterOf=k=>{for(var i=0;i<CH.length;i++)if(CH[i].k.indexOf(k)>=0)return i;return CH.length-1;};
+  if(data[0]&&data[0].kind==='opening'){var head=data[0];data=[head].concat(data.slice(1).map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]));}
+  else data=data.map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]);
   var N=data[0].people,room={name:data[0].room};
   var SC=IB.statCards,{m2,fmt,pct,dur,mins,one2}=SC.fmt,V=IB.viz;
   document.getElementById('brand').innerHTML=IB.mark(34)+'이방뭐야';
@@ -206,7 +221,7 @@
       case 'total':heading='우리 방의 말풍선';item('메시지 수',fmt(c.total)+'개');item('참여자',fmt(c.people)+'명');item('쌓은 높이',(c.total*0.0091).toFixed(2)+'m');item('아파트 높이',fmt(Math.max(1,Math.round(c.total*0.0091/3)))+'층');method='말풍선 한 개를 한 줄(35px, 약 0.91cm)로 가정합니다. 아파트 층당 3m 기준입니다. 2026년 실제 발신 메시지(텍스트, 사진 등 미디어, 이모티콘)를 포함하고 시스템 메시지는 제외합니다.';break;
       case 'roomName':heading='우리 방의 이름';item('이름',c.name);c.traits.forEach(t=>item(t.name,t.value+' · ×'+t.times));method='예전 인증서 기준을 방 전체로 모아, 기준의 몇 배(×)인지가 가장 큰 말투 하나와 주제 하나를 이어 붙였습니다.';break;
       case 'chars':{const m=c.meters||c.total*0.0053;heading='우리 방의 원고';item('글자 수',fmt(c.total)+'자');item('한 줄 길이',m2(m));item('400m 트랙',one(m/400)+'바퀴');method='공백을 제외한 글자를 한 줄로 이은 길이를 추정합니다(한 글자 5.3mm). 운동장 한 바퀴는 400m 기준입니다.';break;}
-      case 'laugh':heading='우리 방의 웃음 길이';item('ㅋ 개수',fmt(c.total));item('추정 길이',c.meters.toFixed(3)+'m');method='ㅋ 한 글자를 4.5mm로 가정하여 개수에 곱합니다. 실제 길이를 측정한 값은 아닙니다.';break;
+      case 'laugh':heading='우리 방의 웃음 길이';item('ㅋ 개수',fmt(c.total));item('추정 길이',c.meters.toFixed(3)+'m');method='ㅋ 한 글자를 6mm로 가정하여 개수에 곱합니다. 실제 길이를 측정한 값은 아닙니다.';break;
       case 'photos':heading='우리 방의 사진첩';item('확인된 사진',fmt(c.total)+'장');method='내보내기 파일에서 사진 수를 확인할 수 있는 기록만 집계합니다. 일반 파일·동영상·종류 미확인 미디어는 제외합니다.';break;
       case 'talker':heading='우리 방의 수다왕';c.top.forEach((x,i)=>item((i+1)+'위 · '+x.name,fmt(x.chars)+'자 · '+pct(x.share)+' · '+fmt(x.messages)+'개 메시지'));method='공백을 제외한 글자 수 순위입니다. 메시지 수는 참고값입니다.';break;
       case 'hours':heading='우리 방의 요일 × 시간';if(c.week)['일','월','화','수','목','금','토'].forEach((w,k)=>{const row=c.week[k],top=row.indexOf(Math.max(...row));item(w+'요일',fmt(row.reduce((a,b)=>a+b,0))+'개 · 최다 '+top+'시');});c.hours.forEach((v,i)=>item(String(i).padStart(2,'0')+'시',fmt(v)+'개'));method='메시지 기록 시각을 요일과 시(hour)로 나누어 7 × 24칸에 합산합니다. 진한 칸일수록 메시지가 많습니다.';break;
@@ -249,73 +264,118 @@
   for (var f = 1; Object.keys(mob).length < target && f <= target; f++) mob[Math.min(slots - 1, Math.round(f * slots / (target + 1)))] = 1;
   for (var z = 0; Object.keys(mob).length < target && z < slots; z++) mob[z] = 1;
   var pcEvery = slots <= AD_MIN ? 1 : Math.max(1, Math.min(6, Math.floor(slots / AD_MIN)));
-  track.innerHTML = cards.map(function (h, i) { var m = mob[i], pc = !((i + 1) % pcEvery); return i < n - 1 && (m || pc) ? h + '<aside class="ad' + (m ? ' ad-m' : '') + (pc ? ' ad-pc' : '') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
-  /* 조적식 배치(PC): 카드 · 광고의 실제 높이 + 세로 간격(34px)을 4px 줄로 나눠 그만큼 차지. 글꼴 · 화면 폭 · 애니메이션으로 높이가 바뀌면 다시 셈 */
+  /* AdSense 승인 전: 모바일 · PC 모두 두 자리만(3분의 1, 3분의 2 지점) */
+  var two = null;
+  if (!adConfig.adsenseApproved) { two = {}; [1, 2].forEach(function (k) { if (slots > 0) two[Math.min(slots - 1, Math.max(0, Math.round(k * n / 3) - 1))] = 1; }); mob = two; }
+  track.innerHTML = cards.map(function (h, i) { var m = mob[i], pc = two ? two[i] : !((i + 1) % pcEvery); return i < n - 1 && (m || pc) ? h + '<aside class="ad' + (m ? ' ad-m' : '') + (pc ? ' ad-pc' : '') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
+  /* 조적식 배치(PC): 카드 · 광고의 실제 높이 + 세로 간격(34px)을 4px 줄로 나눠 그만큼 차지.
+     빈틈 없애기 (Hans 12-22): 광고 띠 위 · 맨 아래에서 칸마다 높이가 달라 생기는 빈 곳은, 그 칸의 마지막 카드를 늘려 채움(.fill: 카드 안에서 한 줄 평이 아래로 붙음).
+     글꼴 · 화면 폭 · 애니메이션으로 내용 높이가 바뀌면 처음부터 다시 */
   (function () {
-    var ROW = 4, GAP = 34, mq = window.matchMedia ? matchMedia('(min-width:900px)') : { matches: false };
-    var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card,.ad'); }); };
-    var fit = function (el) { if (!mq.matches) return; /* 모바일은 아래 가로 벤토 */ var h = el.offsetHeight; if (!h) return; var n = 'span ' + Math.max(1, Math.ceil((h + GAP) / ROW)); if (el.style.gridRowEnd !== n) el.style.gridRowEnd = n; };
-    if (typeof ResizeObserver === 'undefined') return;
-    var ro = new ResizeObserver(function (es) { es.forEach(function (e) { fit(e.target); }); });
-    items().forEach(function (el) { ro.observe(el); });
-    var all = function () { items().forEach(fit); };
-    if (mq.addEventListener) mq.addEventListener('change', all);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
-  })();
-  /* 모바일: 가로로 넘기는 벤토 (Hans 12-22). 내용은 PC · 예전 모바일과 같고, 상자는 정사각 · 가로 · 큰 정사각.
-     상자마다 글자 배율 z를 찾음: 폭 W/z에서 내용 높이 × z가 상자 높이 안에 들어가는 가장 큰 z(최대 1).
-     모양은 작은 것부터(정사각 → 중간 → 가로 → 큰 정사각) 대 보고 배율이 기준 이상인 첫 모양. 가로 · 큰 상자는 화면보다 넓을 수 있음(넘겨서 봄). 넓은 그래프(w2)는 가로부터. 폭이 바뀔 때만 다시 */
-  (function () {
-    var mq = window.matchMedia ? matchMedia('(max-width:899px)') : { matches: false }, G = 22, jobs = 0;
-    var cards = function () { return [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')); };
-    /* 넓으면 두 단(글 왼쪽 · 그림 오른쪽). 그림이 하나뿐인 카드만 */
-    var twoOk = function (cf) { return cf.querySelectorAll(':scope>.vz,:scope>.op-chat,:scope>.rec').length === 1; };
-    var need = function (cf, w) { cf.style.setProperty('--cw', w + 'px'); cf.style.setProperty('--ch', 'auto'); cf.classList.toggle('two', w >= 560 && twoOk(cf)); return cf.offsetHeight; }; /* 큰 글자 맞춤은 모양을 정한 뒤 한 번만 */
-    var zFor = function (cf, W, H) {
-      var h1 = need(cf, W); if (h1 <= H) return 1;
-      /* 넓힐수록 낮아지므로 H/h1은 늘 들어감: 거기서 1 쪽으로 세 번만 좁힘 */
-      var lo = H / h1, hi = 1; if (lo < .5) return lo; for (var t = 0; t < 3; t++) { var z = (lo + hi) / 2; if (need(cf, W / z) * z <= H) lo = z; else hi = z; }
-      return lo;
-    };
+    var ROW = 4, GAP = 34, mq = window.matchMedia ? matchMedia('(min-width:900px)') : { matches: false }, busy = false, raf = 0;
+    var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card,.ad') && el.offsetParent; }); };
+    var natural = function (el) { var cf = el.querySelector('.cf'); return cf ? cf.offsetHeight : el.offsetHeight; };
+    var rows = function (h) { return Math.max(1, Math.ceil((h + GAP) / ROW)); };
     var lay = function () {
-      var cs = cards();
-      cs.forEach(function (c) { c.classList.remove('h-sq', 'h-mid', 'h-wide', 'h-big'); var cf = c.querySelector('.cf'); cf.classList.remove('two'); ['--cw', '--ch', '--z'].forEach(function (k) { cf.style.removeProperty(k); }); });
-      track.classList.toggle('hb', mq.matches);
-      if (!mq.matches) { jobs++; track.style.removeProperty('--S'); SC.fitBig(track); return; }
-      /* 정사각 한 변: 화면 높이의 두 줄이 들어가고, 화면 폭보다 넓지 않게 */
-      var S = Math.round(Math.max(220, Math.min((innerHeight - 230 - G) / 2, innerWidth - 40 - 30)));
-      track.style.setProperty('--S', S + 'px'); track.style.setProperty('--g', G + 'px');
-      var C = (S - G) / 2; track.style.setProperty('--c', C + 'px');
-      /* [이름, 폭, 높이, 이 배율보다 작아지면 다음 모양] — 작은 상자부터: 빈 공간이 가장 적은 걸 고름 */
-      var shapes = [['h-sq', S, S, .72], ['h-mid', 3 * C + 2 * G, S, .7], ['h-wide', 2 * S + G, S, .66], ['h-big', 2 * S + G, 2 * S + G, 0]];
-      /* 재는 건 화면 밖 복제본에서 (격자 전체를 매번 다시 배치하지 않게) */
-      var host = document.createElement('div'); host.className = 'track hb'; host.setAttribute('aria-hidden', 'true');
-      host.style.cssText = 'position:absolute;left:-10000px;top:0;display:block;width:auto;padding:0;visibility:hidden;contain:layout style;pointer-events:none';
-      document.body.appendChild(host);
-      /* 한 번에 다 하면 폰에서 화면이 멈춤: 앞 카드부터 조금씩(25ms) 나눠서 */
-      var job = ++jobs, i = 0;
-      (function step() {
-        if (job !== jobs) { host.remove(); return; }
-        for (var t0 = performance.now(); i < cs.length && performance.now() - t0 < 25; i++) one(cs[i]);
-        if (i < cs.length) setTimeout(step, 0); else host.remove();
-      })();
-      function one(c) {
-        var m = c.cloneNode(true); host.replaceChildren(m);
-        var cf = m.querySelector('.cf'), k = c.classList.contains('w2') ? 1 : 0, z = 1;
-        for (; k < shapes.length; k++) { z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= shapes[k][3]) break; }
-        cf = c.querySelector('.cf');
-        k = Math.min(k, shapes.length - 1); var sh = shapes[k];
-        c.classList.add(sh[0]);
-        cf.style.setProperty('--z', z); cf.style.setProperty('--cw', (sh[1] / z) + 'px'); cf.style.setProperty('--ch', (sh[2] / z) + 'px');
-        cf.classList.toggle('two', sh[1] / z >= 560 && twoOk(cf));
-        SC.fitBig(cf);
-      }
+      raf = 0; if (!mq.matches) return; busy = true;
+      var its = items();
+      its.forEach(function (el) { el.classList.remove('fill'); el.style.minHeight = ''; if (el.classList.contains('widen')) { el.classList.remove('widen'); el.style.gridColumn = ''; } });
+      var nat = its.map(natural);
+      its.forEach(function (el, k) { if (nat[k]) el.style.gridRowEnd = 'span ' + rows(nat[k]); });
+      /* 칸 경계: 격자 왼쪽 + 칸 폭 */
+      var tr = track.getBoundingClientRect(), cs = getComputedStyle(track), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, pl = parseFloat(cs.paddingLeft) || 0;
+      var edges = [], x = tr.left + pl; cols.forEach(function (w) { edges.push([x, x + w]); x += w + cg; });
+      var colsOf = function (r) { var o = []; edges.forEach(function (e, c) { if (r.left < e[1] - 2 && r.right > e[0] + 2) o.push(c); }); return o; };
+      var R, bands, regions = function (fn) {
+        R = its.map(function (el) { return el.getBoundingClientRect(); });
+        /* 광고 띠(전체 폭)로 구역을 나눔 */
+        bands = its.map(function (el, k) { return el.matches('.ad') && colsOf(R[k]).length === cols.length ? R[k].top : null; }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
+        bands.push(Infinity); var from = -Infinity;
+        bands.forEach(function (stop) { var ks = []; its.forEach(function (el, k) { if (!el.matches('.ad') && R[k].top >= from - 1 && R[k].top < stop - 1) ks.push(k); }); fn(ks, stop); from = stop; });
+      };
+      /* 1) 구역에 아무것도 없는 칸이 있으면(맨 끝에 카드 한두 장만 남는 경우) 그 구역 마지막 카드를 빈 칸까지 넓힘 */
+      var widened = false;
+      regions(function (ks) {
+        if (!ks.length) return; var used = {}; ks.forEach(function (k) { colsOf(R[k]).forEach(function (c) { used[c] = 1; }); });
+        var empty = cols.length - Object.keys(used).length; if (empty <= 0) return;
+        var k = ks[ks.length - 1], el = its[k]; el.style.gridColumn = 'span ' + Math.min(cols.length, colsOf(R[k]).length + empty); el.classList.add('widen'); widened = true;
+      });
+      if (widened) its.forEach(function (el, k) { nat[k] = natural(el); if (nat[k]) el.style.gridRowEnd = 'span ' + rows(nat[k]); });
+      /* 2) 칸마다 마지막 카드를 구역 맨 아래까지 늘림 */
+      regions(function () {}); /* 넓힌 뒤 위치 · 광고 띠 다시 읽기 */
+      var from = -Infinity;
+      bands.forEach(function (stop) {
+        var last = cols.map(function () { return null; }), bottom = cols.map(function () { return -Infinity; });
+        its.forEach(function (el, k) {
+          if (el.matches('.ad')) return; var r = R[k]; if (r.top < from - 1 || r.top >= stop - 1) return;
+          colsOf(r).forEach(function (c) { if (r.bottom > bottom[c]) { bottom[c] = r.bottom; last[c] = k; } });
+        });
+        var target = Math.max.apply(null, bottom); if (!isFinite(target)) { from = stop; return; }
+        var done = {};
+        last.forEach(function (k, c) {
+          if (k == null || done[k]) return; done[k] = 1;
+          var el = its[k], extra = target - R[k].bottom; if (extra < 6) return;
+          var h = nat[k] + extra; el.style.minHeight = h + 'px'; el.style.gridRowEnd = 'span ' + rows(h); el.classList.add('fill');
+        });
+        from = stop;
+      });
+      requestAnimationFrame(function () { requestAnimationFrame(function () { busy = false; }); });
     };
-    var w = -1, raf = 0, go = function () { var nw = innerWidth; if (track.clientWidth && nw !== w) { w = nw; lay(); } };
-    var later = function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; go(); }); };
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(later).observe(track); else go();
-    addEventListener('resize', later);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { w = -1; later(); });
+    var later = function () { if (!busy && !raf) raf = requestAnimationFrame(lay); };
+    if (typeof ResizeObserver === 'undefined') { lay(); return; }
+    /* 카드는 내용(.cf) 크기만 지켜봄: 늘려 채운 카드 높이에는 반응하지 않게 */
+    var ro = new ResizeObserver(later);
+    [].slice.call(track.children).forEach(function (el) { var cf = el.querySelector && el.querySelector('.cf'); ro.observe(cf || el); });
+    ro.observe(track);
+    if (mq.addEventListener) mq.addEventListener('change', function () { if (!mq.matches) items().forEach(function (el) { el.classList.remove('fill'); el.style.minHeight = ''; el.style.gridRowEnd = ''; }); later(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  })();
+  /* 모바일: 이야기처럼 한 장씩 (Hans 12-22, 다른 연말 결산들처럼). 장(시작 → 수다 → 사람들 → 리듬)마다 제목 장 · 카드들 · 요약 한 장(숫자 바둑판, 누르면 그 카드로).
+     옆으로 넘기면 한 장씩 멈춤. 위의 진행 막대는 장마다 한 칸. PC에서는 제목 · 요약 장을 숨기고 격자 그대로 */
+  (function () {
+    var mq = window.matchMedia ? matchMedia('(max-width:899px)') : { matches: false };
+    var e = esc, prog = document.createElement('div'); prog.className = 'st-prog'; prog.setAttribute('aria-hidden', 'true');
+    prog.innerHTML = CH.map(function (ch) { return '<span><i></i></span>'; }).join('');
+    track.parentNode.insertBefore(prog, track);
+    CH.forEach(function (ch, ci) {
+      var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')).filter(function (c) { return chapterOf(c.dataset.kind) === ci; });
+      if (!cs.length) return;
+      var intro = document.createElement('section'); intro.className = 'ch-in'; intro.dataset.ch = ci;
+      intro.innerHTML = '<small>' + (ci + 1) + ' / ' + CH.length + '</small><h3>' + e(ch.t) + '</h3><p>' + e(ch.d) + '</p><span class="ch-n">' + cs.length + '장 · 옆으로 넘겨 보세요 →</span>';
+      track.insertBefore(intro, cs[0]);
+      var sum = document.createElement('section'); sum.className = 'ch-sum'; sum.dataset.ch = ci;
+      sum.innerHTML = '<h3>' + e(ch.t) + ' 한눈에</h3><div class="ch-g">' + cs.map(function (c) {
+        var k = c.querySelector('.k'), b = c.querySelector('.big'); if (b) { b = b.cloneNode(true); [].forEach.call(b.querySelectorAll('.big-label'), function (x) { x.remove(); }); }
+        return '<button type="button" data-go="' + c.dataset.i + '" style="--vz:' + e(c.style.getPropertyValue('--vz')) + '"><small>' + e(k ? k.textContent.replace(/^우리 방(의|이| 사람들의)?\s*/, '') : '') + '</small><b>' + e(b ? b.textContent : '') + '</b></button>';
+      }).join('') + '</div>';
+      var last = cs[cs.length - 1], after = last.nextElementSibling; while (after && after.classList.contains('ad')) after = after.nextElementSibling;
+      track.insertBefore(sum, after);
+    });
+    track.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.ch-sum [data-go]'); if (!b) return; ev.stopPropagation();
+      var c = track.querySelector('.card[data-i="' + b.dataset.go + '"]'); if (c) track.scrollTo({ left: c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
+    }, true);
+    var raf = 0, sync = function () {
+      raf = 0; if (!mq.matches) return;
+      var mid = track.scrollLeft + track.clientWidth / 2, kids = [].slice.call(track.children).filter(function (x) { return x.offsetParent; }), cur = -1, inCh = 0, at = 0;
+      kids.forEach(function (x) { var c = x.dataset.ch != null ? +x.dataset.ch : x.dataset.kind ? chapterOf(x.dataset.kind) : null; if (c != null && x.offsetLeft <= mid) cur = c; });
+      /* 이 장 안에서 몇 번째인지 */
+      var mine = kids.filter(function (x) { var c = x.dataset.ch != null ? +x.dataset.ch : x.dataset.kind ? chapterOf(x.dataset.kind) : null; return c === cur; });
+      mine.forEach(function (x, k) { if (x.offsetLeft <= mid) at = k + 1; }); inCh = mine.length || 1;
+      [].forEach.call(prog.children, function (sp, k) { sp.firstChild.style.transform = 'scaleX(' + (k < cur ? 1 : k > cur ? 0 : at / inCh) + ')'; });
+    };
+    track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+    var lay = function () { track.classList.toggle('story', mq.matches); prog.hidden = !mq.matches; if (mq.matches) sync(); SC.fitBig(track); };
+    if (mq.addEventListener) mq.addEventListener('change', lay);
+    var w0 = -1; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (track.clientWidth && track.clientWidth !== w0) { w0 = track.clientWidth; lay(); } }).observe(track); else lay();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SC.fitBig(track); });
+  })();
+  /* PC: 밀도에 차이 (벤토 위계). 점수 높은 그래프 카드 몇 장은 두 칸, 점수가 낮은 카드는 숫자만(그림은 상세보기에서) */
+  (function () {
+    var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')), sc = function (c) { var d = data[+c.dataset.i]; return d && d.score != null ? d.score : 50; };
+    var ranked = cs.slice().sort(function (a, b) { return sc(b) - sc(a); });
+    ranked.slice(0, 3).forEach(function (c) { if (c.querySelector('.cf>.vz')) c.classList.add('hero'); });
+    ranked.slice(Math.round(ranked.length * .7)).forEach(function (c) { if (!c.classList.contains('w2') && !c.classList.contains('hero') && c.dataset.kind !== 'opening') c.classList.add('lite'); });
   })();
   track.removeAttribute('aria-busy');
   var cardEls = [].slice.call(track.querySelectorAll('.card'));
@@ -374,9 +434,7 @@
   adSlots=[].slice.call(track.querySelectorAll('.ad'));
   adPlacements=monetization.placements(adSlots,bottomAd);
   document.getElementById('coupangNote').hidden=!adPlacements.coupang; /* 대가성 문구: 첫 광고보다 먼저 보여야 함 */
-  /* 광고가 안 붙는 곳(테스트 주소 등)에서는 자리만 보여 줌 */
-  adSlots.forEach((el,i)=>{if(!adPlacements.cards[i]){el.classList.add('ad-ph');el.innerHTML='<span>광고</span>';adPlacements.cards[i]=true;}});
-  if(!adPlacements.bottom){bottomAd.classList.add('ad-ph');bottomAd.innerHTML='<span>광고</span>';adPlacements.bottom=true;}
+  /* 광고가 안 붙는 칸(테스트 주소 등)은 숨긴 채로 둠. 빈 '광고' 상자는 보여 주지 않음 (Hans 12-22) */
   /* 등장 애니메이션: 화면에 들어온 카드에 .in, 큰 숫자는 0부터 올라감 */
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function countUp(el){

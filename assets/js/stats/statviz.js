@@ -391,7 +391,7 @@
         return cols((c.monthlyChars || []).map(function (v, i) { return { label: String(i + 1), v: v, on: c.label === (i + 1) + '월', title: (i + 1) + '월 · ' + fmt(v) + '자' }; }), { dense: true, label: '달마다 글자 수' });
       case 'total': { var fl = Math.max(1, Math.round(c.total * 0.0091 / 3)), u = unitFor(fl, 24); return stack(fl / u, { top: '약 ' + fmt(fl) + '층', base: '1층', a: '상자 1개 = ' + fmt(u) + '층', b: '아파트 약 ' + fmt(fl) + '층 높이', label: '말풍선을 쌓으면 아파트 약 ' + fmt(fl) + '층' }); }
       case 'chars': { var laps = (c.meters || c.total * 0.0053) / 400, lu = unitFor(laps, 6); return track(laps, { big: one(laps) + '바퀴', small: '400m 트랙', a: lu > 1 ? '레인 1줄 = ' + fmt(lu) + '바퀴' : '레인 1줄 = 1바퀴', b: '400m 트랙 약 ' + one(laps) + '바퀴', label: '400m 트랙 약 ' + one(laps) + '바퀴' }); }
-      case 'laugh': { var lm = landmarks(c.meters || 0), passed = lm.ms.filter(function (m) { return m.at <= c.meters; }).pop(); return ruler(c.meters || 0, { max: lm.max, ms: lm.ms, end: one(c.meters) + 'm', a: 'ㅋ 한 글자 = 약 4.5mm', b: passed ? passed.label + ' 넘음' : '', label: 'ㅋ를 이으면 ' + one(c.meters) + 'm' }); }
+      case 'laugh': { var lm = landmarks(c.meters || 0), passed = lm.ms.filter(function (m) { return m.at <= c.meters; }).pop(); return ruler(c.meters || 0, { max: lm.max, ms: lm.ms, end: one(c.meters) + 'm', b: passed ? passed.label + ' 넘음' : '', label: 'ㅋ를 이으면 ' + one(c.meters) + 'm' }); }
       case 'photos': return tileCount(c.total || 0, 'photo', '사진 {n}장', '사진 ' + fmt(c.total) + '장');
       case 'burst': { var cnt = c.count || 0, u = unitFor(cnt, 80); return tiles(cnt / u, { dense: true, a: '1칸 = 메시지 ' + fmt(u) + '개', b: '분당 ' + one(cnt / 10) + '개', label: '10분 동안 ' + fmt(cnt) + '개' }); }
       case 'drip': return '';
@@ -405,7 +405,7 @@
       }
       case 'shortLong': return split([{ label: '단답', v: c.short }, { label: '중간', v: c.middle }, { label: '장문', v: c.long }], { label: '메시지 길이별 비율' });
       case 'longest': { var sec = Math.round((c.v || 0) / 5), full = Math.max(60, Math.ceil(sec / 60) * 60), ts = function (s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }; return meter(sec / full * 100, { head: ['소리 내어 읽으면', ts(sec)], a: '0:00', b: ts(full), label: '소리 내어 읽으면 약 ' + ts(sec) }); }
-      case 'silence': { var mv = (c.minutes || 0) / 181; return tileCount(mv, 'film', '영화 {n}편', '어벤져스: 엔드게임 약 ' + one(mv) + '편'); }
+      case 'silence': { var mv = (c.minutes || 0) / 181; return tileCount(mv, 'film', '영화 {n}편', ''); } /* 몇 편인지는 카드 맨 위 큰 글자 */
       case 'settlement': return tileCount(c.units || 0, 'chicken', '{n}마리', '뿌링클 순살 ' + fmt(c.units) + '마리');
       case 'tagged': return tileCount(c.count || 0, 'at', '{n}번', '불린 횟수 ' + fmt(c.count) + '번');
       case 'echo': return tiles(Math.min(40, c.count || 0), { glyph: 'echo', a: '같은 말 연속', b: fmt(c.count) + '번', label: fmt(c.count) + '연속' });

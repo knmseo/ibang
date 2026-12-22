@@ -107,11 +107,11 @@ function create(config,live,options){
   observer.observe(element);
   return true;
  }
- const useCoupang=i=>!!coupang&&(coupang.cards==='all'||(coupang.cards==='alternate'&&i%2===0));
+ const approved=config?.adsenseApproved===true,useCoupang=i=>!!coupang&&(!approved||i%2===0); // 승인 전에는 모두 쿠팡, 뒤에는 번갈아
  function placements(cardSlots,banner){
   return {
    coupang:cardSlots.some((_,i)=>useCoupang(i)), // 대가성 문구를 보여야 하는지
-   cards:cardSlots.map((element,i)=>{if(useCoupang(i))return observeCoupang(element,'card');const units=config?.statsCardUnits||[];return observe(element,units[i%Math.max(1,units.length)],'horizontal','card');}), // 통계 카드마다 광고 하나 (Hans 요청)
+   cards:cardSlots.map((element,i)=>{if(useCoupang(i))return observeCoupang(element,'card');if(!approved)return false;const units=config?.statsCardUnits||[];return observe(element,units[i%Math.max(1,units.length)],'horizontal','card');}), // 통계 카드마다 광고 하나 (Hans 요청)
    bottom:observe(banner,config?.bottomBannerUnit,'rectangle','bottom')
   };
  }

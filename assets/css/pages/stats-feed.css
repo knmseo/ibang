@@ -6,7 +6,7 @@
 .track>.ad{width:100%;margin:0;min-height:100px}
 .card{width:auto!important;height:auto!important;min-height:200px;border-radius:24px!important;border:1.5px solid rgba(255,255,255,.08)!important;box-shadow:none!important;--r:0deg!important}
 .card.dk{border-color:#333!important}
-.card .cf{position:relative!important;inset:auto!important;min-height:200px;box-sizing:border-box;padding:22px 22px 58px!important;border-radius:24px}
+.card .cf{position:relative!important;inset:auto!important;min-height:200px;box-sizing:border-box;padding:22px 22px 24px!important;border-radius:24px} /* 아래 버튼 자리 없음: 상세보기는 오른쪽 위 */
 .cf .k{border-bottom:0;padding-bottom:0;margin-right:96px;font-size:15px;font-weight:800;letter-spacing:-.01em}
 .cf .big{margin-top:14px;font-family:'Noto Sans KR',sans-serif;font-weight:800;font-size:clamp(34px,10vw,48px);letter-spacing:-.03em;line-height:1.12}
 .cf .big-duration{font-size:clamp(26px,8vw,38px)}.cf .big-date{font-size:clamp(26px,8vw,38px)}
@@ -14,7 +14,7 @@
 .cf>p:not(.lead){margin:10px 0 0;font-size:14px;font-weight:500;line-height:1.5;opacity:.85}
 .cf>.big+p{margin-top:12px}
 .save{top:16px!important;right:16px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;background:color-mix(in srgb,currentColor 14%,transparent)!important;color:inherit!important;border:0!important}
-.flip-btn{right:16px!important;bottom:14px!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;border:0!important;background:color-mix(in srgb,currentColor 14%,transparent)!important}
+.flip-btn{right:16px!important;top:16px!important;bottom:auto!important;min-height:30px!important;padding:0 12px!important;font-size:12px!important;border:0!important;background:color-mix(in srgb,currentColor 14%,transparent)!important}
 .op-chat{flex:none;max-height:260px}
 .dr-chat{flex:none}
 /* 어두운 패널: 그래프 · 막대는 노랑 */
@@ -32,8 +32,7 @@
   /* PC에서는 위젯 여섯 개마다 가로 띠 광고 하나. 숨긴 칸은 불러오지 않음 */
   .track>.ad:not(.ad-pc){display:none!important}
   /* PC 광고: 격자 한 줄을 가로지르는 띠 (빈 칸은 dense가 위로 채움) */
-  .track>.ad{grid-column:1/-1;min-height:110px;align-self:stretch;display:flex;align-items:center;justify-content:center}
-  .track>.ad.ad-ph{min-height:110px}
+  .track>.ad{grid-column:1/-1;min-height:140px;align-self:stretch;display:flex;align-items:center;justify-content:center}
   .go{margin-top:26px}
 }
 /* 넓은 화면: 4칸 */
@@ -101,32 +100,45 @@
 .dw-sm .vz{margin-top:4px}
 .dw-smh{display:flex;justify-content:space-between;gap:8px;font-size:12px}.dw-smh b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dw-smh em{font-style:normal;font-weight:700;opacity:.7;white-space:nowrap}
 .dw-c .rows{margin-top:8px}
-/* 모바일: 가로로 넘기는 벤토 (Hans 12-22). 두 줄 높이의 띠, 칸 폭은 정사각의 반(--c). 상자는 정사각(2칸) · 중간(3칸) · 가로(4칸) · 큰 정사각(4칸 × 두 줄).
-   내용은 줄이지 않고 다 넣음: stats.js가 가장 작은 상자부터 대 보고 글자 배율(--z)을 정해 .cf를 그만큼 축소. 세로로 긴 상자는 없음.
-   빈 공간 줄이기: 상자 안 여백 · 간격을 좁히고, 넓은 상자(.cf 폭 560 이상, .two)는 글은 왼쪽 · 그림은 오른쪽 두 단 */
+/* 장 제목 · 장 요약 (stats.js): 모바일 이야기에서만 */
+.ch-in,.ch-sum,.st-prog{display:none}
 @media (max-width:899px){
-  .track.hb{display:grid;grid-template-columns:none;grid-auto-flow:column dense;grid-template-rows:repeat(2,var(--S));grid-auto-columns:var(--c);gap:var(--g)!important;
-    max-width:none;width:100%;overflow-x:auto;overflow-y:hidden;padding:20px 20px 24px!important;scroll-snap-type:x proximity;scroll-padding:0 20px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .track.hb>.card,.track.hb>.ad{min-height:0;height:auto;align-self:stretch;scroll-snap-align:start;overflow:hidden}
-  .track.hb>.ad,.track.hb>.card.h-sq{grid-column:span 2;grid-row:span 1}
-  .track.hb>.card.h-mid{grid-column:span 3}
-  .track.hb>.card.h-wide{grid-column:span 4}
-  .track.hb>.card.h-big{grid-column:span 4;grid-row:span 2}
-  .track.hb>.card .cf{min-height:0!important;flex:none!important;width:var(--cw)!important;height:var(--ch)!important;transform:scale(var(--z));transform-origin:0 0;padding:18px 18px 48px!important}
-  .track.hb>.card .cf>.big{margin-top:8px}
-  .track.hb>.card .cf>p:not(.lead){margin-top:6px}
-  .track.hb>.card .cf>.vz,.track.hb>.card .cf>.op-chat,.track.hb>.card .cf>.rec{margin-top:12px}
-  .track.hb>.card .cf>.lead{margin-top:10px}
-  .track.hb>.card .cf>.est{margin-top:6px}
-  .track.hb>.card .cf.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:repeat(6,auto) 1fr;column-gap:26px;align-content:start}
-  .track.hb>.card .cf.two>*{grid-column:1}
-  .track.hb>.card .cf.two>.vz,.track.hb>.card .cf.two>.op-chat,.track.hb>.card .cf.two>.rec{grid-column:2;grid-row:1 / -1;margin-top:40px;align-self:start} /* 위는 사진 저장 버튼 자리 */
-  .track.hb>.card .cf.two>.ladder2,.track.hb>.card .cf.two .vz-ladder{grid-template-columns:1fr}
+  /* 모바일: 한 장씩 옆으로 넘김. 카드는 원래 내용 그대로, 폭은 화면 폭 */
+  .track.story{display:flex;flex-direction:row;align-items:flex-start;gap:14px!important;max-width:none;width:100%;overflow-x:auto;overflow-y:hidden;padding:14px 18px 22px!important;
+    scroll-snap-type:x mandatory;scroll-padding:0 18px;overscroll-behavior-x:contain;scrollbar-width:none}
+  .track.story::-webkit-scrollbar{display:none}
+  .track.story>*{flex:0 0 calc(100vw - 36px);max-width:none;scroll-snap-align:center;scroll-snap-stop:always;margin:9px 0}
+  .track.story>.ad:not(.ad-m){display:none!important}
+  .track.story>.ad{align-self:stretch;min-height:240px}
+  .st-prog:not([hidden]){display:flex;gap:6px;max-width:560px;margin:10px auto 0;padding:0 18px;box-sizing:border-box}
+  .st-prog span{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
+  .st-prog i{display:block;height:100%;background:#F4F1EA;transform:scaleX(0);transform-origin:left;transition:transform .25s}
+  .track.story>.ch-in{display:flex;flex-direction:column;justify-content:center;min-height:min(62svh,520px);box-sizing:border-box;padding:30px 26px;border-radius:24px;background:#F4F1EA;color:#141414}
+  .ch-in small{font:800 13px/1 'JetBrains Mono',monospace;opacity:.5}
+  .ch-in h3{margin:14px 0 10px;font:900 clamp(34px,10vw,46px)/1.12 'Noto Sans KR',sans-serif;letter-spacing:-.03em;word-break:keep-all}
+  .ch-in p{margin:0;font-size:16px;font-weight:600;line-height:1.5;opacity:.75;word-break:keep-all}
+  .ch-in .ch-n{margin-top:28px;font-size:13px;font-weight:800;opacity:.55}
+  .track.story>.ch-sum{display:block;box-sizing:border-box;padding:22px 18px;border-radius:24px;background:#1C1C1C;border:1.5px solid rgba(255,255,255,.1);color:#F4F1EA}
+  .ch-sum h3{margin:0 4px 14px;font:800 17px/1.3 'Noto Sans KR',sans-serif}
+  .ch-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ch-g button{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-height:92px;padding:12px 12px;border:0;border-radius:14px;background:color-mix(in srgb,var(--vz,#4A86FF) 16%,#232323);color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .ch-g small{font-size:12px;font-weight:700;opacity:.75;line-height:1.3;word-break:keep-all}
+  .ch-g b{font:900 20px/1.15 'Noto Sans KR',sans-serif;color:var(--vz,#F4F1EA);word-break:keep-all;overflow-wrap:anywhere}
+  .ch-g button:nth-child(3n+1):last-child{grid-column:1/-1}
+}
+/* PC: 밀도 차이. 두 칸짜리 주인공 카드, 숫자만 보이는 가벼운 카드 */
+@media (min-width:900px){
+  .track>.card.hero{grid-column:span 2}
+  /* 빈틈 채우려 늘린 카드: 내용은 위, 한 줄 평은 아래에 붙음 */
+  .track>.card.fill{display:flex;flex-direction:column}
+  .track>.card.fill .cf{flex:1;height:auto!important;display:flex;flex-direction:column}
+  .track>.card.fill .cf>.qp{margin-top:auto}
+  .track>.card.lite .cf>.vz,.track>.card.lite .cf>.op-chat,.track>.card.lite .cf>.rec,.track>.card.lite .cf>.est{display:none}
+  .track>.card.lite .cf .big{font-size:clamp(40px,4.2vw,60px)}
 }
 /* 쿠팡 파트너스 배너: 칸을 채우고, 표시 글자는 배너 밖 위쪽에(배너를 덮으면 쿠팡 정책 위반) */
 .room .cp-note{margin:8px 0 0;font-size:12px;line-height:1.5;color:#BDBDBD;word-break:keep-all}.room .cp-note[hidden]{display:none}
 .track>.ad.ad-cp:not([hidden]){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:140px}
-.track.hb>.ad.ad-cp:not([hidden]){min-height:0}
-.ad.ad-cp::before{display:none!important}
+@media (max-width:899px){.track.story>.ad.ad-cp:not([hidden]){align-self:flex-start;height:360px}}
 .cp-label{flex:none;height:20px;font-size:11px;line-height:16px;font-weight:700;color:#8A8A8A;text-align:left}
 .cp-frame{flex:1 1 120px;height:120px;display:block;width:100%;min-height:80px;border:0;background:#fff;border-radius:8px}

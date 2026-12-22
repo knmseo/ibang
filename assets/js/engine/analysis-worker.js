@@ -1,4 +1,4 @@
-self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=f1f7426c','../core/storage.js?v=616e46ec','data.js?v=0a2a6aa6','awards.js?v=49e69903','engine-sample.js?v=4c8a54de','engine-stats.js?v=c1ce993f','engine-battle.js?v=a9fd02b2','engine.js?v=4ae8f79d','../scenes/scene-seeds.js?v=3fdc7f65','../scenes/scene-selector.js?v=f81b1a5d','../scenes/scene-awards.js?v=8b34e987','../scenes/scene-bank.js?v=38148b93','../scenes/moment-rules.js?v=19b22368','../scenes/moment-model.js?v=5178497e','../scenes/trivia.js?v=1f599bdd','../scenes/one-liner.js?v=cf3c541f','../scenes/issue-report.js?v=5d2e5564','../scenes/gather-text.js?v=119f3e8d','../scenes/issue-text.js?v=2bbf36ad','../scenes/gather.js?v=ef4fb4c1','../scenes/moments.js?v=b33e510b','../stats/stat-quips.js?v=b3dffe85','../scenes/recap.js?v=87535099');
+self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=c255a936','../core/storage.js?v=616e46ec','data.js?v=0a2a6aa6','awards.js?v=49e69903','engine-sample.js?v=4c8a54de','engine-stats.js?v=ac66d5d6','engine-battle.js?v=2af5dca1','engine.js?v=4ae8f79d','../scenes/scene-seeds.js?v=3fdc7f65','../scenes/scene-selector.js?v=f81b1a5d','../scenes/scene-awards.js?v=8b34e987','../scenes/scene-bank.js?v=38148b93','../scenes/moment-rules.js?v=19b22368','../scenes/moment-model.js?v=5178497e','../scenes/trivia.js?v=1f599bdd','../scenes/one-liner.js?v=cf3c541f','../scenes/issue-report.js?v=5d2e5564','../scenes/gather-text.js?v=119f3e8d','../scenes/issue-text.js?v=2bbf36ad','../scenes/gather.js?v=ef4fb4c1','../scenes/moments.js?v=b33e510b','../stats/stat-quips.js?v=b3dffe85','../scenes/recap.js?v=87535099');
 
 self.onmessage=async({data})=>{
   try{
@@ -9,7 +9,7 @@ self.onmessage=async({data})=>{
       if(row.snapshot&&row.snapshot.version!==Engine.SNAPSHOT_VERSION)throw Error('발급 기준이 업데이트되었습니다. 대화 파일을 다시 올려 주세요.');
       if(row.snapshot){
         /* 기기 안에 남긴 첫 메시지를 첫 카드에 다시 붙임 */
-        const lq=row.local?.quips||{},cards=row.snapshot.cards.map((c,i)=>{c=i===0&&c.kind==='opening'&&row.local?.opening?{...c,messages:row.local.opening}:c;return lq[c.kind]?{...c,quip:lq[c.kind]}:c;}); /* 인용이 든 한 줄도 기기 안 기록에서 다시 붙임 */
+        const lq=row.local?.quips||{},cards=row.snapshot.cards.map((c,i)=>{c=i===0&&c.kind==='opening'&&row.local?.opening?{...c,messages:row.local.opening}:c;c=row.local?.text?.[c.kind]?{...c,...row.local.text[c.kind]}:c;return lq[c.kind]?{...c,quip:lq[c.kind]}:c;}); /* 인용이 든 한 줄도 기기 안 기록에서 다시 붙임 */
         self.postMessage({cards,version:Engine.SNAPSHOT_VERSION});self.postMessage({done:true,cached:true,version:Engine.SNAPSHOT_VERSION});return;}
       chat=row.raw;
     }else chat=Engine.gen(Engine.ROOMS[data.key]);
