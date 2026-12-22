@@ -20,9 +20,7 @@
 *{box-sizing:border-box}
 html{background:#070a14}
 body{margin:0;color:var(--ink);font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;min-height:100vh}
-body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:radial-gradient(60vmax 50vmax at 8% -10%,rgba(0,75,250,.55),transparent 60%),radial-gradient(50vmax 45vmax at 105% 20%,rgba(77,130,255,.30),transparent 60%),
- radial-gradient(55vmax 50vmax at 50% 115%,rgba(0,75,250,.28),transparent 60%),#070a14}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#0b1020,#070a14 60%)} /* 빛 번짐 없이 평평하게 (Hans 12-22) */
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;
  background:rgba(10,14,28,.55);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border-bottom:1px solid var(--edge)}
 .brand{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:900;font-size:17px;letter-spacing:-.01em}
@@ -32,10 +30,10 @@ h1{font-size:28px;font-weight:900;margin:0;letter-spacing:-.02em}
 h2{font-size:15px;font-weight:700;margin:0 0 4px}
 .sub{color:var(--ink2);font-size:13px;margin:2px 0 0}
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
-.card{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--shine),0 10px 30px rgba(0,0,0,.28);border-radius:22px;padding:18px;contain:layout paint}
+.card{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--shine);border-radius:22px;padding:18px;contain:layout paint}
 .seg{display:flex;gap:2px;background:rgba(255,255,255,.06);border:1px solid var(--edge);box-shadow:var(--shine);border-radius:999px;padding:3px}
 .seg button{all:unset;cursor:pointer;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:700;color:var(--ink2);transition:background .15s,color .15s}
-.seg button[aria-pressed=true]{background:linear-gradient(180deg,#2f6bff,var(--accent));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(0,75,250,.45)}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#2f6bff,var(--accent));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 .seg button:focus-visible,.btn:focus-visible,.ghost:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
 .kpi .l{font-size:12px;color:var(--ink2);font-weight:700}
@@ -64,9 +62,9 @@ details summary{cursor:pointer}
 .note{color:var(--ink2);font-size:12px;margin-top:16px;line-height:1.7}
 .login{max-width:380px;margin:14vh auto 0;padding:26px;background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
 .login input{width:100%;margin:18px 0 12px;padding:13px 16px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.25);color:var(--ink);font:inherit;outline:none}
-.login input:focus{border-color:var(--accent-hi);box-shadow:0 0 0 3px rgba(77,130,255,.3)}
+.login input:focus{border-color:var(--accent-hi)}
 .login input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #18223f inset;-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
-.btn{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:block;text-align:center;padding:13px 16px;border-radius:14px;background:linear-gradient(180deg,#2f6bff,var(--accent));color:#fff;font-weight:900;font-size:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(0,75,250,.45)}
+.btn{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:block;text-align:center;padding:13px 16px;border-radius:14px;background:linear-gradient(180deg,#2f6bff,var(--accent));color:#fff;font-weight:900;font-size:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 .btn:active{transform:translateY(1px)}
 .err{color:#ff8a8a;font-size:13px;min-height:20px;margin:10px 0 0}
 .ghost{all:unset;cursor:pointer;color:var(--ink2);font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--edge);background:rgba(255,255,255,.05)}
