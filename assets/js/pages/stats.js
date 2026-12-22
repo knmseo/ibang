@@ -266,7 +266,7 @@
   var pcEvery = slots <= AD_MIN ? 1 : Math.max(1, Math.min(6, Math.floor(slots / AD_MIN)));
   track.innerHTML = cards.map(function (h, i) { var m = mob[i], pc = !((i + 1) % pcEvery); return i < n - 1 && (m || pc) ? h + '<aside class="ad' + (m ? ' ad-m' : '') + (pc ? ' ad-pc' : '') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
   /* 조적식 배치(PC): 카드 · 광고의 실제 높이 + 세로 간격(34px)을 4px 줄로 나눠 그만큼 차지.
-     빈틈 없애기 (Hans 12-22): 광고 띠 위 · 맨 아래에서 칸마다 높이가 달라 생기는 빈 곳은, 그 칸의 마지막 카드를 늘려 채움(.fill: 카드 안에서 한 줄 평이 아래로 붙음).
+     빈틈 없애기 (Hans 12-22/23): 광고도 카드 한 칸이라 칸이 고르게 쌓이고, 카드 아래 남은 틈은 그 카드를 30%까지 늘려 메움(.fill: 한 줄 평이 아래로 붙음).
      글꼴 · 화면 폭 · 애니메이션으로 내용 높이가 바뀌면 처음부터 다시 */
   (function () {
     var ROW = 4, GAP = 34, mq = window.matchMedia ? matchMedia('(min-width:900px)') : { matches: false }, busy = false, raf = 0;
@@ -298,23 +298,17 @@
         var k = ks[ks.length - 1], el = its[k]; el.style.gridColumn = 'span ' + Math.min(cols.length, colsOf(R[k]).length + empty); el.classList.add('widen'); widened = true;
       });
       if (widened) its.forEach(function (el, k) { nat[k] = natural(el); if (nat[k]) el.style.gridRowEnd = 'span ' + rows(nat[k]); });
-      /* 2) 칸마다 마지막 카드를 구역 맨 아래까지 늘림 */
-      regions(function () {}); /* 넓힌 뒤 위치 · 광고 띠 다시 읽기 */
-      var from = -Infinity;
-      bands.forEach(function (stop) {
-        var last = cols.map(function () { return null; }), bottom = cols.map(function () { return -Infinity; });
-        its.forEach(function (el, k) {
-          if (el.matches('.ad')) return; var r = R[k]; if (r.top < from - 1 || r.top >= stop - 1) return;
-          colsOf(r).forEach(function (c) { if (r.bottom > bottom[c]) { bottom[c] = r.bottom; last[c] = k; } });
-        });
-        var target = Math.max.apply(null, bottom); if (!isFinite(target)) { from = stop; return; }
-        var done = {};
-        last.forEach(function (k, c) {
-          if (k == null || done[k]) return; done[k] = 1;
-          var el = its[k], extra = target - R[k].bottom; if (extra < 6) return;
-          var h = nat[k] + extra; el.style.minHeight = h + 'px'; el.style.gridRowEnd = 'span ' + rows(h); el.classList.add('fill');
-        });
-        from = stop;
+      /* 2) 카드 바로 아래 빈틈(같은 칸의 다음 카드 · 맨 아래 선까지)을 그 카드를 늘려 메움 (Hans 12-23).
+         한 장이 원래 높이의 30% 넘게 늘어나 속이 텅 비면 안 되므로 30%까지만. 광고 칸은 늘리지 않음 */
+      regions(function () {});
+      var bottomAll = Math.max.apply(null, R.map(function (r) { return r.bottom; })), CC = its.map(function (el, k) { return colsOf(R[k]); });
+      its.forEach(function (el, k) {
+        if (el.matches('.ad')) return; var r = R[k], below = Infinity;
+        its.forEach(function (o, m) { if (m === k || R[m].top < r.bottom - 2) return; if (CC[m].some(function (c) { return CC[k].indexOf(c) >= 0; })) below = Math.min(below, R[m].top - GAP); });
+        if (below === Infinity) below = bottomAll;
+        /* 여러 칸 카드는 그 칸들 중 가장 가까운 아래까지만 */
+        var gap = below - r.bottom; if (gap < 6) return;
+        var h = nat[k] + Math.min(gap, nat[k] * .3); el.style.minHeight = h + 'px'; el.style.gridRowEnd = 'span ' + rows(h); el.classList.add('fill');
       });
       requestAnimationFrame(function () { requestAnimationFrame(function () { busy = false; }); });
     };
