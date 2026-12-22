@@ -338,7 +338,7 @@
       var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')).filter(function (c) { return chapterOf(c.dataset.kind) === ci; });
       if (!cs.length) return;
       var intro = document.createElement('section'); intro.className = 'ch-in'; intro.dataset.ch = ci;
-      intro.innerHTML = '<small>' + (ci + 1) + ' / ' + CH.length + '</small><h3>' + e(ch.t) + '</h3><p>' + e(ch.d) + '</p><span class="ch-n">' + cs.length + '장 · 옆으로 넘겨 보세요 →</span>';
+      intro.innerHTML = '<small>' + (ci + 1) + ' / ' + CH.length + '</small><h3>' + e(ch.t) + '</h3><p>' + e(ch.d) + '</p><span class="ch-n">' + cs.length + '장<b aria-hidden="true">→</b></span>';
       track.insertBefore(intro, cs[0]);
       var sum = document.createElement('section'); sum.className = 'ch-sum'; sum.dataset.ch = ci;
       sum.innerHTML = '<h3>' + e(ch.t) + ' 한눈에</h3><div class="ch-g">' + cs.map(function (c) {
