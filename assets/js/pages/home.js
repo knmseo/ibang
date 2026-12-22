@@ -1,24 +1,28 @@
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
-const F = (n) => { const f = (TD.finishes.find((x) => x[0] === n) || TD.finishes[0]); return { finish: f[0], bg: f[1], holo: f[2], ink: f[3] }; };
-const T = [
-  { x: 0, y: 40, r: -7, z: 3, o: { issuer: '디지털기록관리청', type: '인증서', title: '증거자료 과다제출상', name: '지우', rid: 'C03', stats: [['확인된 사진', '124장']], look: Object.assign(F('스모크'), { noise: 23, edge: 3, serial: 38612 }) } },
-  { x: 20, y: 110, r: 5, z: 1, o: { issuer: '단톡방 인사처', type: '인증서', title: '잠깐 들렀습니다상', name: '서연', rid: 'C06', stats: [['기록상 체류', '85초']], look: Object.assign(F('라일락'), { noise: 47, edge: 6, serial: 38405 }) } },
-  { x: 40, y: 0, r: -3, z: 4, badge: 1, o: { issuer: 'ㅋㅋ학회', type: '인증서', title: '올해의 밈', name: '민준', rid: 'C02', stats: [['같은 표현이 나온 횟수', '31회'], ['사용한 사람', '3명']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 39097, article: '제12조 제3항' }) } },
-  { x: 60, y: 90, r: 6, z: 2, o: { issuer: '단톡방 인사처', type: '인증서', title: '순간이동 출석상', name: '지우', rid: 'C11', stats: [['장면 경과', '29초']], look: Object.assign(F('크라프트'), { noise: 61, edge: 1, serial: 38431 }) } },
-  { x: 80, y: 30, r: -5, z: 5, o: { issuer: '국립채팅언어원', type: '인증서', title: '두 글자 속기사상', name: '도윤', rid: 'C01', stats: [['초성 단독 응답', '304개'], ['사용일', '88일']], look: Object.assign(F('진료 기록지'), { noise: 89, edge: 10, serial: 38408, paper: true }) } }
-];
-const fan = document.getElementById('fan');
-fan.innerHTML = T.map((t) => '<div class="tk">' + IB.ticket(Object.assign({ room: '야식 원정대', compact: true }, t.o)) + (t.badge ? '<div class="badge">NEW 2026</div>' : '') + '</div>').join('');
-/* 히어로 카드: 첫 화면에는 위쪽만 보이고, 내리면 카드 전체가 보이면서 부채가 조금 더 펼쳐짐 (디자인 담당) */
+/* 히어로: 샘플 단톡방(야식 원정대)의 실제 통계 카드 (Hans 12-22, 예전엔 인증서 카드 부채).
+   카드는 통계 페이지와 같은 그리기(IB.statCards) · 같은 스타일을 그림자 DOM 안에서 써서 이 페이지 스타일과 섞이지 않음 */
+const fan = document.getElementById('fan'), S = window.HOME_STATS;
+const CSS = ['assets/css/pages/stats.css?v=0944c58c', 'assets/css/statviz.css?v=a53c66f2', 'assets/css/pages/stats-feed.css?v=96cbc403'];
+fan.innerHTML = S.cards.map(() => '<div class="tk sc"></div>').join('');
+[...fan.children].forEach((host, i) => {
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = CSS.map((h) => '<link rel="stylesheet" href="' + h + '">').join('') +
+    '<style>:host{display:block;width:340px;height:540px;contain:layout}.card{width:340px!important;margin:0;box-shadow:0 30px 60px rgba(0,14,70,.45)}.save,.flip-btn{display:none!important}</style>' +
+    IB.statCards.html(S.cards[i], i, S.people);
+  if (IB.translate) IB.translate(root);
+  const card = root.querySelector('.card');
+  /* 통계 페이지처럼 카드가 들어오면 그래프 · 숫자가 움직임 */
+  setTimeout(() => { card.classList.add('in'); if (IB.viz && IB.viz.mount) IB.viz.mount(root); }, 350 + i * 140);
+});
 let fanBase = null;
 function layFan() {
   const cards = [...fan.children], W = fan.clientWidth; if (!W) return;
   const narrow = W < 700, use = narrow ? [1, 2, 3] : [0, 1, 2, 3, 4];
-  const H = cards[2].offsetHeight || 660;
+  const H = cards[2].offsetHeight || 540;
   const free = innerHeight - (fan.getBoundingClientRect().top + scrollY);
   const sW = W < 420 ? .42 : W < 520 ? .46 : W < 900 ? .56 : W < 1280 ? .64 : W < 1800 ? .72 : .8;
   const s = Math.max(narrow ? .38 : .44, Math.min(sW, free / (H * .45)));
-  const cw = 360 * s, span = Math.min(W, 1400) - cw - 24, step = Math.min(cw * .78, span / (use.length - 1));
+  const cw = 340 * s, span = Math.min(W, 1400) - cw - 24, step = Math.min(cw * .78, span / (use.length - 1));
   fanBase = { cards, use, s, H, step, narrow, span };
   /* 상자 높이 = 카드 전체 + 가장자리 카드가 내려간 만큼 → 페이지가 내려가고 카드가 잘리지 않음 */
   const edge = Math.pow((use.length - 1) / 2, 1.5) * 18 * s;

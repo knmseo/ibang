@@ -34,15 +34,10 @@ html[lang="ja"] h1 span{margin-left:.8em}
 .cta:focus-visible{outline:3px solid #FFE45C;outline-offset:4px}
 .cta:active{transform:translate(4px,4px);box-shadow:4px 4px 0 #272727}
 .fan{position:relative;flex:none;height:var(--fan-h,520px);margin-top:28px;margin-bottom:56px}
-.fan .tk{position:absolute;left:50%;bottom:0;width:360px;transform-origin:50% 100%;transform:translateX(-50%)}
+.fan .tk{position:absolute;left:50%;bottom:0;width:340px;transform-origin:50% 100%;transform:translateX(-50%)}
 .fan .tk[hidden]{display:none}
-/* 히어로 카드는 무광: 반짝이는 빛 반사 층을 끔 */
-.fan .tk-glare,.fan .tk-sheen{display:none}
-/* 히어로: 파란 바탕에 어울리는 부드러운 남색 그림자 (딱딱한 판은 기울일 때 따로 놀아서 뺌) */
-.fan .tk-sh{left:3%;right:3%;top:5%;bottom:-3%}
-.fan .tk-sh::before{border-radius:24px;background:rgba(0,14,70,.55);filter:blur(22px);transform:translateY(22px)}
-.fan .badge{z-index:2}
-.badge{position:absolute;right:-26px;top:-18px;padding:8px 12px;background:#FF5CA8;color:#272727;border:2px solid #272727;font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px;transform:rotate(-14deg)}
+/* 히어로 통계 카드(그림자 DOM 안 · 스타일은 통계 페이지와 같음) */
+.fan .sc{height:540px}
 @media(max-width:700px){.cta{font-size:22px;min-height:72px;padding:0 26px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.cta-g{width:100%}.fan{margin-top:22px}}
 /* 버전 칩 (디자인 담당) */
 .hero-legal{position:absolute;right:clamp(10px,2vw,24px);bottom:clamp(10px,2vw,20px);z-index:20;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:4px;border-radius:999px;background:rgba(10,12,40,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
