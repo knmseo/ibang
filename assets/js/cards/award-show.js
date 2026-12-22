@@ -48,13 +48,16 @@
     '.aw-skip{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;z-index:4;background:none;border:0;color:rgba(255,255,255,.55);font-size:13px;min-height:36px;padding:0 6px}',
     /* 듀오: 숨은 1:1 지도 + 읽씹 확률 곡선 */
     '.aw-duo{--bg:#070B18;--ac:#5B8CFF}',
-    '.net-e{fill:none;stroke:rgba(255,255,255,.14)}.net-e.duo{stroke:var(--ac)}',
-    '.on .net-e.duo{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:aw-draw 1.4s cubic-bezier(.5,0,.2,1) .5s forwards}',
+    '.net-e{fill:none;stroke-linecap:round}',
+    '.on .net-e[style]{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:aw-draw 1.2s cubic-bezier(.5,0,.2,1) forwards}',
+    '.on .net-e.duo{animation-duration:1.6s}',
+    '.net-r{list-style:none;margin:6px 0 0;padding:0;counter-reset:r;font-size:13px}',
+    '.net-r li{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);counter-increment:r;color:rgba(255,255,255,.75)}',
+    '.net-r li::before{content:"0" counter(r);font-size:11px;color:var(--ac);letter-spacing:.1em}',
+    '.net-r span{flex:1}.net-r b{font-weight:600;color:#fff;font-variant-numeric:tabular-nums}.net-r small{color:rgba(255,255,255,.4);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}',
     '@keyframes aw-draw{to{stroke-dashoffset:0}}',
-    '.net-n{fill:#0B1022;stroke:rgba(255,255,255,.35);stroke-width:1}.net-n.duo{fill:var(--ac);stroke:none}',
+    '.net-n{fill:#0B1022;stroke:rgba(255,255,255,.45);stroke-width:1}.net-n.duo{fill:var(--ac);stroke:#fff;stroke-width:1.5}',
     '.aw-fig text.net-l{fill:rgba(255,255,255,.7);font-size:11px}.aw-fig text.net-l.duo{fill:#fff;font-weight:600}',
-    '.cv-l{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}',
-    '.on .cv-l{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:aw-draw 1.6s cubic-bezier(.5,0,.2,1) .9s forwards}',
     /* 방장: 가는 선 왕관 */
     '.aw-host{--bg:#0B0A08;--ac:#D8B46A}',
     '.host-ring{position:absolute;left:50%;top:50%;border:1px solid rgba(216,180,106,.18);border-radius:50%;transform:translate(-50%,-50%)}',
@@ -78,7 +81,7 @@
     '.son-miss{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:1px dashed rgba(255,255,255,.55)}',
     '.son-tag{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:12px;letter-spacing:.12em;color:var(--ac);white-space:nowrap}',
     '@media(max-height:680px){.aw-g{height:150px}.aw-t{font-size:clamp(32px,9vw,64px)}.aw-p{padding-top:52px}}',
-    '@media(prefers-reduced-motion:reduce){.aw-ov *{animation:none!important;transition:none!important}.aw-in>*,.host-op p{opacity:1!important;transform:none!important}.net-e.duo,.cv-l,.host-crown path{stroke-dashoffset:0!important}}',
+    '@media(prefers-reduced-motion:reduce){.aw-ov *{animation:none!important;transition:none!important}.aw-in>*,.host-op p{opacity:1!important;transform:none!important}.net-e.duo,.host-crown path{stroke-dashoffset:0!important}}',
     /* 페이지 안: 다시 보기 */
     '.aw-replay{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}',
     '.aw-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:40px}',
@@ -87,41 +90,44 @@
 
   var short = function (s) { s = Array.from(String(s || '').replace(/\s*[(\[].*$/, '')); return s.length > 5 ? s.slice(0, 4).join('') + '…' : s.join(''); };
 
-  /* 숨은 1:1 지도: 사람을 원 위에, 선 굵기 = 주고받은 답장, 듀오 선만 색 */
+  /* 숨은 1:1 지도: 원 위 최대 12명. 점 크기 = 메시지 수, 두 사람 사이 굽은 선 두 개 = 방향별 답장(굵기),
+     색 = 예상 대비 배수(1.3배 이상 파랑, 듀오는 가장 밝게, 0.8배 미만 점선). 아래 순위 = 듀오 말고 숨은 1:1 */
   function network(d, P) {
     var net = d.net; if (!net || !net.nodes || net.nodes.length < 3) return '';
-    var W = 320, H = 210, cx = W / 2, cy = H / 2 - 4, r = 78, n = net.nodes.length, pos = {}, maxN = 1;
-    net.nodes.forEach(function (i, k) { var a = -Math.PI / 2 + k * 2 * Math.PI / n; pos[i] = [cx + r * 1.35 * Math.cos(a), cy + r * Math.sin(a)]; });
-    net.edges.forEach(function (e) { if (e[2] > maxN) maxN = e[2]; });
-    var isDuo = function (e) { return (e[0] === d.a && e[1] === d.b) || (e[0] === d.b && e[1] === d.a); };
-    var lines = net.edges.slice().sort(function (x, y) { return isDuo(x) - isDuo(y); }).map(function (e) {
-      var p = pos[e[0]], q = pos[e[1]]; if (!p || !q) return '';
-      var len = Math.hypot(q[0] - p[0], q[1] - p[1]).toFixed(0), w = (0.6 + 4.4 * e[2] / maxN).toFixed(2);
-      return '<line class="net-e' + (isDuo(e) ? ' duo' : '') + '" style="--len:' + len + '" stroke-width="' + w + '" x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '"/>';
+    var nodes = net.nodes.map(function (x) { return Array.isArray(x) ? x : [x, 1]; });
+    var W = 340, H = 300, cx = W / 2, cy = H / 2, R = 118, n = nodes.length, pos = {}, maxE = 1, maxM = 1;
+    nodes.forEach(function (x, k) { var a = -Math.PI / 2 + k * 2 * Math.PI / n; pos[x[0]] = [cx + R * Math.cos(a), cy + R * .92 * Math.sin(a)]; if (x[1] > maxM) maxM = x[1]; });
+    var rad = {}; nodes.forEach(function (x) { rad[x[0]] = 3 + 7 * Math.sqrt(x[1] / maxM); });
+    var E = net.edges.map(function (e) { return e.length >= 5 ? e : [e[0], e[1], Math.ceil(e[2] / 2), Math.floor(e[2] / 2), e[3]]; });
+    E.forEach(function (e) { maxE = Math.max(maxE, e[2], e[3]); });
+    var duoE = function (e) { return (e[0] === d.a && e[1] === d.b) || (e[0] === d.b && e[1] === d.a); };
+    var arc = function (p, q, bend) { var mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, k = bend * Math.min(28, L * .12);
+      return 'M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ' Q' + (mx - dy / L * k).toFixed(1) + ' ' + (my + dx / L * k).toFixed(1) + ' ' + q[0].toFixed(1) + ' ' + q[1].toFixed(1); };
+    var order = E.slice().sort(function (x, y) { return (duoE(x) - duoE(y)) || (x[4] - y[4]); }), body = '';
+    order.forEach(function (e, j) {
+      var p = pos[e[0]], q = pos[e[1]]; if (!p || !q) return;
+      var duo = duoE(e), hot = e[4] >= 1.3, cold = e[4] < .8;
+      var col = duo ? 'var(--ac)' : hot ? 'rgba(91,140,255,' + Math.min(.85, .3 + (e[4] - 1.3) * .35).toFixed(2) + ')' : 'rgba(255,255,255,' + (cold ? .1 : .18) + ')';
+      [[p, q, e[2], e[1]], [q, p, e[3], e[0]]].forEach(function (z) {
+        if (!z[2]) return;
+        /* 화살촉이 점에 가리지 않게 끝을 받는 사람 점 바깥까지만 */
+        var to = z[1], dx0 = to[0] - z[0][0], dy0 = to[1] - z[0][1], L0 = Math.hypot(dx0, dy0) || 1, cut = (rad[z[3]] || 4) + 3;
+        z = [z[0], [to[0] - dx0 / L0 * cut, to[1] - dy0 / L0 * cut], z[2]];
+        var w = (.4 + 3.6 * Math.sqrt(z[2] / maxE)).toFixed(2), len = (Math.hypot(z[1][0] - z[0][0], z[1][1] - z[0][1]) * 1.06).toFixed(0);
+        body += '<path class="net-e' + (duo ? ' duo' : '') + '" d="' + arc(z[0], z[1], 1) + '" stroke="' + col + '" stroke-width="' + w + '"' + (cold ? ' stroke-dasharray="2 3"' : ' style="--len:' + len + ';animation-delay:' + (.3 + j * .04).toFixed(2) + 's"') + ' marker-end="url(#aw-ar' + (duo ? 'd' : hot ? 'h' : 'n') + ')"/>';
+      });
+    });
+    var dots = nodes.map(function (x) {
+      var i = x[0], p = pos[i], duo = i === d.a || i === d.b, rr = rad[i].toFixed(1), dy = p[1] - cy, dx = p[0] - cx;
+      var tx = p[0] + (dx / R) * 16, ty = p[1] + (dy / R) * 18 + 4, anchor = Math.abs(dx) < 20 ? 'middle' : dx > 0 ? 'start' : 'end';
+      return '<circle class="net-n' + (duo ? ' duo' : '') + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + rr + '"/>' +
+        '<text class="net-l' + (duo ? ' duo' : '') + '" x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '">' + esc(short(P[i])) + '</text>';
     }).join('');
-    var dots = net.nodes.map(function (i) {
-      var p = pos[i], duo = i === d.a || i === d.b, below = p[1] >= cy;
-      return '<circle class="net-n' + (duo ? ' duo' : '') + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (duo ? 6 : 4) + '"/>' +
-        '<text class="net-l' + (duo ? ' duo' : '') + '" x="' + p[0].toFixed(1) + '" y="' + (p[1] + (below ? 20 : -12)).toFixed(1) + '" text-anchor="middle">' + esc(short(P[i])) + '</text>';
-    }).join('');
-    return '<div class="aw-fig"><h3>숨은 1:1</h3><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="누가 누구와 답장을 주고받는지">' + lines + dots + '</svg></div>';
-  }
-
-  /* 읽씹 확률 곡선: x = 1분…하루(같은 간격), y = 아직 답이 없을 확률 */
-  function curve(d, P) {
-    var w = d.wait; if (!w) return '';
-    var L = ['1분', '5분', '10분', '30분', '1시간', '3시간', '12시간', '하루'], W = 320, H = 150, l = 28, rr = 6, t = 8, b = 22;
-    var x = function (k) { return l + (W - l - rr) * k / (L.length - 1); }, y = function (v) { return t + (H - t - b) * (1 - v); };
-    var path = function (s) { return s.map(function (v, k) { return (k ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' '); };
-    var len = function (s) { var z = 0; for (var k = 1; k < s.length; k++) z += Math.hypot(x(k) - x(k - 1), y(s[k]) - y(s[k - 1])); return z.toFixed(0); };
-    var grid = [0, .5, 1].map(function (v) { return '<line x1="' + l + '" x2="' + (W - rr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="rgba(255,255,255,' + (v ? .08 : .2) + ')"/><text x="' + (l - 6) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + v * 100 + '%</text>'; }).join('');
-    var xl = [0, 3, 5, 7].map(function (k) { return '<text x="' + x(k) + '" y="' + (H - 4) + '" text-anchor="' + (k ? (k === 7 ? 'end' : 'middle') : 'start') + '">' + L[k] + '</text>'; }).join('');
-    var i30 = 3, A = P[d.a], B = P[d.b];
-    return '<div class="aw-fig"><h3>읽씹 확률 곡선</h3><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="시간이 지나도 답이 없을 확률">' + grid + xl +
-      '<path class="cv-l" style="--len:' + len(w.ab.s) + '" stroke="var(--ac)" d="' + path(w.ab.s) + '"/>' +
-      '<path class="cv-l" style="--len:' + len(w.ba.s) + '" stroke="rgba(255,255,255,.7)" d="' + path(w.ba.s) + '"/></svg>' +
-      '<div class="aw-lg"><span><i style="background:var(--ac)"></i>' + esc(A) + ' → ' + esc(B) + '<b>' + Math.round(w.ab.s[i30] * 100) + '%</b></span>' +
-      '<span><i style="background:rgba(255,255,255,.7)"></i>' + esc(B) + ' → ' + esc(A) + '<b>' + Math.round(w.ba.s[i30] * 100) + '%</b></span></div></div>';
+    var mk = function (id, c) { return '<marker id="aw-ar' + id + '" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" fill="' + c + '"/></marker>'; };
+    var rank = E.filter(function (e) { return !duoE(e) && e[4] >= 1.3 && e[2] + e[3] >= 6; }).sort(function (x, y) { return y[4] - x[4]; }).slice(0, 3);
+    var list = rank.length ? '<ol class="net-r">' + rank.map(function (e) { var one = e[2] >= e[3] ? [e[0], e[1], e[2], e[3]] : [e[1], e[0], e[3], e[2]];
+      return '<li><span>' + esc(short(P[one[0]])) + ' ⇄ ' + esc(short(P[one[1]])) + '</span><b>' + e[4] + '배</b><small>' + one[2] + ' : ' + one[3] + '</small></li>'; }).join('') + '</ol>' : '';
+    return '<div class="aw-fig"><h3>숨은 1:1</h3><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="누가 누구에게 답하는지"><defs>' + mk('d', '#5B8CFF') + mk('h', 'rgba(91,140,255,.7)') + mk('n', 'rgba(255,255,255,.3)') + '</defs>' + body + dots + '</svg>' + list + '</div>';
   }
 
   function panels(A, T, P) {
@@ -133,7 +139,7 @@
       out.push({ k: 'duo', title: '올해의 듀오', who: a + ' × ' + b, html: head('올해의 듀오') +
         '<p class="aw-n">' + esc(a) + '<em>×</em>' + esc(b) + '</p>' +
         '<p class="aw-s">서로 주고받은 답장 ' + cnt(d.n) + '번' + (d.lift >= 1.5 ? ' · 다른 사람과보다 ' + d.lift + '배 잘 이어짐' : '') + '</p>' +
-        network(d, P) + curve(d, P) +
+        network(d, P) +
         st([d.days ? ['둘만 떠든 날', d.days + '일'] : null, T.duo && T.duo.rally ? ['최장 핑퐁', T.duo.rally + '번'] : null]) });
     }
     if (A.host) {
