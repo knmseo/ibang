@@ -65,7 +65,7 @@
       case 'meetups':{const mx=Math.max(1,...c.byMonth);return title('우리 방의 만남')+big('약 '+fmt(c.count)+'번')+V.cols(c.byMonth.map((v,i)=>({label:i+1,v,title:(i+1)+'월 '+v+'번'})),{units:true,h:Math.max(30,mx*15),label:'달마다 만난 횟수'})+(c.longestGap?p('가장 오래 못 만난 기간 '+fmt(c.longestGap)+'일'):'')+'<p class="est">평소보다 아주 긴 낮 공백으로 추정</p>';}
       case 'shortLong':return title('우리 방의 단답과 장문')+big(pct(c.short)+' / '+pct(c.long));
       case 'longest':return title('우리 방의 가장 긴 말풍선')+big(fmt(c.v)+'자')+p(c.name+' · '+c.label);
-      case 'echo':return title('우리 방의 메아리')+big(c.count+'연속')+p(c.members+'명이 같은 말을 보냈어요 · '+c.label);
+      case 'echo':return title('우리 방의 메아리')+big(c.count+'연속')+p(c.members+'명이 같은 말을 보냈어요 · '+c.label)+(c.messages&&c.messages.length&&IB.chat?'<div class="op-chat dr-chat">'+IB.chat(c.messages,{compact:true,noDays:true})+'</div>':'');
       /* 맨 위는 '어벤져스: 엔드게임 몇 편', 정확한 시간은 작게 (Hans 12-22) */
       case 'silence':{const mv=Math.round((c.minutes||0)/181*10)/10;return title('우리 방의 가장 길었던 침묵')+'<div class="big"><span class="big-label">어벤져스: 엔드게임</span>약 '+mv.toLocaleString('ko-KR')+'편</div>'+'<p class="est">'+esc(dur(c.minutes))+' · '+esc((c.startLabel||'')+' ~ '+(c.endLabel||c.label))+'</p>';}
       case 'settlement':return title('우리 방의 정산')+'<div class="big"><span class="big-label">뿌링클 순살</span>'+esc(fmt(c.units)+'개')+'</div>'+p('정산 추정액 '+fmt(c.amount)+'원');
