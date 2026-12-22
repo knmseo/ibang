@@ -130,9 +130,12 @@
   var b64Bytes = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
   var pipe = function (u8, Stream, mode) { return new Response(new Blob([u8]).stream().pipeThrough(new Stream(mode))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); };
   /* personal: 사람마다 개인 인증서. 받는 사람이 '나는 누구?'에서 자기 이름을 골라야 보임 */
-  IB.packLink = function (cards, title, personal) {
+  IB.packArray = function (cards, title, personal) {
     var p3 = [3, title || '', cards.map(IB.certPayload)]; if (personal && personal.length) p3.push(personal.map(IB.certPayload));
-    var json = JSON.stringify(p3);
+    return p3;
+  };
+  IB.packLink = function (cards, title, personal) {
+    var json = JSON.stringify(IB.packArray(cards, title, personal));
     if (typeof CompressionStream !== 'function') return Promise.resolve(certBase() + 'y' + b64(json));
     return pipe(new TextEncoder().encode(json), CompressionStream, 'deflate-raw').then(function (u8) { return certBase() + 'z' + bytesB64(u8); });
   };
@@ -148,6 +151,32 @@
       var ok = function (x) { return Array.isArray(x) && x[0] === 2; }, id = 0;
       for (var k = 0; k < h.length; k++) id = (id * 31 + h.charCodeAt(k)) >>> 0;
       return { title: p[1] || '', cards: p[2].filter(ok).map(fromV2), personal: Array.isArray(p[3]) ? p[3].filter(ok).map(fromV2) : [], id: id.toString(36) };
+    }).catch(function () { return null; });
+  };
+  /* ---------- 통계 공유 링크 (Hans 12-22: 공유 링크는 통계 페이지로)
+     stats.html#s + deflate-raw로 줄인 [4, 방 이름, 통계 카드(스냅숏과 같은 공개용: 대화 원문 없음), 팩 [3,…] 또는 0].
+     받은 사람: 통계 → '다음'으로 팩(시상식 · 칭호) 화면 */
+  var pageBase = function () { return location.href.replace(/[^/]*([?#].*)?$/, ''); };
+  IB.shareCards = function (cards) { /* Engine.snapshot과 같은 기준으로 원문이 든 칸을 뺌 */
+    return (cards || []).filter(function (c) { return c && c.kind !== 'memes' && c.kind !== 'word'; }) /* 단골 단어는 단어(원문)를 빼면 숫자만 남아 뺌 */.map(function (c) {
+      var o = {}; for (var k in c) if (['excerpt', 'word', 'words', 'lines', 'messages'].indexOf(k) < 0) o[k] = c[k]; return o;
+    });
+  };
+  IB.statsLink = function (cards, title, p3) {
+    if (typeof CompressionStream !== 'function') return Promise.reject(new Error('no deflate'));
+    var json = JSON.stringify([4, title || '', IB.shareCards(cards), p3 || 0]);
+    return pipe(new TextEncoder().encode(json), CompressionStream, 'deflate-raw').then(function (u8) { return pageBase() + 'stats.html#s' + bytesB64(u8); });
+  };
+  /* 짧은 주소(18자)와 헷갈리지 않게 길이도 봄 */
+  IB.isStatsHash = function (hash) { return /^#?s[A-Za-z0-9_-]{40,}$/.test(hash || ''); };
+  IB.readStatsLink = function (hash) {
+    var h = (hash === undefined ? location.hash : hash).replace(/^#/, '');
+    if (!IB.isStatsHash(h) || typeof DecompressionStream !== 'function') return Promise.resolve(null);
+    return pipe(b64Bytes(h.slice(1)), DecompressionStream, 'deflate-raw').then(function (u8) {
+      var p = JSON.parse(new TextDecoder().decode(u8)); if (!Array.isArray(p) || p[0] !== 4 || !Array.isArray(p[2])) return null;
+      var pk = Array.isArray(p[3]) && p[3][0] === 3 ? p[3] : null, ok = function (x) { return Array.isArray(x) && x[0] === 2; };
+      var packHash = pk && typeof CompressionStream === 'function' ? pipe(new TextEncoder().encode(JSON.stringify(pk)), CompressionStream, 'deflate-raw').then(function (z) { return 'z' + bytesB64(z); }) : Promise.resolve(pk ? 'y' + b64(JSON.stringify(pk)) : '');
+      return { title: p[1] || '', cards: p[2], moments: pk && Array.isArray(pk[2]) ? pk[2].filter(ok).map(fromV2) : [], packHash: packHash };
     }).catch(function () { return null; });
   };
   /* 팩 공유: 짧은 주소(1.5초 안에 되면) → 아니면 긴 주소 */

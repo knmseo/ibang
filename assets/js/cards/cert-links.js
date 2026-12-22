@@ -34,7 +34,13 @@ async function shortenLink(longUrl,request=fetch){
  const url=new URL(longUrl),payload=url.hash.slice(1);
  if(!longPattern.test(payload)||payload.length>MAX_FRAGMENT)throw Error('Invalid certificate fragment');
  let clear=new TextEncoder().encode(payload),zipped=0;
- if(canZip){const z=await pipe(clear,new CompressionStream('deflate-raw'));if(z.length<clear.length){clear=z;zipped=1;}}
+ /* 이미 압축된 팩(z) · 통계(s) 주소는 base64를 다시 압축하면 거의 안 줄어듦: 풀어서 원래 JSON을 한 번만 압축.
+    안쪽 첫 바이트 0 = 이 방식(다음 바이트가 머리 글자). 여는 쪽에서 다시 압축해 같은 주소 모양으로 돌려줌 */
+ if(canZip&&/^[sz][A-Za-z0-9_-]{40,}$/.test(payload)){
+  try{const raw=await pipe(decode(payload.slice(1)),new DecompressionStream('deflate-raw'));const inner=new Uint8Array(raw.length+2);inner[0]=0;inner[1]=payload.charCodeAt(0);inner.set(raw,2);
+   clear=await pipe(inner,new CompressionStream('deflate-raw'));zipped=1;}catch(e){clear=new TextEncoder().encode(payload);}
+ }
+ if(!zipped&&canZip){const z=await pipe(clear,new CompressionStream('deflate-raw'));if(z.length<clear.length){clear=z;zipped=1;}}
  const secret=randomB62(12),iv=crypto.getRandomValues(new Uint8Array(12));
  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:adV2},await v2Key(secret,'encrypt'),clear);
  const sealed='2.'+zipped+'.'+encode(iv)+'.'+encode(new Uint8Array(cipher));
@@ -55,7 +61,8 @@ async function resolveShortLink(hash,request=fetch){
   const s=v2Sealed.exec(payload);if(!s)throw Error('Invalid encrypted certificate');
   let bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(s[2]),additionalData:adV2},await v2Key(m2[2],'decrypt'),decode(s[3])));
   if(s[1]==='1')bytes=await pipe(bytes,new DecompressionStream('deflate-raw'));
-  fragment=new TextDecoder().decode(bytes);
+  if(s[1]==='1'&&bytes[0]===0&&bytes.length>2)fragment=String.fromCharCode(bytes[1])+encode(await pipe(bytes.subarray(2),new CompressionStream('deflate-raw')));
+  else fragment=new TextDecoder().decode(bytes);
  }else{
   if(!v1Sealed.test(payload))throw Error('Invalid encrypted certificate');
   const [iv,cipher]=payload.split('.');

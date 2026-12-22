@@ -246,13 +246,21 @@ async function verify(browser,base,width,archive){
   await page.waitForFunction(()=>window.lastShared);
   assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),true); // 짧은 주소를 시도하고, 실패하면 긴 주소
   const packShared=await page.evaluate(()=>window.lastShared);
-  assert.match(new URL(packShared).hash,/^#[zy][\w-]+$/);
+  /* 공유 링크는 통계 페이지로 (12-22): stats.html#s… → 통계 카드, '다음'은 팩 화면 */
+  assert.match(new URL(packShared).pathname,/\/stats\.html$/);
+  assert.match(new URL(packShared).hash,/^#s[\w-]+$/);
   await page.evaluate(()=>{window.lastShared=null;});
   if(await page.locator('.tk-focus.on .tk-focus-x').isVisible())await page.locator('.tk-focus.on .tk-focus-x').click();
   await page.locator('#packLink').click();
   await page.waitForFunction(()=>window.lastShared);
   assert.equal(await page.evaluate(()=>window.lastShared),packShared);
   await page.goto(packShared);
+  await page.locator('#roomGo').click();
+  await page.locator('.track>.card[data-kind]').first().waitFor();
+  assert.ok(await page.locator('.track>.card[data-kind]').count()>10);
+  assert.ok(await page.locator('#moGrid .card').count()>0);
+  await page.locator('#go').click();
+  await page.waitForURL(/certificate\.html#[zy]/);
   await page.locator('#packGrid .tk3d').first().waitFor();
   assert.match(await page.locator('#kicker').textContent(),/인증서 팩 · \d+장/);
   /* 링크를 받은 사람도 이름 고르기 없이 모든 사람의 칭호를 봄 */
