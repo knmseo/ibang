@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>팀 대시보드 · 이방뭐야</title>
+<title>Dashboard · 이방뭐야</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,32 +12,45 @@
 <!-- 팀 대시보드(Hans 12-22): 고유 사용자 · 사람(기기)별 사용 횟수 · 광고 노출. 숫자는 Supabase team-dashboard 함수에서, 팀 비밀번호가 맞을 때만.
      ?demo 를 붙이면 가짜 숫자로 화면만 미리 봄. 검색 · 광고 · GA 없음 -->
 <style>
-:root{--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
- --s1:#338ced;--s2:#e76624;--s3:#00a888;--good:#53c556}
+/* 리퀴드 글래스 + 홈 파랑(#004BFA). 느려지지 않게: 배경은 고정 그라데이션 한 장(애니메이션 · 필터 없음),
+   흐림(backdrop-filter)은 위 막대 · 로그인 카드 두 곳만. 카드는 반투명 + 안쪽 빛 테두리로 유리 느낌만 */
+:root{--accent:#004BFA;--accent-hi:#4D82FF;--ink:#F2F5FF;--ink2:rgba(226,232,255,.62);--grid:rgba(255,255,255,.08);--axis:rgba(255,255,255,.18);
+ --s1:#4D82FF;--s2:#e76624;--s3:#00a888;--glass:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.035));
+ --edge:rgba(255,255,255,.13);--shine:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
-main{max-width:1120px;margin:0 auto;padding:28px 18px 64px}
-h1{font-size:24px;font-weight:900;margin:0}
+html{background:#070a14}
+body{margin:0;color:var(--ink);font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(60vmax 50vmax at 8% -10%,rgba(0,75,250,.55),transparent 60%),radial-gradient(50vmax 45vmax at 105% 20%,rgba(77,130,255,.30),transparent 60%),
+ radial-gradient(55vmax 50vmax at 50% 115%,rgba(0,75,250,.28),transparent 60%),#070a14}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;
+ background:rgba(10,14,28,.55);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border-bottom:1px solid var(--edge)}
+.brand{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:900;font-size:17px;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px;color:#fff}
+main{max-width:1120px;margin:0 auto;padding:24px 18px 64px}
+h1{font-size:28px;font-weight:900;margin:0;letter-spacing:-.02em}
 h2{font-size:15px;font-weight:700;margin:0 0 4px}
 .sub{color:var(--ink2);font-size:13px;margin:2px 0 0}
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
-.seg{display:flex;gap:2px;background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:3px}
-.seg button{all:unset;cursor:pointer;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:700;color:var(--ink2)}
-.seg button[aria-pressed=true]{background:#2a2a2a;color:var(--ink)}
-.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
-.card{background:var(--surface);border:1px solid var(--ring);border-radius:16px;padding:18px}
+.card{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--shine),0 10px 30px rgba(0,0,0,.28);border-radius:22px;padding:18px;contain:layout paint}
+.seg{display:flex;gap:2px;background:rgba(255,255,255,.06);border:1px solid var(--edge);box-shadow:var(--shine);border-radius:999px;padding:3px}
+.seg button{all:unset;cursor:pointer;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:700;color:var(--ink2);transition:background .15s,color .15s}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#2f6bff,var(--accent));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(0,75,250,.45)}
+.seg button:focus-visible,.btn:focus-visible,.ghost:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
 .kpi .l{font-size:12px;color:var(--ink2);font-weight:700}
 .kpi .v{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums}
 .kpi .n{font-size:12px;color:var(--ink2);margin-top:2px}
+.kpi:first-child{background:linear-gradient(180deg,rgba(47,107,255,.42),rgba(0,75,250,.18));border-color:rgba(120,160,255,.35)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px;margin-bottom:12px}
+.lazy{content-visibility:auto;contain-intrinsic-size:auto 420px}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:6px 0 2px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .legend i.ln{height:2px;border-radius:2px;vertical-align:3px;width:14px}
 .chart{position:relative;margin-top:6px}
-.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
 .chart text{fill:var(--ink2);font:11px 'Noto Sans KR',sans-serif}
-.tip{position:absolute;pointer-events:none;background:#262626;border:1px solid var(--ring);border-radius:10px;padding:8px 10px;font-size:12px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .12s}
+.tip{position:absolute;pointer-events:none;background:rgba(16,22,40,.94);border:1px solid var(--edge);border-radius:12px;padding:8px 10px;font-size:12px;white-space:nowrap;opacity:0;transition:opacity .12s}
 .tip b{display:block;font-size:12px;margin-bottom:2px}
 .tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
@@ -45,23 +58,27 @@ th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--grid)}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--ink2);font-weight:700;font-size:12px}
 td.id{font-family:ui-monospace,Menlo,monospace;color:var(--ink2)}
-.scroll{max-height:420px;overflow:auto}
+.scroll{max-height:420px;overflow:auto;overscroll-behavior:contain}
 details{margin-top:10px;font-size:13px;color:var(--ink2)}
 details summary{cursor:pointer}
 .note{color:var(--ink2);font-size:12px;margin-top:16px;line-height:1.7}
-.login{max-width:360px;margin:12vh auto 0}
-.login input{width:100%;margin:14px 0 10px;padding:12px 14px;border-radius:12px;border:1px solid var(--axis);background:#111;color:var(--ink);font:inherit}
-.btn{all:unset;cursor:pointer;display:inline-block;padding:11px 16px;border-radius:12px;background:var(--ink);color:#111;font-weight:900;font-size:14px}
-.err{color:#eb6263;font-size:13px;min-height:20px}
-.ghost{all:unset;cursor:pointer;color:var(--ink2);font-size:12px;text-decoration:underline}
+.login{max-width:380px;margin:14vh auto 0;padding:26px;background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+.login input{width:100%;margin:18px 0 12px;padding:13px 16px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.25);color:var(--ink);font:inherit;outline:none}
+.login input:focus{border-color:var(--accent-hi);box-shadow:0 0 0 3px rgba(77,130,255,.3)}
+.login input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #18223f inset;-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
+.btn{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:block;text-align:center;padding:13px 16px;border-radius:14px;background:linear-gradient(180deg,#2f6bff,var(--accent));color:#fff;font-weight:900;font-size:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(0,75,250,.45)}
+.btn:active{transform:translateY(1px)}
+.err{color:#ff8a8a;font-size:13px;min-height:20px;margin:10px 0 0}
+.ghost{all:unset;cursor:pointer;color:var(--ink2);font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--edge);background:rgba(255,255,255,.05)}
 [hidden]{display:none!important}
+@media (prefers-reduced-transparency:reduce){.bar,.login{-webkit-backdrop-filter:none;backdrop-filter:none;background:#10162a}}
 </style>
 </head>
 <body>
+<header class="bar"><a class="brand" href="../" aria-label="이방뭐야 홈"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><mask id="ibmteam" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M36 11.5v25" stroke="#000" stroke-width="2.4" stroke-dasharray="2.4 2.8" stroke-linecap="round"/><ellipse cx="15" cy="24" rx="5" ry="6.4" fill="#000"/><ellipse cx="27" cy="24" rx="5" ry="6.4" fill="#000"/></mask></defs><path d="M7 7h34a4 4 0 0 1 4 4v7.8a5.2 5.2 0 0 0 0 10.4V37a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-7.8a5.2 5.2 0 0 0 0-10.4V11a4 4 0 0 1 4-4z" fill="currentColor" mask="url(#ibmteam)"/><circle cx="17.5" cy="22.2" r="2.8" fill="currentColor"/><circle cx="29.5" cy="22.2" r="2.8" fill="currentColor"/></svg><span>이방뭐야</span></a><button class="ghost" id="out" hidden>잠그기</button></header>
 <main>
   <section class="login card" id="login">
-    <h1>팀 대시보드</h1>
-    <p class="sub">이방뭐야 운영 숫자. 팀 비밀번호를 넣어 주세요.</p>
+    <h1>Dashboard</h1>
     <form id="lf"><input id="pw" type="password" autocomplete="current-password" placeholder="팀 비밀번호" aria-label="팀 비밀번호" required>
     <button class="btn" type="submit">열기</button></form>
     <p class="err" id="lerr" role="alert"></p>
@@ -69,12 +86,11 @@ details summary{cursor:pointer}
 
   <div id="app" hidden>
     <div class="top">
-      <div><h1>팀 대시보드</h1><p class="sub" id="range"></p></div>
+      <div><h1>Dashboard</h1><p class="sub" id="range"></p></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <div class="seg" role="group" aria-label="기간" id="seg">
           <button data-d="1">오늘</button><button data-d="7">7일</button><button data-d="30">30일</button><button data-d="90">90일</button><button data-d="all">전체</button>
         </div>
-        <button class="ghost" id="out">잠그기</button>
       </div>
     </div>
 
@@ -97,7 +113,7 @@ details summary{cursor:pointer}
       </section>
     </div>
 
-    <div class="grid">
+    <div class="grid lazy">
       <section class="card">
         <h2>한 사람이 몇 번 썼나</h2>
         <p class="sub">기간 안에 분석한 횟수별 사용자 수</p>
@@ -110,7 +126,7 @@ details summary{cursor:pointer}
       </section>
     </div>
 
-    <section class="card">
+    <section class="card lazy">
       <h2>사용자별 사용 횟수</h2>
       <p class="sub">기간 안에 많이 쓴 순서, 최대 50명. 기기 번호는 앞 8자리만 보여요.</p>
       <div class="scroll"><table id="t3"></table></div>
@@ -178,7 +194,8 @@ function hover(el,days,xAt,rows){
     tip.innerHTML=`<b>${days[i].d}</b>`+rows.map(([n,c,k])=>`<div><i style="background:${c}"></i>${n} ${fmt(days[i][k])}</div>`).join('');
     tip.style.opacity=1;const tx=xAt(i)/W*r.width;tip.style.left=Math.min(Math.max(0,tx+12),r.width-tip.offsetWidth)+'px';tip.style.top='8px';};
   const hide=()=>{tip.style.opacity=0;if(cross)cross.style.opacity=0;};
-  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',hide);
+  let raf=0,ev=null;const queue=e=>{ev=e;if(!raf)raf=requestAnimationFrame(()=>{raf=0;show(ev);});}; /* 한 화면 그릴 때 한 번만 */
+  svg.addEventListener('pointermove',queue,{passive:true});svg.addEventListener('pointerdown',queue,{passive:true});svg.addEventListener('pointerleave',hide);
 }
 function lines(el,days){
   const max=Math.max(1,...days.map(d=>Math.max(d.uploads,d.users))),f=frame(max,days);
@@ -228,8 +245,8 @@ function render(D){
 }
 
 async function open_(pw){
-  try{const D=await load(pw);sessionStorage.setItem(KEY,pw);$('login').hidden=true;$('app').hidden=false;render(D);}
-  catch(e){sessionStorage.removeItem(KEY);$('login').hidden=false;$('app').hidden=true;$('lerr').textContent=e.message==='pw'?'비밀번호가 맞지 않아요':e.message;}
+  try{const D=await load(pw);sessionStorage.setItem(KEY,pw);$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;render(D);}
+  catch(e){sessionStorage.removeItem(KEY);$('login').hidden=false;$('app').hidden=true;$('out').hidden=true;$('lerr').textContent=e.message==='pw'?'비밀번호가 맞지 않아요':e.message;}
 }
 document.querySelectorAll('#seg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.d===span);b.onclick=()=>{span=b.dataset.d;localStorage.setItem('ibang-team-span',span);document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));open_(sessionStorage.getItem(KEY)||'');};});
 $('lf').onsubmit=e=>{e.preventDefault();$('lerr').textContent='';open_($('pw').value);};
