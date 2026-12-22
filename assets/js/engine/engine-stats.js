@@ -413,7 +413,7 @@
   function statCandidates(chat, c=compute(chat), options={}) {
     const msgs=chat.msgs,P=chat.people,N=P.length, n=msgs.length;
     const names=P.map((name,i)=>({name,i}));
-    const chars=Array(N).fill(0),eng=Array(N).fill(0),tags=Array(N).fill(0),photoMonth=Array(12).fill(0),photoBy=Array(N).fill(0),photoHours=new Map(); /* 사진 달마다 · 사람마다 · 날마다 시간대 (카드 그림용, 숫자만) */
+    const chars=Array(N).fill(0),kkBy=Array(N).fill(0),kkMonth=Array(12).fill(0),longBy=Array(N).fill(0),settleMonth=Array(12).fill(0),lenHist=[0,0,0,0,0],eng=Array(N).fill(0),tags=Array(N).fill(0),photoMonth=Array(12).fill(0),photoBy=Array(N).fill(0),photoHours=new Map(); /* 사진 달마다 · 사람마다 · 날마다 시간대 (카드 그림용, 숫자만) */
     const months=new Map(),days=new Map(),photoDays=new Map(),words=new Map(),hour=Array(24).fill(0),lengths=[];
     const add=(map,k,v=1)=>map.set(k,(map.get(k)||0)+v);
     const ranked=arr=>names.map(({name,i})=>({name,i,v:arr[i]})).sort((a,b)=>b.v-a.v||a.i-b.i);
@@ -471,7 +471,8 @@
       if(m.type!=='text'){closeDrip();continue;}
       const s=m.text,L=len(s);
       chars[m.a]+=L;lengths.push(L);add(months,di.mo,L);add(days,d,L);
-      kk+=(s.match(/ㅋ/g)||[]).length;
+      {const q=(s.match(/ㅋ/g)||[]).length;kk+=q;kkBy[m.a]+=q;kkMonth[di.mo-1]+=q;}
+      lenHist[L<=5?0:L<=20?1:L<=60?2:L<=200?3:4]++;if(L>longBy[m.a])longBy[m.a]=L;
       /* 정산: 정산 단어와 금액이 함께 있는 메시지. 인당 금액은 방 인원수로 환산, 같은 사람·같은 날·같은 금액은 한 번 */
       if(/정산|[nN엔]빵|인당|1인|각자|원씩|총액|송금/u.test(s)){
         let best=0;
@@ -483,7 +484,7 @@
         if(best>=1000&&best<=3000000){
           if(/인당|1인|각자|원씩/u.test(s)&&!/총/u.test(s))best*=N;
           const key=m.a+'|'+d+'|'+best;
-          if(!settleSeen.has(key)){settleSeen.add(key);settleSum+=best;settleCount++;}
+          if(!settleSeen.has(key)){settleSeen.add(key);settleSum+=best;settleCount++;settleMonth[di.mo-1]+=best;}
         }
       }
       if(L<=5)short++;else if(L>=60)long++;
@@ -519,8 +520,8 @@
     const word=sorted(words)[0],photoDay=sorted(photoDays)[0];
     const topHour=Math.max(...hour),topHourIndex=hour.indexOf(topHour);
     const shortPct=pct(short,textCount),longPct=pct(long,textCount);
-    candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),{total:totalChars,pages:Math.ceil(totalChars/200),meters:totalChars*0.0053},totalChars>0);
-    candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),{total:kk,meters:kk*0.006},kk>0);
+    candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),{total:totalChars,pages:Math.ceil(totalChars/200),meters:totalChars*0.0053,byMonth:Array.from({length:12},(_,i)=>months.get(i+1)||0),by:charRank.filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v}))},totalChars>0);
+    candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),{total:kk,meters:kk*0.006,byMonth:kkMonth,by:ranked(kkBy).filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v}))},kk>0);
     candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),{total:photos,byMonth:photoMonth,by:ranked(photoBy).slice(0,6).filter(x=>x.v>0).map(x=>({name:x.name,v:x.v}))},photos>0);
     candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:c.M[x.i].msgs})),total:totalChars},totalChars>0);
     let wk=[0,0,0];week.forEach((row,w)=>row.forEach((v,h)=>{if(v>wk[0])wk=[v,w,h];}));
@@ -549,12 +550,14 @@
     /* 단골 단어: 방 전체 + 사람마다 (공유는 본인 선택, Hans 결정 — 스냅숏에서는 빠짐) */
     const personWords=names.map(({name,i})=>{const top=sorted(wordsBy[i])[0];return top&&top[1]>=(1)?{name,word:top[0],count:top[1]}:null;}).filter(Boolean);
     candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),{word:word?.[0],count:word?.[1],days:Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1),words:personWords},!!word);
-    candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),{...longest,label:longest?when(longest.t):''},!!longest);
-    candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),{...gap,label:gap?when(gap.t):'',startLabel:gap?when(gap.t-gap.minutes):'',endLabel:gap?when(gap.t):''},!!gap);
+    candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),{...longest,label:longest?when(longest.t):'',by:ranked(longBy).filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v})),lenHist},!!longest);
+    /* 긴 침묵 5개 (상세보기 그림용) */
+    const gaps=[];for(let i=1;i<n;i++){const g=msgs[i].t-msgs[i-1].t;if(g>=60)gaps.push([g,msgs[i].t]);}gaps.sort((a,b)=>b[0]-a[0]);
+    candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),{...gap,label:gap?when(gap.t):'',startLabel:gap?when(gap.t-gap.minutes):'',endLabel:gap?when(gap.t):'',top:gaps.slice(0,5).map(([m,t])=>({minutes:m,label:dateFull(t-m)}))},!!gap);
     candidate('english','people',40+15*Math.log10(Math.max(1,engRank[0].v)),{name:engRank[0].name,letters:engRank[0].v,share:pct(engRank[0].v,sum(eng)),people:engRank.filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v,share:pct(x.v,sum(eng))}))},engRank[0].v>0);
     /* 정산은 카카오톡만 (다른 앱은 송금 문화가 달라 금액이 엉뚱해짐) */
-    if(!chat.room.app||chat.room.app==='kakao')candidate('settlement','money',50+10*Math.log10(Math.max(1,settleSum/10000)),{amount:settleSum,count:settleCount,unitPrice:26000,units:Math.floor(settleSum/26000)},settleSum>0);
-    candidate('tagged','people',45+15*Math.log10(Math.max(1,tagRank[0].v)),{name:tagRank[0].name,count:tagRank[0].v},tagRank[0].v>0);
+    if(!chat.room.app||chat.room.app==='kakao')candidate('settlement','money',50+10*Math.log10(Math.max(1,settleSum/10000)),{amount:settleSum,count:settleCount,unitPrice:26000,units:Math.floor(settleSum/26000),byMonth:settleMonth},settleSum>0);
+    candidate('tagged','people',45+15*Math.log10(Math.max(1,tagRank[0].v)),{name:tagRank[0].name,count:tagRank[0].v,people:tagRank.filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v}))},tagRank[0].v>0);
     for(const [kind,category,score,data,has] of complexStats(chat,stop))candidate(kind,category,score,data,has);
     return {fixed,pool};
   }
