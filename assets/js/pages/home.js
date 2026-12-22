@@ -2,7 +2,7 @@ document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야
 /* 히어로: 샘플 단톡방(야식 원정대)의 실제 통계 카드 (Hans 12-22, 예전엔 인증서 카드 부채).
    카드는 통계 페이지와 같은 그리기(IB.statCards) · 같은 스타일을 그림자 DOM 안에서 써서 이 페이지 스타일과 섞이지 않음 */
 const fan = document.getElementById('fan'), S = window.HOME_STATS;
-const CSS = ['assets/css/pages/stats.css?v=f6c29cd9', 'assets/css/statviz.css?v=1acd671e', 'assets/css/pages/stats-feed.css?v=0fb5ec2c'];
+const CSS = ['assets/css/pages/stats.css?v=816b106b', 'assets/css/statviz.css?v=1acd671e', 'assets/css/pages/stats-feed.css?v=e7417e7b'];
 fan.innerHTML = S.cards.map(() => '<div class="tk sc"></div>').join('');
 [...fan.children].forEach((host, i) => {
   const root = host.attachShadow({ mode: 'open' });
@@ -11,6 +11,7 @@ fan.innerHTML = S.cards.map(() => '<div class="tk sc"></div>').join('');
     IB.statCards.html(S.cards[i], i, S.people);
   if (IB.translate) IB.translate(root);
   const card = root.querySelector('.card');
+  if (IB.statCards.fitBig) requestAnimationFrame(() => IB.statCards.fitBig(root)); /* 큰 글자가 두 줄 넘으면 줄임 */
   /* 통계 페이지처럼 카드가 들어오면 그래프 · 숫자가 움직임 */
   setTimeout(() => { card.classList.add('in'); if (IB.viz && IB.viz.mount) IB.viz.mount(root); }, 350 + i * 140);
   host.style.setProperty('--i', i);

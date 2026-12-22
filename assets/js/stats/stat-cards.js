@@ -82,6 +82,27 @@
     html: function (c, n, people) { N = people; V = IB.viz; return card(n, withViz(c, render(c)) + quip(c.quip), c.kind); },
     /* 같은 상자 모양에 다른 내용(최고의 순간). foot = 오른쪽 아래 버튼 자리 */
     box: function (n, inner, kind, foot) { return card(n, inner, kind, foot); },
+    /* 큰 숫자 · 제목 글자 크기를 칸에 맞춤 (Hans 12-22): CSS 크기에서 시작해 두 줄(최고의 순간 제목은 세 줄) 안에,
+       단어가 가로로 넘치지 않게 줄임. 단어 중간에서는 안 끊음(keep-all). 칸 폭이 바뀌면 다시 부름 */
+    fitBig: function (root) {
+      [].forEach.call((root || document).querySelectorAll('.cf .big'), function (el) {
+        if (!el.offsetParent && !el.getClientRects().length) return;
+        el.style.fontSize = '';
+        var max = parseFloat(getComputedStyle(el).fontSize), lines = el.classList.contains('mo-t') ? 3 : 2;
+        /* 줄 수는 글자 줄 상자로 셈 (칸 높이는 카드마다 늘어날 수 있어서). 작은 이름표(.big-label)는 빼고 */
+        var count = function () {
+          var tops = {}, n = 0, w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), t, r = document.createRange();
+          while ((t = w.nextNode())) { if (t.parentNode.closest('.big-label') || !t.nodeValue.trim()) continue; r.selectNodeContents(t);
+            [].forEach.call(r.getClientRects(), function (q) { var k = Math.round(q.top / 4); if (q.width > 1 && !tops[k] && !tops[k - 1] && !tops[k + 1]) { tops[k] = 1; n++; } }); }
+          return n;
+        };
+        var ok = function (fs) { el.style.fontSize = fs + 'px'; return count() <= lines && el.scrollWidth <= el.clientWidth + 1; };
+        if (ok(max)) { el.style.fontSize = ''; return; }
+        var lo = Math.max(16, Math.round(max * .4)), hi = max;
+        while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (ok(mid)) lo = mid; else hi = mid; }
+        el.style.fontSize = lo + 'px';
+      });
+    },
     fmt: { m2: m2, fmt: fmt, pct: pct, dur: dur, mins: mins, one2: one2 }
   };
 })();

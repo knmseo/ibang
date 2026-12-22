@@ -167,7 +167,7 @@
     }).join('');
     if(IB.translate)IB.translate(grid);
     document.getElementById('moWhy').textContent='이 방의 실제 대화에서 찾은 장면이에요';
-    document.getElementById('moments').hidden=false;
+    document.getElementById('moments').hidden=false;IB.statCards.fitBig(document.getElementById('moGrid'));
   }
   (async function moments(){
     try{
@@ -187,7 +187,7 @@
         sv.disabled=true;var t0=sv.textContent;sv.textContent='저장 중…';
         IB.snap(card,{width:340,pad:30,bg:'#141414',filename:'ibangmwoya-moment-'+(+card.dataset.i+1),title:'이방뭐야 최고의 순간'}).then(function(r){if(r==='saved')IB.toast('사진을 저장했어요');}).catch(function(){IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.');}).then(function(){sv.disabled=false;sv.textContent=t0;});});
       document.getElementById('moWhy').textContent=out.few?'대화가 길수록 더 좋은 순간이 나와요':'이 방의 실제 대화에서 찾은 장면이에요';
-      document.getElementById('moments').hidden=false;
+      document.getElementById('moments').hidden=false;IB.statCards.fitBig(document.getElementById('moGrid'));
     }catch(e){console.warn('최고의 순간',e);}
   })();
   data=data.filter(c=>c.kind!=='roomName'); /* 톡방 이름은 따로 첫 화면 (+ 인증서 팩 첫 장) */
@@ -254,7 +254,7 @@
   (function () {
     var ROW = 4, GAP = 34, mq = window.matchMedia ? matchMedia('(min-width:900px)') : { matches: false };
     var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card,.ad'); }); };
-    var fit = function (el) { if (!mq.matches) return; /* 모바일 줄 수는 아래 벤토가 정함 */ var h = el.offsetHeight; if (!h) return; var n = 'span ' + Math.max(1, Math.ceil((h + GAP) / ROW)); if (el.style.gridRowEnd !== n) el.style.gridRowEnd = n; };
+    var fit = function (el) { if (!mq.matches) return; /* 모바일은 아래 가로 벤토 */ var h = el.offsetHeight; if (!h) return; var n = 'span ' + Math.max(1, Math.ceil((h + GAP) / ROW)); if (el.style.gridRowEnd !== n) el.style.gridRowEnd = n; };
     if (typeof ResizeObserver === 'undefined') return;
     var ro = new ResizeObserver(function (es) { es.forEach(function (e) { fit(e.target); }); });
     items().forEach(function (el) { ro.observe(el); });
@@ -262,77 +262,54 @@
     if (mq.addEventListener) mq.addEventListener('change', all);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
   })();
-  /* 모바일 벤토 (실험): 2칸 격자에 정사각 ㅁ · 세로 ㅁ/ㅁ · 가로 ㅁㅁ.
-     1) 한 칸 폭에서 내용 높이를 재서 모양 후보: 넓은 그래프(w2)나 두 칸 높이에 안 들어가면 가로, 아니면 세로와 정사각(요약만)을 번갈아.
-     2) 직접 배치: 작은 상자는 낮은 칸에, 가로 상자는 두 칸 높이가 같아질 때까지 뒤로 미룸. 광고 앞에서 두 칸이 안 맞으면 뒤의 작은 상자를 당겨 오고, 그래도 안 되면 세로↔정사각을 바꾸거나 마지막 작은 상자를 가로로.
-     높이가 바뀌면(애니메이션 · 글꼴) 자리만 다시 계산. 폭이 바뀌면 모양부터 다시 */
+  /* 모바일: 가로로 넘기는 벤토 (Hans 12-22). 내용은 PC · 예전 모바일과 같고, 상자는 정사각 · 가로 · 큰 정사각.
+     상자마다 글자 배율 z를 찾음: 폭 W/z에서 내용 높이 × z가 상자 높이 안에 들어가는 가장 큰 z(최대 1).
+     정사각에서 배율이 .72 미만이면 가로, 가로에서 .62 미만이면 큰 정사각(두 줄). 가로 · 큰 상자는 화면보다 넓을 수 있음(넘겨서 봄). 넓은 그래프(w2)는 가로부터. 폭이 바뀔 때만 다시 */
   (function () {
-    var mq = window.matchMedia ? matchMedia('(max-width:899px)') : { matches: false }, U = 2, G = 22;
-    var cs = [], plan = [], k = 0, all = [];
-    var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card[data-kind],.ad') && el.offsetParent; }); };
-    var bottom = function (cf, upto) { var b = 0; [].some.call(cf.children, function (x) { if (getComputedStyle(x).position !== 'absolute' && x.offsetParent) b = Math.max(b, x.offsetTop + x.offsetHeight); return x === upto; }); return b + 44; };
-    var rows = function (h) { return Math.ceil((h + G) / U); };
-    var pack = function (apply) {
-      var top = [0, 0], wait = [], seg = [], bad = [], pos = new Map(), q = all.slice();
-      /* q[j]가 든 광고 사이 묶음의 상자 수 (하나뿐이면 당기지 않음: 광고 두 개가 붙어 버림) */
-      var alone = function (j) { var a = j, b = j, ad = function (x) { return cs.indexOf(x) < 0; }; while (a > 0 && !ad(q[a - 1])) a--; while (b < q.length - 1 && !ad(q[b + 1])) b++; return b - a + 1; };
-      var narrow = function (el) { var i = cs.indexOf(el); return i >= 0 && plan[i] !== 'b-wide'; };
-      var put = function (el, c, n, w) { var r = w ? Math.max(top[0], top[1]) : top[c]; pos.set(el, [r, w ? -1 : c, n]); if (w) top[0] = top[1] = r + n; else top[c] = r + n; };
-      var putN = function (el) { var i = cs.indexOf(el); put(el, top[0] <= top[1] ? 0 : 1, plan[i] === 'b-tall' ? 2 * k : k, false); seg.push(i); while (wait.length && top[0] === top[1]) { var w = wait.shift(); put(w, 0, rows(w.offsetHeight), true); } };
-      while (q.length) {
-        var el = q.shift();
-        if (cs.indexOf(el) < 0 || !narrow(el)) {
-          var isAd = cs.indexOf(el) < 0;
-          if (!isAd && top[0] === top[1] && !wait.length) { put(el, 0, rows(el.offsetHeight), true); continue; }
-          if (!isAd) { wait.push(el); continue; }
-          /* 광고 앞에서 두 칸이 안 맞으면 뒤에 있는 작은 상자를 당겨 와 채움 */
-          for (var j = 0; top[0] !== top[1] && j < q.length; j++) if (narrow(q[j]) && alone(j) > 1) { putN(q.splice(j, 1)[0]); j--; }
-          if (top[0] !== top[1]) bad.push(seg.slice());
-          seg = []; while (wait.length) { var w = wait.shift(); put(w, 0, rows(w.offsetHeight), true); }
-          put(el, 0, rows(el.offsetHeight), true); continue;
-        }
-        putN(el);
-      }
-      if (top[0] !== top[1]) bad.push(seg.slice());
-      while (wait.length) { var w2 = wait.shift(); put(w2, 0, rows(w2.offsetHeight), true); }
-      if (apply) pos.forEach(function (p, el) { el.style.gridRow = (p[0] + 1) + ' / span ' + p[2]; el.style.gridColumn = p[1] < 0 ? '1 / -1' : String(p[1] + 1); });
-      return bad;
+    var mq = window.matchMedia ? matchMedia('(max-width:899px)') : { matches: false }, G = 22, jobs = 0;
+    var cards = function () { return [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')); };
+    var need = function (cf, w) { cf.style.setProperty('--cw', w + 'px'); cf.style.setProperty('--ch', 'auto'); return cf.offsetHeight; }; /* 큰 글자 맞춤은 모양을 정한 뒤 한 번만 */
+    var zFor = function (cf, W, H) {
+      var h1 = need(cf, W); if (h1 <= H) return 1;
+      /* 넓힐수록 낮아지므로 H/h1은 늘 들어감: 거기서 1 쪽으로 세 번만 좁힘 */
+      var lo = H / h1, hi = 1; if (lo < .5) return lo; for (var t = 0; t < 3; t++) { var z = (lo + hi) / 2; if (need(cf, W / z) * z <= H) lo = z; else hi = z; }
+      return lo;
     };
-    var shape = function () {
-      /* PC에서는 줄 수(grid-row-end)를 조적식 코드가 정하므로 시작 줄 · 칸 · 높이만 지움 (예전엔 grid-row 전체를 지워서 PC 카드가 겹침) */
-      all.forEach(function (el) { el.style.gridRowStart = el.style.gridColumn = el.style.height = ''; if (mq.matches) el.style.gridRowEnd = ''; el.classList.remove('b-sq', 'b-tall', 'b-wide', 'b-noqp'); });
-      track.classList.toggle('bento', mq.matches);
-      if (!mq.matches || !cs.length) return;
-      var S = cs[0].offsetWidth, alt = 0; k = rows(S);
-      plan = cs.map(function (c) {
-        var cf = c.querySelector('.cf'), big = cf.querySelector('.big'), line = big && big.nextElementSibling;
-        if (line && line.tagName === 'P') line.classList.add('b-line'); else line = big;
-        var sq = bottom(cf, line) <= S, qp = cf.querySelector('.qp');
-        c.classList.remove('b-noqp');
-        if (c.classList.contains('w2')) return 'b-wide';
-        if (bottom(cf) > 2 * S + G) { /* 한 줄 평 상자 때문에 넘치면 작은 상자에서는 그것만 빼 봄 */
-          if (!qp) return 'b-wide'; c.classList.add('b-noqp');
-          if (bottom(cf) > 2 * S + G) { c.classList.remove('b-noqp'); return 'b-wide'; }
-        }
-        c.dataset.sq = sq ? 1 : ''; return alt++ % 2 && sq ? 'b-sq' : 'b-tall';
-      });
-      cs.forEach(function (c) { c.classList.add('b-wide'); }); /* 가로 높이를 재려면 가로 모양이어야 함 */
-      for (var guard = 0, bad; guard < 40 && (bad = pack(false)).length; guard++) {
-        var g = bad[0], done = false;
-        for (var j = g.length - 1; j >= 0 && !done; j--) { var i = g[j], was = plan[i], to = was === 'b-tall' ? 'b-sq' : 'b-tall'; if (to === 'b-sq' && !cs[i].dataset.sq) continue; plan[i] = to; if (pack(false).length < bad.length) done = true; else plan[i] = was; }
-        if (!done) plan[g[g.length - 1]] = 'b-wide';
+    var lay = function () {
+      var cs = cards();
+      cs.forEach(function (c) { c.classList.remove('h-sq', 'h-wide', 'h-big'); var cf = c.querySelector('.cf'); ['--cw', '--ch', '--z'].forEach(function (k) { cf.style.removeProperty(k); }); });
+      track.classList.toggle('hb', mq.matches);
+      if (!mq.matches) { jobs++; track.style.removeProperty('--S'); SC.fitBig(track); return; }
+      /* 정사각 한 변: 화면 높이의 두 줄이 들어가고, 화면 폭보다 넓지 않게 */
+      var S = Math.round(Math.max(220, Math.min((innerHeight - 230 - G) / 2, innerWidth - 40 - 30)));
+      track.style.setProperty('--S', S + 'px'); track.style.setProperty('--g', G + 'px');
+      var shapes = [['h-sq', S, S], ['h-wide', 2 * S + G, S], ['h-big', 2 * S + G, 2 * S + G]];
+      /* 재는 건 화면 밖 복제본에서 (격자 전체를 매번 다시 배치하지 않게) */
+      var host = document.createElement('div'); host.className = 'track hb'; host.setAttribute('aria-hidden', 'true');
+      host.style.cssText = 'position:absolute;left:-10000px;top:0;display:block;width:auto;padding:0;visibility:hidden;contain:layout style;pointer-events:none';
+      document.body.appendChild(host);
+      /* 한 번에 다 하면 폰에서 화면이 멈춤: 앞 카드부터 조금씩(25ms) 나눠서 */
+      var job = ++jobs, i = 0;
+      (function step() {
+        if (job !== jobs) { host.remove(); return; }
+        for (var t0 = performance.now(); i < cs.length && performance.now() - t0 < 25; i++) one(cs[i]);
+        if (i < cs.length) setTimeout(step, 0); else host.remove();
+      })();
+      function one(c) {
+        var m = c.cloneNode(true); host.replaceChildren(m);
+        var cf = m.querySelector('.cf'), k = c.classList.contains('w2') ? 1 : 0, z = 1;
+        for (; k < 3; k++) { z = zFor(cf, shapes[k][1], shapes[k][2]); if (z >= (k ? .62 : .72)) break; /* 글자가 정사각은 72%, 가로는 62%보다 작아지면 다음 모양 */ }
+        cf = c.querySelector('.cf');
+        k = Math.min(k, 2); var sh = shapes[k];
+        c.classList.add(sh[0]);
+        cf.style.setProperty('--z', z); cf.style.setProperty('--cw', (sh[1] / z) + 'px'); cf.style.setProperty('--ch', (sh[2] / z) + 'px');
+        SC.fitBig(cf);
       }
-      cs.forEach(function (c, i) { c.classList.remove('b-wide'); if (plan[i] === 'b-wide') c.classList.remove('b-noqp'); c.classList.add(plan[i]); if (plan[i] !== 'b-wide') c.style.height = ((plan[i] === 'b-sq' ? k : 2 * k) * U - G) + 'px'; });
-      pack(true);
     };
-    var w = -1, raf = 0;
-    var go = function () { var nw = track.clientWidth; if (!nw) return; all = items(); cs = all.filter(function (el) { return el.matches('.card'); }); if (nw !== w) { w = nw; shape(); } else if (track.classList.contains('bento')) pack(true); };
+    var w = -1, raf = 0, go = function () { var nw = innerWidth; if (track.clientWidth && nw !== w) { w = nw; lay(); } };
     var later = function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; go(); }); };
-    if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(later).observe(track);
-      var ro = new ResizeObserver(function () { if (track.classList.contains('bento')) later(); });
-      [].slice.call(track.children).forEach(function (el) { ro.observe(el); });
-    } else go();
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(later).observe(track); else go();
+    addEventListener('resize', later);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { w = -1; later(); });
   })();
   track.removeAttribute('aria-busy');
