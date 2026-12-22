@@ -141,6 +141,14 @@
   }catch(e){fail(e.message);return;}
   var roomCard=data.find(c=>c.kind==='roomName')||null;
   /* 통계 끝: 통계적으로 뽑은 최고의 순간 (Hans 12-22, 예전엔 인증서 페이지의 팩). 발급 번호는 인증서 페이지와 같은 원장 */
+  function moBox(it,k,ticket,quotes){
+    var x=it.x,m=x.main,s=m?m.s:x,rid=m?m.s.id:x.rid||'',e=IB.esc;
+    var q=(quotes&&quotes[rid+'/'+(m?m.target:it.i)]||[]).filter(r=>r&&r.text&&r.role!=='context').slice(0,5);
+    var chat=q.length&&IB.chat&&q.some(r=>r.who)?'<div class="op-chat" data-snap-hide>'+IB.chat(q,{me:it.name,compact:true,noDays:true})+'</div>':'';
+    var sub=m?m.s.sub||x.sub:x.sub;
+    var inner='<div class="k">'+e(s.category||'2026 최고의 순간')+'</div><div class="big mo-t">'+e(m?m.s.name:x.title)+'</div><p>'+e(it.name)+(sub?' · '+e(sub):'')+'</p>'+chat+'<div hidden>'+ticket+'</div>';
+    return IB.statCards.box(k+2,inner,'moment','<button class="flip-btn" type="button" data-ib-link>링크 공유</button>').replace('<article class="card','<article data-ib-box class="card in');
+  }
   (async function moments(){
     try{
       var R=null,quotes=null,citations=null;
@@ -150,7 +158,13 @@
       var out=await IB.withIssuanceDB(pool,ledger=>{var m=Engine.issueMoments(R,window.TD,ledger);if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없어요.');return m;});
       if(!out||!out.moments.length)return;
       var person=i=>out.people.find(p=>p.i===i)||null;
-      document.getElementById('moGrid').innerHTML=out.moments.map(it=>IB.issuedTicket(it.x,it.name,{R,quotes,citations,person:person(it.i)})).join('');
+      /* 카드가 아니라 통계와 같은 상자로 (Hans 12-22). 숨긴 티켓은 링크 공유용(발급 정보) */
+      var grid=document.getElementById('moGrid');
+      grid.innerHTML=out.moments.map((it,k)=>moBox(it,k,IB.issuedTicket(it.x,it.name,{R,quotes,citations,person:person(it.i)}),quotes)).join('');
+      if(IB.translate)IB.translate(grid);
+      grid.addEventListener('click',function(e){var sv=e.target.closest('.save');if(!sv)return;var card=sv.closest('.card');
+        sv.disabled=true;var t0=sv.textContent;sv.textContent='저장 중…';
+        IB.snap(card,{width:340,pad:30,bg:'#141414',filename:'ibangmwoya-moment-'+(+card.dataset.i+1),title:'이방뭐야 최고의 순간'}).then(function(r){if(r==='saved')IB.toast('사진을 저장했어요');}).catch(function(){IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.');}).then(function(){sv.disabled=false;sv.textContent=t0;});});
       document.getElementById('moWhy').textContent=out.few?'대화가 길수록 더 좋은 순간이 나와요':'이 방의 실제 대화에서 찾은 장면이에요';
       document.getElementById('moments').hidden=false;
     }catch(e){console.warn('최고의 순간',e);}
