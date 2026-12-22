@@ -4,7 +4,11 @@
 const validClient=value=>typeof value==='string'&&/^ca-pub-\d{16}$/.test(value);
 const validUnit=value=>typeof value==='string'&&/^\d{1,16}$/.test(value);
 
-function create(config,live){
+/* 쿠팡 파트너스: 번호 두 개가 다 맞아야 켜짐. 한국어 화면에서만(쿠팡은 한국 쇼핑몰) */
+const validCoupang=c=>!!c&&/^\d{1,16}$/.test(c.id)&&/^AF\d{4,12}$/.test(c.trackingCode);
+
+function create(config,live,options){
+ const coupang=live&&options?.korean===true&&validCoupang(config?.coupang)?config.coupang:null;
  const client=live&&validClient(config?.adsenseClient)?config.adsenseClient:'';
  const seen=new WeakSet(),slots=new Map(),inFlight=new Set();
  let scriptAdded=false;
@@ -58,27 +62,56 @@ function create(config,live){
   try{(root.adsbygoogle=root.adsbygoogle||[]).push({});countAd(ad,unit,place);}
   catch{element.dataset.adFailed='true';element.replaceChildren();}
  }
- const observer=client&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
+ /* 쿠팡이 준 배너를 그대로 칸 크기에 맞춰 보여 줌. 위에 덮거나 누르게 유도하는 장식은 금지(쿠팡 정책) */
+ function mountCoupang(element,{place}){
+  if(seen.has(element))return;
+  seen.add(element);
+  element.classList.add('ad-cp'); // 크기를 재기 전에
+  const url=new URL('https://ads-partners.coupang.com/widgets.html'),frame=document.createElement('iframe'),label=document.createElement('span');
+  const width=Math.round(element.clientWidth)||320,height=Math.max(80,(Math.round(element.clientHeight)||120)-20);
+  for(const [k,v] of Object.entries({id:coupang.id,template:'carousel',trackingCode:coupang.trackingCode,subId:'',width,height,tsource:''}))url.searchParams.set(k,v);
+  label.className='cp-label';label.textContent='광고 · 쿠팡 파트너스';
+  frame.className='cp-frame';frame.title='쿠팡 파트너스 광고';
+  frame.referrerPolicy='origin'; // 사이트 주소만. 방 번호가 든 전체 주소는 보내지 않음
+  frame.setAttribute('scrolling','no');frame.setAttribute('frameborder','0');
+  if(devices&&root.setTimeout){
+   let done=false;
+   const finish=status=>{if(done)return;done=true;const d=device(),body={ad:coupang.id,place,status};if(d)body.device=d;send(body).catch(()=>{});};
+   frame.onload=()=>finish('filled');root.setTimeout(()=>finish('unknown'),8000);
+  }
+  frame.src=url.href;
+  element.replaceChildren(label,frame);
+ }
+ const observer=(client||coupang)&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
   for(const entry of entries){
    if(!entry.isIntersecting||entry.target.hidden||document.visibilityState!=='visible')continue;
    const placement=slots.get(entry.target);
    if(!placement)continue;
    observer.unobserve(entry.target);
    slots.delete(entry.target);
-   mount(entry.target,placement);
+   if(placement.coupang)mountCoupang(entry.target,placement);else mount(entry.target,placement);
   }
  },{rootMargin:'0px 0px 700px 0px',threshold:0}):null; /* 화면 아래 700px 전에 미리 붙여서, 광고 크기가 바뀌어도 보는 화면은 흔들리지 않음 */
 
  function observe(element,unit,format,place){
-  if(!observer||!element||!validUnit(unit))return false;
+  if(!client||!observer||!element||!validUnit(unit))return false;
   if(seen.has(element)||slots.has(element))return true;
   slots.set(element,{unit,format,place});
   observer.observe(element);
   return true;
  }
+ function observeCoupang(element,place){
+  if(!observer||!element)return false;
+  if(seen.has(element)||slots.has(element))return true;
+  slots.set(element,{coupang:true,place});
+  observer.observe(element);
+  return true;
+ }
+ const useCoupang=i=>!!coupang&&(coupang.cards==='all'||(coupang.cards==='alternate'&&i%2===0));
  function placements(cardSlots,banner){
   return {
-   cards:cardSlots.map((element,i)=>{const units=config?.statsCardUnits||[];return observe(element,units[i%Math.max(1,units.length)],'horizontal','card');}), // 통계 카드마다 광고 하나 (Hans 요청)
+   coupang:cardSlots.some((_,i)=>useCoupang(i)), // 대가성 문구를 보여야 하는지
+   cards:cardSlots.map((element,i)=>{if(useCoupang(i))return observeCoupang(element,'card');const units=config?.statsCardUnits||[];return observe(element,units[i%Math.max(1,units.length)],'horizontal','card');}), // 통계 카드마다 광고 하나 (Hans 요청)
    bottom:observe(banner,config?.bottomBannerUnit,'rectangle','bottom')
   };
  }

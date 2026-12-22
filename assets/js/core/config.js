@@ -18,6 +18,9 @@
     adsenseClient: 'ca-pub-4991202420947732',
     statsCardUnits: Object.freeze(['4196230332', '5545659387']),
     bottomBannerUnit: '5552884899',
+    /* 쿠팡 파트너스 다이나믹 배너. partners.coupang.com > 링크 생성 > 다이나믹 배너 코드의 id와 trackingCode(AF…)를 넣으면 켜짐. 비어 있으면 안 나옴
+       cards: 'all' = 통계 카드 사이 광고를 모두 쿠팡으로(AdSense 승인 전) · 'alternate' = AdSense와 번갈아(승인 뒤). 맨 아래 배너는 늘 AdSense */
+    coupang: Object.freeze({ id: '', trackingCode: '', cards: 'all' }),
     measureStarts: true,
     /* 팀 대시보드용 기기 번호 · 광고 노출 보내기. Supabase에 20261222000100 마이그레이션과 새 analysis-start를 올린 뒤에 true
        (먼저 켜면 예전 함수가 받지 않아 분석 수가 안 셈) */

@@ -112,3 +112,10 @@
   .track.hb>.card.h-big{grid-column:span 2;grid-row:span 2}
   .track.hb>.card .cf{min-height:0!important;flex:none!important;width:var(--cw)!important;height:var(--ch)!important;transform:scale(var(--z));transform-origin:0 0}
 }
+/* 쿠팡 파트너스 배너: 칸을 채우고, 표시 글자는 배너 밖 위쪽에(배너를 덮으면 쿠팡 정책 위반) */
+.room .cp-note{margin:8px 0 0;font-size:12px;line-height:1.5;color:#BDBDBD;word-break:keep-all}.room .cp-note[hidden]{display:none}
+.track>.ad.ad-cp:not([hidden]){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:140px}
+.track.hb>.ad.ad-cp:not([hidden]){min-height:0}
+.ad.ad-cp::before{display:none!important}
+.cp-label{flex:none;height:20px;font-size:11px;line-height:16px;font-weight:700;color:#8A8A8A;text-align:left}
+.cp-frame{flex:1 1 120px;height:120px;display:block;width:100%;min-height:80px;border:0;background:#fff;border-radius:8px}

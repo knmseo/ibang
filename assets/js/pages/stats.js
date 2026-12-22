@@ -109,7 +109,7 @@
   }
   var pool=IB.issuancePool(key,ChatStorage.pool());
   var adConfig=window.IB_CONFIG;
-  var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost);
+  var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost,{korean:IB.lang==='ko'});
   var data,doneMsg=null;
   try{
     if(shared){
@@ -118,7 +118,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=ee2a9590');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=16da6f34');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -368,6 +368,7 @@
   });
   adSlots=[].slice.call(track.querySelectorAll('.ad'));
   adPlacements=monetization.placements(adSlots,bottomAd);
+  document.getElementById('coupangNote').hidden=!adPlacements.coupang; /* 대가성 문구: 첫 광고보다 먼저 보여야 함 */
   /* 광고가 안 붙는 곳(테스트 주소 등)에서는 자리만 보여 줌 */
   adSlots.forEach((el,i)=>{if(!adPlacements.cards[i]){el.classList.add('ad-ph');el.innerHTML='<span>광고</span>';adPlacements.cards[i]=true;}});
   if(!adPlacements.bottom){bottomAd.classList.add('ad-ph');bottomAd.innerHTML='<span>광고</span>';adPlacements.bottom=true;}
