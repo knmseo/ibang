@@ -134,4 +134,5 @@
   }
   function playAwards() { if (awardsPlayed || !awardShow || !awardShow.count) return; awardsPlayed = true; awardShow.open(); }
   try { if (await exec()) { await issueAll(); renderAll(); playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
+  document.documentElement.classList.remove('aw-wait'); /* certs.html 머리의 가림막: 시상식이 열린 뒤(또는 없으면 바로) 풂 */
 })();
