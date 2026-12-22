@@ -279,7 +279,8 @@
       return bad;
     };
     var shape = function () {
-      all.forEach(function (el) { el.style.gridRow = el.style.gridColumn = el.style.height = ''; el.classList.remove('b-sq', 'b-tall', 'b-wide', 'b-noqp'); });
+      /* PC에서는 줄 수(grid-row-end)를 조적식 코드가 정하므로 시작 줄 · 칸 · 높이만 지움 (예전엔 grid-row 전체를 지워서 PC 카드가 겹침) */
+      all.forEach(function (el) { el.style.gridRowStart = el.style.gridColumn = el.style.height = ''; if (mq.matches) el.style.gridRowEnd = ''; el.classList.remove('b-sq', 'b-tall', 'b-wide', 'b-noqp'); });
       track.classList.toggle('bento', mq.matches);
       if (!mq.matches || !cs.length) return;
       var S = cs[0].offsetWidth, alt = 0; k = rows(S);
