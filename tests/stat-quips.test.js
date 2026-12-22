@@ -25,7 +25,7 @@ for(const q of lines){
 for(const [i,q] of Object.entries(out.all)){if(q.local)assert.ok(!cards[i].quip&&out.local[cards[i].kind],'인용 줄은 local에만');else assert.strictEqual(cards[i].quip,q);}
 /* 한 방에서 같은 패턴 한 번, 이름이 든 줄 2줄까지 */
 const ids=lines.map(q=>q.id);assert.strictEqual(new Set(ids).size,ids.length);
-assert.ok(lines.filter(q=>people.some(p=>q.line.includes(p))).length<=2);
+assert.ok(lines.filter(q=>people.some(p=>q.line.includes(p))).length<=3);
 /* 받침 조사 */
 assert.strictEqual(Q.J('민준','이','가'),'이');assert.strictEqual(Q.J('지우','이','가'),'가');
 /* 메시지가 적은 방은 아무것도 붙이지 않음 */

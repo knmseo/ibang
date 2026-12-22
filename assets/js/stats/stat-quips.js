@@ -1,7 +1,7 @@
 /* 통계 카드 한 줄 (Hans 12-22): 숫자가 말하지 않는 '주장' 한 줄 + 아래 작은 '근거' 줄.
    - 주장 줄에는 숫자를 넣지 않음. 숫자는 근거 줄에만. 수치 읽기 금지.
-   - 장난 종류 5가지: 판정 · 법칙 · 의인화 · 이유 · 인용. 한 방에서 같은 종류는 3번까지.
-   - 겹침 장부(방 하나): 주제 태그 · 인용한 말은 한 번, 사람 이름이 든 줄은 2줄까지, '역할' 줄(두 사람 짝)은 1줄,
+   - 장난 종류 5가지: 판정 · 법칙 · 의인화 · 이유 · 인용. 한 방에서 같은 종류는 4번까지(판정은 7번).
+   - 겹침 장부(방 하나): 주제 태그 · 인용한 말은 한 번, 사람 이름이 든 줄은 3줄까지, '역할' 줄(두 사람 짝)은 1줄,
      시상식(방장 · 듀오)과 같은 사람 · 같은 짝은 피함. 카드에 이미 크게 나온 말은 인용하지 않음.
    - 조건이 맞는 패턴이 없으면 그 카드는 한 줄 없음.
    - 인용이 든 줄(local)은 이 기기 화면에서만: 스냅숏에 넣지 않고 사진 저장에서도 빠짐.
@@ -46,16 +46,20 @@
     const weekMsgs = new Map(), weekLaugh = new Map(), examWeeks = new Map(), repBy = P.map(() => []);
     const rep = [], repNight = [], repDay = [], repWe = [], repWd = [];
     const names = P.map(p => String(p).normalize('NFC').toLowerCase());
+    const photo = Array(N).fill(0); let long = 0, ses = { s: 0, who: new Set() }, bestSes = null;
     let text = 0, short = 0, laughMsg = 0, cry = 0, night = 0, laughNight = 0, day = 0, laughDay = 0, echo = 0, longest = null, run = [null, 0, 0], best = [null, 0, 0];
     let nstarts = 0, unanswered = 0, startNight = 0, totalChars = 0;
     for (let i = 0; i < n; i++) {
       const m = M[i], a = m.a, t = m.t, d = Math.floor(t / DAY), h = Math.floor((t % DAY) / 60), di = info(d), wk = Math.floor(d / 7);
       const s = m.type === 'text' ? String(m.text || '') : '', L = len(s);
+      if (m.type === 'photo') photo[a] += Number.isInteger(m.photoCount) ? m.photoCount : 1;
+      if (i && t - M[i - 1].t > 10) { const sp = M[i - 1].t - M[ses.s].t; if (!bestSes || sp > bestSes.min) bestSes = { min: sp, n: i - ses.s, h: Math.floor((M[ses.s].t % DAY) / 60), who: ses.who.size }; ses = { s: i, who: new Set() }; }
+      ses.who.add(a);
       pm[a]++; hours[h]++; inc(days, d); inc(months, di.mo); inc(weekMsgs, wk);
       if (h < 5) night++; else if (h >= 9 && h < 18) day++;
       if (m.type === 'text') {
         text++; pcs[a] += L; totalChars += L; inc(dchars, d, L);
-        if (L <= 2) short++;
+        if (L <= 2) short++; else if (L >= 60) long++;
         const k = (s.match(/ㅋ/gu) || []).length, isl = k >= 2; kk[a] += k;
         if (isl) { laughMsg++; inc(weekLaugh, wk); if (h < 5) laughNight++; else if (h >= 9 && h < 18) laughDay++; }
         if (/ㅠ|ㅜㅜ/u.test(s)) cry++;
@@ -94,6 +98,7 @@
         if (got == null) unanswered++; else responder[got]++;
       }
     }
+    { const sp = M[n - 1].t - M[ses.s].t; if (!bestSes || sp > bestSes.min) bestSes = { min: sp, n: n - ses.s, h: Math.floor((M[ses.s].t % DAY) / 60), who: ses.who.size }; }
     if (!text) return null;
     const f = { N, n, P, txtc, names: names.map(p => p.replace(/\(.*?\)/gu, '').trim()) };
     const rank = [...Array(N).keys()].sort((x, y) => pm[y] - pm[x] || x - y), top = rank[0], sec = rank[1], low = rank[N - 1];
@@ -115,6 +120,9 @@
       rep: meanIf(rep), rep_night: meanIf(repNight), rep_day: meanIf(repDay), rep_we: meanIf(repWe), rep_wd: meanIf(repWd), echo: echo / n
     });
     const [ow, owN] = most(startOpen[f.starter]);
+    const photos = photo.reduce((x, y) => x + y, 0);
+    Object.assign(f, { long: long / text, photos, photo_ratio: photos / n, photo_top: photo.indexOf(Math.max(...photo)), photo_share: photos ? Math.max(...photo) / photos : 0,
+      ses_min: bestSes ? bestSes.min : 0, ses_n: bestSes ? bestSes.n : 0, ses_h: bestSes ? bestSes.h : 12, ses_who: bestSes ? bestSes.who : 0 });
     f.open_word = ow && owN >= 5 && !/^[ㅋㅎ?!.ㅠ]+$/u.test(ow) ? ow : null; f.open_word_n = owN;
     const pr = repBy.map((r, i) => [meanIf(r), i]).filter(x => x[0] != null).sort((x, y) => x[0] - y[0]);
     if (pr.length >= 2) { f.fastest = pr[0][1]; f.fast_gap = (median(pr.map(x => x[0])) + .01) / (pr[0][0] + .01); } else { f.fastest = null; f.fast_gap = 0; }
@@ -265,6 +273,95 @@
   pat('milestone', 'ms_monopoly', '의인화', ['사람:기념'], f => f.ms && f.ms_by === f.top && f.N >= 3,
     f => `기념비도 ${nm(f, f.top)}${J(nm(f, f.top), '이', '가')} 가져갔습니다. 독점 기업.`, f => `${f.ms.toLocaleString('ko-KR')}번째 메시지 · 메시지 1위`, { who: f => [f.top] });
 
+  /* 12-22 추가: 한 줄이 없던 카드(원고 · 사진 · 최장 대화 · 단답/장문 · 영어 · 단골 단어) */
+  pat('chars', 'ch_short', '판정', ['길이'], f => f.room_avg <= 4.5 && f.n >= 1000,
+    V(() => '글자는 아끼고 메시지는 아끼지 않는 방.', () => '한 번에 조금씩, 대신 끝도 없이.'), f => `메시지당 평균 ${f.room_avg.toFixed(1)}자`);
+  pat('chars', 'ch_long', '판정', ['길이'], f => f.room_avg >= 9,
+    V(() => '이 방은 한 번 보낼 때 제대로 씁니다.', () => '이 방의 메시지는 대충이 없습니다.'), f => `메시지당 평균 ${f.room_avg.toFixed(1)}자`);
+  pat('chars', 'ch_novel', '의인화', ['원고'], f => f.n >= 5000,
+    V(() => '이 방은 올해 책 한 권을 같이 썼습니다. 제목만 정하면 됩니다.', () => '출판사만 있으면 바로 낼 수 있는 분량.', () => '편집만 하면 장편 소설입니다. 장르는 미정.'), f => `메시지 ${f.n.toLocaleString('ko-KR')}개`);
+  pat('photos', 'ph_lang', '판정', ['사진'], f => f.photos >= 20 && f.photo_ratio >= .06,
+    V(() => '말보다 사진이 빠른 방.', () => '이 방의 공용어는 사진입니다. 자막 없음.', () => '설명은 생략, 사진으로 대신합니다.'), f => `사진 ${f.photos.toLocaleString('ko-KR')}장 · 메시지의 ${pc(f.photo_ratio)}`);
+  pat('photos', 'ph_camera', '의인화', ['역할'], f => f.photos >= 20 && f.photo_top !== f.top && f.photo_share >= .35 && f.N >= 3,
+    V(f => `이 방엔 아나운서와 카메라 감독이 따로 있습니다. 말은 ${nm(f, f.top)}, 사진은 ${nm(f, f.photo_top)}.`, f => `${ga(nm(f, f.top))} 말하고 ${ga(nm(f, f.photo_top))} 찍습니다.`),
+    () => '메시지 1위 · 사진 1위', { who: f => [f.top, f.photo_top], role: true });
+  pat('photos', 'ph_rare', '판정', ['사진'], f => f.photos > 0 && f.photo_ratio < .01 && f.n >= 1000,
+    V(() => '이 방은 사진 대신 말로 그림을 그립니다.', () => '사진은 귀하고 말은 흔한 방.'), f => `사진 ${f.photos}장 · 메시지의 ${pc(f.photo_ratio, 1)}`);
+  pat('photoDay', 'pd_album', '판정', ['사진날'], f => f.photos >= 20,
+    V(() => '사진이 쏟아진 날은 대부분 다 같이 있던 날입니다.', () => '그날 이 방은 앨범이 됐습니다.'), () => '사진이 가장 많았던 날');
+  pat('continuous', 'cn_night', '판정', ['최장'], f => f.ses_min >= 90 && (f.ses_h >= 22 || f.ses_h < 4),
+    V(() => '가장 긴 대화는 밤에 시작됐습니다. 아무도 먼저 자러 가지 않았습니다.', () => "'이제 자야지'를 아무도 말하지 않은 밤.", () => '그날 밤 이 방에 잘 자라는 말은 없었습니다.'), f => `최장 대화 ${hm(f.ses_min)} · ${f.ses_h}시 시작`);
+  pat('continuous', 'cn_duet', '판정', ['최장'], f => f.ses_min >= 60 && f.ses_who === 2 && f.N >= 4,
+    V(() => '가장 긴 대화는 단 둘이 했습니다. 나머지는 구경꾼.', () => '최장 대화의 출연진은 두 명. 나머지는 관객석.'), f => `최장 대화 ${hm(f.ses_min)} · 2명`);
+  pat('continuous', 'cn_all', '판정', ['최장'], f => f.ses_min >= 60 && f.ses_who === f.N && f.N >= 3,
+    V(() => '최장 대화엔 전원 출석. 이런 날은 드뭅니다.', () => '그날은 한 명도 빠지지 않았습니다.'), f => `최장 대화 ${hm(f.ses_min)} · ${f.N}명 전원`);
+  pat('continuous', 'cn_movie', '의인화', ['최장'], f => f.ses_min >= 180,
+    V(() => '이 방은 영화 두 편 볼 시간에 쉬지 않고 떠들었습니다.', () => '쉬는 시간 없는 수다 마라톤. 완주자 전원.', () => '중간에 화장실 다녀온 사람도 다시 와서 떠들었습니다.'), f => `최장 대화 ${hm(f.ses_min)}`);
+  pat('shortLong', 'sl_writer', '의인화', ['장문'], f => f.long >= .02,
+    V(() => '이 방엔 장문 작가가 삽니다.', () => '가끔 이 방에 편지가 도착합니다.'), f => `60자 넘는 메시지 ${pc(f.long, 1)}`);
+  pat('shortLong', 'sl_sincere', '판정', ['단답'], f => f.short <= .08,
+    V(() => "이 방은 'ㅇㅇ'을 모릅니다. 다들 성의가 넘칩니다.", () => '단답이 없는 방. 다들 할 말이 있습니다.'), f => `두 글자 이하 ${pc(f.short)}`);
+  pat('english', 'en_global', '판정', ['영어'], f => f.eng_total >= .05,
+    V(() => '이 방은 반쯤 영어로 굴러갑니다.', () => '한국어 방인 척하는 글로벌 방.'), f => `글자의 ${pc(f.eng_total)}가 영문자`);
+  pat('word', 'wd_reign', '인용', ['단골말'], f => f.word_n >= 30 && meaningful(f.word, f, 8) && !f.shown.has(f.word),
+    V(f => `올해 이 방을 지배한 단어: '${f.word}'.`, f => `'${f.word}' 없이는 대화가 안 되는 방.`, f => `이 방의 공식 추임새: '${f.word}'.`), f => `${f.word_n}번`, { q: true });
+
+  /* 12-22 받침 줄: 카드마다 '다른 방들과 비교해 높다/낮다'로 거의 늘 하나는 맞는 줄. 앞의 줄이 없을 때만 나옴.
+     기준값은 시험용 방 158개의 하위 30% · 상위 30% 언저리 */
+  const C = (f, k) => f.card[k] || {};
+  pat('mood', 'md_loud_happy', '판정', ['기분'], f => C(f, 'mood').best && C(f, 'mood').best === f.month_hi,
+    V(f => `가장 즐거웠던 ${f.month_hi}월이 가장 시끄러웠던 달이기도 합니다. 신나면 말이 많아지는 방.`, () => '즐거운 달엔 말도 많았습니다. 표정이 다 보이는 방.'), f => `${f.month_hi}월: 기분 최고 · 메시지 최다`);
+  pat('mood', 'md_loud_sad', '판정', ['기분'], f => C(f, 'mood').worst && C(f, 'mood').worst === f.month_hi,
+    V(() => '가장 말이 많았던 달이 가장 힘든 달이었습니다. 힘들 때 모이는 방.', () => '힘든 달일수록 더 떠들었습니다. 이 방은 대피소입니다.'), f => `${f.month_hi}월: 기분 최저 · 메시지 최다`);
+  pat('mood', 'md_quiet_happy', '판정', ['기분'], f => C(f, 'mood').best && C(f, 'mood').best !== f.month_hi,
+    V(() => '가장 시끄러운 달과 가장 즐거운 달은 달랐습니다. 행복은 조용히 왔습니다.', () => '제일 즐거웠던 달엔 오히려 말이 적었습니다. 다들 노느라 바빴나 봅니다.'), f => `기분 최고 ${C(f, 'mood').best}월 · 메시지 최다 ${f.month_hi}월`);
+  pat('burst', 'bs_big', '판정', ['폭주'], f => f.burst_n >= 12,
+    V(() => '이 방에선 한 명이 시작하면 혼자 한 페이지를 채웁니다.', () => '혼자서도 대화가 되는 사람이 있는 방.'), f => `한 사람 연속 ${f.burst_n}개`);
+  pat('burst', 'bs_small', '판정', ['폭주'], f => f.burst_n <= 7,
+    V(() => '이 방엔 혼자 떠드는 사람이 없습니다. 꼭 누가 끼어듭니다.', () => '혼자 독백할 틈을 안 주는 방.'), f => `한 사람 연속 최대 ${f.burst_n}개`);
+  pat('drip', 'dr_daily', '판정', ['꾸준'], f => f.drip >= .5,
+    V(() => '이 방은 거의 매일 열려 있습니다. 출석률 우수.', () => '하루라도 빠지면 허전한 방.', () => '이 방은 일과입니다.'), f => `${f.span}일 중 ${f.active_days}일 활동`);
+  pat('drip', 'dr_event', '판정', ['꾸준'], f => f.drip <= .15 && f.span < 250,
+    V(() => '평소엔 조용하다가 일이 있을 때만 모이는 방.', () => '이 방은 필요할 때만 켜지는 비상등입니다.'), f => `${f.span}일 중 ${f.active_days}일 활동`);
+  pat('longest', 'lo_long', '판정', ['장문'], f => f.longest >= 150,
+    V(() => '이 방에 한 번은 진심이 길게 도착했습니다.', () => '단톡에 쓰기엔 아까운 분량이 한 번 올라왔습니다.'), f => `최장 메시지 ${f.longest}자`);
+  pat('longest', 'lo_short', '판정', ['장문'], f => f.longest <= 40,
+    V(() => '이 방의 가장 긴 말도 짧습니다. 길게 쓰면 지는 방.', () => '이 방엔 장문이 없습니다. 다들 요점만 말합니다.'), f => `최장 메시지 ${f.longest}자`);
+  pat('echo', 'ec_some', '판정', ['따라'], f => f.echo >= .0015 && f.echo < .006,
+    V(() => '가끔 같은 말을 같이 칩니다. 맞장구는 복사 붙여넣기로.', () => '좋은 말은 따라 치는 방.'), f => `똑같이 따라 친 메시지 ${pc(f.echo, 2)}`);
+  pat('silence', 'sl_never', '판정', ['침묵'], f => f.gap <= 7,
+    V(() => '이 방은 일주일 넘게 조용했던 적이 없습니다.', () => '침묵이 오래 못 가는 방.'), f => `가장 긴 공백 ${f.gap}일`);
+  pat('silence', 'sl_long', '판정', ['침묵'], f => f.gap >= 60,
+    V(() => '한때 이 방은 다들 나간 줄 알았습니다. 아무도 안 나갔습니다.', () => '긴 침묵에도 아무도 방을 나가지 않았습니다.'), f => `가장 긴 공백 ${f.gap}일`);
+  pat('english', 'en_some', '판정', ['영어'], f => f.eng_total >= .01 && f.eng_total < .05,
+    V(() => '한국어 사이사이 영어가 양념처럼 들어가는 방.', () => '가끔 영어가 섞입니다. 이유는 다들 모릅니다.'), f => `글자의 ${pc(f.eng_total, 1)}가 영문자`);
+  pat('english', 'en_none', '판정', ['영어'], f => f.eng_total < .01,
+    V(() => '영어는 거의 안 쓰는 방. 토종입니다.', () => '이 방은 한국어 100% 순정입니다.'), f => `영문자 ${pc(f.eng_total, 1)}`);
+  pat('styleMatch', 'sm_same', '판정', ['말투'], f => (C(f, 'styleMatch').pairs?.[0]?.last || 0) >= 70,
+    V(() => '오래 붙어 있으면 말투가 닮습니다. 이 방이 증거입니다.', () => '말투가 닮은 사이는 오래 갑니다.'), f => `가장 닮은 짝 ${C(f, 'styleMatch').pairs[0].last}%`);
+  pat('styleMatch', 'sm_diff', '판정', ['말투'], f => (C(f, 'styleMatch').pairs?.[0]?.last || 100) < 70,
+    V(() => '같은 방, 다른 말투. 통역 없이도 잘 굴러갑니다.', () => '말투는 제각각인데 대화는 잘 통하는 방.'), f => `가장 닮은 짝 ${C(f, 'styleMatch').pairs[0].last}%`);
+  pat('laugh', 'lg_mid', '판정', ['웃음'], f => f.laugh >= .07,
+    V(() => '이 방은 웃음이 헤픈 방입니다. 좋은 뜻으로.', () => '이 방에선 웬만하면 다 웃깁니다.'), f => `ㅋㅋ 메시지 ${pc(f.laugh)}`);
+  pat('hours', 'hr_day', '판정', ['낮'], f => f.daytime >= .55,
+    V(() => '이 방은 해 떠 있을 때 가장 바쁩니다. 다들 할 일은 하는 중.', () => '낮에 몰래 하는 단톡이 제일 재밌습니다.'), f => `9–18시 비중 ${pc(f.daytime)}`);
+  pat('hours', 'hr_owl', '판정', ['새벽'], f => f.night >= .2,
+    V(() => '이 방 사람들은 잠이 없습니다.', () => '이 방의 하루는 남들보다 몇 시간 깁니다.'), f => `0–5시 비중 ${pc(f.night)}`);
+  pat('replySpeed', 'rs_mid', '판정', ['속도'], f => f.rep != null && f.rep <= 4,
+    V(() => '이 방에서 읽고 안 답하기는 거의 불가능합니다.', () => '이 방의 답장은 택배가 아니라 퀵입니다.'), f => `평균 답장 ${hm(f.rep)}`);
+  pat('talker', 'tk_even2', '판정', ['독주'], f => f.top2_ratio <= 1.2 && f.N >= 3,
+    V(() => '수다왕 자리를 두고 매일 경쟁 중인 방.', () => '1등이 있긴 한데 안심할 수준은 아닙니다.'), f => `1위가 2위의 ${f.top2_ratio.toFixed(1)}배`);
+  pat('total', 'tot_daily', '판정', ['양'], f => f.avgday >= 50,
+    V(() => '이 방은 하루도 그냥 넘어가지 않습니다.', () => '매일 할 말이 쌓이는 방.'), f => `활동한 날 하루 평균 ${f.avgday.toFixed(0)}개`);
+  pat('total', 'tot_light', '판정', ['양'], f => f.avgday < 15,
+    V(() => '말은 적어도 할 말은 하는 방.', () => '조용하지만 필요한 말은 다 오가는 방.'), f => `활동한 날 하루 평균 ${f.avgday.toFixed(0)}개`);
+  pat('initiative', 'in_shared', '판정', ['시동'], f => f.N >= 3 && f.unanswered < .12,
+    V(() => '이 방에선 누가 말을 걸어도 꼭 누군가 받습니다.', () => '이 방에 혼잣말은 오래 안 남습니다.'), f => `답 없이 끝난 대화 시작 ${pc(f.unanswered)}`);
+  pat('milestone', 'ms_reach', '의인화', ['기념'], f => f.ms != null,
+    V(() => '이 방은 올해 기념비를 하나 세웠습니다. 기념식은 생략.', () => '기념할 만한 숫자를 넘겼지만 아무도 몰랐습니다.'), f => `${f.ms.toLocaleString('ko-KR')}번째 메시지 돌파`);
+  pat('opening', 'op_year', '판정', ['시작'], f => f.dplus >= 300,
+    V(() => '올해를 처음부터 끝까지 함께한 방.', () => '1월부터 12월까지, 이 방은 쉬지 않았습니다.'), f => `D+${f.dplus}`);
+
   /* 말투 수 = 얼마나 자주 나오는가(시험용 방 158개에서 조건이 맞은 비율, 12-22):
      20% 이상 5개 · 10–20% 4개 · 5–10% 3개 · 2–5% 2개 · 2% 미만 1개. 흔한 줄일수록 사람마다 다른 말투를 봄 */
   const ga = s => s + J(s, '이', '가'), eun = s => s + J(s, '은', '는');
@@ -336,8 +433,8 @@
   for (const p of P) p.lines.push(...(MORE[p.id] || []));
 
   /* 화면 카드 → 패턴 묶음. 카드에 없는 패턴 묶음은 쓰지 않음 */
-  const ALIAS = { personRank: 'talker', chars: 'total', continuous: 'silence', styleMatch: null };
-  const ORDER = ['opening', 'peakPeriod', 'total', 'laugh', 'talker', 'replySpeed', 'initiative', 'hours', 'mood', 'burst', 'drip', 'silence', 'meetups', 'word', 'memes', 'echo', 'english', 'shortLong', 'longest', 'settlement', 'milestone'];
+  const ALIAS = { personRank: 'talker', styleMatch: null };
+  const ORDER = ['opening', 'peakPeriod', 'total', 'chars', 'photos', 'photoDay', 'continuous', 'laugh', 'talker', 'replySpeed', 'initiative', 'hours', 'mood', 'burst', 'drip', 'silence', 'meetups', 'word', 'memes', 'echo', 'english', 'shortLong', 'longest', 'settlement', 'milestone'];
   const seedOf = chat => { let h = 2166136261; for (const ch of String(chat.room?.name || '') + '|' + chat.msgs.length) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
   /* cards에 한 줄을 붙임. 공개 줄은 card.quip(스냅숏에 남음), 인용 줄은 돌려주는 local[카드 종류]로만(스냅숏 · 저장 이미지 밖). all = 둘 다(화면용).
@@ -358,25 +455,24 @@
     const local = {}, all = {};
     let f; try { f = feats(chat, { dplus: cards.find(c => c.kind === 'opening')?.dplus }); } catch (e) { f = null; }
     if (!f) return { local, all };
-    f.seed = seedOf(chat);
+    f.seed = seedOf(chat); f.card = Object.fromEntries(cards.map(c => [c.kind, c]));
     f.shown = new Set(cards.flatMap(c => [c.word, ...(c.words || []).map(w => w.word), ...(c.memes || []).map(m => m.word)]).filter(Boolean));
     const host = awards?.host?.i, duo = awards?.duo ? [awards.duo.a, awards.duo.b].sort().join() : null;
-    const slot = new Map(); cards.forEach((c, i) => { const g = c.kind in ALIAS ? ALIAS[c.kind] : c.kind; if (g && !slot.has(g)) slot.set(g, i); });
+    const slot = new Map(); cards.forEach((c, i) => { const g = c.kind in ALIAS ? ALIAS[c.kind] : c.kind; if (g) slot.set(g, [...(slot.get(g) || []), i]); }); /* 같은 묶음 카드가 둘이면 둘 다 */
     const book = db ? (db.quips = db.quips && db.quips.rooms ? db.quips : { rooms: {}, order: [] }) : null, picked = {};
     const used = new Set(), kinds = new Map(), ppl = new Map(); let named = 0, roles = 0;
-    for (const g of ORDER) {
-      if (!slot.has(g)) continue;
+    for (const g of ORDER) for (const i of slot.get(g) || []) {
       for (const p of P.filter(x => x.card === g)) {
         let ok = false; try { ok = !!p.cond(f); } catch (e) { ok = false; }
-        if (!ok || p.tags.some(t => used.has(t)) || (kinds.get(p.kind) || 0) >= 3) continue;
+        if (!ok || p.tags.some(t => used.has(t)) || (kinds.get(p.kind) || 0) >= (p.kind === '판정' ? 7 : 4) || p.id in picked) continue;
         const who = p.who(f).filter(x => x != null);
-        if (who.some(w => (ppl.get(w) || 0) >= 2) || (who.length && named >= 2) || (p.role && roles >= 1)) continue;
+        if (who.some(w => (ppl.get(w) || 0) >= 2) || (who.length && named >= 3) || (p.role && roles >= 1)) continue;
         if (p.role && duo && [...who].sort().join() === duo) continue;
         if (host != null && who.includes(host) && /driver|catch|cpr/.test(p.id)) continue;
         p.tags.forEach(t => used.add(t)); inc(kinds, p.kind);
         new Set(who).forEach(w => inc(ppl, w)); named += who.length ? 1 : 0; roles += p.role ? 1 : 0;
         const v = variant(p, f, book, fp); picked[p.id] = v;
-        const q = { line: p.lines[v](f), ev: p.ev(f), id: p.id, v }, i = slot.get(g);
+        const q = { line: p.lines[v](f), ev: p.ev(f), id: p.id, v };
         if (p.q) local[cards[i].kind] = all[i] = { ...q, local: true }; else all[i] = cards[i].quip = q;
         break;
       }
