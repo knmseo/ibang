@@ -67,6 +67,10 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
      const count=s=>document.querySelectorAll(s).length;
      return {text,svgs,counts:{card:count('.card'),box:count('[data-ib-box]'),canvas:count('canvas')}};
     },require('../version.json').version);
+    /* 통계 격자: 카드 · 광고가 서로 겹치면 안 됨 (PC 조적식 줄 수를 모바일 벤토가 지웠던 회귀) */
+    const overlaps=await page.evaluate(()=>{const r=[...document.querySelectorAll('.track>.card[data-kind],.track>.ad')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect());let c=0;
+     for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i],b=r[j];if(a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)c++;}return c;});
+    if(overlaps)errs.push(name+'@'+width+': '+overlaps+' overlapping stat cards');
     await page.screenshot({path:shots+'/'+name+'.png',fullPage:true});
     const key=name+'@'+width,h={text:sha(snap.text),svg:sha(snap.svgs.join('\n')),counts:JSON.stringify(snap.counts)};
     got[key]=h;
