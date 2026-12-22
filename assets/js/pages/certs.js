@@ -4,14 +4,14 @@
   const st = { room: IB.room() };
   /* 흐름(Hans 12-22): 방 이름 → 통계(끝에 최고의 순간) → 여기: 시상식(전체 화면) → 사람별 칭호. 예전 ?view=me 주소도 같은 화면 */
   document.body.classList.add('me-view');
-  let pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, activePerson = null, privateQuotes = null, privateCitations = null;
+  let pool = 'test', R = null, roomCard = null, issuedAll = null, roomCert = null, moments = [], personal = [], awardCards = [], titleCards = {}, activePerson = null, privateQuotes = null, privateCitations = null, statsCards = [];
   async function exec() {
     if (st.room === 'upload') {
       const row = await IB.readSession();
       if (!row.snapshot) { showRecovery('아직 인증서 심사가 완료되지 않았습니다.', 'stats.html?room=upload', '통계에서 심사 다시 시작'); return false; }
       if (row.snapshot.version !== E.SNAPSHOT_VERSION || !row.snapshot.result) { showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.'); return false; }
       pool = IB.issuancePool(st.room, row.pool);
-      R = row.snapshot.result; roomCard = (row.snapshot.cards || []).find(c => c.kind === 'roomName') || null;
+      R = row.snapshot.result; statsCards = row.snapshot.cards || []; roomCard = statsCards.find(c => c.kind === 'roomName') || null;
       // 인용은 이 기기의 분석 세션에만 있음 (24시간 뒤 함께 지워짐)
       privateQuotes = row.local?.quotes || null;
       privateCitations = row.local?.citations || null;
@@ -21,7 +21,7 @@
       await IB.withIssuanceDB(pool, ledger => {
         const computed = E.compute(chat);
         R = E.runRecap(chat, TD, ledger, { computed, deadline: performance.now() + 9000, withQuotes: true });
-        roomCard = E.statsCards(chat, computed).find(c => c.kind === 'roomName') || null;
+        statsCards = E.statsCards(chat, computed); roomCard = statsCards.find(c => c.kind === 'roomName') || null;
         privateQuotes = R.quotes; privateCitations = R.citations;
         if (!IB.saveDB(ledger, pool)) throw Error('발급 기록을 저장할 수 없습니다.');
       });
@@ -113,7 +113,9 @@
     for (const it of moments) add(it.x, it.name, personFor(it.i));
     /* 개인 인증서는 따로: 링크를 받은 사람이 자기 이름을 골라야 보임 */
     const mine = personal.map(x => { const host = document.createElement('div'); host.innerHTML = ticketFor(x.card, x.name, x.person, true); const t = host.querySelector('.tk3d'); return t && IB._t[t.dataset.tid]; }).filter(Boolean);
-    return IB.packLink(cards, roomCert ? roomCert.title : '', mine);
+    /* 공유 링크는 통계 페이지로 (Hans 12-22): 통계 카드 + 이 팩. 압축을 못 하는 브라우저면 예전 팩 링크 */
+    const title = roomCert ? roomCert.title : '';
+    return IB.statsLink(statsCards, title, IB.packArray(cards, title, mine)).catch(() => IB.packLink(cards, title, mine));
   };
   document.getElementById('packLink').addEventListener('click', ev => {
     const b = ev.currentTarget; b.disabled = true;

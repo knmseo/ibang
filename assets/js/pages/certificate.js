@@ -1,6 +1,8 @@
 (async function () {
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   var hash = IB.isShortHash(location.hash) ? await IB.resolveShortLink(location.hash).catch(() => '') : location.hash;
+  /* 통계 공유 링크는 통계 페이지에서 엶 */
+  if (IB.isStatsHash && IB.isStatsHash(hash)) { location.replace('stats.html' + hash); return; }
   var main = document.getElementById('main');
   /* 팩 링크: 방 전체 인증서를 한 화면에 */
   if (IB.isPackHash(hash)) {

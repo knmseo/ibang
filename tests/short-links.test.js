@@ -43,6 +43,15 @@ async function test(){
  const bigShort=await links.shortenLink(origin+'/ibang/certificate.html#'+big,send);
  assert.match(bigShort,/#[A-Za-z0-9]{18}$/);
  assert.equal(await links.resolveShortLink(new URL(bigShort).hash,send),'#'+big);
+ /* 이미 압축된 통계(s) · 팩(z) 주소: 한 번만 압축해서 보내고, 열면 같은 내용(다시 압축한 s/z 주소)으로 돌아옴 */
+ const zlib=require('node:zlib'),json=JSON.stringify([4,'Fixture room',Array.from({length:30},(_,i)=>({kind:'k'+i,score:i,people:6,label:'2026. 1. '+(i+1)+'.'})),0]);
+ const sHash='s'+zlib.deflateRawSync(json).toString('base64url');
+ const sSent=network.length,sShort=await links.shortenLink(origin+'/ibang/stats.html#'+sHash,send);
+ assert.match(sShort,/\/ibang\/#[A-Za-z0-9]{18}$/);
+ assert.ok(network[sSent].payload.length<sHash.length*1.2,'s 주소는 두 번 base64가 되지 않음');
+ const back=(await links.resolveShortLink(new URL(sShort).hash,send)).slice(1);
+ assert.equal(back[0],'s');
+ assert.equal(zlib.inflateRawSync(Buffer.from(back.slice(1),'base64url')).toString(),json);
  /* 예전 v1 주소(#t=코드22.열쇠22)도 열림 */
  const kb=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),b64=x=>Buffer.from(x).toString('base64url');
  const ck=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['encrypt']);

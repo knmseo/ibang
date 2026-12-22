@@ -1,5 +1,8 @@
 (async function () {
   var esc = IB.esc, key = IB.room();
+  /* 공유 링크로 들어옴 (Hans 12-22): 분석 없이 링크에 든 통계 카드를 그대로 보여 주고, '다음'은 팩(시상식 · 칭호) 화면으로 */
+  var sharedHash = IB.isShortHash && IB.isShortHash(location.hash) ? await IB.resolveShortLink(location.hash).catch(function () { return ''; }) : location.hash;
+  var shared = IB.isStatsHash && IB.isStatsHash(sharedHash) ? await IB.readStatsLink(sharedHash) : null;
   const session=key==='upload'?IB.sessionId():null;
   // Each placement has one opportunity. Publisher settings control live requests.
   var bottomAd=document.getElementById('bottomAd'),shell=document.querySelector('.shell');
@@ -10,6 +13,7 @@
     bottomAd.hidden=!(visible&&adPlacements.bottom);
   }
   async function openCertificates(){
+    if(shared){var ph=await shared.packHash;if(ph){location.href='certificate.html#'+ph;return;}throw Error('이 링크에는 시상식이 없어요');}
     location.href='certs.html?room='+key;
   }
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
@@ -98,7 +102,7 @@
       if(navigating)return;
       navigating=true;btn.disabled=true;
       try{
-        if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==IB_CONFIG.snapshotVersion||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}
+        if(key==='upload'&&!shared){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==IB_CONFIG.snapshotVersion||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}
         await openCertificates();
       }catch(e){navigating=false;fail(e.message);}
     };
@@ -108,7 +112,10 @@
   var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost);
   var data,doneMsg=null;
   try{
-    data=await new Promise((resolve,reject)=>{
+    if(shared){
+      if(!shared.cards.length)throw Error('링크가 손상됐어요');
+      data=shared.cards;finished=true;nnPh2=true;NN_MIN=0;
+    }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
         worker=new Worker('assets/js/engine/analysis-worker.js?v=ab2e214e');
@@ -150,9 +157,22 @@
     var inner='<div class="k">'+e(s.category||'2026 최고의 순간')+'</div><div class="big mo-t">'+e(m?m.s.name:x.title)+'</div><p>'+e(it.name)+(sub?' · '+e(sub):'')+'</p>'+chat+'<div hidden>'+ticket+'</div>';
     return IB.statCards.box(k+2,inner,'moment','<button class="flip-btn" type="button" data-ib-link>링크 공유</button>').replace('<article class="card','<article data-ib-box class="card in');
   }
+  /* 공유 링크: 팩에 든 최고의 순간을 같은 상자로 (사진 저장 · 링크 공유 · 대화 원문 없음) */
+  function sharedMoments(){
+    var ms=shared.moments||[];if(!ms.length)return;var e=IB.esc;
+    var grid=document.getElementById('moGrid');
+    grid.innerHTML=ms.map(function(o,k){
+      var inner='<div class="k">'+e(o.type||'2026 최고의 순간')+'</div><div class="big mo-t">'+e(o.title||'')+'</div><p>'+e(o.name||'')+(o.sub?' · '+e(o.sub):'')+'</p>';
+      return IB.statCards.box(k+2,inner,'moment','').replace('<article class="card','<article class="card in').replace(/<button class="save"[^>]*>[^<]*<\/button>/,'');
+    }).join('');
+    if(IB.translate)IB.translate(grid);
+    document.getElementById('moWhy').textContent='이 방의 실제 대화에서 찾은 장면이에요';
+    document.getElementById('moments').hidden=false;
+  }
   (async function moments(){
     try{
       var R=null,quotes=null,citations=null;
+      if(shared){sharedMoments();return;}
       if(key==='upload'){var row=await IB.readSession();R=row.snapshot&&row.snapshot.result;quotes=row.local&&row.local.quotes;citations=row.local&&row.local.citations;}
       else if(doneMsg&&doneMsg.snapshot){R=doneMsg.snapshot.result;quotes=doneMsg.quotes;citations=doneMsg.citations;}
       if(!R||!window.Engine||!IB.issuedTicket)return;
