@@ -62,3 +62,7 @@ Password attempts are limited to 30 per minute in the database. Uploads before s
 ### Dashboard 2: funnel, sources, sharing
 
 Run `migrations/20261222000200_team_events.sql`, then redeploy `analysis-start` (it now also accepts `{ev, prop?, prop2?, device?}`). `team-dashboard` is unchanged. Until both are done the site's event pings get a 400 and are dropped; uploads and ad views keep counting.
+
+### Team devices
+
+Run `migrations/20261222000300_team_devices.sql` and redeploy `team-dashboard`. Any browser that opens the dashboard with the password is marked as a team device and removed from every number, including past rows.

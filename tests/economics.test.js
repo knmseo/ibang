@@ -65,13 +65,18 @@ async function browserPlacements(){
  {const off=ads.create({...settings,measureDevices:false},true);await off.recordStart('other-session');assert.deepEqual(Object.keys(receipts.at(-1)),['id']);receipts.pop();}
  /* 광고 노출: AdSense가 채우면 'filled'로 1번, 기기 번호 · 단위 번호 · 위치만 */
  {
-  let watcher,timer;
+  let watcher;
   context.MutationObserver=class{constructor(cb){watcher=cb;}observe(){}disconnect(){}};
-  context.setTimeout=f=>{timer=f;};
+  const timers=[];context.setTimeout=f=>{timers.push(f);};
   const live2=ads.create(settings,true),slot=element();
   live2.placements([slot],null);
   onEntries([{target:slot,isIntersecting:true,intersectionRatio:1}]);
-  slot.ad.getAttribute=()=> 'filled';watcher();timer();
+  slot.ad.getAttribute=()=> 'filled';slot.ad.querySelector=()=>({offsetHeight:90});watcher();timers.splice(0).reverse().forEach(f=>f()); // 0.5초 확인이 8초 대기보다 먼저
+  /* 승인 전처럼 'filled'라도 광고 틀이 비면 unfilled */
+  const blank=ads.create(settings,true),slot2=element();blank.placements([slot2],null);onEntries([{target:slot2,isIntersecting:true,intersectionRatio:1}]);
+  slot2.ad.getAttribute=()=> 'filled';slot2.ad.querySelector=()=>null;watcher();timers.splice(0).reverse().forEach(f=>f()); // 0.5초 확인이 8초 대기보다 먼저
+  await new Promise(r=>setImmediate(r));
+  assert.equal(receipts.at(-1).status,'unfilled');const blankReceipt=receipts.pop();
   await new Promise(r=>setImmediate(r));
   const ad=receipts.at(-1);
   assert.deepEqual(Object.keys(ad).sort(),['ad','device','place','status']);

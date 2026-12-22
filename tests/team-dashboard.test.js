@@ -14,6 +14,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert.ok(!calls.includes('ibang_team_dashboard'),'틀린 비밀번호로는 숫자를 안 읽음');
  assert.equal((await send({...ok,from:'2026/12/01'})).status,400);
  assert.equal((await send({...ok,from:'2024-01-01'})).status,400,'기간은 400일까지');
+ assert.equal((await send({...ok,device:'nope'})).status,400);
+ assert.equal((await send({...ok,device:crypto.randomUUID()})).status,200);assert.ok(calls.includes('ibang_team_mark'),'팀 기기 표시');
  const r=await send(ok);assert.equal(r.status,200);assert.equal((await r.json()).totals.users,3);
  gate=false;assert.equal((await send(ok)).status,429,'1분 시도 제한');
  env.TEAM_DASHBOARD_PASSWORD='short';gate=true;assert.equal((await send({...ok,password:'short'})).status,503,'비밀번호가 짧으면 잠금');
