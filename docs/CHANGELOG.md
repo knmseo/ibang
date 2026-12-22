@@ -382,3 +382,4 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [func] 팀 대시보드(thisbang.com/team/): 고유 사용자 · 사용자별 사용 횟수 · 광고 노출. 기기 번호는 measureDevices를 켠 뒤부터
 - [func] 팀 대시보드 수집 켬(measureDevices: true): 서버 배포 끝
 - [design] 팀 대시보드: Dashboard 제목, 왼쪽 위 이방뭐야 로고, 리퀴드 글래스 + 홈 파랑, 흐림은 두 곳만(가볍게)
+- [design] 팀 대시보드 빛 번짐(glow) 빼기: 파란 그림자 · 배경 빛 없음
