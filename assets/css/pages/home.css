@@ -1,7 +1,7 @@
 body{background:#004BFA;color:#fff;overflow-x:clip}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px max(4vw,18px)}
 .hd{width:100%;max-width:1640px;margin-inline:auto;box-sizing:border-box;padding-inline:clamp(18px,4vw,64px)}
-@media(max-width:440px){.hd .brand{flex:none}html[lang="en"] .hd .brand span,html[lang="ja"] .hd .brand span{font-size:18px!important;letter-spacing:-.04em}html[lang="en"] .ver-tag i,html[lang="ja"] .ver-tag i{display:none}}
+@media(max-width:440px){.hd .brand{flex:none}html[lang="en"] .hd .brand span,html[lang="ja"] .hd .brand span{font-size:18px!important;letter-spacing:-.04em}}
 .hd .brand{color:#fff}
 .hd-r{display:flex;align-items:center;gap:12px}
 /* 히어로 · 시안 3 쌓인 통계 (디자인 담당). 제목 · 버튼 · 링크는 Pretendard(히어로 글자만 줄인 파일), 번역 화면은 Noto Sans KR로 */
@@ -36,6 +36,16 @@ body{background:#004BFA;color:#fff;overflow-x:clip}
 @media(prefers-reduced-motion:reduce){.hg-p,.hg-g{animation:none}}
 .hg-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin-top:auto;padding:24px 24px 0;font-size:14px}
 .hg-foot a{color:#fff}.hg-foot a:hover{color:#C9D9FF}
+/* 버전: 바닥글 작은 글씨. 누르면 최신 버전 확인, 새 버전이 있으면 위에 말풍선 + 열기 버튼 */
+.ver{position:relative;display:inline-flex}
+#siteVersionCheck{padding:0;border:0;background:none;color:#fff;font:inherit;opacity:.72;cursor:pointer}
+#siteVersionCheck[hidden]{display:none}
+#siteVersionCheck:hover{opacity:1;text-decoration:underline;text-underline-offset:3px}
+#siteVersionCheck:disabled{cursor:progress}
+#siteVersionCheck:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:3px;opacity:1}
+.ver.has-new #siteVersionCheck{opacity:1}
+.ver.has-new #siteVersionCheck::after{content:'';display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:#F86227;vertical-align:2px}
+.ver-pop{position:absolute;bottom:calc(100% + 10px);right:0;z-index:30;display:flex;align-items:center;gap:6px;white-space:nowrap}
 /* 번역 화면: 제목 길이가 달라서 크기만 줄임 */
 html[lang="en"] .hg h1,html[lang="ja"] .hg h1{font-size:clamp(36px,8.4vw,96px)}
 :lang(ja) .safe span>span,:lang(ja) .up-safe span>span,:lang(ja) .safe b,:lang(ja) .up-safe b{word-break:normal;line-break:strict}
@@ -47,27 +57,15 @@ html[lang="en"] .hg h1,html[lang="ja"] .hg h1{font-size:clamp(36px,8.4vw,96px)}
 .safe:hover .safe-go,.up-safe:hover .safe-go{transform:translateX(3px)}.safe:hover b{text-decoration:underline;text-underline-offset:3px}.up-safe:hover{background:#000}
 .safe:focus-visible,.up-safe:focus-visible{outline:3px solid #FFE45C;outline-offset:3px}
 .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
-.ver{position:relative;display:inline-flex;flex:none}
-.ver-tag{display:inline-flex;align-items:center;height:30px;background:#FFE45C;color:#272727;border:2px solid #272727;border-radius:7px;box-shadow:2px 2px 0 #272727;font:500 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em;transform:rotate(-3deg)}
-.ver-tag i{align-self:stretch;display:grid;place-items:center;padding:0 7px;border-right:1.5px dashed #272727;font:800 11px/1 'Unbounded',sans-serif;font-style:normal}
-.ver-tag b{font-weight:500;padding:0 2px 0 8px}
-#siteVersionCheck{position:relative;width:26px;height:26px;margin:0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:#272727;display:grid;place-items:center;cursor:pointer}
-#siteVersionCheck[hidden]{display:none}
-#siteVersionCheck::after{content:'';position:absolute;inset:-9px}
-#siteVersionCheck:hover{background:rgba(0,0,0,.1)}
-#siteVersionCheck:disabled svg{animation:verSpin .8s linear infinite}
-@keyframes verSpin{to{transform:rotate(360deg)}}
-.ver.has-new .ver-tag::after{content:'';position:absolute;top:-5px;right:-5px;width:10px;height:10px;border-radius:50%;background:#F86227;border:2px solid #272727}
-.ver-pop{position:absolute;top:calc(100% + 10px);left:0;z-index:30;display:flex;align-items:center;gap:6px;white-space:nowrap}
 #siteVersionStatus{position:relative;padding:7px 10px;border-radius:8px;background:#272727;color:#fff;font-size:12px;font-weight:700;transition:opacity .3s,visibility .3s}
-#siteVersionStatus::before{content:'';position:absolute;top:-5px;left:16px;border:5px solid transparent;border-top:0;border-bottom-color:#272727}
+#siteVersionStatus::before{content:'';position:absolute;bottom:-5px;right:16px;border:5px solid transparent;border-bottom:0;border-top-color:#272727}
 #siteVersionStatus:empty,#siteVersionStatus.gone{opacity:0;visibility:hidden}
 #siteVersionStatus:empty{display:none}
 #siteVersionUpdate{min-height:32px;padding:0 12px;background:#F86227;color:#272727;border:2px solid #272727;box-shadow:2px 2px 0 #272727;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 #siteVersionUpdate[hidden]{display:none}
 .hd .brand span{white-space:nowrap}
 @media(max-width:430px){.hd{gap:8px}.hd-l{gap:8px}.hd .brand{gap:7px}.hd .brand span{font-size:20px}.hd .brand svg{width:32px;height:32px}.hd .ib-lang button{min-width:29px;padding:0 5px}}
-@media(max-width:380px){.hd .brand span{font-size:19px}.ver-tag i{display:none}}
+@media(max-width:380px){.hd .brand span{font-size:19px}}
 
 /* 방 선택 시트 */
 /* 대화 올리기 화면 (디자인 담당) */
