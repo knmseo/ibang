@@ -30,4 +30,28 @@
     if (window.ibTrack) ibTrack('inapp_open_outside', { app: app });
     location.href = t; return true;
   };
+
+  /* 모든 화면 공통 안내 띠 (Hans 12-24): 앱 안 브라우저면 아래쪽에 '브라우저에서 열기'.
+     자체 안내가 있는 화면(가이드 #gInapp, 홈 #inappNote)은 건너뜀. 닫으면 이번 방문 동안 안 보임 */
+  function bar() {
+    if (!app || document.getElementById('gInapp') || document.getElementById('inappNote') || document.getElementById('ibInappBar')) return;
+    try { if (sessionStorage.getItem('ibang-inapp-bar')) return; } catch (e) {}
+    var T = function (k, v) { return window.IB && IB.t ? IB.t(k, v) : k.replace('{app}', v && v.app); };
+    var can = IB.canOpenOutside(), d = document.createElement('div');
+    d.id = 'ibInappBar'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', T('브라우저 안내'));
+    d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;display:flex;gap:10px;align-items:center;padding:12px 12px 12px 14px;border-radius:14px;background:#FFF6D6;border:1.5px solid #F0D774;color:#1A1A1A;box-shadow:0 6px 24px rgba(0,0,0,.35);font:500 13px/1.45 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;max-width:560px;margin:0 auto';
+    var how = ios ? '화면의 공유 · 더보기(⋯) → ‘Safari로 열기’' : '오른쪽 위 더보기(⋮) → ‘다른 브라우저로 열기’';
+    d.innerHTML = '<p style="margin:0;flex:1"><b style="display:block;font-size:14px;font-weight:900"></b><span></span></p>' +
+      (can ? '<button type="button" data-go style="flex:none;border:0;border-radius:10px;padding:9px 12px;background:#1A1A1A;color:#fff;font:800 13px/1 inherit;cursor:pointer"></button>' : '') +
+      '<button type="button" data-x style="flex:none;border:0;background:none;color:#1A1A1A;font-size:18px;line-height:1;padding:4px;cursor:pointer">×</button>';
+    d.querySelector('b').textContent = T('{app} 안에서 열려 있어요', { app: T(IB.inAppName) });
+    d.querySelector('span').textContent = can ? T('사진 저장 · 파일 올리기가 막힐 수 있어요. 브라우저에서 열어 주세요.') : T(how);
+    d.querySelector('[data-x]').setAttribute('aria-label', T('닫기'));
+    var go = d.querySelector('[data-go]');
+    if (go) { go.textContent = T('브라우저에서 열기'); go.onclick = function () { IB.openOutside(); }; }
+    d.querySelector('[data-x]').onclick = function () { d.remove(); try { sessionStorage.setItem('ibang-inapp-bar', '1'); } catch (e) {} };
+    document.body.appendChild(d);
+    if (window.ibTrack) ibTrack('inapp_bar', { app: app });
+  }
+  if (app) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bar); else bar(); }
 })();
