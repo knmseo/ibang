@@ -54,14 +54,22 @@
     '대화 내용은 기기 밖으로 나가지 않습니다': ['Your chat never leaves this device', 'トーク内容は端末の外に出ません'],
     '분석은 처음부터 끝까지 폰 안에서 끝납니다.': ['Every step of the analysis happens on your phone.', '分析は最初から最後までスマホの中で終わります。'],
     '자체 개발한 인공신경망이 폰 안에서 15초 안에 판단합니다.': ['Our own neural network decides on your phone, in under 15 seconds.', '自社開発のニューラルネットがスマホの中で15秒以内に判断します。'],
-    '앱 선택': ['Choose app', 'アプリを選択'], '자동': ['Auto', '自動'], '자동 감지': ['Auto-detect', '自動判別'],
-    '대화 파일 내보내는 방법': ['How to export your chat', 'トークの書き出し方'],
-    '기기': ['Device', '端末'], '아이폰': ['iPhone', 'iPhone'], '안드로이드': ['Android', 'Android'],
+    '자동': ['Auto', '自動'], 
+    '대화 파일 내보내는 방법': ['How to export your chat', 'トークの書き出し方'], '내보낼 때 공유 목록에서 바로 보내기': ['Send straight from the share menu when you export', '書き出すとき共有メニューから直接送れる'],
+    '{app} 안에서 열려 있어요': ['This is open inside {app}', '{app}の中で開いています'], '브라우저에서 열기': ['Open in browser', 'ブラウザで開く'],
+    '브라우저로 옮겨 두면, 대화를 내보낸 뒤 돌아와서 바로 파일을 고를 수 있어요.': ['Move to your browser so you can export the chat, come back and pick the file right away.', 'ブラウザに移しておくと、トークを書き出したあと戻ってすぐファイルを選べます。'],
+    '안 열리면 화면 아래나 위의 공유 · 더보기(⋯) 버튼 → ‘Safari로 열기’ 또는 ‘외부 브라우저에서 열기’': ['If nothing happens: tap the share or more (⋯) button at the top or bottom → “Open in Safari” or “Open in external browser”', '開かないときは、画面の上か下の共有・その他(⋯)ボタン →「Safariで開く」または「外部ブラウザで開く」'],
+    '안 열리면 화면 오른쪽 위 더보기(⋮) → ‘다른 브라우저로 열기’': ['If nothing happens: tap more (⋮) at the top right → “Open in other browser”', '開かないときは、画面右上のその他(⋮) →「他のブラウザで開く」'],
+    '화면 아래나 위의 공유 · 더보기(⋯) 버튼 → ‘Safari로 열기’ 또는 ‘외부 브라우저에서 열기’를 눌러 주세요.': ['Tap the share or more (⋯) button at the top or bottom → “Open in Safari” or “Open in external browser”.', '画面の上か下の共有・その他(⋯)ボタン →「Safariで開く」または「外部ブラウザで開く」を押してください。'],
+    '화면 오른쪽 위 더보기(⋮) → ‘다른 브라우저로 열기’를 눌러 주세요.': ['Tap more (⋮) at the top right → “Open in other browser”.', '画面右上のその他(⋮) →「他のブラウザで開く」を押してください。'],
+    '페이스북': ['Facebook', 'Facebook'], '네이버 앱': ['the Naver app', 'NAVERアプリ'],
+    '읽을 수 없는 파일 형식이에요. 앱에서 내보낸 대화 파일(.txt · .csv · .json · .html · .zip)을 올려 주세요.': ["That file type can't be read. Upload the chat file your app exported (.txt · .csv · .json · .html · .zip).", 'このファイル形式は読めません。アプリから書き出したトークファイル(.txt · .csv · .json · .html · .zip)を選んでください。'],
+    '기기': ['Device', '端末'], '안드로이드': ['Android', 'Android'],
     '폴더째 고르기': ['Choose a whole folder', 'フォルダごと選ぶ'],
     '본인 발언': ['In their own words', '本人の発言'], '외 {n}번 더': ['and {n} more', 'ほか{n}回'], '외 {n}일 더': ['and {n} more days', 'ほか{n}日'],
     '알면 좋은 상식': ['Good to know', '知っておくと便利'],
     '여기에 끌어 놓거나 눌러서 고르기': ['Drop it here or tap to choose', 'ここにドロップ、またはタップして選択'],
-    '날짜 순서': ['Date order', '日付の順番'], '일/월/년': ['D/M/Y', '日/月/年'], '월/일/년': ['M/D/Y', '月/日/年'], '년/월/일': ['Y/M/D', '年/月/日'],
+    
     '인증서 심사 시작 →': ['Start the review →', '審査スタート →'], '심사 준비 중': ['Getting ready', '準備中'],
     '파일 없이 먼저 보기': ['Try without a file', 'ファイルなしで見てみる'],
     '단톡방 샘플': ['Group chat sample', 'グループのサンプル'], '1:1 샘플': ['1:1 sample', '1:1のサンプル'],
@@ -82,24 +90,24 @@
     '말이 되나': ['Makes sense?', '筋が通る？'],
     '웃긴가': ['Funny?', '笑える？'],
     '공유 목록에서 바로 보내기': ['Send straight from the share menu', '共有メニューから直接送れる'],
-    '나의 iPhone › 카카오톡에 저절로 저장됨': ['Saves itself to On My iPhone › KakaoTalk', '自動で「このiPhone内 › KakaoTalk」に保存'],
-    '아래를 눌러 최근 항목 맨 위 파일 고르기': ['Tap below and pick the top file in Recents', '下をタップして「最近使った項目」のいちばん上を選ぶ'],
-    '휴대폰에 저절로 저장됨': ['Saves itself to your phone', 'スマホに自動で保存'],
-    '아래를 눌러 최근 맨 위 파일 고르기': ['Tap below and pick the top file in Recent', '下をタップして「最近」のいちばん上を選ぶ'],
+    
+    
+    
+    
     '방금 저장한 대화는 최근 항목 맨 위에 있어요': ['The chat you just saved is at the top of Recents', 'さっき保存したトークは「最近使った項目」のいちばん上'],
     '방금 저장한 대화는 최근 맨 위에 있어요': ['The chat you just saved is at the top of Recent', 'さっき保存したトークは「最近」のいちばん上'],
-    '인스타그램 다운로드 페이지 열기': ['Open Instagram download page', 'Instagramのダウンロードページを開く'],
-    '준비까지 몇 시간 걸릴 수 있음': ['May take a few hours to prepare', '準備に数時間かかることも'],
-    '채팅방 오른쪽 위 메뉴': ['Menu at top right of the chat', 'トーク右上のメニュー'],
-    '대화방 오른쪽 위 메뉴': ['Menu at top right of the chat', 'トーク右上のメニュー'],
-    '설정 → 대화 내용 내보내기': ['Settings → Export chat', '設定 → トーク履歴を書き出す'],
-    '텍스트 메시지만 보내기': ['Send text messages only', 'テキストのみ送信'], '텍스트만 보내기': ['Send text only', 'テキストのみ送信'],
-    '파일에 저장': ['Save to Files', '“ファイル”に保存'], '공유 목록에서 이방뭐야': ['Pick Ibangmwoya in the share menu', '共有メニューでイバンムォヤ'],
-    '내 파일에 저장': ['Save to My Files', 'マイファイルに保存'], '여기서 파일 고르기': ['Pick the file here', 'ここでファイルを選ぶ'],
-    '대화 내용 → 저장': ['Chat history → Save', 'トーク履歴 → 保存'], '저장한 .txt를 여기로': ['Drop the saved .txt here', '保存した .txt をここへ'],
-    '정보 일부 다운로드 → 메시지만': ['Download some info → Messages only', '一部の情報をダウンロード → メッセージのみ'],
-    '형식 JSON · 기간 전체 → 요청': ['Format JSON · All time → Request', '形式 JSON · 全期間 → リクエスト'],
-    '알림이 오면 .zip 다운로드': ['Download the .zip when notified', '通知が来たら .zip をダウンロード'],
+    
+    
+    
+    
+    
+    
+    '공유 목록에서 이방뭐야': ['Pick Ibangmwoya in the share menu', '共有メニューでイバンムォヤ'],
+    
+    
+    
+    
+    
     '공유 파일을 열 수 없습니다. 파일을 다시 공유하거나 직접 선택해 주세요.': ['Could not open the shared files. Share them again or select them here.', '共有ファイルを開けませんでした。再度共有するか、ここで選択してください。'],
     'Instagram ZIP 안에 대화방 메시지 파일이 없습니다.': ['The Instagram ZIP contains no conversation files.', 'Instagram の ZIP に会話ファイルがありません。'],
     '왓츠앱 ZIP은 256MB까지 읽을 수 있어요.': ['WhatsApp ZIP files can be up to 256 MB.', 'WhatsApp の ZIP は256 MBまで読み込めます。'],
@@ -108,16 +116,16 @@
     '분할 ZIP은 지원하지 않습니다. 압축을 풀고 대화 파일을 직접 선택해 주세요.': ['Unzip this split archive and select the conversation files directly.', '分割 ZIP を解凍して、会話ファイルを選んでください。'],
     '왓츠앱 ZIP64 압축을 풀고 _chat.txt를 직접 선택해 주세요.': ['Unzip the WhatsApp ZIP64 archive and select _chat.txt directly.', 'WhatsApp の ZIP64 を解凍して _chat.txt を選んでください。'],
     '암호화된 ZIP 대화 파일은 지원하지 않습니다.': ['Unzip the encrypted conversation file before selecting it.', '暗号化された会話ファイルは解凍してから選んでください。'],
-    '받은 .zip 그대로 여기로': ['Drop the .zip here as is', '届いた .zip をそのままここへ'],
-    '압축 풀고 대화방 폴더의 message_1.json': ['Unzip, then message_1.json in the chat folder', '解凍してトークのフォルダの message_1.json'],
-    '채팅방 위쪽 이름': ['Chat name at the top', 'トーク上部の名前'], '채팅 내보내기 → 미디어 없이': ['Export chat → Without media', 'トークをエクスポート → メディアなし'],
-    '여기서 .zip 그대로': ['Drop the .zip here as is', 'ここに .zip をそのまま'], '채팅방 메뉴 → 더보기': ['Chat menu → More', 'メニュー → その他'],
-    '휴대폰에서 내보낸 .zip이나 .txt를 여기로': ['Drop the .zip or .txt from your phone here', 'スマホで書き出した .zip か .txt をここへ'],
-    '대화방 메뉴': ['Chat menu', 'トークのメニュー'], '대화 내용 저장': ['Save chat history', 'トーク履歴を保存'],
+    
+    
+    
+    
+    
+    
     '대화 정리 중…': ['Organizing chat…', 'トークを整理中…'], '파일을 선택해 주세요.': ['Please choose a file.', 'ファイルを選んでください。'],
     '파일 분석 중 오류가 발생했습니다.': ['Something went wrong while reading the file.', 'ファイルの分析中にエラーが起きました。'],
     '이 브라우저에서는 파일 분석을 시작할 수 없습니다.': ["This browser can't analyze files.", 'このブラウザでは分析を始められません。'],
-    '선택한 앱에서 지원하지 않는 파일 형식입니다. 위 내보내기 방법을 확인해 주세요.': ["That file type isn't supported for this app. Check the export steps above.", 'このアプリでは対応していない形式です。上の書き出し方を確認してください。'],
+    
     '이 탭의 대화 및 분석 결과를 삭제했어요.': ['Cleared chats and results in this tab.', 'このタブのトークと結果を削除しました。'],
     '설치했어요': ['Installed', 'インストールしました'],
     // 통계

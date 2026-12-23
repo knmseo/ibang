@@ -9,6 +9,26 @@ const examples=[
  ['whatsapp',mk('[02/01/2026, 9:00:00 AM] 가: 안녕\n[02/01/2026, 9:01:00 AM] 나: 사진')],
  ['instagram',mk(JSON.stringify({title:'우리 방',participants:[{name:'가'},{name:'나'}],messages:[{sender_name:'나',timestamp_ms:new Date(2026,0,2,9,1).getTime(),photos:[{}]},{sender_name:'가',timestamp_ms:new Date(2026,0,2,9,0).getTime(),content:'안녕'}]}),'message_1.json')]
 ];
+/* 날짜 순서 자동 판별 (왓츠앱 '1/2/26' 꼴, Hans 12-23): 날이 바뀔 때 바뀌는 자리가 '일'. 고르는 칸 없이 파일에서 알아냄 */
+{
+ const wa=(dates,line=(d,i)=>d+', 9:0'+(i%10)+' - '+(i%2?'나':'가')+': 안녕')=>[{name:'WhatsApp Chat.txt',text:dates.map(line).join('\n')}];
+ const days=chat=>chat.msgs.map(m=>{const d=new Date(Date.UTC(2026,0,1)+m.t*60000);return (d.getUTCMonth()+1)+'-'+d.getUTCDate();}).join(' ');
+ const year=(fmt)=>Array.from({length:40},(_,i)=>{const d=new Date(Date.UTC(2026,0,1+i*9));return fmt(d.getUTCDate(),d.getUTCMonth()+1);});
+ const cases=[
+  [['1/2/26','2/2/26','3/2/26'],'2-1 2-2 2-3'],          /* 1/2 다음이 2/2 → 일/월 */
+  [['1/2/26','1/3/26','1/4/26'],'1-2 1-3 1-4'],          /* 1/2 다음이 1/3 → 월/일 */
+  [['31/1/26','1/2/26'],'1-31 2-1'],[['1/31/26','2/1/26'],'1-31 2-1'], /* 달이 넘어가 둘 다 바뀌어도 12 넘는 자리로 가림 */
+  [['02/01/2026','03/01/2026'],'1-2 1-3'],[['01/02/2026','01/03/2026'],'1-2 1-3'],
+  [['26/1/2','26/1/3','26/1/4'],'1-2 1-3 1-4'],[['2026/01/02','2026/01/03'],'1-2 1-3'], /* 년이 앞 */
+  [['02.01.26','03.01.26'],'1-2 1-3'],
+  [['5/6/26','5/6/26'],'6-5 6-5'],[['12/25/26','12/25/26'],'12-25 12-25'], /* 날짜가 하나뿐: 기본 일/월, 12 넘는 수가 있으면 그 자리가 일 */
+  [year((d,m)=>m+'/'+d+'/26'),year((d,m)=>m+'-'+d).join(' ')],[year((d,m)=>d+'/'+m+'/26'),year((d,m)=>m+'-'+d).join(' ')]
+ ];
+ for(const [dates,want] of cases)assert.equal(days(P.parse(wa(dates))),want,dates.slice(0,3).join(' → '));
+ assert.equal(days(P.parse(wa(['1/2/26','1/3/26'],(d,i)=>'['+d+', 9:0'+i+':00 AM] '+(i%2?'나':'가')+': 안녕'))),'1-2 1-3');
+ assert.equal(days(P.parse(wa(['1/2/26','1/3/26']),'whatsapp','dmy')),'2-1 3-1'); /* 순서를 직접 주면 그대로 */
+ assert.equal(P.dateOrder([]),'dmy');
+}
 for(const [format,files] of examples){
  const chat=P.parse(files,format,'dmy');assert.equal(chat.people.length,2);assert.equal(chat.msgs.length,2);
  assert.equal(chat.msgs[1].type,'photo');assert.equal(chat.msgs[1].t-chat.msgs[0].t,1);
