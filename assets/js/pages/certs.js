@@ -77,9 +77,20 @@
     const list = personal.slice().sort((a, b) => (R.people[b.i].msgs || 0) - (R.people[a.i].msgs || 0));
     document.getElementById('mine').innerHTML = '<ol class="tt-list">' + list.map((x, k) => {
       const h = ticketFor(x.card, x.name, x.person, true), tid = (/data-tid="([^"]+)"/.exec(h) || [])[1] || '';
-      return '<li style="--k:' + k + '"><button type="button" class="tt-row" data-tid="' + esc(tid) + '"><span class="tt-n">' + esc(x.name) + '</span><b class="tt-t">' + esc(x.card.title || '') + '</b><span class="tt-go" aria-hidden="true">→</span></button></li>';
+      /* 두 줄 갤러리 (Hans 12-24): 칸마다 그 칭호 카드의 그림을 옅게 깔아 둠 */
+      let art = '', abg = '';
+      try { const o = IB._t && IB._t[tid], d = o && IB.issueDesign ? IB.issueDesign(o) : null; if (d && d.art) { art = d.art; abg = d.artBg || ''; } } catch (e) {}
+      return '<li style="--k:' + k + '"><button type="button" class="tt-row" data-tid="' + esc(tid) + '">' + (art ? '<span class="tt-art" aria-hidden="true" style="background:' + esc(abg) + '">' + art + '</span>' : '') + '<span class="tt-n">' + esc(x.name) + '</span><b class="tt-t">' + esc(x.card.title || '') + '</b><span class="tt-go" aria-hidden="true">→</span></button></li>';
     }).join('') + '</ol>';
     showNext(); /* 다음 버튼은 처음부터 (Hans 12-24) */
+    certsAd();
+  }
+  /* 칭호 아래 광고 (Hans 12-24) */
+  function certsAd() {
+    const el = document.getElementById('certsAd'); if (!el || el._on || !window.IBStatsMonetization) return; el._on = 1;
+    const cfg = window.IB_CONFIG, mon = IBStatsMonetization.create(cfg, pool === 'live' && location.hostname === cfg.productionHost), preview = !IB.isProductionSite() || /[?&]ads=preview(&|$)/.test(location.search);
+    const pl = mon.placements([el], null);
+    if (preview) { el.hidden = false; el.classList.add('ad-ph'); el.innerHTML = '<span>광고</span>'; } else if (pl.cards[0]) el.hidden = false;
   }
   document.getElementById('mine').addEventListener('click', ev => { const b = ev.target.closest('.tt-row'); if (b && b.dataset.tid && IB.focus) IB.focus(b.dataset.tid); });
   /* 이 탭의 칭호 화면 상태(시상식을 봤는지 · 열어 둔 칭호). 세션이 바뀌면 처음부터 */
