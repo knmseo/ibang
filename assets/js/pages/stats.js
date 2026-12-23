@@ -66,9 +66,9 @@
     var mob=innerWidth<600,C=mob?12:18,R=mob?12:10,cells='';
     for(var c2=0;c2<C*R;c2++)cells+='<i'+(rnd()<.35?' class="alt"':'')+' style="--t:'+(1.1+rnd()*1.6).toFixed(2)+'s;--d:-'+(rnd()*2.4).toFixed(2)+'s"></i>';
     /* ② 계산: 겹친 동심원이 서로 다른 속도 · 방향으로 돎, 바깥일수록 옅은 파랑 (Hans 12-23). 실제 계산이 아니라 그림 */
-    var calc='<svg class="nn-rings" viewBox="0 0 300 300" aria-hidden="true">',RG=[[34,.95,10,'18 6',1.6],[58,.75,9,'64 22',2.4],[82,.58,8,'110 40',3.4],[106,.42,7,'40 26',4.6],[130,.26,6,'220 90',6.2]];
+    var calc='<svg class="nn-rings" viewBox="0 0 300 300" aria-hidden="true">',RG=[[34,.95,10,(function(){var C=2*Math.PI*34,g=16,w=[.5+Math.random(),.5+Math.random(),.5+Math.random()],t=w[0]+w[1]+w[2];return w.map(function(x){return (x/t*(C-3*g)).toFixed(1)+' '+g;}).join(' ');})(),1.6], /* 가운데 원: 길이가 제각각인 세 토막 (Hans 12-23) */[58,.75,9,'64 22',2.4],[82,.58,8,'110 40',3.4],[106,.42,7,'40 26',4.6],[130,.26,6,'220 90',6.2]];
     RG.forEach(function(g,i){calc+='<circle class="nn-ring'+(i%2?' rev':'')+'" cx="150" cy="150" r="'+g[0]+'" stroke-opacity="'+g[1]+'" stroke-width="'+g[2]+'" stroke-dasharray="'+g[3]+'" style="--t:'+g[4]+'s"/>';});
-    calc+='<circle cx="150" cy="150" r="12" class="nn-core"/></svg>';
+    calc+='</svg>';
     shell.classList.add('feed-off');
     document.getElementById('nnBox').innerHTML='<div class="card nn" role="status" aria-live="polite"><div class="nn-steps"><span class="on" id="nnS1"><i>1</i>통계 분석</span><span id="nnSc"><i>2</i>계산</span><span id="nnS2"><i>3</i>신경망</span></div>'+
       '<div class="nn-stage"><div class="nn-g"><div class="nn-grid" style="--c:'+C+'">'+cells+'</div></div><div class="nn-c">'+calc+'</div><div class="nn-n">'+svg+'</div></div>'+
