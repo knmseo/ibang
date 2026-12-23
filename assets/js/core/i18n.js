@@ -94,7 +94,7 @@
     
     
     
-    '방금 저장한 대화는 최근 항목 맨 위에 있어요': ['The chat you just saved is at the top of Recents', 'さっき保存したトークは「最近使った項目」のいちばん上'],
+    '파일 창 아래 ‘최근 항목’을 누르면 맨 위에 있어요': ['Tap “Recents” at the bottom of the file picker — it’s at the top', 'ファイル画面の下の「最近使った項目」を押すと一番上にあります'],
     '방금 저장한 대화는 최근 맨 위에 있어요': ['The chat you just saved is at the top of Recent', 'さっき保存したトークは「最近」のいちばん上'],
     
     
