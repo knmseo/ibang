@@ -117,6 +117,8 @@
     const b = ev.currentTarget; b.disabled = true;
     IB.sharePack().then(r => { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(e => IB.toast(IB.shareFailText(e))).then(() => { b.disabled = false; });
   });
+  /* 통계 화면의 '공유하기'도 같은 링크(방 이름 → 칭호 → 세부 수치)를 쓰게 이 탭에 저장해 둠 (Hans 12-24) */
+  function cacheShare() { setTimeout(() => { Promise.resolve(IB.packLinkFor()).then(u => { try { if (u) sessionStorage.setItem('ibang-sharelink:' + st.room, u); } catch (e) {} }).catch(() => {}); }, 400); }
   function renderAll() {
     history.replaceState(null, '', '?room=' + st.room);
     renderTop(); renderPerson(); flow();
@@ -158,6 +160,6 @@
     b.onclick = () => { if (has) openAwards(); else toStats(); };
     requestAnimationFrame(() => b.classList.add('on'));
   }
-  try { if (await exec()) { await issueAll(); renderAll(); playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
+  try { if (await exec()) { await issueAll(); renderAll(); playAwards(); cacheShare(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
   document.documentElement.classList.remove('aw-wait'); /* certs.html 머리의 가림막: 시상식이 열린 뒤(또는 없으면 바로) 풂 */
 })();

@@ -165,7 +165,7 @@
       var fh=document.getElementById('feedHead');if(fh){var np=document.createElement('p');np.className='sh-note';np.innerHTML='친구가 보낸 방이에요 · <a href="index.html?go=upload">내 대화로도 만들기</a>';fh.appendChild(np);}
       document.title='친구가 보낸 방 · 이방뭐야';
     }
-    btn.disabled=false;btn.textContent=shared?'다음 · 시상식 →':'칭호 다시 보기 →';
+    btn.disabled=false;btn.textContent='칭호 다시 보기 →';
     if(!shown){
       shown=true;markDone();document.getElementById('nnBox').replaceChildren();if(adLoad)adLoad.hidden=true;
       if(roomCard&&!feedMode){
@@ -176,7 +176,10 @@
         document.getElementById('rsTags').innerHTML=(roomCard.tags||[]).map(t=>'<span><small>'+esc(t.label)+'</small>'+esc(String(t.value).split(' · ')[0])+'</span>').join('');
         rs.hidden=false;flowAt(0);
         if(adRoomShow)adRoomShow(); /* 방 이름 아래 광고는 이 화면에서 바로 */
-        var rg=document.getElementById('roomGo');if(!shared&&!feedMode){rg.textContent='우리 방 칭호 보기 →';rg.onclick=function(){saveSeenLater();openCertificates();};}else rg.onclick=showFeed;
+        var rg=document.getElementById('roomGo');if(!shared&&!feedMode){rg.textContent='우리 방 칭호 보기 →';rg.onclick=function(){saveSeenLater();openCertificates();};}
+        /* 공유받은 방도 내 방과 같은 순서 (Hans 12-24): 방 이름 → 칭호(팩) → 세부 수치. 팩이 없는 예전 링크는 바로 통계 */
+        else if(shared&&!feedMode){shared.packHash.then(function(ph){if(!ph){rg.onclick=showFeed;return;}rg.textContent='우리 방 칭호 보기 →';rg.onclick=function(){try{sessionStorage.setItem('ibang-shared-stats',location.pathname+'?feed=1'+location.hash);}catch(e){}openCertificates();};});rg.onclick=showFeed;}
+        else rg.onclick=showFeed;
       }else if(!shared&&!feedMode){openCertificates();return;}else showFeed();
     }
     /* 모바일 내 방: 아래 가운데 '공유하기' (Hans 12-24). 칭호로 돌아가기는 위 단계 막대로. PC는 그대로 '칭호 다시 보기' */
@@ -185,9 +188,11 @@
     setLabel();if(mqM.addEventListener)mqM.addEventListener('change',setLabel);
     var shareStats=shareStatsFn=function(){
       /* 기기 안에만 있는 한 줄(인용 든 줄)은 빼고 통계만 링크로 */
-      var cs=data.map(function(c){var o=Object.assign({},c);if(o.quip&&o.quip.local)delete o.quip;return o;});
+      /* 받는 사람도 방 이름 화면부터 (Hans 12-24): 방 이름 카드를 넣고, 칭호 화면에서 만들어 둔 링크(칭호 팩 포함)가 있으면 그것을 씀 */
+      var cs=(roomCard?[roomCard]:[]).concat(data.filter(function(c){return c.kind!=='roomRank';})).map(function(c){var o=Object.assign({},c);if(o.quip&&o.quip.local)delete o.quip;return o;});
       btn.disabled=true;
-      IB.statsLink(cs,roomCard?roomCard.name:'').then(function(long){return IB.shortFor(long);}).then(function(url){return IB.shareLink(url,(roomCard?roomCard.name+' · ':'')+'이방뭐야 통계');})
+      var cached=null;try{cached=sessionStorage.getItem('ibang-sharelink:'+key);}catch(e){}
+      (cached?Promise.resolve(cached):IB.statsLink(cs,roomCard?roomCard.name:'')).then(function(long){return IB.shortFor(long);}).then(function(url){return IB.shareLink(url,(roomCard?roomCard.name+' · ':'')+'이방뭐야 통계');})
         .then(function(r){if(r==='copied')IB.toast('링크를 복사했어요');}).catch(function(e){if(e&&e.name==='AbortError')return;IB.toast(IB.shareFailText(e));}).then(function(){btn.disabled=false;});
     };
     btn.onclick=async()=>{

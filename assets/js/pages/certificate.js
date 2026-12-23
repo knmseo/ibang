@@ -25,6 +25,9 @@
     acts.querySelector('[data-ib-link]').textContent = IB.t('팩 링크 공유');
     document.getElementById('packGrid').after(acts);
     IB.packLinkFor = function () { return location.href; };
+    /* 공유받은 방: 방 이름 → 칭호 다음은 세부 수치 (Hans 12-24) */
+    var back = null; try { back = sessionStorage.getItem('ibang-shared-stats'); } catch (e) {}
+    if (back && /^\/[^?#]*stats\.html\?feed=1#/.test(back)) { var nx = document.createElement('a'); nx.className = 'pk-next'; nx.href = back; nx.textContent = IB.t('세부 수치 보기 →'); acts.after(nx); }
     return;
   }
   var o = IB.readCertLink(hash);
