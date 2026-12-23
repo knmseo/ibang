@@ -148,3 +148,38 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
   .track>.card.lite .cf>.vz,.track>.card.lite .cf>.op-chat,.track>.card.lite .cf>.rec,.track>.card.lite .cf>.est{display:none}
   .track>.card.lite .cf .big{font-size:clamp(40px,4.2vw,60px)}
 }
+/* ---------- Hans 12-23 ---------- */
+/* 늘 세로로 긴 카드(시작 · 말풍선): 시작은 한 줄 평 바로 아래 인용이 카드 끝까지 */
+.card.tall .cf{min-height:min(640px,78svh);display:flex;flex-direction:column}
+.card.tall .cf>.qp{margin-top:14px}
+.card[data-kind="opening"] .cf>.op-chat{flex:1 1 auto;max-height:none;margin-top:10px}
+.card[data-kind="opening"] .cf>.vz+.qp{margin-top:14px}
+.card[data-kind="total"] .cf>.vz{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end}
+@media (min-width:900px){.card.tall .cf{min-height:720px}}
+/* 최장 대화: 배터리 */
+.bat{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px}
+.bat b{font-weight:800}
+.bat-b{position:relative;flex:none;width:46px;height:22px;border:2.5px solid currentColor;border-radius:6px;box-sizing:border-box;padding:2px}
+.bat-b::after{content:'';position:absolute;right:-6px;top:6px;width:3px;height:6px;border-radius:0 2px 2px 0;background:currentColor}
+.bat-b i{display:block;height:100%;width:var(--v);border-radius:2px;background:var(--vz);transition:width 1.2s var(--vz-e,ease) .4s}
+.card:not(.in) .bat-b i{width:100%}
+/* 상세보기: '숫자로 보기'는 없고, 계산 방법은 늘 맨 아래(위 내용이 짧으면 사이를 띄움). 인용은 그 사이를 채움 */
+.dw-c>.mth{margin-top:auto;padding-top:22px}
+.dw-c>.dw-quote{flex:1 0 auto;display:flex;flex-direction:column}
+.dw-c>.dw-quote .op-chat{flex:1;max-height:none;-webkit-mask:none;mask:none}
+.dw-names{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.dw-names li{padding:5px 11px;border-radius:999px;background:color-mix(in srgb,var(--vz) 22%,#1C1C1C);font-weight:800;font-size:13px}
+.vz-tiles.big .vz-tg{gap:7px}.vz-tiles.big .vz-tg i{width:46px;height:46px;border-radius:10px}.vz-tiles.big .vz-tg i svg{width:30px;height:30px}
+.card .bu-chat{max-height:200px}
+@media (max-width:899px){.dw-p{height:88dvh}.dw-c{flex:1 1 auto}}
+/* 다음 · 시상식: 늘 오른쪽 아래에 떠 있는 둥근 버튼 (Hans 12-23, 첫 화면 버튼 모양) */
+.shell .go{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:40;width:auto;min-width:0;margin:0;min-height:60px;padding:0 26px;border:4px solid #1D1D1F;border-radius:32px;box-shadow:6px 6px 0 #1D1D1F;font-size:18px}
+.shell .go:not(:disabled):hover{background:#FF7A42}
+.shell .go:not(:disabled):active{transform:translate(3px,3px);box-shadow:3px 3px 0 #1D1D1F}
+.shell .go:disabled{display:none}
+.shell{padding-bottom:96px}
+.shell.feed-off .go{display:none}
+.dw-c .op-chat .ibc{--ibc-bg:rgba(255,255,255,.08);color:#F4F1EA}.dw-c .ibc-name{color:#B8C0C8}.dw-c .ibc-line time{color:#A9B3BD}.dw-c .ibc-b{color:#1E1E1E}
+.dw-quote .op-chat .ibc{min-height:100%;box-sizing:border-box}
+.vz-x span:first-child{translate:0 0}.vz-x span:last-child{translate:-100% 0}
+.card[data-kind="opening"] .cf>.vz{margin-top:14px}

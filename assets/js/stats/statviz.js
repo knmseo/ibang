@@ -51,7 +51,7 @@
     var body = items.map(function (x, i) {
       var inner = '';
       if (o.units) { for (var k = 0; k < (x.v || 0); k++) inner += '<i style="--d:' + (i * 50 + k * 90) + 'ms"></i>'; inner = '<span class="vz-units">' + inner + '</span>'; }
-      else inner = (o.values ? '<em style="--d:' + i * 45 + 'ms">' + esc(x.text != null ? x.text : x.v) + '</em>' : '') + '<i style="--h:' + r1(x.v == null ? 0 : Math.max(x.v > 0 ? 3 : 0, x.v / max * 100)) + '%;--d:' + i * 45 + 'ms"></i>';
+      else inner = (o.values ? '<em style="--d:' + i * 45 + 'ms">' + esc(x.text != null ? x.text : x.v) + '</em>' : '') + '<i style="--h:' + r1(x.v == null ? 0 : Math.max(x.v > 0 ? 3 : 0, x.v / max * 100)) + '%;--d:' + i * 45 + 'ms' + (x.a != null ? ';opacity:' + x.a.toFixed(2) : '') + '"></i>';
       return '<div class="vz-col' + (any && !x.on ? '' : ' on') + (x.v == null ? ' na' : '') + '"' + (x.title ? ' title="' + esc(x.title) + '"' : '') + '><div class="vz-bar">' + inner + '</div><small>' + esc(x.label) + '</small></div>';
     }).join('');
     return box('vz-cols' + (o.units ? ' vz-cols-u' : '') + (o.dense ? ' vz-cols-d' : ''), '<div class="vz-colrow" style="--h:' + (o.h || 76) + 'px">' + body + '</div>', o.label);
@@ -165,7 +165,7 @@
       var f = clamp(n - k, 0, 1);
       s += '<i class="' + (f >= 1 ? 'on' : f > 0 ? 'part' : 'off') + '" style="--d:' + k * step + 'ms' + (f > 0 && f < 1 ? ';--f:' + f.toFixed(2) : '') + '">' + (f > 0 ? icon : '') + '</i>';
     }
-    return box('vz-tiles' + (o.dense ? ' dense' : ''), '<div class="vz-tg">' + s + '</div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
+    return box('vz-tiles' + (o.dense ? ' dense' : '') + (o.big ? ' big' : ''), '<div class="vz-tg">' + s + '</div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
   }
   /* 칸 하나의 크기: cap칸 안에 들도록 1 · 2 · 5 · 10 · 20 … */
   function unitFor(x, cap2) { var u = 1, k = 0; while (x / u > (cap2 || 30)) u = [1, 2, 5][++k % 3] * Math.pow(10, Math.floor(k / 3)); return u; }
@@ -379,7 +379,75 @@
       requestAnimationFrame(draw);
     });
   }
-  IB.viz = { bars: bars, stack: stack, matrix: matrix, space3d: space3d, mount: mount, ladder: ladder, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
+  /* ---------- 새 부품 (Hans 12-23) ---------- */
+  var PAL = ['var(--vz)', '#F4F1EA', '#9AA3AD', '#6C7480', '#4A5059', '#353A41', '#2A2E34'];
+  /* 원그래프(도넛): rows [{label, v}] → 조각이 차례로 그려짐, 옆에 이름 · % */
+  function pie(rows, o) {
+    o = o || {};
+    var tot = rows.reduce(function (a, x) { return a + (x.v || 0); }, 0) || 1, R = 15.9155, acc = 0, seg = '', leg = '';
+    var top = rows.slice(0, 6), rest = rows.slice(6).reduce(function (a, x) { return a + (x.v || 0); }, 0);
+    if (rest > 0) top = top.concat([{ label: '그 밖', v: rest }]);
+    top.forEach(function (x, i) {
+      var sh = (x.v || 0) / tot * 100, col = PAL[Math.min(i, PAL.length - 1)];
+      if (sh > 0) seg += '<circle r="' + R + '" cx="21" cy="21" style="stroke:' + col + ';--s:' + r1(sh) + ';--o:' + r1(-acc) + ';--d:' + (i * 140) + 'ms"/>';
+      acc += sh;
+      leg += '<li><i style="background:' + col + '"></i><b>' + esc(x.label) + '</b><em>' + one(sh) + '%</em></li>';
+    });
+    return box('vz-pie', '<svg viewBox="0 0 42 42" aria-hidden="true">' + seg + '</svg>' + (o.center ? '<span class="vz-pie-c">' + esc(o.center) + '</span>' : '') + '<ul>' + leg + '</ul>', o.label);
+  }
+  /* 주가처럼: 달마다 쌓인 값(누적) 선 + 오른쪽 끝 가격표 + 처음 대비 몇 배 */
+  function stock(values, o) {
+    o = o || {};
+    var cum = [], s0 = 0; values.forEach(function (v) { s0 += v || 0; cum.push(s0); });
+    var n = cum.length, max = cum[n - 1] || 1, X = function (i) { return n > 1 ? i / (n - 1) * 100 : 50; }, Y = function (v) { return 96 - v / max * 88; };
+    var d = cum.map(function (v, i) { return (i ? 'L' : 'M') + r1(X(i)) + ' ' + r1(Y(v)); }).join(''), area = d + 'L100 100L0 100Z';
+    var first = cum.find(function (v) { return v > 0; }) || 1, mult = max / first;
+    var x = (o.x || []).map(function (t) { return '<span style="left:' + r1(X(t.i)) + '%">' + esc(t.label) + '</span>'; }).join('');
+    return box('vz-stock', '<div class="vz-sk-h"><b>' + esc(o.value || fmt(max)) + '</b><em>▲ ' + (mult >= 10 ? fmt(mult) : one(mult)) + '배</em><small>' + esc(o.since || '') + '</small></div>' +
+      '<div class="vz-plot" style="height:' + (o.h || 150) + 'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="vz-sk-a" d="' + area + '"/><path class="on" d="' + d + '"/></svg><span class="vz-sk-tag" style="top:' + r1(Y(max)) + '%">' + esc(o.tag || fmt(max)) + '</span></div><div class="vz-x">' + x + '</div>', o.label);
+  }
+  /* 12달 달력 칸: 칸 = 한 달, 진할수록 많음. 칸 안에 달 · 횟수 */
+  function monthHeat(arr, o) {
+    o = o || {};
+    var mx = Math.max.apply(null, arr) || 1;
+    return box('vz-mh', arr.map(function (v, i) { var a = v ? .18 + .82 * v / mx : 0; return '<div class="vz-mh-c' + (v === mx && v ? ' pk' : '') + '" style="--a:' + a.toFixed(2) + ';--d:' + (i * 45) + 'ms"><small>' + (i + 1) + '월</small><b>' + esc(o.unit ? v + o.unit : v) + '</b></div>'; }).join(''), o.label);
+  }
+  /* 1년 날짜 칸(GitHub 잔디처럼): daily = 1월 1일부터 하루씩. 열 = 주, 행 = 요일 */
+  function yearHeat(daily, o) {
+    o = o || {};
+    var y = o.year || 2026, start = new Date(Date.UTC(y, 0, 1)).getUTCDay(), mx = Math.max.apply(null, daily) || 1, cells = '', M = '';
+    for (var k = 0; k < start; k++) cells += '<i class="e"></i>';
+    daily.forEach(function (v, i) { var a = v ? .15 + .85 * Math.sqrt(v / mx) : 0, dt = new Date(Date.UTC(y, 0, 1 + i)); cells += '<i style="--a:' + a.toFixed(2) + '"' + (v === mx ? ' class="pk"' : '') + ' title="' + (dt.getUTCMonth() + 1) + '/' + dt.getUTCDate() + ' · ' + fmt(v) + (o.unit || '') + '"></i>'; });
+    for (var m = 0; m < 12; m++) { var doy = Math.round((Date.UTC(y, m, 1) - Date.UTC(y, 0, 1)) / 864e5); M += '<span style="grid-column:' + (Math.floor((doy + start) / 7) + 1) + '">' + (m + 1) + '</span>'; }
+    return box('vz-yh', '<div class="vz-yh-g">' + cells + '</div><div class="vz-yh-m">' + M + '</div>' + cap(o.a || '', o.b || '적음 ░ ▓ 많음'), o.label);
+  }
+  /* 와플: 100칸을 사람마다 몫만큼 칠함 */
+  function waffle(rows, o) {
+    o = o || {};
+    var tot = rows.reduce(function (a, x) { return a + x.v; }, 0) || 1, n = rows.map(function (x) { return Math.floor(x.v / tot * 100); }), left = 100 - n.reduce(function (a, b) { return a + b; }, 0);
+    rows.map(function (x, i) { return [x.v / tot * 100 - n[i], i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (q) { n[q[1]]++; });
+    var cells = '', leg = '', k = 0;
+    rows.forEach(function (x, i) { var col = PAL[Math.min(i, PAL.length - 1)]; for (var j = 0; j < n[i]; j++) cells += '<i style="background:' + col + ';--d:' + (k++ * 9) + 'ms"></i>'; leg += '<li><i style="background:' + col + '"></i><b>' + esc(x.label) + '</b><em>' + esc(x.text != null ? x.text : n[i] + '칸') + '</em></li>'; });
+    return box('vz-waf', '<div class="vz-waf-g">' + cells + '</div><ul>' + leg + '</ul>', o.label);
+  }
+  /* 책장: 책마다 높이 = 분량, 우리 방 글자 수만큼 아래에서부터 칠해짐(넘은 책은 꽉 참 ✓) */
+  function books(list, total, o) {
+    o = o || {};
+    var mx = Math.max.apply(null, list.map(function (b) { return b.chars; })), lg = function (v) { return Math.log10(Math.max(10, v)); }, lo = lg(Math.min.apply(null, list.map(function (b) { return b.chars; }))) - .35, hi = lg(mx);
+    var shelf = list.map(function (b, i) {
+      var h = 34 + (lg(b.chars) - lo) / (hi - lo) * 66, fill = Math.min(1, total / b.chars), done = fill >= 1;
+      return '<div class="vz-bk' + (done ? ' ok' : '') + (o.next === b.name ? ' nx' : '') + '" style="--bh:' + r1(h) + '%;--f:' + (fill * 100).toFixed(1) + '%;--d:' + (i * 120) + 'ms"><small>' + (done ? '✓ ' + one(total / b.chars) + '권' : one(fill * 100) + '%') + '</small><div class="vz-bk-b"><i></i></div><span class="vz-bk-n">' + esc(b.name) + '</span></div>';
+    }).join('');
+    return box('vz-books', '<div class="vz-shelf" style="height:' + (o.h || 150) + 'px">' + shelf + '</div>' + cap(o.a || '칠한 만큼 = 우리 방 글자 수', o.b || '높이 = 책 분량'), o.label);
+  }
+  /* 수영장: 물이 정산액까지 차오름, 벽에 비싼 물건 눈금 */
+  function pool(v, marks, o) {
+    o = o || {};
+    var cap2 = Math.max(v, marks.length ? marks[marks.length - 1].v : v) * 1.12, lv = v / cap2 * 100;
+    var mk = marks.map(function (m, i) { var at = m.v / cap2 * 100; return '<div class="vz-pl-m' + (m.v <= v ? ' ok' : '') + '" style="bottom:' + r1(at) + '%;--d:' + (300 + i * 120) + 'ms"><span>' + esc(m.label) + '</span><em>' + esc(m.text) + '</em></div>'; }).join('');
+    return box('vz-pool', '<div class="vz-pl" style="height:' + (o.h || 220) + 'px"><div class="vz-pl-w" style="--lv:' + r1(lv) + '%"><svg viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5Q25 0 50 5T100 5T150 5T200 5V10H0Z"/></svg></div>' + mk + '<b class="vz-pl-v' + (lv > 78 ? ' in' : '') + '" style="--lv:' + r1(lv) + '%">' + esc(o.value || fmt(v)) + '</b></div>' + cap(o.a || '', o.b || ''), o.label);
+  }
+  IB.viz = { bars: bars, pie: pie, stock: stock, monthHeat: monthHeat, yearHeat: yearHeat, waffle: waffle, books: books, pool: pool, stack: stack, matrix: matrix, space3d: space3d, mount: mount, ladder: ladder, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
 
   /* 카드 종류별 그래프 (통계 카드가 이미 가진 숫자만) */
   var tileCount = function (x, glyph, unit, total) { var u = unitFor(x, 30); return tiles(x / u, { glyph: glyph, a: '1칸 = ' + unit.replace('{n}', fmt(u)), b: total, label: total }); };
@@ -392,11 +460,13 @@
           return box('vz-year', '<div class="vy-bar"><i style="left:' + r1(st / 365 * 100) + '%;width:' + r1((today - st) / 365 * 100) + '%"></i>' + M.map(function (m, k) { return '<b style="left:' + r1(m / 365 * 100) + '%"></b>'; }).join('') + '</div><div class="vy-lab">' + M.map(function (m, k) { return '<span style="left:' + r1(m / 365 * 100) + '%">' + (k + 1) + '</span>'; }).join('') + '</div>', '1년 중 이 방이 있던 날'); }
         var d = Math.min(365, c.dplus || 0); return tiles(d, { total: 365, dense: true, a: '1칸 = 하루', b: d + ' / 365일', label: '1년 365일 중 ' + d + '일' }); }
       case 'peakPeriod':
-        if (c.period === 'day' && c.around) return cols(c.around.map(function (r) { return { label: r.label, v: r.chars, on: r.on, title: (r.date || r.label) + ' · ' + fmt(r.chars) + '자' }; }), { dense: true, label: '최다 활동일 전후 4주 글자 수' });
+        if (c.period === 'day' && c.around) { var pi = c.around.findIndex(function (r) { return r.on; }), far = Math.max(pi, c.around.length - 1 - pi) || 1; /* 최다 활동일에서 멀어질수록 옅게 (Hans 12-23) */
+          return cols(c.around.map(function (r, i) { return { label: r.label, v: r.chars, on: true, a: pi < 0 ? null : 1 - .82 * Math.abs(i - pi) / far, title: (r.date || r.label) + ' · ' + fmt(r.chars) + '자' }; }), { dense: true, label: '최다 활동일 전후 4주 글자 수' }); }
         return cols((c.monthlyChars || []).map(function (v, i) { return { label: String(i + 1), v: v, on: c.label === (i + 1) + '월', title: (i + 1) + '월 · ' + fmt(v) + '자' }; }), { dense: true, label: '달마다 글자 수' });
-      case 'total': { var fl = Math.max(1, Math.round(c.total * 0.0091 / 3)), u = unitFor(fl, 24); return stack(fl / u, { top: '약 ' + fmt(fl) + '층', base: '1층', a: '상자 1개 = ' + fmt(u) + '층', b: '아파트 약 ' + fmt(fl) + '층 높이', label: '말풍선을 쌓으면 아파트 약 ' + fmt(fl) + '층' }); }
-      case 'chars': { var laps = (c.meters || c.total * 0.0053) / 400, lu = unitFor(laps, 6); return track(laps, { big: one(laps) + '바퀴', small: '400m 트랙', a: lu > 1 ? '레인 1줄 = ' + fmt(lu) + '바퀴' : '레인 1줄 = 1바퀴', b: '400m 트랙 약 ' + one(laps) + '바퀴', label: '400m 트랙 약 ' + one(laps) + '바퀴' }); }
-      case 'laugh': { var lm = landmarks(c.meters || 0), passed = lm.ms.filter(function (m) { return m.at <= c.meters; }).pop(); return ruler(c.meters || 0, { max: lm.max, ms: lm.ms, end: one(c.meters) + 'm', b: passed ? passed.label + ' 넘음' : '', label: 'ㅋ를 이으면 ' + one(c.meters) + 'm' }); }
+      case 'total': { var fl = Math.max(1, c.total), u = unitFor(fl, 24); return stack(fl / u, { top: fmt(fl) + '층', base: '1층', a: '상자 1개 = ' + fmt(u) + '층', b: '말풍선 1개 = 1층', label: '말풍선 1개를 1층으로 쌓으면 ' + fmt(fl) + '층' }); } /* 1개 = 1층 (Hans 12-23) */
+      case 'chars': { var laps = c.total * 0.01 / 400, /* 한 글자 10mm (Hans 12-23) */ lu = unitFor(laps, 6); return track(laps, { big: one(laps) + '바퀴', small: '400m 트랙', a: lu > 1 ? '레인 1줄 = ' + fmt(lu) + '바퀴' : '레인 1줄 = 1바퀴', b: '400m 트랙 약 ' + one(laps) + '바퀴', label: '400m 트랙 약 ' + one(laps) + '바퀴' }); }
+      case 'laugh': { var lmM = (c.total || 0) * 0.012, LM = [{ at: 12, label: '버스', sub: '12m' }, { at: 50, label: '수영장', sub: '50m' }, { at: 249, label: '63빌딩', sub: '249m' }], passed = LM.filter(function (m) { return m.at <= lmM; }).pop(); /* ㅋ 한 글자 12mm, 기준점 버스 · 수영장 · 63빌딩 (Hans 12-23) */
+        return ruler(lmM, { max: Math.max(lmM, 249) * 1.12, ms: LM, end: one(lmM) + 'm', b: passed ? passed.label + ' 넘음' : '', label: 'ㅋ를 이으면 ' + one(lmM) + 'm' }); }
       case 'photos': { /* 달마다 사진 + 누가 찍었나 */
         var pm = c.byMonth, hi = pm ? pm.indexOf(Math.max.apply(null, pm)) : -1;
         if (!pm) return tileCount(c.total || 0, 'photo', '사진 {n}장', '사진 ' + fmt(c.total) + '장');
@@ -404,12 +474,10 @@
           (c.by && c.by.length > 1 ? split(c.by.map(function (x) { return { label: x.name, v: x.v }; }), { label: '누가 사진을 올렸나' }) : ''); }
       case 'burst': { /* 10분을 1분씩: 분마다 메시지 + 누가 터뜨렸나 */
         if (!c.mins) { var cnt = c.count || 0, u = unitFor(cnt, 80); return tiles(cnt / u, { dense: true, a: '1칸 = 메시지 ' + fmt(u) + '개' }); }
-        var bm = Math.max.apply(null, c.mins);
-        return cols(c.mins.map(function (v, i) { return { label: (i + 1) + '분', v: v, on: v === bm, text: v, title: (i + 1) + '분째 · ' + v + '개' }; }), { values: true, label: '1분마다 메시지 수' }) +
-          (c.by && c.by.length > 1 ? split(c.by.map(function (x) { return { label: x.name, v: x.v }; }), { label: '누가 보냈나' }) : ''); }
+        /* 1분마다 막대는 뺌(Hans 12-23): 상세보기에서 꺾은선으로 */
+        return (c.by && c.by.length > 1 ? split(c.by.map(function (x) { return { label: x.name, v: x.v }; }), { label: '누가 보냈나' }) : ''); }
       case 'drip': { /* 웃은 사람: 방 사람 수만큼 칸, 웃은 사람만 ㅋ */
-        var all = Math.max(c.count || 0, (ctx.people || 0) - 1);
-        return all > 0 ? tiles(c.count || 0, { total: all, glyph: 'laugh', a: '웃은 사람 ' + (c.count || 0) + '명', b: '말한 사람 빼고 ' + all + '명 중', label: '드립에 웃은 사람' }) : ''; }
+        return ''; } /* 웃은 사람 칸은 뺌: 맨 위 '따라온 ㅋ'와 인용으로 (Hans 12-23) */
       case 'photoDay': { /* 그날 시간대별 사진 */
         if (!c.hours) return meter(c.share, { a: '이날 사진 ' + fmt(c.total) + '장', b: '전체의 ' + one(c.share) + '%', label: '전체 사진 중 이날' });
         var hm = Math.max.apply(null, c.hours);
@@ -426,7 +494,8 @@
       case 'silence': { var mv = (c.minutes || 0) / 181; return tileCount(mv, 'film', '영화 {n}편', ''); } /* 몇 편인지는 카드 맨 위 큰 글자 */
       case 'settlement': return tileCount(c.units || 0, 'chicken', '{n}마리', '뿌링클 순살 ' + fmt(c.units) + '마리');
       case 'tagged': return tileCount(c.count || 0, 'at', '{n}번', '불린 횟수 ' + fmt(c.count) + '번');
-      case 'english': { /* 사람마다 영어 지분 */
+      case 'english': return ''; /* 원그래프는 카드에서 (Hans 12-23) */
+      case 'englishOld': { /* 사람마다 영어 지분 */
         if (c.people && c.people.length > 1) return bars(c.people.map(function (x) { return { name: x.name, label: one(x.share) + '%', share: x.share }; }), { label: '사람마다 영문자 비율' });
         return meter(c.share, { a: c.name + ' ' + one(c.share) + '%', b: '나머지 ' + one(100 - c.share) + '%', label: '전체 영문자 중 ' + c.name }); }
       default: return '';

@@ -235,11 +235,14 @@
   }catch(e){fail(e.message);return;}
   var roomCard=data.find(c=>c.kind==='roomName')||null;
   data=data.filter(c=>c.kind!=='roomName'); /* 톡방 이름은 따로 첫 화면 (+ 인증서 팩 첫 장) */
+  /* 사진이 가장 많았던 날 · 가장 긴 말풍선은 뺌, 우리 방의 순위(만든 분포)는 글자 수 카드에서 만들어 넣음 (Hans 12-23) */
+  data=data.filter(c=>c.kind!=='photoDay'&&c.kind!=='longest');
+  (function(){var ch=data.find(c=>c.kind==='chars');if(ch&&!data.some(c=>c.kind==='roomRank')){var at=data.findIndex(c=>c.kind==='personRank');data.splice(at<0?data.length:at+1,0,IB.roomRankFrom(ch.total));}})();
   /* 이야기 순서: 장으로 묶음 (Hans 12-22). 장 안에서는 원래 순서. 목록에 없는 카드는 마지막 장 */
   var CH=[
     {t:'우리 방의 시작',d:'언제 시작해서, 가장 뜨거웠던 날은 언제였을까',k:['opening','peakPeriod','burst','continuous','silence','meetups']},
     {t:'얼마나 떠들었나',d:'말풍선 · 글자 · 웃음 · 사진을 쌓아 보면',k:['total','chars','milestone','laugh','photos','photoDay','longest','settlement']},
-    {t:'이 방 사람들',d:'누가 말이 많고, 누가 빨리 답하고, 누가 닮았나',k:['talker','personRank','replySpeed','initiative','styleMatch','english','tagged']},
+    {t:'이 방 사람들',d:'누가 말이 많고, 누가 빨리 답하고, 누가 닮았나',k:['talker','personRank','roomRank','replySpeed','initiative','styleMatch','english','tagged']},
     {t:'우리 방의 말과 기분',d:'단골 단어 · 드립 · 하루와 일 년의 리듬',k:['word','drip','hours','mood']}
   ];
   var chapterOf=k=>{for(var i=0;i<CH.length;i++)if(CH[i].k.indexOf(k)>=0)return i;return CH.length-1;};
@@ -259,27 +262,28 @@
       case 'peakPeriod':heading=c.period==='month'?'우리 방의 최다 활동월':'우리 방의 최다 활동일';item('최고 기록',c.label+(c.weekday?' ('+c.weekday+')':''));item('글자 수',fmt(c.chars)+'자');item('전체 글자 수',fmt(c.totalChars)+'자');item('점유율',pct(c.share));if(c.monthLabel)item('가장 활발한 달',c.monthLabel+' · '+fmt(c.monthChars)+'자');method='공백을 제외한 텍스트의 글자 수를 날짜별로 합산해 가장 많은 날을 고릅니다. 달별 합계는 함께 보여 줍니다.';break;
       case 'total':heading='우리 방의 말풍선';item('메시지 수',fmt(c.total)+'개');item('참여자',fmt(c.people)+'명');item('쌓은 높이',(c.total*0.0091).toFixed(2)+'m');item('아파트 높이',fmt(Math.max(1,Math.round(c.total*0.0091/3)))+'층');method='말풍선 한 개를 한 줄(35px, 약 0.91cm)로 가정합니다. 아파트 층당 3m 기준입니다. 2026년 실제 발신 메시지(텍스트, 사진 등 미디어, 이모티콘)를 포함하고 시스템 메시지는 제외합니다.';break;
       case 'roomName':heading='우리 방의 이름';item('이름',c.name);c.traits.forEach(t=>item(t.name,t.value+' · ×'+t.times));method='예전 인증서 기준을 방 전체로 모아, 기준의 몇 배(×)인지가 가장 큰 말투 하나와 주제 하나를 이어 붙였습니다.';break;
-      case 'chars':{const m=c.meters||c.total*0.0053;heading='우리 방의 원고';item('글자 수',fmt(c.total)+'자');item('한 줄 길이',m2(m));item('400m 트랙',one(m/400)+'바퀴');method='공백을 제외한 글자를 한 줄로 이은 길이를 추정합니다(한 글자 5.3mm). 운동장 한 바퀴는 400m 기준입니다.';break;}
-      case 'laugh':heading='우리 방의 웃음 길이';item('ㅋ 개수',fmt(c.total));item('추정 길이',c.meters.toFixed(3)+'m');method='ㅋ 한 글자를 6mm로 가정하여 개수에 곱합니다. 실제 길이를 측정한 값은 아닙니다.';break;
+      case 'chars':{const m=c.total*0.01;heading='우리 방의 글자수';item('글자 수',fmt(c.total)+'자');item('한 줄 길이',m2(m));item('400m 트랙',one(m/400)+'바퀴');method='공백을 제외한 글자를 한 줄로 이은 길이입니다(한 글자 10mm). 운동장 한 바퀴는 400m 기준입니다.';break;}
+      case 'laugh':heading='우리 방의 웃음 길이';item('ㅋ 개수',fmt(c.total));method='모든 메시지의 ㅋ 글자를 세어 한 줄로 이은 길이로 바꿉니다. 기준점은 버스(12m) · 수영장(50m) · 63빌딩(249m)입니다. 실제 길이를 잰 값은 아닙니다.';break;
       case 'photos':heading='우리 방의 사진첩';item('확인된 사진',fmt(c.total)+'장');method='내보내기 파일에서 사진 수를 확인할 수 있는 기록만 집계합니다. 일반 파일·동영상·종류 미확인 미디어는 제외합니다.';break;
       case 'talker':heading='우리 방의 수다왕';c.top.forEach((x,i)=>item((i+1)+'위 · '+x.name,fmt(x.chars)+'자 · '+pct(x.share)+' · '+fmt(x.messages)+'개 메시지'));method='공백을 제외한 글자 수 순위입니다. 메시지 수는 참고값입니다.';break;
       case 'hours':heading='우리 방의 요일 × 시간';if(c.week)['일','월','화','수','목','금','토'].forEach((w,k)=>{const row=c.week[k],top=row.indexOf(Math.max(...row));item(w+'요일',fmt(row.reduce((a,b)=>a+b,0))+'개 · 최다 '+top+'시');});c.hours.forEach((v,i)=>item(String(i).padStart(2,'0')+'시',fmt(v)+'개'));method='메시지 기록 시각을 요일과 시(hour)로 나누어 7 × 24칸에 합산합니다. 진한 칸일수록 메시지가 많습니다.';break;
-      case 'replySpeed':heading='우리 방의 답장 속도 중앙값';c.people.forEach(x=>item(x.name,mins(x.median)+' · 답장 '+fmt(x.n)+'번'));method='다른 사람의 메시지 뒤 6시간 안에 보낸 첫 메시지까지 걸린 시간의 중앙값입니다. 빠른 순입니다.';break;
-      case 'personRank':heading='우리 방 사람들의 대화량 순위';c.people.forEach(x=>item(x.name,'상위 '+x.topPercent+'% · 하루 '+one(x.perDay)+'개'));item('집계 기간',fmt(c.days)+'일');method='사람마다 하루 평균 메시지 수를, 보통 단톡방 이용자의 하루 메시지 수 분포(추정: 중앙값 하루 '+c.assumedMedian+'개)와 비교한 값입니다. 실제 이용자 표본이 아닌 추정치입니다.';break;
-      case 'initiative':heading='우리 방의 대화 주도권';c.people.forEach(x=>item(x.name,'여는 '+fmt(x.opens)+' · 끝내는 '+fmt(x.closes)+' · 답장 받음 '+x.answered+'%'));item('대화 수',fmt(c.conversations)+'번');method='2시간 넘게 끊기면 새 대화로 봅니다. 3개 미만이거나 혼자 말한 대화는 뺍니다. 답장 받음은 내 메시지 뒤 5분 안에 다른 사람이 말한 비율입니다.';break;
+      case 'replySpeed':heading='우리 방의 답장 속도';c.people.forEach(x=>item(x.name,mins(x.median)+' · 답장 '+fmt(x.n)+'번'));method='다른 사람의 메시지 뒤 6시간 안에 보낸 첫 메시지까지 걸린 시간의 평균입니다. 빠른 순입니다.';break;
+      case 'personRank':heading='우리 방의 순위표';c.people.forEach(x=>item(x.name,'상위 '+x.topPercent+'% · 하루 '+one(x.perDay)+'개'));item('집계 기간',fmt(c.days)+'일');method='사람마다 하루 평균 메시지 수를, 보통 단톡방 이용자의 하루 메시지 수 분포(추정: 중앙값 하루 '+c.assumedMedian+'개)와 비교한 값입니다. 실제 이용자 표본이 아닌 추정치입니다.';break;
+      case 'initiative':heading='우리 방의 대화 주도권';c.people.forEach(x=>item(x.name,'여는 '+fmt(x.opens)+' · 끝내는 '+fmt(x.closes)+' · 답장 받음 '+x.answered+'%'));item('대화 수',fmt(c.conversations)+'번');method='2시간 넘게 끊기면 새 대화로 보고, 3개 미만이거나 혼자 말한 대화는 뺍니다. 사람마다 연 대화 수에 답장 받은 비율을 곱해 받아 준 대화만 셉니다. 답장 받은 비율은 대화를 적게 연 사람일수록 방 평균 쪽으로 당겨(베이즈 보정, 가상 대화 8번) 우연을 줄입니다. 끝낸 대화는 0.35배로 더하고, 방 전체가 100이 되게 나눈 값이 주도권 지수입니다. 답장 받음은 내 메시지 뒤 5분 안에 다른 사람이 말한 비율입니다.';break;
       case 'milestone':heading='우리 방의 원고 분량';item('지금까지',fmt(c.total)+'자');item('최근 하루 평균',fmt(c.pace)+'자');c.books.forEach(b=>item(b.name,fmt(b.chars)+'자'+(b.done?' · 넘음':'')));method='공백을 뺀 글자 수입니다. 속도는 최근 90일 하루 평균이고, 책 분량은 쪽수와 쪽당 글자 수로 어림한 추정치입니다.';break;
       case 'memes':heading='우리 방의 유행어';c.memes.forEach(m=>item(m.word+(m.variants&&m.variants.length?' ('+m.variants.join(' · ')+')':''),m.starter+' 처음 · '+m.born.mo+'/'+m.born.da+' 탄생 · '+m.peak+'월 전성기 · '+m.last.mo+'/'+m.last.da+' 마지막 · '+m.users+'명 '+fmt(m.count)+'번'));method='대화 중간에 생겨 두 명 이상이 여러 날 돌려 쓴 짧은 말입니다. 여러 낱말은 조사를 떼고 묶고(분위기가 좋아 · 분위기는 좋아), 첫 글자 줄임말(분좋)도 같은 말로 셉니다. 누구나 쓰는 말과 한 해 내내 고르게 쓰는 말은 뺍니다.';break;
       case 'styleMatch':heading='우리 방의 말투 유사도';c.pairs.forEach(x=>item(x.a+' · '+x.b,x.first+'% → '+x.last+'%'));method='방에서 자주 나온 글자 2개 묶음 '+(c.map?c.map.features:250)+'가지를 사람 · '+(c.unit==='quarter'?'분기':'달')+'마다 세어 z점수로 바꾸고, 두 사람의 평균 차이를 거리로 씁니다(버로스 델타). 같은 사람의 다른 시기만큼 가까우면 100%, 가장 먼 짝들이 0%. 지도 · 3D는 그 거리를 펼친 그림(다차원 척도법)입니다.';break;
       case 'mood':heading='우리 방의 기분 그래프';c.line.forEach((v,i)=>{if(v!=null)item((i+1)+'월',(v>0?'+':'')+v);});method='주마다 웃음 · 좋은 말은 더하고 ㅠㅠ · 불평은 빼서(평소와 비교한 점수) 3주씩 고른 뒤 달마다 평균했습니다. 재미로 보는 그래프입니다.';break;
       case 'meetups':heading='우리 방의 만남';item('추정 만남',fmt(c.count)+'번');c.byMonth.forEach((v,i)=>{if(v)item((i+1)+'월',v+'번');});if(c.longestGap)item('가장 오래 못 만난 기간',fmt(c.longestGap)+'일');if(c.typical)item('평소 낮 공백',mins(c.typical));if(c.cut)item('만남으로 보는 공백',mins(c.cut)+' 이상 (약속 · 도착 말이 있으면 '+mins(c.cutWords)+' 이상)');method='낮(9–19시)에 대화가 끊긴 시간을 이 방의 평소와 비교해, 아주 긴 공백이 있었던 날을 만난 날로 봅니다. 공백 직전 3시간 안에 약속 · 도착 말(만나자 · 어디야 · 도착 …)이 있으면 조금 짧아도 셉니다. 추정치입니다.';break;
       case 'burst':heading='우리 방이 터진 10분';item('시작',c.label);item('메시지 수',fmt(c.count)+'개');method='첫 메시지 시점부터 10분 미만의 이동 구간에서 메시지가 가장 많았던 기록입니다.';break;
-      case 'drip':heading='우리 방의 올해 드립';item('발신자',c.name);item('시각',c.label);item('웃음 반응 인원',c.count+'명 / '+N+'명');method='직후 2분 및 10개 메시지 이내에 ㅋㅋ로 반응한 서로 다른 참여자 수를 추정합니다. 실제 답장 연결을 보장하지 않습니다.';break;
+      case 'drip':heading='우리 방의 올해 드립';item('발신자',c.name);item('시각',c.label);item('웃음 반응 인원',c.count+'명 / '+N+'명');method='모든 메시지마다 바로 뒤 2분 · 메시지 10개 안을 반응 창으로 잡습니다. 그 창에서 말한 사람이 아닌 사람이 ㅋㅋ로 반응했는지 보고, 반응한 서로 다른 사람 수가 가장 많은 메시지를 올해 드립으로 고릅니다. 같은 사람의 여러 번 웃음은 한 명으로 셉니다. 따라온 ㅋ는 여기 보이는 인용 중 다른 사람 메시지의 ㅋ 글자 수입니다. 답장 버튼으로 이어진 반응인지는 알 수 없어 시간과 순서로만 추정합니다.';break;
       case 'photoDay':heading='우리 방의 사진이 가장 많았던 날';item('날짜',c.label);item('사진',fmt(c.total)+'장');item('전체 사진 비중',pct(c.share));method='날짜별 확인된 사진 수가 가장 높은 날입니다.';break;
       case 'percentile':heading='우리 방의 대화량 순위';item('상위 비율',pct(c.topPercent));item('비교 표본',fmt(c.sampleSize)+'개 방');method='비교 표본 중 이 방 이상의 메시지 수를 기록한 방의 비율입니다.';break;
-      case 'continuous':heading='우리 방의 최장 대화';item('예상 배터리 소모','약 '+Math.round(c.minutes/6)+'%p');item('시작 시각',c.startLabel);item('종료 시각',c.endLabel);item('실제 경과 시간',dur(c.minutes)+' ('+fmt(c.minutes)+'분)');item('메시지 수',fmt(c.count)+'개');item('분당 평균',one(c.count/Math.max(1,c.minutes))+'개');item('참여자 수',fmt(c.memberCount)+'명');item('최대 메시지 간격',c.maxGap+'분');method='메시지 간격이 10분 이하이며, 60분 이상 이어지고 메시지가 20개 이상인 구간을 비교합니다. 배터리는 화면을 켜 둔 채 1시간에 10%p로 가정합니다.';break;
+      case 'continuous':heading='우리 방의 최장 대화';item('예상 배터리 소모','약 '+Math.round(c.minutes/4)+'%p');item('시작 시각',c.startLabel);item('종료 시각',c.endLabel);item('실제 경과 시간',dur(c.minutes)+' ('+fmt(c.minutes)+'분)');item('메시지 수',fmt(c.count)+'개');item('분당 평균',one(c.count/Math.max(1,c.minutes))+'개');item('참여자 수',fmt(c.memberCount)+'명');item('최대 메시지 간격',c.maxGap+'분');method='메시지 간격이 10분 이하이며, 60분 이상 이어지고 메시지가 20개 이상인 구간을 비교합니다. 배터리는 화면을 켜 둔 채 1시간에 15%p로 가정합니다.';break; /* TODO(func): 맥락(같은 이야기가 이어지는지)으로 대화를 나누는 계산과 그 설명 문장, continuous.members(참여한 사람 이름 목록)를 넣어 주세요 (Hans 12-23) */
       case 'word':heading='우리 방의 단골 단어';if(c.word)item('단어',c.word);item('출현 횟수',fmt(c.count)+'회');(c.words||[]).forEach(w=>item(w.name+'의 단골',w.word+' · '+fmt(w.count)+'회'));item('집계 기간',fmt(c.days||1)+'일');item('하루 평균',one(c.count/Math.max(1,c.days||1))+'회');method='URL · 참여자 이름 · 누구나 매일 쓰는 말(그래, 진짜, 오늘 …)을 뺀 표기 단위 출현 횟수입니다. 하루 평균은 첫 메시지일부터 마지막 메시지일까지, 메시지가 없는 날도 포함해 계산합니다.';break;
       case 'longest':{const sec=Math.round(c.v/5);heading='우리 방의 가장 긴 말풍선';item('발신자',c.name);item('시각',c.label);item('낭독 시간','약 '+(sec>=60?Math.floor(sec/60)+'분 ':'')+(sec%60)+'초');item('길이',fmt(c.v)+'자');method='공백 제외 150자 이상인 텍스트 메시지 중 가장 긴 기록입니다. 낭독은 1초에 5자로 계산합니다.';break;}
-      case 'silence':heading='우리 방의 가장 길었던 침묵';item('침묵 기간',dur(c.minutes));if(c.startLabel)item('시작',c.startLabel);item('끝',c.endLabel||c.label);item('대화 재개',c.name);item('어벤져스: 엔드게임','약 '+one(c.minutes/181)+'회');method='시간순으로 인접한 두 메시지 사이의 최장 간격입니다. 영화 1회는 181분으로 계산했습니다.';break;
+      case 'silence':heading='우리 방의 가장 길었던 침묵';item('침묵 기간',dur(c.minutes));if(c.startLabel)item('시작',c.startLabel);item('끝',c.endLabel||c.label);item('대화 재개',c.name);item('어벤져스: 엔드게임','약 '+one(c.minutes/181)+'회');method='시간순으로 인접한 두 메시지 사이의 최장 간격입니다.';break;
+      case 'roomRank':heading='우리 방의 순위';item('1년 글자 수',fmt(c.total)+'자');item('상위',pct(c.topPercent));method='우리 방의 1년 글자 수를 만든 분포(단톡방 1년 글자 수가 평균 8만 자 · 표준편차 3.5만 자인 정규분포)에 놓고, 우리 방보다 글자가 많은 방의 비율을 계산합니다. 실제 단톡방 표본이 아니라 재미로 정한 분포입니다.';break;
       case 'settlement':heading='우리 방의 정산';item('정산 추정액',fmt(c.amount)+'원');item('집계한 정산 안내',fmt(c.count)+'건');item('뿌링클 순살',fmt(c.units)+'개');method='정산 단어와 금액이 함께 적힌 메시지를 합산합니다. 인당 금액은 방 인원수를 곱하고, 같은 사람이 하루 안에 반복한 같은 금액은 한 번 셉니다. 치킨은 1마리 '+fmt(c.unitPrice)+'원 기준이며 실제 송금액·매장 가격과 다를 수 있습니다.';break;
       case 'english':heading='우리 방의 영어왕';item('참여자',c.name);item('영문자',fmt(c.letters)+'개');item('전체 영문자 비중',pct(c.share));method='URL을 제외한 A–Z 영문자의 개수를 합산합니다. 영어 단어 수는 아닙니다.';break;
       case 'tagged':heading='우리 방의 연예인';item('참여자',c.name);item('태그 횟수',fmt(c.count)+'회');method='@이후 이름이 참여자명과 정확히 일치하는 멘션만 집계합니다.';break;
@@ -414,7 +418,7 @@
     var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')), sc = function (c) { var d = data[+c.dataset.i]; return d && d.score != null ? d.score : 50; };
     var ranked = cs.slice().sort(function (a, b) { return sc(b) - sc(a); });
     ranked.slice(0, 3).forEach(function (c) { if (c.querySelector('.cf>.vz')) c.classList.add('hero'); });
-    ranked.slice(Math.round(ranked.length * .7)).forEach(function (c) { if (!c.classList.contains('w2') && !c.classList.contains('hero') && c.dataset.kind !== 'opening') c.classList.add('lite'); });
+    ranked.slice(Math.round(ranked.length * .7)).forEach(function (c) { if (!c.classList.contains('w2') && !c.classList.contains('hero') && !/^(opening|total|personRank|replySpeed|roomRank|talker|english|milestone|continuous)$/.test(c.dataset.kind)) c.classList.add('lite'); }); /* 모두의 값을 보여 달라고 한 카드 · 그림이 핵심인 카드는 숫자만으로 줄이지 않음 (Hans 12-23) */
   })();
   track.removeAttribute('aria-busy');
   var cardEls = [].slice.call(track.querySelectorAll('.card'));
@@ -431,20 +435,24 @@
         return (ppl.some(q=>q.pts3&&q.pts3.some(Boolean))?sec('3D 말투 공간',V.space3d(ppl.map(q=>({name:q.name,on:hot.has(q.name),pts3:q.pts3})),{a:'○ 처음 → ● 지금',b:'가까울수록 말투가 닮음'}),'점 하나 = 한 사람의 한 시기. 세 축은 말투 차이를 가장 넓게 펼치는 방향이라 축마다 따로 뜻은 없어요'):'')
           +sec('지금 닮은 정도 · 모든 짝',V.matrix(names,(i,j)=>{const f=find(names[i],names[j]);return f?f.last:null;},{a:'마지막 세 기간 평균',b:'진할수록 닮음'}))
           +sec('짝별 변화',sm?'<div class="dw-sms">'+sm+'</div>':'');}
-      case 'hours':{if(!c.week)return '';const pk=c.peak||{};const byH=Array.from({length:24},(_,h)=>c.week.reduce((a,r)=>a+r[h],0)),byW=c.week.map(r=>r.reduce((a,b)=>a+b,0)),mw=Math.max(...byW)||1;
-        return sec('요일 × 시간',V.heat(c.week,{peak:[pk.weekday,pk.hour]}))+sec('시간대별',V.cols(byH.map((v,h)=>({label:h%3?'':h+'시',v,on:h===pk.hour,title:h+'시 · '+fmt(v)+'개'})),{dense:true,h:70}))
-          +sec('요일별',V.bars(W7.map((w,k)=>({name:w+'요일',label:fmt(byW[k])+'개',share:byW[k]/mw*100,on:byW[k]===mw}))));}
+      case 'hours':{ /* 1년 날짜 칸 하나만 (Hans 12-23). TODO(func): hours.daily(1월 1일부터 하루씩 메시지 수 배열)를 넣어 주세요. 오기 전에는 요일 × 시간 칸 */
+        if(c.daily&&c.daily.length)return sec('1년 동안 날마다',V.yearHeat(c.daily,{unit:'개',a:'칸 하나 = 하루'}));
+        if(!c.week)return '';const pk=c.peak||{};return sec('요일 × 시간',V.heat(c.week,{peak:[pk.weekday,pk.hour]}));}
       case 'memes':{const t=c.chart?c.chart.ticks.map(x=>({i:x.i,label:x.label})).filter((x,k)=>k%2===0):[];return sec('유행어마다 주별 사용',c.memes.filter(m=>m.weekly).map(m=>'<div class="dw-sm"><div class="dw-smh"><b>'+esc('\u201c'+m.word+'\u201d')+'</b><em>'+m.users+'명 · '+fmt(m.count)+'번</em></div>'+V.line([{name:m.word,v:m.weekly,on:true}],{min:0,h:52,area:true,x:t})+'</div>').join(''));}
       case 'mood':{const ln=c.line,mx=Math.max(...ln.filter(v=>v!=null).map(Math.abs),.5);return sec('달마다 기분 점수',V.line([{name:'기분',v:ln,on:true}],{min:-mx,max:mx,zero:0,area:true,h:150,side:['😊','😢'],marks:[{i:c.worst-1,cls:'lo'}],focus:{i:c.best-1,top:'최고',value:c.best+'월',bottom:'😊'},x:ln.map((_,i)=>({i,label:(i+1)+''}))}),'0 = 이 방의 평소 기분');}
-      case 'peakPeriod':return (c.around?sec('그날 앞뒤 4주',V.cols(c.around.map(r=>({label:r.label,v:r.chars,on:r.on,title:(r.date||r.label)+' · '+fmt(r.chars)+'자'})),{dense:true,h:80})):'')+(c.monthlyChars?sec('달마다 글자 수',V.cols(c.monthlyChars.map((v,i)=>({label:String(i+1),v,on:c.label===(i+1)+'월'||(c.label&&c.label.indexOf(' '+(i+1)+'.')>0),title:(i+1)+'월 · '+fmt(v)+'자'})),{h:80})):'');
-      case 'meetups':return sec('달마다 만남',V.cols(c.byMonth.map((v,i)=>({label:i+1,v,title:(i+1)+'월 '+v+'번'})),{units:true,h:Math.max(36,Math.max(1,...c.byMonth)*15)}));
-      case 'talker':{const mm=Math.max(...c.top.map(x=>x.messages))||1;return sec('글자 수',V.bars(c.top.map(x=>({name:x.name,label:fmt(x.chars)+'자 · '+one(x.share)+'%',share:x.share/c.top[0].share*100}))))+sec('메시지 수',V.bars(c.top.map(x=>({name:x.name,label:fmt(x.messages)+'개',share:x.messages/mm*100,on:x.messages===mm}))));}
-      case 'replySpeed':{const mn=Math.min(...c.people.map(x=>x.median))||1;return sec('답장까지 걸린 시간(중앙값) · 짧을수록 길게',V.bars(c.people.map(x=>({name:x.name,label:mins(x.median)+' · '+fmt(x.n)+'번',share:mn/Math.max(mn,x.median)*100}))));}
+      case 'peakPeriod':return (c.around?sec('그날 앞뒤 4주',(function(){var pi=c.around.findIndex(r=>r.on),far=Math.max(pi,c.around.length-1-pi)||1;return V.cols(c.around.map((r,i)=>({label:r.label,v:r.chars,on:true,a:pi<0?null:1-.82*Math.abs(i-pi)/far,title:(r.date||r.label)+' · '+fmt(r.chars)+'자'})),{dense:true,h:80});})()):'')+(c.monthlyChars?sec('달마다 글자 수',V.cols(c.monthlyChars.map((v,i)=>({label:String(i+1),v,on:c.label===(i+1)+'월'||(c.label&&c.label.indexOf(' '+(i+1)+'.')>0),title:(i+1)+'월 · '+fmt(v)+'자'})),{h:80})):'');
+      case 'meetups':{const mx=Math.max(1,...c.byMonth);return sec('12달 달력',V.monthHeat(c.byMonth,{unit:'번'}),'진할수록 많이 만난 달')+sec('달마다 만남',V.bars(c.byMonth.map((v,i)=>({name:(i+1)+'월',label:v+'번',share:v/mx*100,on:v===mx}))));} /* Hans 12-23 */
+      case 'talker':{const mm=Math.max(...c.top.map(x=>x.messages))||1;return sec('글자 수 비율',V.pie(c.top.map(x=>({label:x.name,v:x.chars}))))+sec('글자 수',V.bars(c.top.map(x=>({name:x.name,label:fmt(x.chars)+'자 · '+one(x.share)+'%',share:x.share/c.top[0].share*100}))))+sec('메시지 수',V.bars(c.top.map(x=>({name:x.name,label:fmt(x.messages)+'개',share:x.messages/mm*100,on:x.messages===mm}))));}
+      case 'replySpeed':{const av=x=>x.mean!=null?x.mean:x.median,ps=c.people.slice().sort((p,q)=>av(p)-av(q)),mn=av(ps[0])||1;
+        /* 사람마다 히스토그램 (Hans 12-23). TODO(func): replySpeed.people[].hist = [1분 안, 1–3분, 3–10분, 10–30분, 30분–1시간, 1시간+] 답장 수 */
+        const HL=['1분 안','1–3분','3–10분','10–30분','30분–1시간','1시간+'],hs=ps.filter(x=>x.hist&&x.hist.length).map(x=>'<div class="dw-sm"><div class="dw-smh"><b>'+esc(x.name)+'</b><em>평균 '+mins(av(x))+'</em></div>'+V.cols(x.hist.map((v,k)=>({label:HL[k]||'',v,title:(HL[k]||'')+' · '+fmt(v)+'번'})),{h:52})+'</div>').join('');
+        return sec('답장까지 걸린 시간(평균) · 짧을수록 길게',V.bars(ps.map(x=>({name:x.name,label:'평균 '+mins(av(x))+' · '+fmt(x.n)+'번',share:mn/Math.max(mn,av(x))*100}))))+(hs?sec('사람마다 답장 시간 분포','<div class="dw-sms">'+hs+'</div>'):'');}
+      case 'roomRank':return sec('단톡방 1년 글자 수 분포',V.bell(c.topPercent,{h:170}),'평균 8만 자 · 표준편차 3.5만 자로 만든 분포 · 핀 = 우리 방');
       case 'personRank':return sec('보통 단톡방 사용자와 비교',V.bars(c.people.map(x=>({name:x.name,label:'상위 '+x.topPercent+'% · 하루 '+one(x.perDay)+'개',share:100-x.topPercent}))),'막대가 길수록 상위');
-      case 'initiative':{const mx=Math.max(1,...c.people.map(x=>Math.max(x.opens,x.closes)));return sec('여는 · 끝내는 대화',V.duo(['여는','끝내는','답장 받음'],c.people.map(x=>({name:x.name,a:fmt(x.opens),sa:x.opens/mx*100,b:fmt(x.closes),sb:x.closes/mx*100,c:x.answered+'%'}))));}
+      case 'initiative':{const mx=Math.max(1,...c.people.map(x=>Math.max(x.opens,x.closes))),ix=IB.initiativeIndex(c.people);return sec('주도권 지수 · 100칸',V.waffle(ix.map(x=>({label:x.name,v:x.index,text:one(x.index)}))),'칸이 많을수록 대화를 열고 이끈 몫이 큼')+sec('여는 · 끝내는 대화',V.duo(['여는','끝내는','답장 받음'],c.people.map(x=>({name:x.name,a:fmt(x.opens),sa:x.opens/mx*100,b:fmt(x.closes),sb:x.closes/mx*100,c:x.answered+'%'}))));}
       default:{
         /* 카드 그림 + 카드에 없는 그림 (숫자는 이 방 카드들에 이미 있는 것만) */
-        const sib=k=>data.find(x=>x.kind===k)||{},card=IB.statViz?IB.statViz(c,{people:N}):'',mx=a=>Math.max(1,...a);
+        let card=IB.statViz&&!/^(opening|burst)$/.test(c.kind)?IB.statViz(c,{people:N}):'';const sib=k=>data.find(x=>x.kind===k)||{},mx=a=>Math.max(1,...a);
         const month=(arr,unit,on)=>arr&&arr.some(Boolean)?V.cols(arr.map((v,i)=>({label:String(i+1),v,on:on!=null?i===on:v===Math.max(...arr),title:(i+1)+'월 · '+fmt(v)+unit})),{h:90}):'';
         const who=(rows,unit)=>rows&&rows.length?V.bars(rows.map((x,i)=>({name:x.name,label:fmt(x.v)+unit,share:x.v/mx(rows.map(y=>y.v))*100,on:i===0}))):'';
         const ymd=t=>{const m=/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/.exec(t||'');return m?Date.UTC(+m[1],m[2]-1,+m[3]):null;};
@@ -453,26 +461,37 @@
           case 'milestone':{
             const rows=c.books.map(b=>({name:b.name,v:b.chars,label:(b.chars/1e4).toLocaleString('ko-KR',{maximumFractionDigits:1})+'만 자',done:b.done}));rows.splice(rows.filter(r=>r.v<=c.total).length,0,{name:'우리 방',v:c.total,label:(c.total/1e4).toLocaleString('ko-KR',{maximumFractionDigits:1})+'만 자',us:true});
             const t0=ymd(c.asOf||sib('opening').asOf),eta=b=>{if(!(c.pace>0)||!t0)return '';const d=new Date(t0+Math.ceil((b.chars-c.total)/c.pace)*864e5);return d.getUTCFullYear()-new Date(t0).getUTCFullYear()>60?'':d.getUTCFullYear()+'년 '+(d.getUTCMonth()+1)+'월';};
-            more=sec('책 분량 사이 우리 방',V.ladder(rows))
+            more=sec('책장',V.books(c.books,c.total,{next:c.next&&c.next.name,h:190}))
               +sec('책마다 얼마나 왔나',V.bars(c.books.map(b=>({name:b.name,label:b.done?'넘음 ✓':one(c.total/b.chars*100)+'%'+(eta(b)?' · '+eta(b):''),share:Math.min(100,c.total/b.chars*100),on:c.next&&b.name===c.next.name}))),c.pace>0?'날짜는 최근 90일 속도(하루 '+fmt(c.pace)+'자)를 그대로 이어 간 예상':'')
               +(c.pace>0?sec('하루 '+fmt(c.pace)+'자는',V.bars([['A4 (약 1,000자)',1000],['원고지 (200자)',200],['카톡 한 화면 (약 300자)',300]].map(([n,u])=>({name:n,label:one(c.pace/u)+'장',share:200/u*100})))):'');
             return more;}
-          case 'chars':more=sec('사람마다 글자',who(c.by||(sib('talker').top||[]).map(x=>({name:x.name,v:x.chars})),'자'))+sec('달마다 글자',month(c.byMonth||sib('peakPeriod').monthlyChars,'자'));break;
+          case 'chars':more=sec('사람마다 글자',who(c.by||(sib('talker').top||[]).map(x=>({name:x.name,v:x.chars})),'자'));break;
           case 'laugh':more=sec('누가 ㅋ를 많이 쳤나',who(c.by,'개'))+sec('달마다 ㅋ',month(c.byMonth,'개'));break;
-          case 'total':{const t=sib('talker').top,w=sib('hours').week;more=sec('사람마다 메시지',t?who(t.map(x=>({name:x.name,v:x.messages})),'개'):'')+(w?sec('요일마다 메시지',V.cols(W7.map((d,k)=>{const v=w[k].reduce((a,b)=>a+b,0);return {label:d,v,title:d+'요일 · '+fmt(v)+'개'};}),{h:80})):'');break;}
-          case 'opening':{const mc=sib('peakPeriod').monthlyChars;more=sec('그 뒤 달마다 글자',month(mc,'자'));break;}
+          case 'total':{const t=sib('talker').top,w=sib('hours').week;more=sec('사람마다 메시지',t?who(t.map(x=>({name:x.name,v:x.messages})),'개'):'');break;}
+          case 'opening':{ /* 위에 우리 방의 성장세(달마다 쌓인 글자, 주가처럼), 아래로 긴 인용이 계산 방법까지 (Hans 12-23). TODO(func): opening.messages를 30개쯤 넣어 주세요(지금 5개) */
+            const mc=sib('chars').byMonth||sib('peakPeriod').monthlyChars;
+            more=(mc?sec('우리 방의 성장세',V.stock(mc,{value:fmt(mc.reduce((a,b)=>a+(b||0),0))+'자',since:'1월 대비',tag:'지금',x:[0,3,6,9,11].map(i=>({i,label:(i+1)+'월'})),h:150})):'')+(c.messages&&c.messages.length&&IB.chat?'<section class="dw-sec dw-quote"><h4>첫 대화</h4><div class="op-chat">'+IB.chat(c.messages,{noDays:true})+'</div></section>':'');break;}
           case 'photos':more=sec('사람마다 사진',who(c.by,'장'));break;
           case 'photoDay':{const pm=sib('photos').byMonth,mo=/\d{4}\.\s*(\d{1,2})\./.exec(c.label||'');more=sec('그달이 한 해에서',month(pm,'장',mo?mo[1]-1:null));break;}
-          case 'burst':more=sec('사람마다 메시지',who(c.by,'개'));break;
-          case 'drip':{const h=sib('hours').hours,hr=/\s(\d{2}):/.exec(c.label||'');if(h&&hr)more=sec('이 방이 깨어 있는 시간',V.cols(h.map((v,k)=>({label:k%6?'':k+'시',v,on:k===+hr[1],title:k+'시 · '+fmt(v)+'개'})),{dense:true,h:70}),'칠한 칸 = 드립이 나온 시각');break;}
+          case 'burst':more=(c.mins?sec('1분마다 메시지',V.line([{name:'메시지',v:c.mins,on:true}],{min:0,area:true,h:120,x:c.mins.map((_,i)=>({i,label:(i+1)+'분'})).filter((_,i)=>i%3===0||i===9)})):'')
+              +(c.messages&&c.messages.length&&IB.chat?'<section class="dw-sec dw-quote"><h4>그 10분의 대화</h4><div class="op-chat">'+IB.chat(c.messages,{noDays:true})+'</div></section>':'')+sec('사람마다 메시지',who(c.by,'개'));break;
+          case 'drip':{ /* 긴 인용 + ㅋ 분포에서 이 드립이 맨 위 (Hans 12-23). TODO(func): drip.messages를 15개쯤(지금 5개), drip.kkDist = 메시지마다 따라온 ㅋ 수 구간별 메시지 수([0, 1–2, 3–5, 6–10, 11–20, 21+])와 drip.kk(이 드립에 따라온 ㅋ 전체 수)를 넣어 주세요 */
+            const KL=['0','1–2','3–5','6–10','11–20','21+'];
+            more=(c.messages&&c.messages.length&&IB.chat?'<section class="dw-sec dw-quote"><h4>드립과 반응</h4><div class="op-chat">'+IB.chat(c.messages,{noDays:true})+'</div></section>':'')
+              +(c.kkDist&&c.kkDist.length?sec('메시지마다 따라온 ㅋ',V.cols(c.kkDist.map((v,k)=>({label:KL[k]||'',v,on:k===c.kkDist.length-1,title:'ㅋ '+(KL[k]||'')+'개 · '+fmt(v)+'개 메시지'})),{h:90}),'칠한 칸 끝 = 올해 드립'):'');break;}
           case 'percentile':{const pr=sib('personRank').people;if(pr)more=sec('사람마다',V.bars(pr.map(x=>({name:x.name,label:'상위 '+x.topPercent+'%',share:100-x.topPercent}))),'막대가 길수록 상위');break;}
-          case 'continuous':if(c.memberCount)more=sec('참여한 사람',V.tiles(c.memberCount,{total:Math.max(N,c.memberCount),a:c.memberCount+'명 참여',b:N+'명 중'}))+(c.maxGap!=null?sec('가장 길게 끊긴 틈',V.meter(c.maxGap/10*100,{a:c.maxGap+'분',b:'10분 넘으면 끝',label:'대화 중 가장 긴 틈'})):'');break;
+          case 'continuous':if(c.memberCount)more=sec('참여한 사람',c.members&&c.members.length?'<ul class="dw-names">'+c.members.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':V.tiles(c.memberCount,{total:Math.max(N,c.memberCount),a:c.memberCount+'명 참여',b:N+'명 중'}))+(c.maxGap!=null?sec('가장 길게 끊긴 틈',V.meter(c.maxGap/10*100,{a:c.maxGap+'분',b:'10분 넘으면 끝',label:'대화 중 가장 긴 틈'})):'');break;
           case 'word':{const w=c.words||[];more=sec('사람마다 단골 단어',w.length?V.bars(w.map(x=>({name:x.name+' · '+x.word,label:fmt(x.count)+'번',share:x.count/mx(w.map(y=>y.count))*100}))):'');if(c.count&&c.days)more+=sec('얼마나 자주',V.meter(Math.min(100,c.count/c.days*100),{a:'하루 '+one(c.count/c.days)+'번',b:'매일 한 번 = 끝까지',label:'하루 평균'}));break;}
           case 'longest':{const L=c.lenHist;more=sec('사람마다 가장 긴 말풍선',who(c.by,'자'))+(L?sec('말풍선 길이 분포',V.cols(['5자 이하','6–20','21–60','61–200','201자+'].map((l,k)=>({label:l,v:L[k],on:k===(c.v<=5?0:c.v<=20?1:c.v<=60?2:c.v<=200?3:4),title:l+' · '+fmt(L[k])+'개'})),{h:90}),'칠한 칸에 이 말풍선이 들어가요'):'');break;}
-          case 'silence':{const tp=c.top||[];if(tp.length>1)more=sec('긴 침묵 순위',V.bars(tp.map((x,i)=>({name:x.label,label:dur(x.minutes),share:x.minutes/tp[0].minutes*100,on:i===0}))));break;}
-          case 'settlement':more=sec('달마다 정산',month(c.byMonth,'원'));break;
+          case 'silence':{const tp=c.top||[];card='';more=sec('그림으로 보기',(function(){var mv=(c.minutes||0)/181,u=V.unitFor(mv,12);return V.tiles(mv/u,{glyph:'film',big:true,a:'1칸 = 영화 '+u+'편',b:'어벤져스: 엔드게임 약 '+one(mv)+'편'});})());if(tp.length>1)more+=sec('긴 침묵 순위',V.bars(tp.map((x,i)=>({name:x.label,label:dur(x.minutes),share:x.minutes/tp[0].minutes*100,on:i===0}))));break;}
+          case 'settlement':{ /* 달마다 정산 막대 + 정산액이 차오르는 수영장, 벽에 비싼 물건 눈금 (Hans 12-23). 가격은 어림값 */
+            const PR=[['에어팟 프로 3',369000],['닌텐도 스위치 2',648000],['PS5 프로',1098000],['아이폰 18 프로',1550000],['맥북 프로 14',2390000],['제주 3박 4일 넷이서',2800000],['LG 올레드 TV 65',3900000],['유럽 왕복 항공권 둘이서',5000000],['경차 한 대',14000000],['롤렉스 서브마리너',15000000]];
+            /* 정산액 바로 위 물건 하나 + 아래로 서로 떨어진 물건 몇 개 */
+            const up=PR.find(p=>p[1]>c.amount)||PR[PR.length-1],cap=Math.max(c.amount,up[1]),pick=[up];PR.filter(p=>p[1]<=c.amount).reverse().forEach(p=>{if(pick.length<5&&pick[pick.length-1][1]-p[1]>=cap*.14)pick.push(p);});
+            const mk=pick.reverse().map(p=>({label:p[0],v:p[1],text:Math.round(p[1]/1e4).toLocaleString('ko-KR')+'만 원'}));
+            more=sec('달마다 정산',month(c.byMonth,'원'))+sec('정산 수영장',V.pool(c.amount,mk,{h:230,value:Math.round(c.amount/1e4).toLocaleString('ko-KR')+'만 원',a:'물 = 1년 정산 추정액',b:'눈금 = 물건 값(어림)'}));break;}
           case 'tagged':more=sec('누가 가장 많이 불렸나',who(c.people,'번'));break;
-          case 'english':more=sec('사람마다 영문자',who(c.people,'개'));break;
+          case 'english':more=sec('영문자 비율',V.pie((c.people||[]).map(x=>({label:x.name,v:x.v}))))+sec('사람마다 영문자',who(c.people,'개'));break;
         }
         return (card?sec('그림으로 보기',card):'')+more;}
     }
@@ -487,7 +506,7 @@
     if(out.length>5)out=out.slice(0,4).concat([out.slice(4).join(' ')]);
     return '<section class="dw-sec mth"><h4>계산 방법</h4><ol class="mth-l">'+out.map(function(x,k){return '<li class="mth-'+(k%3+1)+'"><span class="mth-n">'+String(k+1).padStart(2,'0')+'</span><p>'+esc(x)+'</p></li>';}).join('')+'</ol></section>';
   }
-  function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3>'+detailViz(item)+'<section class="dw-sec"><h4>숫자로 보기</h4><div class="rows">'+d.rows.map(function(r){return '<div class="row"><span>'+esc(r[0])+'</span><i></i><b>'+esc(r[1])+'</b></div>';}).join('')+'</div></section>'+(d.method?methodSteps(d.method):'');}
+  function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3>'+detailViz(item)+(d.method?methodSteps(d.method):'');} /* '숫자로 보기'는 뺌, 계산 방법은 맨 아래에 붙음 (Hans 12-23) */
   /* 상세보기 패널: 하나를 만들어 두고 카드마다 내용 · 강조 색만 바꿔 씀. Esc · 바탕 누르기 · ✕로 닫고, 연 버튼으로 초점을 돌려줌 */
   var dw=document.createElement('div');dw.className='dw';dw.hidden=true;dw.innerHTML='<div class="dw-bg" data-close></div><aside class="dw-p" role="dialog" aria-modal="true" aria-label="상세보기"><button class="dw-x" type="button" data-close aria-label="닫기">✕</button><div class="dw-c dv"></div></aside>';document.body.appendChild(dw);
   var dwFrom=null,dwT=0,dwL=null;
