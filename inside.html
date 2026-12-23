@@ -24,10 +24,10 @@
 </header>
 <main class="in">
   <h1>브라우저에서<br>일어나는 일</h1>
-  <p class="big">자체 개발한 인공신경망이 15초 내로 판단을 마칩니다</p>
+  <p class="big">숫자는 규칙이 세고, 인용할 한 줄은 자체 개발한 인공신경망이 고릅니다</p>
   <p class="lead">대화 파일은 서버로 가지 않습니다.<br>파일을 읽고, 인증서 발급까지 전부 이 브라우저 안에서 돌아갑니다.</p>
   <ul class="vows">
-    <li><b>외부 AI를 쓰지 않습니다.</b>ChatGPT 같은 서비스에 대화를 보내지 않습니다. 판단은 처음부터 직접 만든 인공신경망이 합니다.</li>
+    <li><b>외부 AI를 쓰지 않습니다.</b>ChatGPT 같은 서비스에 대화를 보내지 않습니다. 통계는 규칙으로 세고, 인용 고르기는 직접 만든 작은 인공신경망이 합니다.</li>
     <li><b>엔진은 직접 만들었습니다.</b>대화를 읽는 파서, 숫자를 세는 규칙, 인공신경망, 카드 디자인까지 전부 저희 코드입니다.</li>
     <li><b>저희도 볼 수 없습니다.</b>대화 원문은 어떤 서버에도 저장되지 않습니다. 보낼 방법이 없으니 볼 방법도 없습니다.</li>
     <li><b>직접 확인할 수 있습니다.</b>개발자 도구의 네트워크 탭을 열고 분석해 보세요. 대화 내용이 담긴 요청은 하나도 없습니다.</li>
@@ -45,67 +45,67 @@
   </ol>
 
   <h2>자체 개발 인공신경망</h2>
-  <p class="sub">휴대폰에서도 몇 초 안에 돌아가도록 가벼운 모델을 설계했습니다.</p>
+  <p class="sub">카드에 대화 원문을 그대로 보여 줄 때, 후보 줄 가운데 무엇을 고를지에만 씁니다. 숫자, 순위, 칭호는 전부 규칙이 정합니다.</p>
   <div class="spec">
-    <div><span>모델 크기</span><b class="mono">~3 MB</b></div>
-    <div><span>연산 시간</span><b class="mono">15 s</b></div>
+    <div><span>모델 크기</span><b class="mono">~90 KB</b></div>
+    <div><span>한 줄 판정</span><b class="mono">0.02 s</b></div>
   </div>
   <div class="arch">
-    <div class="lay"><div class="tag"><b>메시지 인코더</b></div>
-      <div><p class="what">메시지 하나를 숫자 40개로 바꿉니다. 뜻이 비슷한 메시지는 비슷한 숫자가 됩니다.</p><ol class="how">
-        <li>메시지를 1~3음절 조각으로 자릅니다. <span class="ex">"치킨 먹자" → 치 · 킨 · 치킨 · 먹자 …</span></li>
-        <li>ㅋㅋ, ㅇㅇ 같은 짧은 말과 오타는 자음·모음 단위로도 자릅니다.</li>
-        <li>조각마다 FNV-1a 해시로 65,536개 칸 중 하나에 배정됩니다. 칸마다 학습으로 정해진 숫자 40개가 있습니다.</li>
-        <li>조각들의 숫자를 평균 내고 길이, 줄 수, 물음표, ㅋ, 이모지, 링크 같은 모양 정보를 더합니다.</li></ol></div><div class="dia" aria-hidden="true">
-  <div class="d-msg">치킨 먹자</div><div class="d-ar">↓</div>
-  <div class="d-chips"><i>치</i><i>킨</i><i>치킨</i><i>먹</i><i>자</i><i>먹자</i></div><div class="d-ar">↓ 해시</div>
-  <div class="d-grid"><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div><div class="d-ar">↓ 평균</div>
-  <div class="d-vec"><i style="height:62%"></i><i style="height:30%"></i><i style="height:85%"></i><i style="height:45%"></i><i style="height:20%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:15%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:65%"></i><i style="height:25%"></i><i style="height:50%"></i><i style="height:80%"></i><i style="height:35%"></i><i style="height:60%"></i><i style="height:18%"></i><i style="height:75%"></i><i style="height:42%"></i><i style="height:58%"></i></div></div></div>
+    <div class="lay"><div class="tag"><b>글자 조각</b></div>
+      <div><p class="what">후보 한 줄을 작은 조각들로 나눕니다. 뜻을 외우는 대신, 어떤 글자 모양이 자주 함께 나오는지를 봅니다.</p><ol class="how">
+        <li>낱말마다 1~4글자 조각으로 자릅니다. <span class="ex">"내가 쏠게" → 내 · 가 · 내가 · 쏠 · 게 · 쏠게 …</span></li>
+        <li>먼저 이름은 ○○로, 링크, 메일, 전화번호는 기호로 바꿉니다. 학습 때와 똑같이 가립니다.</li></ol></div><div class="dia" aria-hidden="true">
+  <div class="d-msg">내가 쏠게</div><div class="d-ar">↓</div>
+  <div class="d-chips"><i>내</i><i>가</i><i>내가</i><i>쏠</i><i>게</i><i>쏠게</i></div></div></div>
     <div class="dn">↓</div>
-    <div class="lay"><div class="tag"><b>문맥 읽기</b></div>
-      <div><p class="what">같은 말도 흐름에 따라 뜻이 달라집니다. 긴 고민 뒤의 "ㅇㅇ"과 "갈래?"에 대한 "ㅇㅇ"은 다른 말입니다.</p><ol class="how">
-        <li>메시지 64개를 처음에서 끝으로, 끝에서 처음으로 두 번 읽습니다(양방향 GRU).</li>
-        <li>읽으면서 말한 사람이 바뀌었는지, 답이 이 방의 평소보다 늦었는지, 몇 시인지, 1:1인지 단체방인지도 함께 봅니다.</li>
-        <li>그 결과 메시지마다 앞뒤 흐름이 담긴 숫자 48개가 생깁니다.</li></ol></div><div class="dia" aria-hidden="true">
-  <div class="d-bi"><svg class="d-arr down" viewBox="0 0 16 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 2V96M2 88l6 9 6-9" vector-effect="non-scaling-stroke"/></svg><div class="d-conv"><span class="l">갈래?</span><span class="r">어디?</span><span class="l">치킨집</span><span class="r hl">ㅇㅇ</span></div><svg class="d-arr up" viewBox="0 0 16 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 98V4M2 12l6-9 6 9" vector-effect="non-scaling-stroke"/></svg></div></div></div>
+    <div class="lay"><div class="tag"><b>해시 칸</b></div>
+      <div><p class="what">조각마다 FNV-1a 해시로 32,768개 칸 중 하나에 배정합니다.</p><ol class="how">
+        <li>칸마다 학습으로 정해진 숫자가 두 개 있습니다. 하나는 '말이 되는가', 하나는 '웃긴가'에 쓰입니다.</li>
+        <li>모델 파일에는 칸 번호와 숫자만 있습니다. 읽을 수 있는 낱말이나 대화 문장은 들어 있지 않습니다.</li></ol></div><div class="dia" aria-hidden="true">
+  <div class="d-grid"><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div></div></div>
     <div class="dn">↓</div>
-    <div class="lay"><div class="tag"><b>판정</b></div>
-      <div><p class="what">인증서 후보 하나가 실제로 말이 되는 장면인지 판단합니다.</p><ol class="how">
-        <li>후보가 인용한 메시지(최대 4개)를 앞뒤 흐름과 함께 가져옵니다.</li>
-        <li>인용마다 역할(시작, 답, 결말, 반응)을 붙이고, 인용끼리 시간 차이, 같은 사람인지, 몇 메시지 떨어졌는지를 더합니다.</li>
-        <li>인증서 종류까지 합쳐 두 점수를 냅니다. 말이 되는가, 웃긴가.</li>
-        <li>인용마다 "다른 대화에서 끼어든 말 같은지"도 따로 점수를 내서 어긋난 인용을 짚어냅니다.</li></ol></div><div class="dia" aria-hidden="true">
-  <div class="d-q"><em>시작</em>내가 쏠게</div>
-  <div class="d-gap">5일 뒤</div>
-  <div class="d-q"><em>결말</em>쏜다며</div><div class="d-ar">↓</div>
-  <div class="d-score"><span>말이 됨</span><b><i style="width:92%"></i></b></div>
-  <div class="d-score"><span>웃김</span><b><i style="width:68%"></i></b></div></div></div>
+    <div class="lay"><div class="tag"><b>두 점수</b></div>
+      <div><p class="what">켜진 칸의 숫자를 더해 0에서 1 사이 점수 두 개를 냅니다.</p><ol class="how">
+        <li><b>말이 되는가.</b> 앞뒤 없이 봐도 뜻이 통하는 한 줄인지. 0.5 미만이면 후보에서 뺍니다.</li>
+        <li><b>웃긴가.</b> 남은 후보끼리 순서를 조금 바꾸는 데만 씁니다. 이 점수는 아직 덜 정확하기 때문입니다.</li></ol></div><div class="dia" aria-hidden="true">
+  <div class="d-q"><em>후보</em>내가 쏠게</div><div class="d-ar">↓</div>
+  <div class="d-score"><span>말이 됨</span><b><i style="width:87%"></i></b></div>
+  <div class="d-score"><span>웃김</span><b><i style="width:60%"></i></b></div></div></div>
+    <div class="dn">↓</div>
+    <div class="lay"><div class="tag"><b>고르기</b></div>
+      <div><p class="what">점수만으로 고르지 않습니다. 규칙이 먼저 거르고, 마지막에 점수를 봅니다.</p><ol class="how">
+        <li>성적인 말, 자해, 혐오 표현이 든 줄은 점수와 상관없이 뺍니다. 욕이 든 줄은 절반으로 칩니다.</li>
+        <li>남은 줄은 '이 방에서 자주 쓴 정도 × 웃김'이 가장 큰 줄을 고릅니다.</li>
+        <li>쓰이는 곳: 방장의 첫인사, 오랜 침묵을 깬 첫마디, 이 방을 여는 단골 첫마디.</li></ol></div><div class="dia" aria-hidden="true">
+  <div class="d-chips"><i>후보 8줄</i></div><div class="d-ar">↓ 규칙</div>
+  <div class="d-chips"><i>5줄</i></div><div class="d-ar">↓ 말이 되는가</div>
+  <div class="d-chips"><i>3줄</i></div><div class="d-ar">↓ 자주 × 웃김</div>
+  <div class="d-msg">1줄</div></div></div>
   </div>
 
   <h2>어떻게 배웠나</h2>
   <div class="learn">
-    <div class="box"><h3>1단계 · 비지도 학습</h3>
+    <div class="box"><h3>1단계 · 큰 선생 모델</h3>
       <table class="tbl"><tr><th>문제</th><th>방법</th><th>배우는 것</th></tr>
       <tr><td>앞뒤 메시지 맞히기</td><td>약 4,000개 중 진짜 다음 말, 진짜 이전 말을 고릅니다</td><td>자연스러운 대화의 흐름</td></tr>
-      <tr><td>끼어든 메시지 찾기</td><td>15%를 다른 대화의 말로 바꿔 두고 찾아냅니다</td><td>서로 어울리지 않는 인용</td></tr>
-      <tr><td>웃음 예측</td><td>바로 뒤 메시지 3개 안에 다른 사람의 ㅋㅋ, 😂가 오는지 맞힙니다</td><td>웃긴 말</td></tr>
-      <tr><td>대화의 리듬</td><td>다음에 누가, 얼마 뒤에 말할지 맞힙니다</td><td>단체방과 1:1의 차이</td></tr></table></div>
-    <div class="box"><h3>2단계 · 지도 학습</h3>
+      <tr><td>끼어든 메시지 찾기</td><td>15%를 다른 대화의 말로 바꿔 두고 찾아냅니다</td><td>서로 어울리지 않는 말</td></tr>
+      <tr><td>웃음 예측</td><td>바로 뒤 메시지 3개 안에 다른 사람의 ㅋㅋ, 😂가 오는지 맞힙니다</td><td>웃긴 말</td></tr></table>
+      <p class="note">먼저 앞뒤 대화를 함께 읽는 큰 모델(양방향 GRU, 약 3 MB)을 만들었습니다. 정확하지만 휴대폰에서 돌리기엔 무겁습니다.</p></div>
+    <div class="box"><h3>2단계 · 작게 줄이기</h3>
       <ol class="how">
-        <li><b>판정.</b> 개발자들이 완성된 카드를 보고 라벨링을 진행합니다. 인용 앞뒤 메시지 5개를 함께 봅니다.</li>
-        <li><b>초벌.</b> 로컬 언어 모델이 먼저 답을 달고, 사람이 채점합니다.</li>
-        <li><b>오답 연습.</b> 인용 하나를 바꾼 틀린 카드도 함께 배웁니다.</li>
-        <li><b>시험.</b> 학습에 쓰지 않은 대화로 시험해 97% 이상의 정답률을 목표로 합니다.</li></ol></div>
+        <li><b>판정.</b> 사람과 AI가 장면 3,146개를 보고 말이 되는지, 웃긴지 판정했습니다.</li>
+        <li><b>따라 배우기.</b> 큰 모델이 점수를 매긴 장면 29,341개를 작은 모델이 따라 배웠습니다. 크기는 약 30분의 1입니다.</li>
+        <li><b>시험.</b> 학습에 쓰지 않은 장면으로 시험했습니다. '말이 되는가'는 잘 맞히고(AUC 0.95), '웃긴가'는 아직 약합니다(AUC 0.75).</li></ol></div>
   </div>
 
   <h2>보안을 지키는 장치</h2>
   <div class="two">
     <div class="box"><h3>모델 학습 과정에서</h3><ol class="how">
       <li>모델에게는 이름을 전부 가려서 전달했습니다. 전화번호, 메일, 링크도 모두 지웠습니다.</li>
-      <li>여러 대화방에 걸쳐 등장하는 내용만 학습했습니다. 한 방에서만 쓰는 말은 모델에 남지 않습니다.</li>
+      <li>모델 파일에는 낱말이 아니라 칸 번호와 숫자만 남았습니다.</li>
       <li>모델은 문장을 쓰지 못하고 점수만 출력합니다.</li></ol></div>
     <div class="box out"><h3>서버로 가는 것들</h3><ol class="how">
-      <li><b>분석 시작 횟수.</b> 대화 내용과 이름 없이 숫자만 전달합니다.</li>
+      <li><b>이용 기록.</b> 분석 시작, 광고 표시 같은 정해진 이벤트 이름과 기기 번호만 보냅니다. 대화 내용, 이름, 방 이름은 보내지 않습니다.</li>
       <li><b>공유 링크를 만들 때</b> 그 카드 한 장의 제목, 받는 사람 이름, 인용 한 줄. 브라우저에서 암호화한 채로 저장해 운영자는 읽을 수 없습니다.</li></ol>
       <p class="note">나머지 정보는 브라우저에 머물다가 24시간 내에 삭제됩니다.<br>홈 화면의 "이 탭에 남은 대화와 분석 결과 지우기"로 바로 지울 수 있습니다.</p></div>
   </div>
