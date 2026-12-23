@@ -53,3 +53,9 @@ body.me-view #pkReplay{display:none!important}
 @media (prefers-reduced-motion:reduce){.rv.open .rv-card{transition:opacity .2s}.rv.open .rv-cover{animation:none;opacity:0}.rv-cover,.rv-cover::before,.rv-hint{animation:none}}
 /* 긴 닉네임 (점검 S-07) */
 .rv-n,.aw-chip,.aw-chip small{overflow-wrap:anywhere}
+/* 흐름 버튼: 오른쪽 아래에 떠 있는 둥근 버튼 (Hans 12-23, 통계 화면과 같은 모양) */
+.flow-go{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:40;min-height:60px;padding:0 26px;border:4px solid #1D1D1F;border-radius:32px;background:#F86227;color:#1D1D1F;box-shadow:6px 6px 0 #1D1D1F;font:900 18px 'Noto Sans KR',sans-serif;cursor:pointer;opacity:0;translate:0 20px;transition:opacity .4s,translate .5s cubic-bezier(.2,1.4,.4,1)}
+.flow-go.on{opacity:1;translate:none}
+.flow-go:hover{background:#FF7A42}.flow-go:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #1D1D1F}
+.wrap{padding-bottom:96px}
+@media (prefers-reduced-motion:reduce){.flow-go{transition:none}}
