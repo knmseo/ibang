@@ -380,3 +380,14 @@
 :is(.card,.dw-c):not(.in) .vz-pl-v{bottom:14px}
 @media (prefers-reduced-motion:reduce){.vz-pl-w svg{animation:none}}
 .vz-stack.many .vz-skt{gap:2px}.vz-stack.many .vz-skt i{height:7px;border-radius:3px}
+/* 점유율 트리맵 (Hans 12-24) */
+.vz-tm-g{position:relative;height:var(--h,190px);margin-top:14px;border-radius:12px;overflow:hidden}
+.vz-tm-c{position:absolute;box-sizing:border-box;border:2px solid #1C1C1C;border-radius:8px;padding:8px 9px;display:flex;flex-direction:column;justify-content:flex-end;color:#141414;overflow:hidden;animation:tmIn .5s var(--d,0ms) both}
+.vz-tm-c b{font:800 15px/1.15 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-tm-c em{font:700 13px/1.2 'Noto Sans KR',sans-serif;font-style:normal;opacity:.75}
+.vz-tm-c.on b{font-size:20px}.vz-tm-c.on em{font-size:15px}
+.vz-tm-c:nth-child(n+4){color:#F4F1EA}
+.vz-tm-c.sm{padding:5px 6px}.vz-tm-c.sm b{font-size:12px}.vz-tm-c.sm em{font-size:11px}
+@keyframes tmIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.vz-tm-c{animation:none}}
+.vz-tm-c.xs b,.vz-tm-c.xs em{display:none}

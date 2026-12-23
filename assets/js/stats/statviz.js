@@ -447,7 +447,31 @@
     var mk = marks.map(function (m, i) { var at = m.v / cap2 * 100; return '<div class="vz-pl-m' + (m.v <= v ? ' ok' : '') + '" style="bottom:' + r1(at) + '%;--d:' + (300 + i * 120) + 'ms"><span>' + esc(m.label) + '</span><em>' + esc(m.text) + '</em></div>'; }).join('');
     return box('vz-pool', '<div class="vz-pl" style="height:' + (o.h || 220) + 'px"><div class="vz-pl-w" style="--lv:' + r1(lv) + '%"><svg viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5Q25 0 50 5T100 5T150 5T200 5V10H0Z"/></svg></div>' + mk + '<b class="vz-pl-v' + (lv > 78 ? ' in' : '') + '" style="--lv:' + r1(lv) + '%">' + esc(o.value || fmt(v)) + '</b></div>' + cap(o.a || '', o.b || ''), o.label);
   }
-  IB.viz = { bars: bars, pie: pie, stock: stock, monthHeat: monthHeat, yearHeat: yearHeat, waffle: waffle, books: books, pool: pool, stack: stack, matrix: matrix, space3d: space3d, mount: mount, ladder: ladder, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
+  /* 점유율 트리맵 (Hans 12-24): 넓이 = 비율. 큰 것부터 짧은 변을 따라 줄 세우는 squarify. rows [{label,v}] */
+  function treemap(rows, o) {
+    o = o || {};
+    var tot = rows.reduce(function (a, x) { return a + (x.v || 0); }, 0) || 1, W = 160, H = 100;
+    var items = rows.filter(function (x) { return x.v > 0; }).map(function (x, i) { return { label: x.label, v: x.v, sh: x.v / tot * 100, i: i }; }).sort(function (a, b) { return b.v - a.v; });
+    var out = [], box0 = { x: 0, y: 0, w: W, h: H }, left = items.slice(), area = function (x) { return x.v / tot * W * H; };
+    var worst = function (row, side) { var sm = 0, mx = 0, mn = Infinity; row.forEach(function (r) { var a = area(r); sm += a; mx = Math.max(mx, a); mn = Math.min(mn, a); }); return Math.max(side * side * mx / (sm * sm), sm * sm / (side * side * mn)); };
+    while (left.length) {
+      var side = box0.w >= box0.h * 1.6 ? box0.h : box0.w, row = [left.shift()]; /* 가로로 긴 판: 짧은 변을 따라 */
+      while (left.length && worst(row.concat([left[0]]), side) <= worst(row, side)) row.push(left.shift());
+      var sm = row.reduce(function (a, r) { return a + area(r); }, 0), th = sm / side, at = 0;
+      row.forEach(function (r) {
+        var len = area(r) / th;
+        if (side === box0.w) out.push({ r: r, x: box0.x + at, y: box0.y, w: len, h: th }); else out.push({ r: r, x: box0.x, y: box0.y + at, w: th, h: len });
+        at += len;
+      });
+      if (side === box0.w) { box0.y += th; box0.h -= th; } else { box0.x += th; box0.w -= th; }
+    }
+    var cells = out.map(function (q, k) {
+      var col = PAL[Math.min(q.r.i, PAL.length - 1)], dark = q.r.i > 0 && q.r.i < 2, small = q.w < 26 || q.h < 22, xs = q.w < 12 || q.h < 14; /* 아주 작은 칸은 글씨 없이 (마우스를 올리면 이름 · 비율) */
+      return '<div class="vz-tm-c' + (q.r.i === 0 ? ' on' : '') + (small ? ' sm' : '') + (xs ? ' xs' : '') + '" style="left:' + r1(q.x / W * 100) + '%;top:' + r1(q.y) + '%;width:' + r1(q.w / W * 100) + '%;height:' + r1(q.h) + '%;background:' + col + ';--d:' + (k * 70) + 'ms"' + (dark ? ' data-l' : '') + ' title="' + esc(q.r.label + ' ' + one(q.r.sh) + '%') + '"><b>' + esc(q.r.label) + '</b><em>' + one(q.r.sh) + '%</em></div>';
+    }).join('');
+    return box('vz-tm', '<div class="vz-tm-g" style="--h:' + (o.h || 190) + 'px">' + cells + '</div>', o.label);
+  }
+  IB.viz = { treemap: treemap, bars: bars, pie: pie, stock: stock, monthHeat: monthHeat, yearHeat: yearHeat, waffle: waffle, books: books, pool: pool, stack: stack, matrix: matrix, space3d: space3d, mount: mount, ladder: ladder, map: map, timeline: timeline, track: track, ruler: ruler, duo: duo, cols: cols, heat: heat, line: line, meter: meter, split: split, tiles: tiles, bell: bell, cap: cap, unitFor: unitFor };
 
   /* 카드 종류별 그래프 (통계 카드가 이미 가진 숫자만) */
   var tileCount = function (x, glyph, unit, total) { var u = unitFor(x, 30); return tiles(x / u, { glyph: glyph, a: '1칸 = ' + unit.replace('{n}', fmt(u)), b: total, label: total }); };
