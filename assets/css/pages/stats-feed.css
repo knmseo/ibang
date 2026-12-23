@@ -303,3 +303,7 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
   html.st-on .shell .go.go-share{min-height:54px;font-size:17px;padding:0 34px;bottom:max(12px,env(safe-area-inset-bottom))}
   html.st-on .track.story>.card .cf .big{max-width:100%}
 }
+/* 떠 있는 주황 버튼은 모두 그림자 대신 빛 (Hans 12-24, 시상식 '세부 수치 보기'와 같은 꼴) */
+.shell .go,.shell .go.pg-next{border:0!important;border-radius:34px!important;background:#F86227!important;color:#1D1D1F!important;box-shadow:0 8px 28px rgba(248,98,39,.45),0 0 0 1px rgba(255,255,255,.06)!important}
+.shell .go:not(:disabled):hover{background:#FF7A42!important;box-shadow:0 10px 34px rgba(248,98,39,.55)!important}
+.shell .go:not(:disabled):active{transform:translateY(2px)!important;box-shadow:0 4px 18px rgba(248,98,39,.4)!important}

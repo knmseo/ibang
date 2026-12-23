@@ -78,3 +78,7 @@ header.top{background:#111!important;padding:14px 0 4px!important;border-radius:
 header.top .top-row{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 header.top .flow-bar{padding:6px 0 8px}
 header.top .tnav{margin-bottom:4px}
+/* 다음 버튼도 그림자 대신 빛 (Hans 12-24) */
+.flow-go{border:0!important;border-radius:40px!important;box-shadow:0 8px 28px rgba(248,98,39,.45),0 0 0 1px rgba(255,255,255,.06)!important}
+.flow-go:hover{box-shadow:0 10px 34px rgba(248,98,39,.55)!important}
+.flow-go:active{transform:translateY(2px)!important;box-shadow:0 4px 18px rgba(248,98,39,.4)!important}
