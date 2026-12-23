@@ -307,3 +307,11 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 .shell .go,.shell .go.pg-next{border:0!important;border-radius:34px!important;background:#F86227!important;color:#1D1D1F!important;box-shadow:0 8px 28px rgba(248,98,39,.45),0 0 0 1px rgba(255,255,255,.06)!important}
 .shell .go:not(:disabled):hover{background:#FF7A42!important;box-shadow:0 10px 34px rgba(248,98,39,.55)!important}
 .shell .go:not(:disabled):active{transform:translateY(2px)!important;box-shadow:0 4px 18px rgba(248,98,39,.4)!important}
+/* 모바일 이야기 화면은 화면에 붙박음 (Hans 12-24: 어떤 휴대폰은 세로 스크롤 · 아래가 버튼에 가림). 쪽 전체가 움직이지 않고, 장 칸은 남은 높이를 채움 */
+@media (max-width:899px){
+  html.st-on:has(.shell:not(.feed-off)),html.st-on:has(.shell:not(.feed-off)) body{overflow:hidden;height:100%;overscroll-behavior:none}
+  html.st-on .shell:not(.feed-off){position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!important}
+  html.st-on .shell:not(.feed-off)>*{flex:none}
+  html.st-on .shell:not(.feed-off)>.track.story{flex:1 1 auto!important;height:auto!important;min-height:0}
+  html.st-on .track.story>.card .cf{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+}
