@@ -1,11 +1,11 @@
 {
  "index-ko@1280": {
-  "text": "9fd75c2d6af4b1c9",
+  "text": "91c0effe1e90d180",
   "svg": "0b1595f93a52cbbc",
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "index-en@1280": {
-  "text": "b0b6e98fa70f39bd",
+  "text": "20874a3dd3f75e7f",
   "svg": "0b1595f93a52cbbc",
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
@@ -75,12 +75,12 @@
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "index-ko@390": {
-  "text": "9fd75c2d6af4b1c9",
+  "text": "91c0effe1e90d180",
   "svg": "0b1595f93a52cbbc",
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "index-en@390": {
-  "text": "b0b6e98fa70f39bd",
+  "text": "20874a3dd3f75e7f",
   "svg": "0b1595f93a52cbbc",
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
@@ -115,12 +115,12 @@
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "stats-group@390": {
-  "text": "8de3ccb96a6db246",
+  "text": "63bc147486e00535",
   "svg": "e0ac32ab739797aa",
   "counts": "{\"card\":23,\"box\":0,\"canvas\":0}"
  },
  "stats-duo@390": {
-  "text": "3ddabd45d2880b2e",
+  "text": "abeeec33b3733f93",
   "svg": "c3149ce5da679683",
   "counts": "{\"card\":20,\"box\":0,\"canvas\":0}"
  },

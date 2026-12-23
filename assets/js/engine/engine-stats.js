@@ -435,6 +435,8 @@
     const today=options.now instanceof Date?options.now:new Date();
     const todayDay=Math.floor((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-BASE_DAY)/86400000);
     const firstDay=Math.floor(first.t/1440);
+    /* 단골 단어에서 더 뺄 말: 대명사 · 물음말 · 부사 · 맞장구 · 주소 조각 */
+    const STOP2=new Set('누가 뭐가 뭐야 뭐임 뭐지 뭐해 뭐함 어디 언제 어떻게 이렇게 그렇게 저렇게 이제 그럼 그니까 그러면 그래도 그래 그건 이건 저건 그게 이게 저게 다들 우리 너희 니가 너는 나도 너도 걔는 얘는 너무 완전 약간 많이 조금 혹시 일단 계속 다시 먼저 이따 아직 벌써 정말 진짜로 그런 이런 저런 무슨 어떤 아니야 아니고 맞아 맞지 그치 응응 웅웅 네네 넹넹 알겠어 오키 있음 없음 있는 없는 하고 해서 해야 했어 했는데 하는데 거야 거지 건데 그거야 요이 http https www com net org html kr co the and you for that this with are was have not but what all can just like get'.split(' '));
     const stop=new Set(['그냥','근데','그리고','그래서','진짜','아니','나는','내가','너가','제가','이거','저거','그거','하는','있어','없어','것도','같아','오늘','내일','어제','ㅋㅋ','ㅎㅎ','the','and','you','for','that','this','with','are','was','have']);
     /* 단골 단어는 '우리 방다운' 말만: 누구나 매일 쓰는 말은 뺌 */
     for(const w of EVERYDAY)stop.add(w);
@@ -509,7 +511,7 @@
       }
       /* 이모티콘은 단골 단어에서 뺌: 카톡 글자 이모티콘 '(하트)' · '(굿)', 스티커 · 이모티콘 표시 */
       for(const token of lower.replace(/\([^()\s]{1,8}\)/gu,' ').match(/[\p{L}]{2,}/gu)||[]){
-        if(token.length<=24&&!stop.has(token)&&!EMOTE_WORDS.has(token)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(token)){add(words,token);add(wordsBy[m.a],token);}
+        if(token.length<=24&&!stop.has(token)&&!STOP2.has(token)&&!EMOTE_WORDS.has(token)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(token)&&!/^[ㄱ-ㅎㅏ-ㅣ]+$/.test(token)&&!(/^[a-z]+$/.test(token)&&token.length<3)){add(words,token);add(wordsBy[m.a],token);} /* 영어 두 글자(an · of) · 자모만 · 흔한 말은 뺌 (Hans 12-24: 이상한 낱말) */
       }
       // Consecutive laughter replies within 2 min / 10 messages; no reply metadata => heuristic.
       if(anchor&&(m.t-anchor.t>2||i-anchor.i>10))closeDrip();
@@ -569,8 +571,8 @@
     if(continuous){const B=24,w=Math.max(1,continuous.minutes/B),h=new Array(B).fill(0);for(const m of msgs){if(m.t<continuous.start)continue;if(m.t>continuous.end)break;h[Math.min(B-1,Math.floor((m.t-continuous.start)/w))]++;}continuous.hist=h;}
     candidate('continuous','time',40+15*Math.log10(Math.max(1,continuous?.minutes||0)),{...continuous,label:continuous?.startLabel||''},!!continuous);
     /* 단골 단어: 방 전체 + 사람마다 (공유는 본인 선택, Hans 결정 — 스냅숏에서는 빠짐) */
-    const personWords=names.map(({name,i})=>{const top=sorted(wordsBy[i])[0];return top&&top[1]>=(1)?{name,word:top[0],count:top[1]}:null;}).filter(Boolean);
-    candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),{word:word?.[0],count:word?.[1],days:Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1),words:personWords},!!word);
+    const personWords=names.map(({name,i})=>{const top=sorted(wordsBy[i])[0];return top&&top[1]>=5?{name,word:top[0],count:top[1]}:null;}).filter(Boolean); /* 다섯 번은 써야 단골 */
+    candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),{word:word?.[0],count:word?.[1],days:Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1),words:personWords},!!word&&word[1]>=8); /* 여덟 번도 안 나온 말은 '입에 붙은 말'이 아님 */
     candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),{...longest,label:longest?when(longest.t):'',by:ranked(longBy).filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v})),lenHist},!!longest);
     /* 긴 침묵 5개 (상세보기 그림용) */
     const gaps=[];for(let i=1;i<n;i++){const g=msgs[i].t-msgs[i-1].t;if(g>=60)gaps.push([g,msgs[i].t]);}gaps.sort((a,b)=>b[0]-a[0]);
