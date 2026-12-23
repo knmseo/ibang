@@ -257,11 +257,9 @@
   /* 이야기 순서: 장으로 묶음 (Hans 12-22). 장 안에서는 원래 순서. 목록에 없는 카드는 마지막 장 */
   /* 순서: 방 전체 이야기 → 순간 → 사람 → 구체적인 숫자 (Hans 12-23) */
   var CH=[
-    {t:'우리 방 한눈에',d:'언제 시작했고, 누가 이끌고, 어떤 기분으로, 언제 만났나',k:['opening','initiative','mood','hours','meetups','roomRank','peakPeriod']},
-    {t:'잊지 못할 순간',d:'제일 길게 떠든 날, 폭주한 10분, 조용했던 때, 웃겼던 한마디',k:['continuous','burst','silence','drip','memes']},
-    {t:'사람마다',d:'누가 말이 많고, 누가 빨리 답하고, 누가 닮았나',k:['talker','personRank','english','tagged','replySpeed','styleMatch','word']},
-    {t:'숫자로 쌓아 보면',d:'말풍선 · 글자 · ㅋ · 책 · 사진 · 정산을 쌓아 보면',k:['total','chars','laugh','milestone','photos','settlement']}
-  ];
+    {t:'우리 방 전체',d:'언제 시작했고, 누가 이끌고, 어떤 기분으로 만났고, 무슨 일이 있었나',k:['opening','initiative','mood','hours','meetups','roomRank','peakPeriod','continuous','burst','silence','drip','memes']},
+    {t:'세부 수치',d:'누가 제일 많이 말했고, 어떻게 대화했고, 1년 동안 무엇이 쌓였나',k:['talker','personRank','english','tagged','replySpeed','styleMatch','word','total','chars','laugh','milestone','photos','settlement']}
+  ]; /* 모바일도 PC와 같은 순서 (Hans 12-24): 방 전체 이야기 → 세부 수치. 종류별 장은 없앰 */
   var chapterOf=k=>{for(var i=0;i<CH.length;i++)if(CH[i].k.indexOf(k)>=0)return i;return CH.length-1;},posOf=k=>{var c=CH[chapterOf(k)];var j=c?c.k.indexOf(k):-1;return j<0?99:j;};
   if(data[0]&&data[0].kind==='opening'){var head=data[0];data=[head].concat(data.slice(1).map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||posOf(a[0].kind)-posOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]));}
   else data=data.map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||posOf(a[0].kind)-posOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]);
@@ -398,7 +396,7 @@
       var sum = document.createElement('section'); sum.className = 'ch-sum'; sum.dataset.ch = ci;
       sum.innerHTML = '<h3>' + e(ch.t) + ' 한눈에</h3><div class="ch-g">' + cs.map(function (c) {
         var k = c.querySelector('.k'), b = c.querySelector('.big'); if (b) { b = b.cloneNode(true); [].forEach.call(b.querySelectorAll('.big-label'), function (x) { x.remove(); }); }
-        return '<button type="button" data-go="' + c.dataset.i + '" style="--vz:' + e(c.style.getPropertyValue('--vz')) + '"><small>' + e(k ? k.textContent.replace(/^우리 방(의|이| 사람들의)?\s*/, '') : '') + '</small><b>' + e(b ? b.textContent : '') + '</b></button>';
+        return '<button type="button" data-go="' + c.dataset.i + '" style="--vz:' + e(c.style.getPropertyValue('--vz')) + '"><small>' + e(k ? k.textContent.replace(/^우리 방의\s+/, '') : '') + '</small><b>' + e(b ? b.textContent : '') + '</b></button>';
       }).join('') + '</div>';
       var last = cs[cs.length - 1], after = last.nextElementSibling; while (after && after.classList.contains('ad')) after = after.nextElementSibling;
       track.insertBefore(sum, after);
@@ -433,7 +431,10 @@
       document.documentElement.classList.toggle('st-on', mq.matches);
       var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]'));
       cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) cf.style.zoom = ''; [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.classList.remove('qh'); }); });
+      [].forEach.call(track.querySelectorAll(':scope>.ch-sum .ch-g'), function (g) { g.style.zoom = ''; });
       if (!mq.matches) { track.style.removeProperty('--st-top'); return; }
+      /* 장 요약(한눈에)도 칸 안에: 넘치면 바둑판을 작게 */
+      [].forEach.call(track.querySelectorAll(':scope>.ch-sum'), function (sm) { var g = sm.querySelector('.ch-g'); if (!g) return; for (var z = 1, n = 0; n < 6 && sm.scrollHeight > sm.clientHeight + 1 && z > .55; n++) { z = Math.max(.55, z * sm.clientHeight / sm.scrollHeight * .98); g.style.zoom = z.toFixed(3); } });
       track.style.setProperty('--st-top', Math.round(track.getBoundingClientRect().top + scrollY) + 'px');
       cs.forEach(function (c) {
         var cf = c.querySelector('.cf'); if (!cf) return;
@@ -469,11 +470,11 @@
     /* 이 쪽 안의 광고를 묶음 사이(두 번째 묶음부터 앞)로 옮김 */
     var first = heads[0], el = first;
     while ((el = el.nextElementSibling)) if (el.classList.contains('ad')) ads.push(el);
-    ads.forEach(function (a, k) { var at = heads[k + 1]; if (at) track.insertBefore(a, at); else track.appendChild(a); });
+    ads.forEach(function (a, k) { var at = heads[k + 1]; if (at) track.insertBefore(a, at); else a.classList.add('pg2x'); }); /* 남는 광고는 제자리(모바일), PC 2쪽에서만 숨김 */
   })();
   /* PC: 두 쪽으로 나눔 (Hans 12-23). 1쪽 '우리 방 전체'(앞의 두 장) → 2쪽 '세부 수치'(뒤의 두 장). 모바일은 그대로 */
   (function () {
-    var mqPc = matchMedia('(min-width:900px)'), PG1 = 2, kids = [].slice.call(track.children), last = 1;
+    var mqPc = matchMedia('(min-width:900px)'), PG1 = 1, kids = [].slice.call(track.children), last = 1;
     kids.forEach(function (x) {
       var c = x.dataset.ch != null ? +x.dataset.ch : x.dataset.kind ? chapterOf(x.dataset.kind) : null;
       if (c != null) last = c < PG1 ? 1 : 2;
@@ -508,6 +509,12 @@
       silence: 's', drip: 'm', english: 's', word: 's', photos: 's', settlement: 's'
     };
     [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) { c.classList.add('wt-' + (WT[c.dataset.kind] || 'm')); if (WT[c.dataset.kind] === 's') c.classList.add('lite'); });
+    /* 두 칸 카드는 그림을 제목 오른쪽에, 한 줄 평은 아래 (Hans 12-24: 카드가 덜 길게). 넓게 그려야 읽히는 그림(시간표 · 선 · 쌓기 · 날짜 막대)은 그대로 */
+    var SIDE = /^vz-(pie|tm|bars|bell|cols-u|ruler|track|books|tiles|stack)$/;
+    [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) {
+      var wide = c.dataset.pg === '2' ? c.classList.contains('grp-lead') : /wt-(xl|l)\b/.test(c.className), /* 2쪽은 묶음의 큰 카드만 두 칸 */ vz = [].filter.call(c.querySelector('.cf').children, function (x) { return x.classList.contains('vz') || x.classList.contains('op-chat'); });
+      if (wide && vz.length === 1 && vz[0].classList.contains('vz') && [].some.call(vz[0].classList, function (k) { return SIDE.test(k); })) c.classList.add('side');
+    });
     SC.fitBig(track);
   })();
   track.removeAttribute('aria-busy');
@@ -625,12 +632,14 @@
   }else if(typeof MutationObserver!=='undefined'){
     /* 운영 화면: 채워지지 않은 칸은 접음(data-ad-empty → CSS). 접히면 PC 격자는 칸 크기 변화로, 모바일 진행 막대는 scroll로 다시 맞춤 */
     var adAll=adSlots.concat(bottomAd);
-    var adEmpty=function(el,empty){if((el.dataset.adEmpty==='true')===empty)return;if(empty)el.dataset.adEmpty='true';else delete el.dataset.adEmpty;track.dispatchEvent(new Event('scroll'));};
+    /* 광고 칸은 실제로 채워진 게 보일 때까지 화면 밖에서 기다림 (Hans 12-24: 빈 자리가 떴다가 사라지지 않게). 폭은 있어야 광고가 크기를 고름 */
+    adAll.forEach(function(el){el.dataset.adPending='true';});
+    var adEmpty=function(el,empty){delete el.dataset.adPending;if((el.dataset.adEmpty==='true')===empty)return;if(empty)el.dataset.adEmpty='true';else delete el.dataset.adEmpty;track.dispatchEvent(new Event('scroll'));};
     var adCheck=function(el){
       if(el.dataset.adFailed==='true'){adEmpty(el,true);return;}
       var ins=el.querySelector('ins');if(!ins)return;var st=ins.getAttribute('data-ad-status');
       if(st==='unfilled')adEmpty(el,true);
-      else if(st==='filled'){if(el._adSeen)return;el._adSeen=true;adEmpty(el,false);setTimeout(function(){var f=ins.querySelector('iframe');if(!(f&&f.offsetHeight>0))adEmpty(el,true);},600);} /* 승인 전처럼 채웠다는데 틀이 빈 경우 */
+      else if(st==='filled'){if(el._adSeen)return;el._adSeen=true;setTimeout(function(){var f=ins.querySelector('iframe');adEmpty(el,!(f&&f.offsetHeight>0));},600);} /* 승인 전처럼 채웠다는데 틀이 빈 경우 */
       else if(!el._adWait)el._adWait=setTimeout(function(){if(!ins.getAttribute('data-ad-status'))adEmpty(el,true);},5000);
     };
     var adWatch=new MutationObserver(function(ms){var seen=[];ms.forEach(function(m){var el=m.target.closest&&m.target.closest('.ad');if(el&&seen.indexOf(el)<0){seen.push(el);adCheck(el);}});});
