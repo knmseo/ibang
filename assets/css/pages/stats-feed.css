@@ -141,12 +141,20 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 /* PC: 밀도 차이. 두 칸짜리 주인공 카드, 숫자만 보이는 가벼운 카드 */
 @media (min-width:900px){
   .track>.card.hero{grid-column:span 2}
+  /* 무게 (Hans 12-23): 중요한 통계가 제일 크게 */
+  .track>.card.wt-xl,.track>.card.wt-l{grid-column:span 2}
+  .track>.card.wt-m,.track>.card.wt-s{grid-column:span 1}
+  .track>.card.wt-xl .cf{min-height:560px}
+  .track>.card.wt-xl .cf .big{font-size:clamp(64px,6.4vw,112px);letter-spacing:-.04em}
+  .track>.card.wt-l .cf .big{font-size:clamp(44px,4.4vw,72px)}
+  .track>.card.wt-m .cf .big{font-size:clamp(32px,2.8vw,44px)}
+  .track>.card.wt-s .cf .big{font-size:clamp(28px,2.4vw,38px)}
+  .track>.card.wt-s .cf>.qp{font-size:14px}
   /* 빈틈 채우려 늘린 카드: 내용은 위, 한 줄 평은 아래에 붙음 */
   .track>.card.fill{display:flex;flex-direction:column}
   .track>.card.fill .cf{flex:1;height:auto!important;display:flex;flex-direction:column}
   .track>.card.fill .cf>.qp{margin-top:auto}
   .track>.card.lite .cf>.vz,.track>.card.lite .cf>.op-chat,.track>.card.lite .cf>.rec,.track>.card.lite .cf>.est{display:none}
-  .track>.card.lite .cf .big{font-size:clamp(40px,4.2vw,60px)}
 }
 /* ---------- Hans 12-23 ---------- */
 /* 늘 세로로 긴 카드(시작 · 말풍선): 시작은 한 줄 평 바로 아래 인용이 카드 끝까지 */

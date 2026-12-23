@@ -59,3 +59,4 @@ body.me-view #pkReplay{display:none!important}
 .flow-go:hover{background:#FF7A42}.flow-go:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #1D1D1F}
 .wrap{padding-bottom:96px}
 @media (prefers-reduced-motion:reduce){.flow-go{transition:none}}
+/* 세부 수치로 넘어가는 동안 (시상식 닫힌 뒤 칭호 화면이 비치지 않게) */html.leaving{background:#080808}html.leaving body{visibility:hidden}

@@ -441,17 +441,23 @@
       if (h1) h1.textContent = n == 1 ? '우리 방 전체' : '세부 수치';
       try { var v = JSON.parse(sessionStorage.getItem(seenKey()) || '{}'); v.pg = n; sessionStorage.setItem(seenKey(), JSON.stringify(v)); } catch (e) {}
       if (top) scrollTo({ top: 0, behavior: 'auto' });
+      requestAnimationFrame(function () { SC.fitBig(track); });
     };
     tabs.addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b && b.dataset.pg != track.dataset.pg) set(+b.dataset.pg, true); });
     nx.addEventListener('click', function () { set(2, true); });
     set(seen && seen.pg == 2 ? 2 : 1, false);
   })();
-  /* PC: 밀도에 차이 (벤토 위계). 점수 높은 그래프 카드 몇 장은 두 칸, 점수가 낮은 카드는 숫자만(그림은 상세보기에서) */
+  /* PC: 중요한 통계일수록 크게 (Hans 12-23). 점수 대신 정해 둔 무게: xl 두 칸 · 세로로 길게 · 숫자 아주 크게 / l 두 칸 / m 한 칸 / s 숫자만.
+     모바일은 건드리지 않음 (클래스는 PC 화면 규칙에서만 쓰임) */
   (function () {
-    var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')), sc = function (c) { var d = data[+c.dataset.i]; return d && d.score != null ? d.score : 50; };
-    var ranked = cs.slice().sort(function (a, b) { return sc(b) - sc(a); });
-    ranked.slice(0, 3).forEach(function (c) { if (c.querySelector('.cf>.vz')) c.classList.add('hero'); });
-    ranked.slice(Math.round(ranked.length * .7)).forEach(function (c) { if (!c.classList.contains('w2') && !c.classList.contains('hero') && !/^(opening|total|personRank|replySpeed|roomRank|talker|english|milestone|continuous)$/.test(c.dataset.kind)) c.classList.add('lite'); }); /* 모두의 값을 보여 달라고 한 카드 · 그림이 핵심인 카드는 숫자만으로 줄이지 않음 (Hans 12-23) */
+    var WT = {
+      opening: 'xl', roomRank: 'xl', talker: 'xl', total: 'xl',
+      hours: 'l', mood: 'l', meetups: 'l', initiative: 'l', personRank: 'l', laugh: 'l', replySpeed: 'l',
+      peakPeriod: 'm', continuous: 'm', burst: 'm', styleMatch: 'm', chars: 'm', milestone: 'm', memes: 'm', tagged: 'm',
+      silence: 's', drip: 'm', english: 's', word: 's', photos: 's', settlement: 's'
+    };
+    [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) { c.classList.add('wt-' + (WT[c.dataset.kind] || 'm')); if (WT[c.dataset.kind] === 's') c.classList.add('lite'); });
+    SC.fitBig(track);
   })();
   track.removeAttribute('aria-busy');
   var cardEls = [].slice.call(track.querySelectorAll('.card'));

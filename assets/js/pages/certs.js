@@ -147,7 +147,9 @@
   }
   function playAwards() {} /* 시상식은 칭호를 다 본 뒤 버튼으로 (Hans 12-23) */
   /* 흐름: 방 이름 → 칭호 → 시상식 → 세부 수치(stats.html?feed=1) */
-  const toStats = () => location.assign('stats.html?room=' + st.room + '&feed=1');
+  /* 시상식을 닫은 바로 그 순간 칭호 화면이 비치지 않게 화면을 가리고 넘어감 */
+  addEventListener('pageshow', () => document.documentElement.classList.remove('leaving')); /* 뒤로 오면 다시 보이게 */
+  const toStats = () => { document.documentElement.classList.add('leaving'); location.assign('stats.html?room=' + st.room + '&feed=1'); };
   function showNext() {
     let b = document.getElementById('flowGo');
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'flowGo'; b.className = 'flow-go'; document.body.appendChild(b); }

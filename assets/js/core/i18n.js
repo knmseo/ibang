@@ -79,7 +79,7 @@
     '사용법': ['How to use', '使い方'],
     // 메인 히어로 (시안 3)
     '숫자로 보는': ['Your year in chat,', '数字で見る'],
-    '올해의 대화내역': ['by the numbers', '今年のトーク'],
+    '올해 우리의 대화': ['by the numbers', '今年の私たちのトーク'],
     '대화는 이 브라우저 안에서만 분석합니다': ['Your chat is analysed only in this browser', 'トークはこのブラウザの中だけで分析します'],
     '내 대화 분석하기': ['Analyse my chat', '自分のトークを分析'],
     '예시로 먼저 보기': ['See an example', 'まず例を見る'],
