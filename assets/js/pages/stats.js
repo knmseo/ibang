@@ -43,6 +43,7 @@
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   /* 분석 중: 왼쪽 대화 말풍선이 위로 흘러 신경망(층 4 · 6 · 6 · 4)을 지나 오른쪽 두 판정(말이 되나 · 웃긴가)으로. 실제 계산이 아니라 그림 */
   function showNN(){
+    if(seen){shell.classList.add('feed-off');return;}
     if(document.getElementById('nnStop'))return; /* 파일 정리부터 이미 떠 있으면 그대로 */
     var W=340,H=300,L=[[120,4],[170,6],[220,6],[270,4]],out=[[316,110],[316,190]],s='',e='',p='',nodes=[];
     L.forEach(function(l,li){var n=l[1];for(var k=0;k<n;k++)nodes.push({x:l[0],y:150+(k-(n-1)/2)*38,li:li});});
@@ -109,7 +110,7 @@
   var feedMode=/[?&]feed=1(&|$)/.test(location.search);if(feedMode&&!seen)seen={x:0,y:0};
   /* 방 이름 화면에서 칭호로 넘어갈 때: 돌아오면(feed=1) 분석 화면 · 방 이름 화면을 건너뜀 */
   function saveSeenLater(){try{sessionStorage.setItem(seenKey(),JSON.stringify({x:0,y:0}));}catch(e){}}
-  function saveSeen(){try{var t=document.getElementById('track');sessionStorage.setItem(seenKey(),JSON.stringify({x:t&&t.classList.contains('story')?t.scrollLeft:0,y:scrollY}));}catch(e){}}
+  function saveSeen(){try{var t=document.getElementById('track');sessionStorage.setItem(seenKey(),JSON.stringify({x:t&&t.classList.contains('story')?t.scrollLeft:0,y:scrollY,pg:t&&+t.dataset.pg||1}));}catch(e){}}
   function showFeed(){
     document.getElementById('roomScreen').hidden=true;shell.classList.remove('feed-off');
     syncAds();
@@ -130,7 +131,8 @@
   })();
   /* 분석 화면은 적어도 2초 보여 줌 */
   var NN_MIN=4000;
-  if(seen){NN_MIN=0;nnPh2=true;nnPhc=true;}
+  /* 이미 본 방(칭호에서 돌아옴 · 새로 고침): 분석 화면은 한 번만. 다시 계산하는 동안은 빈 화면으로 기다림 */
+  if(seen){NN_MIN=0;nnPh2=true;nnPhc=true;document.documentElement.classList.add('quick');document.getElementById('nnBox').replaceChildren();shell.classList.add('feed-off');}
   /* 카드 글꼴을 분석 화면 동안 미리 받아 둠 (피드가 뜬 뒤 글꼴이 바뀌며 흔들리지 않게). 최대 3초 기다림 */
   var fontsDone=!document.fonts,sample='0123456789,.%+–개명자회번분시월일년층장배우리방의 시작말풍선원고웃음사진첩수다왕';
   if(document.fonts)Promise.race([Promise.all(["800 48px 'Noto Sans KR'","700 15px 'Noto Sans KR'","500 14px 'Noto Sans KR'"].map(f=>document.fonts.load(f,sample))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>{fontsDone=true;ready();});
@@ -417,6 +419,32 @@
     if (mq.addEventListener) mq.addEventListener('change', lay);
     var w0 = -1; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (track.clientWidth && track.clientWidth !== w0) { w0 = track.clientWidth; lay(); } }).observe(track); else lay();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SC.fitBig(track); });
+  })();
+  /* PC: 두 쪽으로 나눔 (Hans 12-23). 1쪽 '우리 방 전체'(앞의 두 장) → 2쪽 '세부 수치'(뒤의 두 장). 모바일은 그대로 */
+  (function () {
+    var PG1 = 2, kids = [].slice.call(track.children), last = 1;
+    kids.forEach(function (x) {
+      var c = x.dataset.ch != null ? +x.dataset.ch : x.dataset.kind ? chapterOf(x.dataset.kind) : null;
+      if (c != null) last = c < PG1 ? 1 : 2;
+      x.dataset.pg = c != null ? (c < PG1 ? 1 : 2) : last; /* 광고는 앞 카드의 쪽을 따라감 */
+    });
+    if (!track.querySelector(':scope>.card[data-pg="2"]') || !track.querySelector(':scope>.card[data-pg="1"]')) return;
+    var head = document.getElementById('feedHead'), h1 = head && head.querySelector('h1'), t0 = h1 ? h1.textContent : '';
+    var tabs = document.createElement('div'); tabs.className = 'pg-tabs';
+    tabs.innerHTML = '<button type="button" data-pg="1">우리 방 전체</button><button type="button" data-pg="2">세부 수치</button>';
+    track.parentNode.insertBefore(tabs, track);
+    var nx = document.createElement('button'); nx.type = 'button'; nx.className = 'go pg-next'; nx.textContent = '다음 · 세부 수치 →';
+    btn.parentNode.insertBefore(nx, btn);
+    var set = function (n, top) {
+      track.dataset.pg = n; shell.dataset.pg = n;
+      [].forEach.call(tabs.children, function (b) { b.setAttribute('aria-current', b.dataset.pg == n ? 'page' : 'false'); });
+      if (h1) h1.textContent = n == 1 ? '우리 방 전체' : '세부 수치';
+      try { var v = JSON.parse(sessionStorage.getItem(seenKey()) || '{}'); v.pg = n; sessionStorage.setItem(seenKey(), JSON.stringify(v)); } catch (e) {}
+      if (top) scrollTo({ top: 0, behavior: 'auto' });
+    };
+    tabs.addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b && b.dataset.pg != track.dataset.pg) set(+b.dataset.pg, true); });
+    nx.addEventListener('click', function () { set(2, true); });
+    set(seen && seen.pg == 2 ? 2 : 1, false);
   })();
   /* PC: 밀도에 차이 (벤토 위계). 점수 높은 그래프 카드 몇 장은 두 칸, 점수가 낮은 카드는 숫자만(그림은 상세보기에서) */
   (function () {

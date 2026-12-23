@@ -24,6 +24,7 @@ async function statsToEnd(page){
  assert.equal(await page.locator('#roomScreen').isVisible(),false);
  const feed=await page.evaluate(()=>({cards:document.querySelectorAll('#track>.card').length,ads:document.querySelectorAll('#track>.ad').length}));
  assert.ok(feed.ads>=1&&feed.ads<feed.cards); // 광고는 카드 사이 몇 곳에 (모바일은 들쭉날쭉, PC는 세 장마다)
+ if(await page.locator('.pg-next').isVisible()){await page.locator('.pg-next').click();assert.equal(await page.locator('#feedHead h1').textContent(),'세부 수치');} /* PC는 두 쪽 */
  await page.locator('#go').scrollIntoViewIfNeeded();
 }
 const http=require('node:http');
@@ -277,6 +278,7 @@ async function verify(browser,base,width,archive){
   await page.locator('#roomGo').click();
   await page.locator('.track>.card[data-kind]').first().waitFor();
   assert.ok(await page.locator('.track>.card[data-kind]').count()>10);
+  if(await page.locator('.pg-next').isVisible())await page.locator('.pg-next').click();
   await page.locator('#go').click();
   await page.waitForURL(/certificate\.html#[zy]/);
   await page.locator('#packMine .tk3d').first().waitFor(); /* 최고의 순간 없음(12-23): 팩은 칭호만 */
