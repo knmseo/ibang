@@ -203,3 +203,15 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
   .shell[data-pg="1"] .pg-next{display:inline-flex;align-items:center;justify-content:center}
   .shell.feed-off .pg-next,.shell.feed-off .pg-tabs{display:none}
 }
+/* 모바일 이야기 화면은 세로 스크롤 없음 (Hans 12-24): 카드 칸 = 화면 남은 높이, 아래 광고 · 바닥글은 숨김(카드 사이 광고는 그대로) */
+@media (max-width:899px){
+  html.st-on .shell{padding-bottom:0}
+  html.st-on .track.story{height:calc(100svh - var(--st-top,170px) - 84px);align-items:stretch;box-sizing:border-box;padding-top:8px!important;padding-bottom:14px!important}
+  html.st-on .track.story>*{margin:0;max-height:100%;box-sizing:border-box}
+  html.st-on .track.story>.card{overflow:hidden}
+  html.st-on .track.story>.card .cf{min-height:0!important}
+  html.st-on .track.story>.ch-in{min-height:0}
+  html.st-on .track.story>.ch-sum{overflow:hidden}
+  html.st-on #bottomAd,html.st-on .ft,html.st-on footer{display:none!important}
+}
+@media (max-width:899px) and (max-height:760px){html.st-on #feedHead{display:none}} /* 작은 휴대폰: 제목 줄을 빼서 카드 칸을 넓힘 */
