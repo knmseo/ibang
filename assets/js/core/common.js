@@ -57,6 +57,20 @@ window.IB = Object.assign(window.IB || {}, {
     });
     return '<div class="ibc' + (opt.compact ? ' ibc-compact' : '') + '">' + out + '</div>';
   },
+  /* 흐름 단계 막대 (Hans 12-24): 방 이름 > 칭호 > 시상식 > 통계. 누르면 그 단계로. cur = 0–3, o.noRoom = 방 이름 단계 없음
+     o.go(k) 를 주면 그 페이지 안에서 처리(예: 칭호 페이지의 시상식), 아니면 주소로 이동 */
+  flowBar: function (cur, room, o) {
+    o = o || {}; var e = IB.esc, r = encodeURIComponent(room || 'group');
+    var S = [['방 이름', 'stats.html?room=' + r], ['칭호', 'certs.html?room=' + r], ['시상식', 'certs.html?room=' + r + '&aw=1'], ['통계', 'stats.html?room=' + r + '&feed=1']];
+    var nav = document.createElement('nav'); nav.className = 'flow-bar'; nav.setAttribute('aria-label', '진행 단계');
+    nav.innerHTML = '<ol>' + S.map(function (x, k) {
+      if (k === 0 && o.noRoom) return '';
+      return '<li class="' + (k < cur ? 'done' : k === cur ? 'on' : '') + '"><a href="' + x[1] + '" data-step="' + k + '"' + (k === cur ? ' aria-current="step"' : '') + '><i></i><span>' + e(x[0]) + '</span></a></li>';
+    }).join('') + '</ol>';
+    nav.addEventListener('click', function (ev) { var a = ev.target.closest('[data-step]'); if (!a || !o.go) return; if (o.go(+a.dataset.step) !== false) ev.preventDefault(); });
+    nav.set = function (k) { cur = k; [].forEach.call(nav.querySelectorAll('li'), function (li) { var s = +li.firstChild.dataset.step; li.className = s < k ? 'done' : s === k ? 'on' : ''; if (s === k) li.firstChild.setAttribute('aria-current', 'step'); else li.firstChild.removeAttribute('aria-current'); }); };
+    return nav;
+  },
   room: function () {
     var r = new URLSearchParams(location.search).get('room');
     return r === 'upload' ? 'upload' : r === 'duo' ? 'duo' : 'group';

@@ -1,7 +1,7 @@
 (async function(){
   const E = window.Engine, TD = window.TD, esc = IB.esc;
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
-  const st = { room: IB.room() };
+  const st = { room: IB.room(), aw: /[?&]aw=1(&|$)/.test(location.search) }; /* aw=1: 단계 막대에서 '시상식'을 눌러 옴 */
   /* 흐름(Hans 12-22): 방 이름 → 통계(끝에 최고의 순간) → 여기: 시상식(전체 화면) → 사람별 칭호. 예전 ?view=me 주소도 같은 화면 */
   document.body.classList.add('me-view');
   if (st.room === 'upload' && window.ibTrack) ibTrack('certs_open');
@@ -54,6 +54,9 @@
     issuedAll = out.m.people; roomCert = out.room;
     awardCards = out.aw.awards; titleCards = out.aw.titles;
     /* 칭호가 있는 사람만 고를 수 있음 (메시지 1개 이상) */
+    /* 칭호 상세보기 인용: 칭호의 근거가 된 본인 말 (기기 안 인용, Hans 12-24) */
+    const tq = privateQuotes && privateQuotes._awards && privateQuotes._awards.titles;
+    if (tq) for (const [i, t] of Object.entries(tq)) if (t && t.quotes && t.quotes.length) privateQuotes['TT/' + i] = t.quotes;
     personal = R.people.map((p, i) => titleCards[i] ? { i, name: p.name, card: titleCards[i], person: personFor(i) } : null).filter(Boolean);
   }
   const personFor = i => issuedAll.find(p => p.i === i) || null;
@@ -87,7 +90,7 @@
     /* 누르지 않아도 한 사람씩 차례로 열림 (Hans 12-23). 다 열리면 오른쪽 아래 '다음 · 시상식' */
     const rvs = [...document.querySelectorAll('#mine .rv')], quick = matchMedia('(prefers-reduced-motion: reduce)').matches; /* 다시 열어도 차례로 공개 (흐름 그대로) */
     rvs.forEach((rv, k) => quick ? reveal(rv, true) : setTimeout(() => reveal(rv), 500 + k * 450));
-    setTimeout(() => { seenSet({ all: 1 }); showNext(); }, quick ? 0 : 500 + rvs.length * 450 + 700);
+    showNext(); /* 다음 버튼은 처음부터 (Hans 12-24) */
   }
   /* 덮개를 열기 전에는 아래 카드가 Tab · 화면 읽기에 나오지 않음(inert, 점검 A-02). 열면 풀고 초점을 카드로 */
   function reveal(rv, quiet) {
@@ -134,7 +137,8 @@
   });
   function renderAll() {
     history.replaceState(null, '', '?room=' + st.room);
-    renderTop(); renderPerson();
+    renderTop(); renderPerson(); flow();
+    if (st.aw && awardShow && awardShow.count) openAwards();
   }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
@@ -150,12 +154,26 @@
   /* 시상식을 닫은 바로 그 순간 칭호 화면이 비치지 않게 화면을 가리고 넘어감 */
   addEventListener('pageshow', () => document.documentElement.classList.remove('leaving')); /* 뒤로 오면 다시 보이게 */
   const toStats = () => { document.documentElement.classList.add('leaving'); location.assign('stats.html?room=' + st.room + '&feed=1'); };
+  /* 단계 막대 (Hans 12-24): 방 이름 > 칭호 > 시상식 > 통계. 이 페이지에서는 칭호 · 시상식을 페이지 안에서 바꿈 */
+  let bar = null, awBar = null;
+  const goStep = k => { if (k === 1) { if (awardShow) awardShow.hide(); bar.set(1); return true; } if (k === 2) { if (awardShow && awardShow.count) { openAwards(); return true; } return false; } if (k === 3) { toStats(); return true; } return false; };
+  function flow() {
+    if (bar || !IB.flowBar) return;
+    bar = IB.flowBar(1, st.room, { noRoom: !roomCard, go: goStep });
+    const nav = document.querySelector('header .tnav'); (nav ? nav.parentNode : document.body).insertBefore(bar, nav ? nav.nextSibling : null);
+  }
+  function openAwards() {
+    seenSet({ aw: 1 }); awardShow.open(toStats); bar && bar.set(2);
+    const ov = document.getElementById('awShow');
+    awBar = IB.flowBar(2, st.room, { noRoom: !roomCard, go: goStep }); awBar.classList.add('in-aw');
+    ov.insertBefore(awBar, ov.firstChild);
+  }
   function showNext() {
     let b = document.getElementById('flowGo');
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'flowGo'; b.className = 'flow-go'; document.body.appendChild(b); }
     const has = awardShow && awardShow.count;
     b.textContent = has ? '다음 · 시상식 →' : '다음 · 세부 수치 →';
-    b.onclick = () => { if (has) { seenSet({ aw: 1 }); awardShow.open(toStats); } else toStats(); };
+    b.onclick = () => { if (has) openAwards(); else toStats(); };
     requestAnimationFrame(() => b.classList.add('on'));
   }
   try { if (await exec()) { await issueAll(); renderAll(); playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }

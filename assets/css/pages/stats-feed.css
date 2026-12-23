@@ -218,3 +218,17 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 /* 비유는 진짜 숫자 바로 아래 작은 강조 글씨 (Hans 12-24) */
 .cf>.meta{margin-top:6px;font:800 14px/1.4 'Noto Sans KR',sans-serif;color:var(--vz);word-break:keep-all}
 .cf>.big+.meta{margin-top:8px}
+/* 세부 수치(PC 2쪽): 묶음 제목 + 한 줄에 큰 카드 하나 · 작은 카드들 (Hans 12-24) */
+.pg-grp{display:none}
+@media (min-width:900px){
+  .track[data-pg="2"]{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:auto!important;align-items:stretch!important;row-gap:22px!important}
+  .track[data-pg="2"]>.pg-grp{display:block;grid-column:1/-1;margin:18px 2px -4px;font:800 20px/1.3 'Noto Sans KR',sans-serif;color:#F4F1EA;letter-spacing:-.01em}
+  .track[data-pg="2"]>.pg-grp:first-child,.track[data-pg="2"]>.pg-grp:first-of-type{margin-top:0}
+  .track[data-pg="2"]>.ad{grid-column:1/-1;min-height:120px}
+  .track[data-pg="2"]>.card{grid-column:span 1!important;grid-row-end:auto!important;align-self:stretch!important}
+  .track[data-pg="2"]>.card.grp-lead{grid-column:span 2!important}
+  .track[data-pg="2"]>.card .cf{min-height:0!important}
+  .track[data-pg="2"]>.card .cf .big{font-size:clamp(30px,2.6vw,42px)}
+  .track[data-pg="2"]>.card.grp-lead .cf .big{font-size:clamp(52px,5vw,84px)}
+  .track[data-pg="2"]>.card:not(.grp-lead) .cf>.vz{max-height:220px;overflow:hidden}
+}

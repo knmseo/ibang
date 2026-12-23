@@ -174,3 +174,4 @@ body{min-height:100svh;background:#080808;color:#FFEEDB;overflow-x:clip}
 .sh-note a{color:#FFE45C}
 @media (max-width:420px){#stage:has(+.sh-try){display:none}}
 html.quick #nnBox{display:none}
+.shell:has(.flow-bar) .bar .prog{display:none} /* 단계 막대가 있으면 분석 진행선은 숨김 (선이 겹치지 않게) */

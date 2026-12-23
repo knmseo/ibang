@@ -16,7 +16,7 @@
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Black+Han+Sans&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/common.css?v=7b4f5b9e">
+<link rel="stylesheet" href="assets/css/common.css?v=7e81d3be">
 <link rel="stylesheet" href="assets/css/ticket.css?v=a03288ef">
 <link rel="stylesheet" href="assets/css/card-fx.css?v=5aa791c9">
 <link rel="stylesheet" href="assets/css/battle.css?v=56fd991e">
@@ -71,15 +71,14 @@ main.wrap>section{margin-block:24px}
 .rounds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 </style>
 
-<link rel="stylesheet" href="assets/css/pages/certs.css?v=6a1b7755">
+<link rel="stylesheet" href="assets/css/pages/certs.css?v=2b0afa03">
 <main class="wrap">
   <section class="pack-share" id="packShare" hidden>
     <button type="button" class="ps-btn" id="packLink">팩 전체 링크 공유</button>
-    <p class="ps-note">이 링크를 받은 사람은 우리 방 통계와 모든 사람의 칭호를 볼 수 있어요. 한 장만 보내려면 칭호를 눌러 크게 본 뒤 ‘링크 공유’</p>
   </section>
   <section class="me" id="me" aria-labelledby="meLbl" hidden>
     <h2 id="meLbl">우리 방 칭호</h2>
-    <p class="me-sub">올해 우리 방 사람들이 받은 칭호예요 (메시지 많은 순)</p>
+    <p class="me-tap"><span aria-hidden="true">👆</span>카드를 클릭해보세요</p>
     <button type="button" class="rv-all" id="revealAll" hidden>모두 열기</button>
     <div class="shared" id="mine" aria-live="polite"></div>
   </section>
@@ -106,14 +105,14 @@ main.wrap>section{margin-block:24px}
 <script src="assets/js/engine/quote-model.js?v=a64d3561"></script>
 <script src="assets/js/engine/quote-pick.js?v=a55d6814"></script>
 <script src="assets/js/engine/phrases.js?v=6fcc9e7b"></script>
-<script src="assets/js/engine/awards.js?v=72237648"></script>
-<script src="assets/js/cards/award-show.js?v=e9c7c9b6"></script>
+<script src="assets/js/engine/awards.js?v=1a13abd8"></script>
+<script src="assets/js/cards/award-show.js?v=a5ace5af"></script>
 <script src="assets/js/engine/engine-sample.js?v=4c8a54de"></script>
 <script src="assets/js/engine/engine-stats.js?v=26554e8e"></script>
 <script src="assets/js/engine/engine-battle.js?v=2af5dca1"></script>
 <script src="assets/js/engine/engine.js?v=05d4a108"></script>
 <script src="assets/js/core/storage.js?v=e44fc4d6"></script>
-<script src="assets/js/core/common.js?v=2ec1e963"></script>
+<script src="assets/js/core/common.js?v=9c14d268"></script>
 <script src="assets/js/cards/recap-viz.js?v=9027d340"></script>
 <script src="assets/js/cards/lab-artwork.js?v=508929b9"></script>
 <script src="assets/js/cards/art/abstract-math.js?v=0c33abb2"></script>
@@ -123,12 +122,12 @@ main.wrap>section{margin-block:24px}
 <script src="assets/js/cards/art/shape-pools.js?v=d6450e5a"></script>
 <script src="assets/js/cards/art/design.js?v=d7f5d4e0"></script>
 <script src="assets/js/cards/card-fx.js?v=5b2fed4e"></script>
-<script src="assets/js/cards/ticket.js?v=93d7c06d"></script>
+<script src="assets/js/cards/ticket.js?v=a16c799d"></script>
 <script src="assets/js/cards/issued.js?v=9e14d7e6"></script>
 <script src="assets/js/cards/battle.js?v=97a01838"></script>
 <script src="assets/js/cards/capture.js?v=45cec593"></script>
 <script src="assets/js/cards/cert-links.js?v=8744808a"></script>
-<script src="assets/js/pages/certs.js?v=d4888161"></script>
+<script src="assets/js/pages/certs.js?v=6f5e81c9"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="assets/js/core/site.js?v=b61963e0"></script>
 </body>

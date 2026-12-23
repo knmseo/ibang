@@ -117,7 +117,11 @@
   /* 방 이름 화면에서 칭호로 넘어갈 때: 돌아오면(feed=1) 분석 화면 · 방 이름 화면을 건너뜀 */
   function saveSeenLater(){try{sessionStorage.setItem(seenKey(),JSON.stringify({x:0,y:0}));}catch(e){}}
   function saveSeen(){try{var t=document.getElementById('track');sessionStorage.setItem(seenKey(),JSON.stringify({x:t&&t.classList.contains('story')?t.scrollLeft:0,y:scrollY,pg:t&&+t.dataset.pg||1}));}catch(e){}}
+  /* 단계 막대 (Hans 12-24): 내 방에서만. 방 이름(0) · 통계(3) */
+  var flowNav=null;
+  function flowAt(k){if(shared||!IB.flowBar)return;if(!flowNav){flowNav=IB.flowBar(k,key,{noRoom:!roomCard,go:function(s){if(s===0&&k===0)return true;return false;}});var b=document.querySelector('.shell>.bar');b.parentNode.insertBefore(flowNav,b.nextSibling);}else flowNav.set(k);}
   function showFeed(){
+    flowAt(3);
     document.getElementById('roomScreen').hidden=true;shell.classList.remove('feed-off');
     syncAds();
     var t=document.getElementById('track'),at=seen;
@@ -166,7 +170,7 @@
         document.getElementById('rsName').setAttribute('aria-label',roomCard.name);
         document.getElementById('rsWho').textContent=(roomCard.members||[]).join(' · ');
         document.getElementById('rsTags').innerHTML=(roomCard.tags||[]).map(t=>'<span><small>'+esc(t.label)+'</small>'+esc(String(t.value).split(' · ')[0])+'</span>').join('');
-        rs.hidden=false;
+        rs.hidden=false;flowAt(0);
         var rg=document.getElementById('roomGo');if(!shared&&!feedMode){rg.textContent='우리 방 칭호 보기 →';rg.onclick=function(){saveSeenLater();openCertificates();};}else rg.onclick=showFeed;
       }else if(!shared&&!feedMode){openCertificates();return;}else showFeed();
     }
@@ -216,7 +220,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=c8b7daf8');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=ff57ee7c');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -255,8 +259,8 @@
   var CH=[
     {t:'우리 방 한눈에',d:'언제 시작했고, 누가 이끌고, 어떤 기분으로, 언제 만났나',k:['opening','initiative','mood','hours','meetups','roomRank','peakPeriod']},
     {t:'잊지 못할 순간',d:'제일 길게 떠든 날, 폭주한 10분, 조용했던 때, 웃겼던 한마디',k:['continuous','burst','silence','drip','memes']},
-    {t:'사람마다',d:'누가 말이 많고, 누가 빨리 답하고, 누가 닮았나',k:['talker','personRank','replySpeed','styleMatch','tagged','english','word']},
-    {t:'숫자로 쌓아 보면',d:'ㅋ · 말풍선 · 글자 · 사진 · 정산을 이어 보고 쌓아 보면',k:['laugh','total','chars','milestone','photos','settlement']}
+    {t:'사람마다',d:'누가 말이 많고, 누가 빨리 답하고, 누가 닮았나',k:['talker','personRank','english','tagged','replySpeed','styleMatch','word']},
+    {t:'숫자로 쌓아 보면',d:'말풍선 · 글자 · ㅋ · 책 · 사진 · 정산을 쌓아 보면',k:['total','chars','laugh','milestone','photos','settlement']}
   ];
   var chapterOf=k=>{for(var i=0;i<CH.length;i++)if(CH[i].k.indexOf(k)>=0)return i;return CH.length-1;},posOf=k=>{var c=CH[chapterOf(k)];var j=c?c.k.indexOf(k):-1;return j<0?99:j;};
   if(data[0]&&data[0].kind==='opening'){var head=data[0];data=[head].concat(data.slice(1).map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||posOf(a[0].kind)-posOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]));}
@@ -328,7 +332,10 @@
     var natural = function (el) { var cf = el.querySelector('.cf'); return cf ? cf.offsetHeight : el.offsetHeight; };
     var rows = function (h) { return Math.max(1, Math.ceil((h + GAP) / ROW)); };
     var lay = function () {
-      raf = 0; if (!mq.matches) return; busy = true;
+      raf = 0; if (!mq.matches) return;
+      /* 세부 수치 쪽은 묶음마다 한 줄씩 (조적식 안 씀, Hans 12-24) */
+      if (track.dataset.pg === '2') { items().forEach(function (el) { el.classList.remove('fill', 'widen'); el.style.minHeight = ''; el.style.gridRowEnd = ''; el.style.gridColumn = ''; }); return; }
+      busy = true;
       var its = items();
       its.forEach(function (el) { el.classList.remove('fill'); el.style.minHeight = ''; if (el.classList.contains('widen')) { el.classList.remove('widen'); el.style.gridColumn = ''; } });
       var nat = its.map(natural);
@@ -445,6 +452,22 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SC.fitBig(track); fitStory(); });
     /* 그림이 늦게 그려져 높이가 바뀌는 카드도 다시 맞춤 */
     setTimeout(fitStory, 700); setTimeout(fitStory, 2000); addEventListener('load', function () { setTimeout(fitStory, 100); });
+  })();
+  /* 세부 수치(PC 2쪽): 비슷한 통계끼리 묶음마다 제목 한 줄 + 한 줄에 큰 카드 하나(두 칸) · 작은 카드들 (Hans 12-24). 광고는 묶음 사이로 */
+  (function () {
+    var G = [['누가 제일 많이 말했나', ['talker', 'personRank', 'english', 'tagged']], ['어떻게 대화하나', ['replySpeed', 'styleMatch', 'word']], ['1년 동안 쌓인 것', ['total', 'chars', 'laugh']], ['책 · 사진 · 돈', ['milestone', 'photos', 'settlement']]];
+    var ads = [], heads = [];
+    G.forEach(function (g) {
+      var cs = g[1].map(function (k) { return track.querySelector(':scope>.card[data-kind="' + k + '"]'); }).filter(Boolean); if (!cs.length) return;
+      var hd = document.createElement('h3'); hd.className = 'pg-grp'; hd.dataset.ch = chapterOf(cs[0].dataset.kind); hd.textContent = g[0];
+      cs.forEach(function (c, k) { c.classList.toggle('grp-lead', !k); });
+      heads.push(hd); track.insertBefore(hd, cs[0]);
+    });
+    if (!heads.length) return;
+    /* 이 쪽 안의 광고를 묶음 사이(두 번째 묶음부터 앞)로 옮김 */
+    var first = heads[0], el = first;
+    while ((el = el.nextElementSibling)) if (el.classList.contains('ad')) ads.push(el);
+    ads.forEach(function (a, k) { var at = heads[k + 1]; if (at) track.insertBefore(a, at); else track.appendChild(a); });
   })();
   /* PC: 두 쪽으로 나눔 (Hans 12-23). 1쪽 '우리 방 전체'(앞의 두 장) → 2쪽 '세부 수치'(뒤의 두 장). 모바일은 그대로 */
   (function () {
