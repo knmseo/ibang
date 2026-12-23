@@ -206,7 +206,7 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 /* 모바일 이야기 화면은 세로 스크롤 없음 (Hans 12-24): 카드 칸 = 화면 남은 높이, 아래 광고 · 바닥글은 숨김(카드 사이 광고는 그대로) */
 @media (max-width:899px){
   html.st-on .shell{padding-bottom:0}
-  html.st-on .track.story{height:calc(100svh - var(--st-top,170px) - 84px);align-items:stretch;box-sizing:border-box;padding-top:8px!important;padding-bottom:14px!important}
+  html.st-on .track.story{height:calc(100svh - var(--st-top,170px) - 84px);align-items:stretch;box-sizing:border-box;padding-top:16px!important;padding-bottom:14px!important} /* 위 진행 막대와 카드 테두리가 붙지 않게 */
   html.st-on .track.story>*{margin:0;max-height:100%;box-sizing:border-box}
   html.st-on .track.story>.card{overflow:hidden}
   html.st-on .track.story>.card .cf{min-height:0!important}
@@ -232,3 +232,11 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
   .track[data-pg="2"]>.card.grp-lead .cf .big{font-size:clamp(52px,5vw,84px)}
   .track[data-pg="2"]>.card:not(.grp-lead) .cf>.vz{max-height:220px;overflow:hidden}
 }
+/* 방의 시작: PC는 인용 8개, 모바일은 카드 칸을 채울 만큼 (Hans 12-24) */
+@media (min-width:900px){.card[data-kind="opening"] .op-chat .ibc>:nth-child(n+9){display:none}}
+@media (max-width:899px){
+  html.st-on .track.story>.card[data-kind="opening"]{display:flex;flex-direction:column}
+  html.st-on .track.story>.card[data-kind="opening"]>.cf{flex:1 1 auto;display:flex;flex-direction:column}
+  html.st-on .track.story>.card[data-kind="opening"] .cf>.op-chat{flex:1 1 auto}
+}
+.op-chat .ibc>.qh{display:none!important} /* 모바일 카드 칸에 맞춰 뺀 인용 줄 */

@@ -432,16 +432,18 @@
     var fitStory = function () {
       document.documentElement.classList.toggle('st-on', mq.matches);
       var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]'));
-      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) cf.style.zoom = ''; [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.hidden = false; }); });
+      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) cf.style.zoom = ''; [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.classList.remove('qh'); }); });
       if (!mq.matches) { track.style.removeProperty('--st-top'); return; }
       track.style.setProperty('--st-top', Math.round(track.getBoundingClientRect().top + scrollY) + 'px');
       cs.forEach(function (c) {
         var cf = c.querySelector('.cf'); if (!cf) return;
         var room = c.clientHeight - (parseFloat(getComputedStyle(c).paddingTop) || 0) - (parseFloat(getComputedStyle(c).paddingBottom) || 0), over = function () { return cf.scrollHeight > room + 1; }; /* 줌 전(1배) 기준 */
         var rows = [].slice.call(c.querySelectorAll('.op-chat .ibc>*'));
-        if (c.dataset.kind === 'opening') while (rows.length > 4) rows.pop().hidden = true; /* 방의 시작 인용은 모바일에서 4줄까지 (Hans 12-24) */
+        /* 방의 시작 인용은 카드 칸에 꽉 차게, 넘치는 만큼만 뒤에서 뺌 (Hans 12-24: 스크롤만 안 생기게) */
+        /* 인용 상자 안에서 잘리는 말풍선은 뺌 (반쯤 보이는 줄 없이, Hans 12-24) */
+        var oc = c.querySelector('.op-chat'); if (oc) while (oc.scrollHeight > oc.clientHeight + 1 && rows.length > 1) rows.pop().classList.add('qh');
         if (!over()) return;
-        while (over() && rows.length > 3) rows.pop().hidden = true;
+        while (over() && rows.length > (c.dataset.kind === 'opening' ? 1 : 3)) rows.pop().classList.add('qh');
         /* 줄이면 폭이 넓어져 그림이 다시 커지므로 몇 번 되풀이해 맞춤 */
         for (var z = 1, n = 0; n < 6 && cf.scrollHeight * z > room + 1 && z > .62; n++) { z = Math.max(.62, z * room / (cf.scrollHeight * z) * .98); cf.style.zoom = z.toFixed(3); }
       });
