@@ -336,7 +336,7 @@
     var names = window.SceneAwards?.labels[sceneType]?.[1], MAX = /^moment:(?:할부|감정|일정|총무)$/.test(sceneType || '') ? 8 : 5, shown = rows.length > MAX ? rows.slice(0, MAX - 1).concat(rows[rows.length - 1]) : rows, left = more || rows.length - shown.length;
     var prev = '';
     return '<section class="ti-quotes ti-stack' + (shown.length > 5 ? ' many' : '') + '" data-snap-hide><h3 class="recap-label">' + T('본인 발언') + '</h3><ol>' + shown.map(function (r, i) {
-      var m = /^(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/.exec(r.at || ''), when = m ? (+m[1]) + '월 ' + (+m[2]) + '일' + (m[3] ? ' ' + m[3] : '') : r.at || '', role = names && r.role && names[r.role], same = when === prev; prev = when; if (same) when = '';
+      var m = /^(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/.exec(r.at || ''), when = m ? (+m[1]) + '월 ' + (+m[2]) + '일' + (m[3] ? ' ' + m[3] : '') : r.at || '', role = names && r.role && names[r.role] || r.h, same = when === prev; prev = when; if (same) when = '';
       return '<li style="--i:' + i + '">' + (role || when ? '<small>' + (role ? '<b>' + esc(T(role)) + '</b>' : '') + (when ? '<time>' + esc(when) + '</time>' : '') + '</small>' : '') + '<p>' + esc(r.text) + '</p></li>';
     }).join('') + '</ol>' + (left > 0 ? '<span class="ti-stack-more">' + T(more ? '외 {n}일 더' : '외 {n}번 더', { n: left }) + '</span>' : '') + '</section>';
   }
@@ -389,6 +389,7 @@
         o.copy || d.privateCopy ? '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
       (recap ? '<div class="ti-cols">' + [sceneCard ? '' : recap(o.rid, stats, d) + (d.scene && !d.sceneType ? '' : statRows), srcWrap(d, quoteSection(d.quotes, d.sceneType, o.name, d.viz && d.viz.t === 'days' && !/모음/.test(d.sceneType || '') ? d.viz.v.length - (d.quotes || []).length : 0)) + fact].filter(Boolean).map(function (x) { return '<div class="ti-col">' + x + '</div>'; }).join('') + '</div>' : (VIZ[type] || bigNum)(o)) +
       (d.scene && !d.sceneType && !sceneCard ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') : recap ? '' : statRows) +
+      (!recap && d.quotes && d.quotes.length ? quoteSection(d.quotes, d.sceneType, o.name) : '') + /* 칭호 상세보기: 근거가 된 본인 말 (Hans 12-24) */
       (d.crit && !sceneCard ? '<div class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</div>' : '') +
       (recap ? '' : '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>') +
       (d.est && !sceneCard ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +

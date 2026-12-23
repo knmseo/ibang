@@ -58,3 +58,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ft-ver:empty{display:none}
 /* 장면 앞뒤 맥락 줄은 조금 흐리게 */
 .ibc-ctx .ibc-b{opacity:.72}
+/* 흐름 단계 막대 (Hans 12-24): 방 이름 > 칭호 > 시상식 > 통계, 단계마다 누를 수 있음 */
+.flow-bar{width:100%;max-width:1680px;margin:0 auto;padding:10px 32px 4px;box-sizing:border-box}
+.flow-bar ol{display:flex;gap:6px;margin:0;padding:0;list-style:none}
+.flow-bar li{flex:1;min-width:0}
+.flow-bar a{display:flex;flex-direction:column;gap:6px;min-height:44px;justify-content:center;text-decoration:none;color:rgba(255,255,255,.45);font:700 13px/1.2 'Noto Sans KR',sans-serif;border-radius:8px}
+.flow-bar a i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}
+.flow-bar li.done a{color:rgba(255,255,255,.75)}.flow-bar li.done a i{background:rgba(248,98,39,.6)}
+.flow-bar li.on a{color:#fff}.flow-bar li.on a i{background:#F86227}
+.flow-bar a:hover{color:#fff}
+@media (max-width:899px){.flow-bar{padding:8px 16px 2px}.flow-bar a{font-size:12px;min-height:38px;gap:5px}}

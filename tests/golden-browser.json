@@ -40,28 +40,28 @@
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "stats-group@1280": {
-  "text": "320e0620c7dabb92",
-  "svg": "c83851792c0c7a99",
+  "text": "b93277cf11b8a990",
+  "svg": "e0ac32ab739797aa",
   "counts": "{\"card\":23,\"box\":0,\"canvas\":0}"
  },
  "stats-duo@1280": {
-  "text": "1c15a9506356fc78",
+  "text": "3be148c23460c36c",
   "svg": "c3149ce5da679683",
   "counts": "{\"card\":20,\"box\":0,\"canvas\":0}"
  },
  "certs-group@1280": {
-  "text": "d5df8d4b6fb94488",
-  "svg": "32892d2841f61cd5",
+  "text": "f907aaa6dbf2dec1",
+  "svg": "14cba67d4878b1f4",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-group-me@1280": {
-  "text": "d5df8d4b6fb94488",
-  "svg": "32892d2841f61cd5",
+  "text": "f907aaa6dbf2dec1",
+  "svg": "14cba67d4878b1f4",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-duo@1280": {
-  "text": "1b27b82813900f90",
-  "svg": "78b9a64cbe57893c",
+  "text": "adb64bb1ec2d3036",
+  "svg": "e2805139f2128d75",
   "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
  },
  "lab@1280": {
@@ -115,28 +115,28 @@
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "stats-group@390": {
-  "text": "26acbedb63626d3d",
-  "svg": "c83851792c0c7a99",
+  "text": "e62b430ba28b6600",
+  "svg": "e0ac32ab739797aa",
   "counts": "{\"card\":23,\"box\":0,\"canvas\":0}"
  },
  "stats-duo@390": {
-  "text": "9ebc466006024450",
+  "text": "0f880a5c495c92d3",
   "svg": "c3149ce5da679683",
   "counts": "{\"card\":20,\"box\":0,\"canvas\":0}"
  },
  "certs-group@390": {
-  "text": "d5df8d4b6fb94488",
-  "svg": "32892d2841f61cd5",
+  "text": "f907aaa6dbf2dec1",
+  "svg": "14cba67d4878b1f4",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-group-me@390": {
-  "text": "d5df8d4b6fb94488",
-  "svg": "32892d2841f61cd5",
+  "text": "f907aaa6dbf2dec1",
+  "svg": "14cba67d4878b1f4",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-duo@390": {
-  "text": "03009d1226bda891",
-  "svg": "78b9a64cbe57893c",
+  "text": "86dfc692e30f1eaf",
+  "svg": "e2805139f2128d75",
   "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
  },
  "lab@390": {

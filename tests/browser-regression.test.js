@@ -13,7 +13,9 @@ async function statsToEnd(page){
   await page.waitForURL('**/certs.html*');
   await page.locator('#mine [data-ib-box]').first().waitFor();
   await page.locator('#flowGo.on').waitFor({timeout:15000});
-  assert.equal(await page.locator('#mine .rv:not(.open)').count(),0); /* 누르지 않아도 차례로 모두 열림 */
+  await page.waitForFunction(()=>!document.querySelector('#mine .rv:not(.open)'),null,{timeout:15000}); /* 누르지 않아도 차례로 모두 열림 */
+  assert.equal(await page.getByText('카드를 클릭해보세요').count(),1); /* 안내는 이 한 줄만 */
+  assert.equal(await page.locator('.flow-bar [data-step]').count()>=3,true); /* 단계 막대 */
   assert.equal(await page.locator('#revealAll').isVisible(),false);
   const lbl=await page.locator('#flowGo').textContent();
   await page.locator('#flowGo').click();

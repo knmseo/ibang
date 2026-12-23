@@ -299,9 +299,9 @@
       }
       /* 같은 낱말(두 글자)이 두 번 나오거나 너무 긴 이름은 뺌 */
       const twice = t => { const a = t.replace(/‘[^’]*’/g, ' ').match(/[가-힣]{2}/gu) || []; return new Set(a).size < a.length; };
-      for (let k = opts.length - 1; k >= 0; k--) if (opts[k].w >= 0 && (twice(opts[k].t) || Array.from(opts[k].t).length > 26)) opts.splice(k, 1);
+      for (let k = opts.length - 1; k >= 0; k--) if (opts[k].w >= 0 && (twice(opts[k].t) || Array.from(opts[k].t).length > 18)) opts.splice(k, 1); /* 짧게 (Hans 12-24: 이름이 너무 김) */
       /* 변수를 가장 많이 엮은 꼴 중에서 고르고, 방 안에서 겹치지 않게 */
-      const topW = Math.max(...opts.map(o => o.w)), pool = opts.filter(o => o.w === topW && !used.has(o.t)), alt = opts.filter(o => !used.has(o.t)).sort((a, b) => b.w - a.w);
+      const topW = Math.max(...opts.map(o => o.w).filter(w => w <= 2)), /* 변수는 많아야 셋(가중치 2)까지 (Hans 12-24) */ pool = opts.filter(o => o.w === topW && !used.has(o.t)), alt = opts.filter(o => !used.has(o.t)).sort((a, b) => b.w - a.w);
       const o = pool.length ? pool[h('o') % pool.length] : alt[0] || opts[0];
       used.add(o.t);
       const stats = [];
@@ -313,7 +313,21 @@
         else if (u === 'T') stats.push([tn + ' 얘기', tp.c + '번']);
         else if (u === 'R') stats.push(ROLE[rk].stat(x));
       }
-      text.titles[p.i] = { title: o.t, stats: stats.slice(0, 4), parts: o.use.filter(Boolean).length };
+      /* 칭호의 근거가 된 본인 말 (상세보기 인용, 기기 안에만): 변수마다 한 줄씩, 최대 4줄 */
+      const mine = msgs.filter(m => m.a === p.i && isText(m)), ev = [], took = new Set(), tod = m => ((m.t % DAY) + DAY) % DAY;
+      const add = (test, label, salt) => { const hit = mine.filter(m => !took.has(m) && test(m)); if (!hit.length) return; const m = hit[h('q' + salt) % hit.length]; took.add(m); ev.push({ who: p.name, h: label, text: cut(m.text, 40) }); };
+      const HT = { kk: m => /[ㅋㅎ]{2}/.test(m.text), long: m => Array.from(m.text).length >= 80, short: m => Array.from(m.text.trim()).length <= 2, ask: m => /\?/.test(m.text),
+        emo: m => /\p{Extended_Pictographic}/u.test(m.text), late: m => tod(m) < 300, early: m => tod(m) >= 300 && tod(m) < 540 };
+      for (const u of o.use) {
+        if (u === 'W') add(m => m.text.includes(W.w), q(W.w) + ' ' + W.c + '번', 'w');
+        else if (u === 'I') add(m => m.text.includes(I.w), q(I.w) + ' ' + I.c + '번', 'i');
+        else if (u === 'T') add(m => TOPIC[tp.k].w.some(w => m.text.includes(w)), tn + ' 얘기 ' + tp.c + '번', 't');
+        else if ((u === 'H' || u === 'H2') && HT[(u === 'H' ? h1 : h2).k]) { const hb = u === 'H' ? h1 : h2, st = HABIT[hb.k].stat(x); add(HT[hb.k], st[0] + ' ' + st[1], u); }
+      }
+      /* 근거 줄이 모자라면 이 사람이 자주 꺼낸 말 · 평소 말로 채움 */
+      if (ev.length < 2) { const op = [...p.opener.entries()].sort((a2, b2) => b2[1] - a2[1])[0]; if (op) add(m => m.text.startsWith(op[0]), '대화 여는 말 ' + op[1] + '번', 'o'); }
+      if (ev.length < 2) add(m => Array.from(m.text).length >= 6, '평소 말투', 'p');
+      text.titles[p.i] = { title: o.t, stats: stats.slice(0, 4), parts: o.use.filter(Boolean).length, quotes: ev.slice(0, 4) };
     }
     return { awards, text };
   }
