@@ -54,15 +54,27 @@ body{min-height:100svh;background:#080808;color:#FFEEDB;overflow-x:clip}
 .nn-steps span.on{color:#F4F1EA;background:rgba(74,134,255,.18)}.nn-steps span.on i{background:#4A86FF;color:#0E1A33}
 .nn-steps span.done{color:rgba(255,255,255,.7)}.nn-steps span.done i{background:rgba(74,134,255,.5)}
 .nn-stage{position:relative;flex:1;min-height:min(460px,56svh)}
-.nn-g,.nn-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease,transform .45s ease}
+.nn-g,.nn-c,.nn-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease,transform .45s ease}
 .nn-n{opacity:0;transform:scale(.97)}
-.card.nn.ph2 .nn-g{opacity:0;transform:scale(1.03)}.card.nn.ph2 .nn-n{opacity:1;transform:none}
+.nn-c{opacity:0;transform:scale(.97)}
+.card.nn.phc .nn-g,.card.nn.ph2 .nn-g{opacity:0;transform:scale(1.03)}.card.nn.phc .nn-c{opacity:1;transform:none}.card.nn.ph2 .nn-c{opacity:0;transform:scale(1.03)}.card.nn.ph2 .nn-n{opacity:1;transform:none}
+/* 그만두기 */
+.nn-stop{align-self:center;margin-top:16px;padding:8px 18px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:none;color:rgba(255,255,255,.72);font:700 13px 'Noto Sans KR',sans-serif;cursor:pointer}
+.nn-stop:hover{color:#fff;border-color:rgba(255,255,255,.5)}.nn-stop:focus-visible{outline:2px solid #4A86FF;outline-offset:3px}.nn-stop:disabled{opacity:.5;cursor:default}
+/* ② 계산: 동심원 (바깥일수록 옅은 파랑, 번갈아 반대로 돎) */
+.nn-rings{width:min(300px,70vw);height:auto;max-height:100%}
+.nn-ring{fill:none;stroke:#4A86FF;stroke-linecap:round;transform-origin:150px 150px;animation:nn-spin var(--t) linear infinite}
+.nn-ring.rev{animation-direction:reverse}
+.nn-core{fill:#4A86FF;animation:nn-core 1.6s ease-in-out infinite}
+@keyframes nn-spin{to{transform:rotate(360deg)}}
+@keyframes nn-core{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
+.nn-core{transform-origin:150px 150px}
 .nn-n svg{width:100%;height:100%;max-height:460px}
 .nn-grid{display:grid;grid-template-columns:repeat(var(--c),1fr);gap:5px;width:100%;max-width:640px}
 .nn-grid i{aspect-ratio:1;border-radius:4px;background:#262626;animation:nn-cell var(--t) ease-in-out var(--d) infinite}
 @keyframes nn-cell{0%,100%{background:#262626}40%,55%{background:#4A86FF;box-shadow:0 0 12px rgba(74,134,255,.45)}}
 .nn-grid i.alt{animation-name:nn-cell2}@keyframes nn-cell2{0%,100%{background:#262626}45%,60%{background:#2F4F99}}
-@media (prefers-reduced-motion:reduce){.nn-pulse,.nn-node,.nn-out,.nn-chat,.nn-grid i{animation:none}}
+@media (prefers-reduced-motion:reduce){.nn-pulse,.nn-node,.nn-out,.nn-chat,.nn-grid i,.nn-ring,.nn-core{animation:none}}
 .room{min-height:44px;box-sizing:border-box}
 .dots{min-height:24px;box-sizing:border-box}
 #cardAds{min-height:116px}

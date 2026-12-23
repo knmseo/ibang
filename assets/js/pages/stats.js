@@ -16,7 +16,7 @@
     document.title = IB.t('링크를 열 수 없어요') + ' · ' + IB.t('이방뭐야');
     return;
   }
-  const session=key==='upload'?IB.sessionId():null;
+  let session=key==='upload'?IB.sessionId():null;
   // Each placement has one opportunity. Publisher settings control live requests.
   var bottomAd=document.getElementById('bottomAd'),shell=document.querySelector('.shell');
   var adSlots=[],adPlacements={cards:[],bottom:false};
@@ -43,6 +43,7 @@
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   /* 분석 중: 왼쪽 대화 말풍선이 위로 흘러 신경망(층 4 · 6 · 6 · 4)을 지나 오른쪽 두 판정(말이 되나 · 웃긴가)으로. 실제 계산이 아니라 그림 */
   function showNN(){
+    if(document.getElementById('nnStop'))return; /* 파일 정리부터 이미 떠 있으면 그대로 */
     var W=340,H=300,L=[[120,4],[170,6],[220,6],[270,4]],out=[[316,110],[316,190]],s='',e='',p='',nodes=[];
     L.forEach(function(l,li){var n=l[1];for(var k=0;k<n;k++)nodes.push({x:l[0],y:150+(k-(n-1)/2)*38,li:li});});
     var ins=[[80,90],[80,150],[80,210]];
@@ -64,19 +65,37 @@
     /* ① 통계 분석: 칸마다 제 박자로 켜졌다 꺼짐(실제 계산이 아니라 그림) */
     var mob=innerWidth<600,C=mob?12:18,R=mob?12:10,cells='';
     for(var c2=0;c2<C*R;c2++)cells+='<i'+(rnd()<.35?' class="alt"':'')+' style="--t:'+(1.1+rnd()*1.6).toFixed(2)+'s;--d:-'+(rnd()*2.4).toFixed(2)+'s"></i>';
+    /* ② 계산: 겹친 동심원이 서로 다른 속도 · 방향으로 돎, 바깥일수록 옅은 파랑 (Hans 12-23). 실제 계산이 아니라 그림 */
+    var calc='<svg class="nn-rings" viewBox="0 0 300 300" aria-hidden="true">',RG=[[34,.95,10,'18 6',1.6],[58,.75,9,'64 22',2.4],[82,.58,8,'110 40',3.4],[106,.42,7,'40 26',4.6],[130,.26,6,'220 90',6.2]];
+    RG.forEach(function(g,i){calc+='<circle class="nn-ring'+(i%2?' rev':'')+'" cx="150" cy="150" r="'+g[0]+'" stroke-opacity="'+g[1]+'" stroke-width="'+g[2]+'" stroke-dasharray="'+g[3]+'" style="--t:'+g[4]+'s"/>';});
+    calc+='<circle cx="150" cy="150" r="12" class="nn-core"/></svg>';
     shell.classList.add('feed-off');
-    document.getElementById('nnBox').innerHTML='<div class="card nn" role="status" aria-live="polite"><div class="nn-steps"><span class="on" id="nnS1"><i>1</i>통계 분석 중</span><span id="nnS2"><i>2</i>신경망</span></div>'+
-      '<div class="nn-stage"><div class="nn-g"><div class="nn-grid" style="--c:'+C+'">'+cells+'</div></div><div class="nn-n">'+svg+'</div></div>'+
-      '<div class="nn-cap"><b id="nnTitle">대화의 통계를 세는 중</b><span id="nnStep">대화를 기기 안에서 정리하고 있어요</span></div></div>';
+    document.getElementById('nnBox').innerHTML='<div class="card nn" role="status" aria-live="polite"><div class="nn-steps"><span class="on" id="nnS1"><i>1</i>통계 분석</span><span id="nnSc"><i>2</i>계산</span><span id="nnS2"><i>3</i>신경망</span></div>'+
+      '<div class="nn-stage"><div class="nn-g"><div class="nn-grid" style="--c:'+C+'">'+cells+'</div></div><div class="nn-c">'+calc+'</div><div class="nn-n">'+svg+'</div></div>'+
+      '<div class="nn-cap"><b id="nnTitle">대화의 통계를 세는 중</b><span id="nnStep">대화를 기기 안에서 정리하고 있어요</span></div>'+
+      '<button class="nn-stop" id="nnStop" type="button">그만두기</button></div>';
+    /* 그만두기: 정리 · 분석을 멈추고, 이 탭에 넣어 둔 대화를 지운 뒤 첫 화면으로 */
+    document.getElementById('nnStop').onclick=async function(){this.disabled=true;stopped=true;try{if(worker)worker.terminate();}catch(e){}try{await IB.clearSession();}catch(e){}location.assign('./');};
   }
   /* 두 번째 단계(신경망)로: 장면 판정 단계(3/5)부터, 단 첫 단계도 적어도 1초는 보여 줌 */
-  var nnPh2=false,nnPh2At=0,nnT0=performance.now();
+  /* 단계: ① 통계(적어도 1초) → ② 계산(적어도 1초) → ③ 신경망(적어도 2초). 전체 적어도 4초 (Hans 12-23).
+     실제 분석이 앞서 가도 화면은 이 박자대로, 실제 분석이 늦으면 ②는 분석 2단계부터 · ③은 3단계부터 */
+  var nnPh2=false,nnPh2At=0,nnPhc=false,nnPhcAt=0,nnT0=performance.now(),nnStage=0;
   function nnPhase(stageNo){
-    if(nnPh2||stageNo<3)return;
-    var w=1000-(performance.now()-nnT0);if(w>0){setTimeout(function(){nnPhase(stageNo);},w);return;}
-    var card=document.querySelector('#nnBox .card.nn');nnPh2=true;nnPh2At=performance.now();if(!card)return;card.classList.add('ph2');
-    var s1=document.getElementById('nnS1'),s2=document.getElementById('nnS2'),t=document.getElementById('nnTitle');
-    if(s1){s1.className='done';s1.firstChild.textContent='✓';}if(s2)s2.className='on';if(t)t.textContent='신경망이 대화를 읽는 중';
+    if(stageNo)nnStage=Math.max(nnStage,stageNo);
+    var now=performance.now(),card=document.querySelector('#nnBox .card.nn');
+    if(!nnPhc){
+      if(nnStage<2)return;
+      var w=1000-(now-nnT0);if(w>0){setTimeout(nnPhase,w);return;}
+      nnPhc=true;nnPhcAt=now;
+      if(card){card.classList.add('phc');var a1=document.getElementById('nnS1'),ac=document.getElementById('nnSc'),at=document.getElementById('nnTitle'),an=document.getElementById('nnStep');
+        if(a1){a1.className='done';a1.firstChild.textContent='✓';}if(ac)ac.className='on';if(at)at.textContent='기록을 계산하는 중';if(an)an.textContent='센 숫자로 비율 · 순위 · 기록을 맞춰 보고 있어요';}
+    }
+    if(nnPh2||nnStage<3)return;
+    var w2=1000-(now-nnPhcAt);if(w2>0){setTimeout(nnPhase,w2);return;}
+    nnPh2=true;nnPh2At=now;if(!card)return;card.classList.remove('phc');card.classList.add('ph2');
+    var sc=document.getElementById('nnSc'),s2=document.getElementById('nnS2'),t=document.getElementById('nnTitle');
+    if(sc){sc.className='done';sc.firstChild.textContent='✓';}if(s2)s2.className='on';if(t)t.textContent='신경망이 대화를 읽는 중';var ns=document.getElementById('nnStep');if(ns)ns.textContent='말이 되는지 · 웃긴지 하나씩 보고 있어요';
   }
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, liveCards=null, rendered=false, finished=false, navigating=false;
@@ -96,14 +115,14 @@
     shownP+=(target-shownP)*.12;bar.style.transform='scaleX('+shownP.toFixed(3)+')';requestAnimationFrame(tick); /* 너비 대신 transform: 레이아웃 없이 */
   })();
   /* 분석 화면은 적어도 2초 보여 줌 */
-  var NN_MIN=2000;
+  var NN_MIN=4000;
   /* 카드 글꼴을 분석 화면 동안 미리 받아 둠 (피드가 뜬 뒤 글꼴이 바뀌며 흔들리지 않게). 최대 3초 기다림 */
   var fontsDone=!document.fonts,sample='0123456789,.%+–개명자회번분시월일년층장배우리방의 시작말풍선원고웃음사진첩수다왕';
   if(document.fonts)Promise.race([Promise.all(["800 48px 'Noto Sans KR'","700 15px 'Noto Sans KR'","500 14px 'Noto Sans KR'"].map(f=>document.fonts.load(f,sample))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>{fontsDone=true;ready();});
   function ready(){
     if(!rendered||!finished)return;
     /* 분석 화면은 적어도 2초, 그중 신경망 단계도 적어도 1.5초 */
-    var now=performance.now(),wait=Math.max(NN_MIN-(now-progT0),nnPh2?nnPh2At+1500-now:300);
+    var now=performance.now(),wait=Math.max(NN_MIN-(now-nnT0),nnPh2?nnPh2At+2000-now:300);
     if(!shown&&(wait>0||!nnPh2)){setTimeout(ready,Math.max(50,wait));return;}
     if(!shown&&!fontsDone)return;
     progDone=true;bar.style.transition='transform .35s ease-out';
@@ -131,6 +150,32 @@
       }catch(e){navigating=false;fail(e.message);}
     };
   }
+  var stopped=false;
+  /* 올린 파일이 아직 정리 전이면(첫 화면에서 바로 넘어옴) 여기서 정리: 분석 화면을 띄운 채로 */
+  function parseUpload(row){
+    return new Promise((resolve,reject)=>{
+      worker=new Worker('assets/js/parse/parse-worker.js?v=d3fabe04');
+      worker.onerror=()=>reject(Error('파일 분석 중 오류가 발생했습니다. 대화를 다시 올려 주세요.'));
+      worker.onmessage=({data:d})=>{
+        worker.terminate();
+        if(d.threads){location.replace('index.html?pick=1');resolve(null);return;} /* 방이 여러 개: 첫 화면에서 고름 */
+        if(d.error){if(window.ibTrack)ibTrack('upload_error',{app:'auto'});reject(Error(d.error+' 대화를 다시 올려 주세요.'));return;}
+        resolve(d.chat);
+      };
+      worker.postMessage({files:row.files,paths:row.paths||[],chooseInstagram:true,format:'auto',order:'auto'});
+    });
+  }
+  if(key==='upload'&&!shared){
+    var upRow=null;try{upRow=await IB.readSession();}catch(e){}
+    if(upRow&&upRow.files&&!upRow.raw&&!upRow.snapshot){
+      try{
+        showNN();
+        var upChat=await parseUpload(upRow);if(!upChat||stopped)return;
+        try{await IB.storeChat(upChat);}catch(e){throw Error('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요. 대화를 다시 올려 주세요.');}
+        session=IB.sessionId();
+      }catch(e){if(!stopped)fail(e.message);return;}
+    }
+  }
   var pool=IB.issuancePool(key,ChatStorage.pool());
   var adConfig=window.IB_CONFIG;
   var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost);
@@ -138,18 +183,18 @@
   try{
     if(shared){
       if(!shared.cards.length)throw Error('링크가 손상됐어요');
-      data=shared.cards;finished=true;nnPh2=true;NN_MIN=0;
+      data=shared.cards;finished=true;nnPh2=true;nnPhc=true;NN_MIN=0;
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=4e8454e9');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=e3b39ea4');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
             if(d.error)throw Error(d.error);
             if(d.stage){
               if(d.stage===1){monetization.recordStart(session);if(window.ibTrack)ibTrack('analysis_start',{device:matchMedia('(pointer: coarse)').matches?'mobile':'pc'});}
-              actualP=d.stage/5;stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];var ns=document.getElementById('nnStep');if(ns)ns.textContent=d.stage+'/5 · '+steps[d.stage-1];nnPhase(d.stage);
+              actualP=d.stage/5;nnPhase(d.stage); /* 단계 번호(1/5 …)는 보이지 않음 (Hans 12-23) */
             }
             if((d.cards||d.done)&&d.version!==IB_CONFIG.snapshotVersion)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(d.cards)liveCards=d.cards;
