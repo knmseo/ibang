@@ -33,14 +33,13 @@
 .vz-col:not(.on) .vz-bar>i{opacity:var(--vz-dim)}
 .vz-col.na .vz-bar>i{display:none}
 .vz-bar em{font-style:normal;font-size:10.5px;font-weight:800;margin-bottom:3px;white-space:nowrap}
-.vz-col small{font-size:10.5px;font-weight:700;opacity:.7;white-space:nowrap}
+.vz-col small{display:block;height:13px;line-height:13px;font-size:10.5px;font-weight:700;opacity:.7;white-space:nowrap;overflow:visible} /* 글자가 있든 없든 같은 높이 → 막대 바닥이 한 줄로 (Hans 12-24) */
 .vz-col.on small{opacity:1;font-weight:900}
 .vz-cols-u .vz-bar{border:0}
 .vz-units{display:flex;flex-direction:column-reverse;align-items:center;gap:3px}
 .vz-units i{display:block;width:12px;height:12px;border-radius:4px;background:var(--vz)}
 
 .vz-cols-d .vz-colrow{gap:0}
-.vz-cols-d .vz-col small:empty{display:block;height:13px}
 .vz-cols-d .vz-col small{overflow:visible}
 .vz-cols-d .vz-bar>i{width:100%;border-radius:0}
 .vz-cols-d .vz-col:first-child .vz-bar>i{border-top-left-radius:4px}.vz-cols-d .vz-col:last-child .vz-bar>i{border-top-right-radius:4px}

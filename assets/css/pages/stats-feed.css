@@ -225,6 +225,7 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
   .track[data-pg="2"]>.pg-grp{display:block;grid-column:1/-1;margin:18px 2px -4px;font:800 20px/1.3 'Noto Sans KR',sans-serif;color:#F4F1EA;letter-spacing:-.01em}
   .track[data-pg="2"]>.pg-grp:first-child,.track[data-pg="2"]>.pg-grp:first-of-type{margin-top:0}
   .track[data-pg="2"]>.ad{grid-column:1/-1;min-height:120px}
+  .track[data-pg="2"]>.ad.pg2x{display:none}
   .track[data-pg="2"]>.card{grid-column:span 1!important;grid-row-end:auto!important;align-self:stretch!important}
   .track[data-pg="2"]>.card.grp-lead{grid-column:span 2!important}
   .track[data-pg="2"]>.card .cf{min-height:0!important}
