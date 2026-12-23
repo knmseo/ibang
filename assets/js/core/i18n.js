@@ -60,6 +60,7 @@
     '화면의 공유 · 더보기(⋯) → ‘Safari로 열기’': ['Tap Share or More (⋯) → "Open in Safari"', '共有・その他(⋯)→「Safariで開く」'],
     '오른쪽 위 더보기(⋮) → ‘다른 브라우저로 열기’': ['Tap More (⋮) at the top right → "Open in another browser"', '右上のその他(⋮)→「他のブラウザで開く」'],
     '브라우저 안내': ['Browser notice', 'ブラウザのご案内'],
+    '세부 수치 보기 →': ['See the detailed stats →', '詳しい数字を見る →'],
     '{app} 안에서 열려 있어요': ['This is open inside {app}', '{app}の中で開いています'], '브라우저에서 열기': ['Open in browser', 'ブラウザで開く'],
     '브라우저로 옮겨 두면, 대화를 내보낸 뒤 돌아와서 바로 파일을 고를 수 있어요.': ['Move to your browser so you can export the chat, come back and pick the file right away.', 'ブラウザに移しておくと、トークを書き出したあと戻ってすぐファイルを選べます。'],
     '안 열리면 화면 아래나 위의 공유 · 더보기(⋯) 버튼 → ‘Safari로 열기’ 또는 ‘외부 브라우저에서 열기’': ['If nothing happens: tap the share or more (⋯) button at the top or bottom → “Open in Safari” or “Open in external browser”', '開かないときは、画面の上か下の共有・その他(⋯)ボタン →「Safariで開く」または「外部ブラウザで開く」'],

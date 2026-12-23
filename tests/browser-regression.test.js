@@ -277,8 +277,13 @@ async function verify(browser,base,width,archive){
   }
   await page.goto(base+'index.html');
   await page.goto(packShared);
+  /* 받은 사람도 내 방과 같은 순서 (Hans 12-24): 방 이름 → 칭호 팩 → 세부 수치 → 다시 칭호 */
   await page.locator('#roomGo').click();
+  await page.waitForURL(/certificate\.html#[zy]/);
+  await page.locator('.pk-next').click();
+  await page.waitForURL(/stats\.html\?feed=1#/);
   await page.locator('.track>.card[data-kind]').first().waitFor();
+  assert.equal(await page.locator('#roomScreen').isVisible(),false);
   assert.ok(await page.locator('.track>.card[data-kind]').count()>10);
   if(await page.locator('.pg-next').isVisible())await page.locator('.pg-next').click();
   await page.locator('#go').click();
