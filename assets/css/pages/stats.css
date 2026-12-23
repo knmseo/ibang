@@ -173,3 +173,4 @@ body{min-height:100svh;background:#080808;color:#FFEEDB;overflow-x:clip}
 .sh-note{margin:8px 0 0;font-size:14px;font-weight:700;color:#FFEEDB}
 .sh-note a{color:#FFE45C}
 @media (max-width:420px){#stage:has(+.sh-try){display:none}}
+html.quick #nnBox{display:none}

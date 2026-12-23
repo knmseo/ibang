@@ -183,3 +183,15 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 .dw-quote .op-chat .ibc{min-height:100%;box-sizing:border-box}
 .vz-x span:first-child{translate:0 0}.vz-x span:last-child{translate:-100% 0}
 .card[data-kind="opening"] .cf>.vz{margin-top:14px}
+/* PC 두 쪽 (Hans 12-23): 1쪽 우리 방 전체 → 2쪽 세부 수치. 모바일(≤899px)은 쪽 없이 그대로 */
+.pg-tabs,.pg-next{display:none}
+@media (min-width:900px){
+  .pg-tabs{display:flex;gap:8px;margin:0 0 18px}
+  .pg-tabs button{min-height:44px;padding:0 18px;border:2px solid rgba(255,255,255,.28);border-radius:999px;background:transparent;color:rgba(255,255,255,.72);font:800 15px 'Noto Sans KR',sans-serif;cursor:pointer}
+  .pg-tabs button:hover{color:#fff;border-color:rgba(255,255,255,.6)}
+  .pg-tabs button[aria-current=page]{background:#fff;border-color:#fff;color:#1D1D1F}
+  .track[data-pg="1"]>[data-pg="2"],.track[data-pg="2"]>[data-pg="1"]{display:none!important}
+  .shell[data-pg="1"] #go{display:none}
+  .shell[data-pg="1"] .pg-next{display:inline-flex;align-items:center;justify-content:center}
+  .shell.feed-off .pg-next,.shell.feed-off .pg-tabs{display:none}
+}
