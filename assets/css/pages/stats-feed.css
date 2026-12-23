@@ -380,3 +380,41 @@ html.st-on:has(.shell.feed-off) .shell>.bar{display:block!important}
 
 /* 분석 중 화면(모바일): 카드 높이가 고정이라 격자를 무대 높이에 맞춤. 그림이 단계 표시와 제목을 덮지 않게 */
 @media (max-width:899px){#nnBox .card.nn .nn-stage{flex:1 1 auto;min-height:0;container-type:size;overflow:hidden}#nnBox .card.nn .nn-grid{width:min(100%,100cqh);gap:4px}#nnBox .card.nn .nn-steps,#nnBox .card.nn .nn-cap,#nnBox .card.nn .nn-stop{flex:none;position:relative;z-index:1}#nnBox .card.nn .nn-n svg{max-height:100cqh}#nnBox .card.nn .nn-rings{max-height:100cqh;width:auto;height:min(300px,100cqh)}}
+
+/* 상세보기 움직임: 천천히 출발해 빨라졌다가 부드럽게 멈춤(ease-in-out). 열 때 .5초, 닫을 때 .42초. 모바일은 화면과 상세보기가 같은 곡선으로 붙어서 움직임 */
+:root{--dw-e:cubic-bezier(.65,0,.35,1)}
+.dw-p{transition:transform .5s var(--dw-e)!important}
+.dw-bg{transition:opacity .5s var(--dw-e)!important}
+.dw:not(.open) .dw-p,.dw:not(.open) .dw-bg{transition-duration:.42s!important}
+.dw-c{opacity:0;transform:translateY(10px);transition:opacity .35s ease .18s,transform .45s var(--dw-e) .12s}
+.dw-c.in{opacity:1;transform:none}
+.dw:not(.open) .dw-c{transition:opacity .2s ease}
+@media (max-width:899px){
+  html.st-on .shell{transition:transform .5s var(--dw-e)!important}
+  html.st-on:not(.dw-up) .shell{transition-duration:.42s!important}
+}
+@media (prefers-reduced-motion:reduce){.dw-p,.dw-bg,.dw-c,html.st-on .shell{transition:none!important}.dw-c{opacity:1;transform:none}}
+
+/* PC 세부 수치: 한 줄의 카드는 높이를 맞춤(키 큰 카드 옆 빈칸 없앰). 한 줄 평은 카드 바닥에, 그림은 남는 높이 가운데 (Hans 12-24) */
+@media (min-width:900px){
+  .track[data-pg="2"]>.card{align-self:stretch!important;display:flex!important;flex-direction:column}
+  .track[data-pg="2"]>.card>.cf{flex:1 1 auto;display:flex;flex-direction:column;height:auto!important}
+  .track[data-pg="2"]>.card>.cf>.qp{margin-top:auto}
+  .track[data-pg="2"]>.card>.cf>.vz{margin-top:auto;margin-bottom:auto}
+  .track[data-pg="2"]>.card>.cf>.vz+.qp{margin-top:0}
+}
+
+/* 모바일 상세보기의 1년 히트맵: 세로로 돌려(한 줄 = 한 주, 일–토 일곱 칸) 남는 높이를 꽉 채움 (Hans 12-24) */
+@media (max-width:899px){
+  .dw-c .dw-sec:has(.vz-yh){flex:1 0 auto;display:flex;flex-direction:column;min-height:min(560px,62svh)}
+  .dw-c .dw-sec:has(.vz-yh)>.vz-yh{flex:1 1 auto;display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto 1fr auto;column-gap:6px}
+  .dw-c .vz-yh-d{display:grid;grid-column:2;grid-row:1;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px;font-size:10.5px;font-weight:700;opacity:.6;text-align:center}
+  .dw-c .vz-yh-g{grid-column:2;grid-row:2;grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);grid-auto-columns:auto;gap:2px 3px;height:100%}
+  .dw-c .vz-yh-g i{aspect-ratio:auto;border-radius:2px;min-height:4px}
+  .dw-c .vz-yh-m{grid-column:1;grid-row:2;margin:0;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(53,minmax(0,1fr));row-gap:2px}
+  .dw-c .vz-yh-m span{grid-column:1!important;grid-row:var(--w);font-size:10px;line-height:1;align-self:start}
+  .dw-c .vz-yh-m span b{display:inline;font-weight:inherit}
+  .dw-c .vz-yh>:last-child:not(.vz-yh-g):not(.vz-yh-m):not(.vz-yh-d){grid-column:1/-1;grid-row:3;margin-top:8px}
+  .dw-c .vz-yh-g{transition:clip-path 1.1s cubic-bezier(.45,0,.25,1) var(--vz-b)}
+  .dw-c:not(.in) .vz-yh-g{clip-path:inset(-3px -3px 100% -3px)}
+}

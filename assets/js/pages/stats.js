@@ -252,7 +252,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=d726b9ed');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=b838e34c');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -313,7 +313,7 @@
       case 'laugh':heading='1년 동안 친 ㅋ';item('ㅋ 개수',fmt(c.total));method='모든 메시지의 ㅋ 글자를 세어 한 줄로 이은 길이로 바꿉니다. 기준점은 버스(12m) · 수영장(50m) · 63빌딩(249m)입니다. 실제 길이를 잰 값은 아닙니다.';break;
       case 'photos':heading='올린 사진';item('확인된 사진',fmt(c.total)+'장');method='내보내기 파일에서 사진 수를 확인할 수 있는 기록만 집계합니다. 일반 파일·동영상·종류 미확인 미디어는 제외합니다.';break;
       case 'talker':heading='제일 말 많은 사람';c.top.forEach((x,i)=>item((i+1)+'위 · '+x.name,fmt(x.chars)+'자 · '+pct(x.share)+' · '+fmt(x.messages)+'개 메시지'));method='공백을 제외한 글자 수 순위입니다. 메시지 수는 참고값입니다.';break;
-      case 'hours':heading=c.daily?'1년 동안 날마다':'우리가 떠드는 요일 · 시간';if(c.week)['일','월','화','수','목','금','토'].forEach((w,k)=>{const row=c.week[k],top=row.indexOf(Math.max(...row));item(w+'요일',fmt(row.reduce((a,b)=>a+b,0))+'개 · 최다 '+top+'시');});c.hours.forEach((v,i)=>item(String(i).padStart(2,'0')+'시',fmt(v)+'개'));method=c.daily?'날짜마다 메시지 수를 세어 한 해의 칸(하루 한 칸, 위에서 아래로 일–토)에 칠합니다. 진한 칸일수록 메시지가 많습니다.':'메시지 기록 시각을 요일과 시(hour)로 나누어 7 × 24칸에 합산합니다. 진한 칸일수록 메시지가 많습니다.';break;
+      case 'hours':heading=c.daily?'1년 동안 날마다':'우리가 떠드는 요일 · 시간';if(c.week)['일','월','화','수','목','금','토'].forEach((w,k)=>{const row=c.week[k],top=row.indexOf(Math.max(...row));item(w+'요일',fmt(row.reduce((a,b)=>a+b,0))+'개 · 최다 '+top+'시');});c.hours.forEach((v,i)=>item(String(i).padStart(2,'0')+'시',fmt(v)+'개'));method=c.daily?'날짜마다 메시지 수를 세어 한 해의 칸(하루 한 칸, 한 주에 일–토 일곱 칸)에 칠합니다. 진한 칸일수록 메시지가 많습니다.':'메시지 기록 시각을 요일과 시(hour)로 나누어 7 × 24칸에 합산합니다. 진한 칸일수록 메시지가 많습니다.';break;
       case 'replySpeed':heading='답장 빠른 순서';c.people.forEach(x=>item(x.name,mins(x.median)+' · 답장 '+fmt(x.n)+'번'));method='다른 사람의 메시지 뒤 6시간 안에 보낸 첫 메시지까지 걸린 시간의 평균입니다. 빠른 순입니다.';break;
       case 'personRank':heading='다른 단톡방 사람들과 비교하면';c.people.forEach(x=>item(x.name,'상위 '+x.topPercent+'% · 하루 '+one(x.perDay)+'개'));item('집계 기간',fmt(c.days)+'일');method='사람마다 하루 평균 메시지 수를, 보통 단톡방 이용자의 하루 메시지 수 분포(추정: 중앙값 하루 '+c.assumedMedian+'개)와 비교한 값입니다. 실제 이용자 표본이 아닌 추정치입니다.';break;
       case 'initiative':heading='대화를 먼저 거는 사람';c.people.forEach(x=>item(x.name,'여는 '+fmt(x.opens)+' · 끝내는 '+fmt(x.closes)+' · 답장 받음 '+x.answered+'%'));item('대화 수',fmt(c.conversations)+'번');method='2시간 넘게 끊기면 새 대화로 보고, 3개 미만이거나 혼자 말한 대화는 뺍니다. 사람마다 연 대화 수에 답장 받은 비율을 곱해 받아 준 대화만 셉니다. 답장 받은 비율은 대화를 적게 연 사람일수록 방 평균 쪽으로 당겨(베이즈 보정, 가상 대화 8번) 우연을 줄입니다. 끝낸 대화는 0.35배로 더하고, 방 전체가 100이 되게 나눈 값이 주도권 지수입니다. 답장 받음은 내 메시지 뒤 5분 안에 다른 사람이 말한 비율입니다.';break;
@@ -485,10 +485,22 @@
     };
     track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
     /* 모바일은 세로로 넘치지 않게 (Hans 12-24): 카드 칸은 화면 높이에 맞추고, 넘치는 카드는 대화 인용을 뒤에서부터 줄이고(3줄까지) 그래도 넘치면 조금 작게 */
+    /* 줄인 그림 안의 글자를 되돌려 키움: 글을 직접 품은 가장 바깥 요소에만 zoom, SVG 글자는 font-size로 */
+    var kzOn = function (g, sc) {
+      var k = 1 / sc;
+      [].forEach.call(g.querySelectorAll('*'), function (e) {
+        if (e.closest('[data-kz]')) return;
+        var own = [].some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); });
+        if (!own) return;
+        if (e instanceof SVGElement) { if (e.tagName.toLowerCase() === 'text' || e.closest('text')) { var t = e.closest('text') || e; if (t.hasAttribute('data-kz')) return; t.setAttribute('data-kz', t.style.fontSize || ''); t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) * k).toFixed(2) + 'px'; } return; }
+        e.setAttribute('data-kz', e.style.zoom || ''); e.style.zoom = k.toFixed(4);
+      });
+    };
+    var kzOff = function (g) { [].forEach.call(g.querySelectorAll('[data-kz]'), function (e) { var v = e.getAttribute('data-kz'); if (e instanceof SVGElement) e.style.fontSize = v; else e.style.zoom = v; e.removeAttribute('data-kz'); }); };
     var fitStory = function () {
       document.documentElement.classList.toggle('st-on', mq.matches);
       var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]'));
-      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) { cf.style.zoom = ''; cf.style.transform = ''; cf.style.height = ''; cf.style.flex = ''; [].forEach.call(cf.children, function (g) { if (g.style.transform) { g.style.transform = ''; g.style.width = ''; g.style.marginBottom = ''; g.style.transformOrigin = ''; } }); } [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.classList.remove('qh'); }); });
+      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) { cf.style.zoom = ''; cf.style.transform = ''; cf.style.height = ''; cf.style.flex = ''; [].forEach.call(cf.children, function (g) { kzOff(g); if (g.style.transform) { g.style.transform = ''; g.style.width = ''; g.style.marginBottom = ''; g.style.transformOrigin = ''; } }); } [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.classList.remove('qh'); }); });
       [].forEach.call(track.querySelectorAll(':scope>.ch-sum .ch-g'), function (g) { g.style.zoom = ''; });
       if (!mq.matches) { track.style.removeProperty('--st-top'); return; }
       /* 장 요약(한눈에)도 칸 안에: 넘치면 바둑판을 작게 */
@@ -506,7 +518,13 @@
         G.forEach(function (g) { gh += g.offsetHeight; });
         if (gh > 0) {
           var sg = Math.max(.35, (gh - (h - avail)) / gh);
-          G.forEach(function (g) { var H = g.offsetHeight, mb = parseFloat(getComputedStyle(g).marginBottom) || 0; g.style.transformOrigin = '50% 0'; g.style.transform = 'scale(' + sg.toFixed(4) + ')'; g.style.marginBottom = (mb - (1 - sg) * H) + 'px'; }); /* 폭은 그대로 두고 가운데로 작게 (폭을 바꾸면 그림이 다시 커짐) */
+          /* 그림 안 글자(축 이름 · 단위 · 숫자)는 원래 크기로 되돌림 (Hans 12-24: 그림만 작게, 글은 그대로). 글이 커진 만큼 넘치면 그림을 조금 더 줄여 다시 맞춤 */
+          for (var it = 0; it < 4; it++) {
+            G.forEach(function (g) { kzOff(g); g.style.transform = ''; g.style.marginBottom = ''; });
+            G.forEach(function (g) { var H = g.offsetHeight, mb = parseFloat(getComputedStyle(g).marginBottom) || 0; g.style.transformOrigin = '50% 0'; g.style.transform = 'scale(' + sg.toFixed(4) + ')'; if (g.matches('.vz')) kzOn(g, sg); H = g.offsetHeight; g.style.marginBottom = (mb - (1 - sg) * H) + 'px'; });
+            var over = cf.scrollHeight - avail; if (over <= 1 || sg <= .35) break;
+            var vh = 0; G.forEach(function (g) { vh += g.offsetHeight * sg; }); sg = Math.max(.35, sg * (vh - over) / vh);
+          } /* 폭은 그대로 두고 가운데로 작게 (폭을 바꾸면 그림이 다시 커짐) */
           h = cf.scrollHeight;
           if (h <= avail + 1) { cf.style.flex = ''; cf.style.height = ''; return; }
         }
@@ -615,7 +633,7 @@
         /* 사람마다 히스토그램 (Hans 12-23): [1분 안, 1–3분, 3–10분, 10–30분, 30분–1시간, 1시간+] 답장 수 */
         const HL=['<1','1–3','3–10','10–30','30–60','60+'],hs=ps.filter(x=>x.hist&&x.hist.length).map(x=>'<div class="dw-sm"><div class="dw-smh"><b>'+esc(x.name)+'</b><em>평균 '+mins(av(x))+'</em></div>'+V.cols(x.hist.map((v,k)=>({label:HL[k]||'',v,title:(HL[k]||'')+' · '+fmt(v)+'번'})),{h:52})+'</div>').join('');
         return sec('답장까지 걸린 시간(평균) · 짧을수록 길게',V.bars(ps.map(x=>({name:x.name,label:'평균 '+mins(av(x))+' · '+fmt(x.n)+'번',share:mn/Math.max(mn,av(x))*100}))))+(hs?sec('사람마다 답장 시간 분포 (분)','<div class="dw-sms">'+hs+'</div>'):'');}
-      case 'roomRank':return sec('단톡방 1년 글자 수 분포',V.bell(c.topPercent,{h:170}),'평균 8만 자 · 표준편차 3.5만 자로 만든 분포 · 핀 = 우리 방');
+      case 'roomRank':return sec('단톡방 1년 글자 수 분포',V.bell(c.topPercent,{h:170}),'핀 = 우리 방');
       case 'personRank':return sec('보통 단톡방 사용자와 비교',V.bars(c.people.map(x=>({name:x.name,label:'상위 '+x.topPercent+'% · 하루 '+one(x.perDay)+'개',share:100-x.topPercent}))),'막대가 길수록 상위');
       case 'initiative':{const mx=Math.max(1,...c.people.map(x=>Math.max(x.opens,x.closes))),ix=IB.initiativeIndex(c.people);return sec('주도권 지수 · 100칸',V.waffle(ix.map(x=>({label:x.name,v:x.index,text:one(x.index)}))),'칸이 많을수록 대화를 열고 이끈 몫이 큼')+sec('여는 · 끝내는 대화',V.duo(['여는','끝내는','답장 받음'],c.people.map(x=>({name:x.name,a:fmt(x.opens),sa:x.opens/mx*100,b:fmt(x.closes),sb:x.closes/mx*100,c:x.answered+'%'}))));}
       default:{
@@ -659,7 +677,7 @@
             /* 정산액 바로 위 물건 하나 + 아래로 서로 떨어진 물건 몇 개 */
             const up=PR.find(p=>p[1]>c.amount)||PR[PR.length-1],cap=Math.max(c.amount,up[1]),pick=[up];PR.filter(p=>p[1]<=c.amount).reverse().forEach(p=>{if(pick.length<5&&pick[pick.length-1][1]-p[1]>=cap*.14)pick.push(p);});
             const mk=pick.reverse().map(p=>({label:p[0],v:p[1],text:Math.round(p[1]/1e4).toLocaleString('ko-KR')+'만 원'}));
-            more=sec('달마다 정산',month(c.byMonth,'원'))+sec('정산 수영장',V.pool(c.amount,mk,{h:230,value:Math.round(c.amount/1e4).toLocaleString('ko-KR')+'만 원',a:'물 = 1년 정산 추정액',b:'눈금 = 물건 값(어림)'}));break;}
+            more=sec('달마다 정산',month(c.byMonth,'원'))+sec('정산 수영장',V.pool(c.amount,mk,{h:230,value:Math.round(c.amount/1e4).toLocaleString('ko-KR')+'만 원',a:'물 = 1년 정산액',b:'눈금 = 물건 값(어림)'}));break;}
           case 'tagged':more=sec('누가 가장 많이 불렸나',who(c.people,'번'));break;
           case 'english':more=sec('영문자 비율',V.pie((c.people||[]).map(x=>({label:x.name,v:x.v}))))+sec('사람마다 영문자',who(c.people,'개'));break;
         }
@@ -681,7 +699,7 @@
   var dw=document.createElement('div');dw.className='dw';dw.hidden=true;dw.innerHTML='<div class="dw-bg" data-close></div><aside class="dw-p" role="dialog" aria-modal="true" aria-label="상세보기"><button class="dw-x" type="button" data-close aria-label="닫기"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="dw-c dv"></div></aside>';document.body.appendChild(dw);
   var dwFrom=null,dwT=0,dwL=null;
   function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];var dc=dw.querySelector('.dw-c');dc.classList.remove('in');dc.innerHTML=back(it);dc.scrollTop=0;dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#4A86FF');dw.hidden=false;document.documentElement.style.overflow='hidden';dwL=IB.layer(dw,closeDetail);if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');document.documentElement.classList.add('dw-up');dc.scrollTop=0;dc.classList.add('in');if(IB.viz&&IB.viz.mount)IB.viz.mount(dc);});});dw.querySelector('.dw-x').focus({preventScroll:true});}
-  function closeDetail(){if(dw.hidden)return;if(dwL){var l=dwL;dwL=null;l.close();}dw.classList.remove('open');document.documentElement.classList.remove('dw-up');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:380);}
+  function closeDetail(){if(dw.hidden)return;if(dwL){var l=dwL;dwL=null;l.close();}dw.classList.remove('open');document.documentElement.classList.remove('dw-up');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:440);}
   dw.addEventListener('click',function(e){if(e.target.closest('[data-close]'))closeDetail();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!dw.hidden)closeDetail();
     /* 상세보기 안에서만 Tab이 돎 (점검 A-01) */

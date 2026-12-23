@@ -277,37 +277,54 @@
       const monthly=top.map(i=>{const c=Array(12).fill(0);for(const m of msgs)if(m.a===i)c[month(m.t)-1]++;return c;});
       const busy=monthly.map(c=>median2(c.filter(v=>v>0)));
       const quarter=busy.filter(v=>v>=30).length<2, /* 달마다 그리려면 두 명 이상이 한 달 30개쯤 말해야 함 (아니면 분기) */per=quarter?4:12,bin=t=>quarter?Math.floor((month(t)-1)/3):month(t)-1;
-      /* 문체 계량(stylometry) · 버로스 델타(Burrows' Delta): 방 전체에서 자주 나온 글자 2개 묶음(2-그램) 250가지를
-         사람 · 기간마다 빈도로 세고, 특징마다 z점수로 바꾼 뒤 두 사람의 평균 절댓값 차이(맨해튼)를 거리로 씀.
-         메시지 앞뒤 표시(^ $)를 붙여 말끝(-요$ · -임$ · ㅋㅋ$)도 잡음. 같은 글자 반복은 3개까지만(ㅋㅋㅋㅋ → ㅋㅋㅋ).
-         멤버 이름에서 나오는 묶음은 특징에서 뺌(서로 부르는 말이 말투로 잡히지 않게) */
-      const K=250,minN=5;
-      const grams=t=>{const a=Array.from('^'+t.toLowerCase().replace(/\s+/g,' ').replace(/(.)\1{3,}/gu,'$1$1$1')+'$'),g=[];for(let i=0;i+1<a.length;i++)g.push(a[i]+a[i+1]);return g;};
-      const nameGrams=new Set();for(const nm of P){const a=Array.from(String(nm).toLowerCase());for(let i=0;i+1<a.length;i++)nameGrams.add(a[i]+a[i+1]);}
+      /* 문체 계량(stylometry) · 버로스 델타(Burrows' Delta), 말투만 보도록 (Hans 12-24: 말투 계산 개선).
+         예전엔 글자 2개 묶음을 다 셌더니 같은 시기에 같은 얘기를 하면(주제) 말투가 닮았다고 나왔음 → 주제 글자는 빼고 말버릇만 셈.
+         ㄱ. 말끝 · 말머리: 메시지 끝 1~2글자(-요$ · -임$ · ㅋㅋ$ · ?$), 첫 글자(^ㅇ · ^아) — 메시지 하나당 몇 번
+         ㄴ. 기호 묶음: 자모 · 문장부호 · 이모지가 낀 2글자 묶음(ㅋㅋ · ㅠㅠ · ?? · ~ · ..). 한글 음절끼리 · 영어끼리 묶음은 주제라 뺌
+         ㄷ. 버릇 비율: ㅋ · ㅎ · ㅠ 쓰는 메시지, 물음표 · 느낌표 · 물결 · 마침표, 이모지 · 영어 · 숫자, 자모만 쓴 메시지, 띄어쓰기 없음, 길이 구간
+         세 무리를 각각 z점수 맨해튼 거리로 재서 같은 무게로 평균(특징 수가 많은 무리가 결과를 휩쓸지 않게).
+         같은 글자 반복은 3개까지만(ㅋㅋㅋㅋ → ㅋㅋㅋ). 멤버 이름 글자는 뺌(서로 부르는 말이 말투로 잡히지 않게) */
+      const K=160,minN=15;
+      const SYL=/[\uac00-\ud7a3]/u,LAT=/[a-z]/,JAMO=/[\u3131-\u318e]/u,EMO=/\p{Extended_Pictographic}/u;
+      const norm=t=>t.toLowerCase().replace(/\s+/g,' ').replace(/(.)\1{3,}/gu,'$1$1$1').trim();
+      const nameCh=new Set();for(const nm of P)for(const ch of Array.from(String(nm).toLowerCase()))if(SYL.test(ch))nameCh.add(ch);
+      const styleGrams=t=>{const a=Array.from(t),g=[],L=a.length;if(!L)return g;
+        const ok=ch=>!nameCh.has(ch);
+        if(ok(a[L-1]))g.push('$'+a[L-1]);if(L>=2&&ok(a[L-1])&&ok(a[L-2]))g.push('$'+a[L-2]+a[L-1]);if(ok(a[0]))g.push('^'+a[0]);
+        for(let i=0;i+1<L;i++){const x=a[i],y=a[i+1];if(x===' '&&y===' ')continue;const sx=SYL.test(x)||LAT.test(x)||x===' ',sy=SYL.test(y)||LAT.test(y)||y===' ';if(sx&&sy)continue;g.push('~'+x+y);}
+        return g;};
+      const HAB=[t=>/ㅋ/.test(t),t=>/ㅎ/.test(t),t=>/[ㅠㅜ]/.test(t),t=>/\?/.test(t),t=>/!/.test(t),t=>/[~∼]/.test(t),t=>/\.$/.test(t),t=>/\.\./.test(t),t=>/[?!]{2}/.test(t),
+        t=>EMO.test(t),t=>/[a-z]{2}/.test(t),t=>/\d/.test(t),t=>!SYL.test(t)&&JAMO.test(t),t=>!/ /.test(t),t=>!/ /.test(t)&&Array.from(t).length>10,
+        t=>Array.from(t).length<=3,t=>{const n=Array.from(t).length;return n>3&&n<=10;},t=>{const n=Array.from(t).length;return n>10&&n<=25;},t=>Array.from(t).length>25];
       const raw=new Map(),allG=new Map();
-      for(const m of msgs){if(!isText(m)||!top.includes(m.a))continue;const t=m.text.trim();if(!t)continue;const k=m.a+'|'+bin(m.t);let pf=raw.get(k);if(!pf)raw.set(k,pf={n:0,tot:0,c:new Map()});
-        pf.n++;for(const g of grams(t)){pf.c.set(g,(pf.c.get(g)||0)+1);pf.tot++;allG.set(g,(allG.get(g)||0)+1);}}
-      const feats=[...allG].filter(([g])=>!nameGrams.has(g)&&g!=='^$'&&g.trim().length>0).sort((x,y)=>y[1]-x[1]).slice(0,K).map(x=>x[0]);
-      /* 달마다면 앞뒤 달을 합친 3개월 구간(잡음 줄이기), 분기면 그대로. 구간에 메시지 minN개 · 묶음 150개 미만이면 비움 */
+      for(const m of msgs){if(!isText(m)||!top.includes(m.a))continue;const t=norm(m.text);if(!t)continue;const k=m.a+'|'+bin(m.t);let pf=raw.get(k);if(!pf)raw.set(k,pf={n:0,c:new Map(),h:HAB.map(()=>0)});
+        pf.n++;for(const g of new Set(styleGrams(t))){pf.c.set(g,(pf.c.get(g)||0)+1);allG.set(g,(allG.get(g)||0)+1);}HAB.forEach((f,d)=>{if(f(t))pf.h[d]++;});}
+      const famOf=g=>g[0]==='~'?1:0;
+      const feats=[...allG].filter(([g,c])=>c>=3).sort((x,y)=>y[1]-x[1]).slice(0,K).map(x=>x[0]);
+      /* 달마다면 앞뒤 달을 합친 3개월 구간(잡음 줄이기), 분기면 그대로. 구간에 메시지가 minN개 미만이면 비움 */
       const win=quarter?0:1,PR=[];
       for(const i of top)for(let b2=0;b2<per;b2++){
         if(!raw.get(i+'|'+b2))continue;
-        let n=0,tot=0;const f=feats.map(()=>0);
-        for(let w=b2-win;w<=b2+win;w++){const r=raw.get(i+'|'+w);if(!r)continue;n+=r.n;tot+=r.tot;feats.forEach((g,d)=>{f[d]+=r.c.get(g)||0;});}
-        if(n>=minN&&tot>=150)PR.push({a:i,b:b2,n,f:f.map(v=>v/tot)});
+        let n=0;const f=feats.map(()=>0),h=HAB.map(()=>0);
+        for(let w=b2-win;w<=b2+win;w++){const r=raw.get(i+'|'+w);if(!r)continue;n+=r.n;feats.forEach((g,d)=>{f[d]+=r.c.get(g)||0;});r.h.forEach((v,d)=>{h[d]+=v;});}
+        if(n>=minN)PR.push({a:i,b:b2,n,f:f.concat(h).map(v=>v/n)});
       }
-      const mu=feats.map((_,d)=>PR.reduce((x,pf)=>x+pf.f[d],0)/Math.max(1,PR.length));
-      const sd=feats.map((_,d)=>Math.sqrt(PR.reduce((x,pf)=>x+(pf.f[d]-mu[d])**2,0)/Math.max(1,PR.length)));
-      const use=feats.map((_,d)=>d).filter(d=>sd[d]>0);
-      PR.forEach(pf=>{pf.z=use.map(d=>(pf.f[d]-mu[d])/sd[d]);});
-      const delta=(p,q)=>{let s2=0;for(let d=0;d<use.length;d++)s2+=Math.abs(p.z[d]-q.z[d]);return use.length?s2/use.length:0;};
+      const fam=feats.map(famOf).concat(HAB.map(()=>2));
+      const mu=fam.map((_,d)=>PR.reduce((x,pf)=>x+pf.f[d],0)/Math.max(1,PR.length));
+      const sd=fam.map((_,d)=>Math.sqrt(PR.reduce((x,pf)=>x+(pf.f[d]-mu[d])**2,0)/Math.max(1,PR.length)));
+      const use=fam.map((_,d)=>d).filter(d=>sd[d]>1e-9),useFam=use.map(d=>fam[d]),famN=[0,1,2].map(k=>useFam.filter(x=>x===k).length);
+      PR.forEach(pf=>{pf.z=use.map(d=>Math.max(-4,Math.min(4,(pf.f[d]-mu[d])/sd[d])));}); /* 한 특징이 튀어도 거리를 혼자 끌지 않게 ±4에서 자름 */
+      const famK=famN.filter(x=>x>0).length||1;
+      const delta=(p,q)=>{const s2=[0,0,0];for(let d=0;d<use.length;d++)s2[useFam[d]]+=Math.abs(p.z[d]-q.z[d]);let t=0;for(let k=0;k<3;k++)if(famN[k])t+=s2[k]/famN[k];return t/famK;};
       /* 닮은 정도(%)는 방 안에서 잡음: 같은 사람의 겹치지 않는 시기끼리 거리(중앙값) = 100%,
          다른 사람끼리 거리의 상위 10% = 0% */
       const same=[],cross=[];
       for(let x=0;x<PR.length;x++)for(let y=x+1;y<PR.length;y++){const p=PR[x],q=PR[y],dl=delta(p,q);if(p.a===q.a){if(Math.abs(p.b-q.b)>2*win)same.push(dl);}else cross.push(dl);}
       const q=(a,r)=>{if(!a.length)return null;const s3=a.slice().sort((x,y)=>x-y);return s3[Math.min(s3.length-1,Math.floor(r*(s3.length-1)))];};
-      const far=q(cross,.9)||1.128,near=Math.min(q(same,.5)!=null?q(same,.5):(q(cross,.1)||0),far*.9);
-      const simOf=dl=>Math.max(0,Math.min(100,Math.round(100*(far-dl)/Math.max(1e-6,far-near))));
+      /* 100%는 '같은 사람이 다른 때와 닮은 만큼'(같은 사람 거리의 하위 1/3), 0%는 다른 사람끼리 거리의 상위 10%.
+         그 사이는 부드러운 곡선으로, 끝은 1~99%에서 멈춤(딱 100% · 0%로 몰리지 않게) */
+      const far=q(cross,.9)||1.128,near=Math.min(q(same,.33)!=null?q(same,.33):(q(cross,.05)||0),far*.85);
+      const simOf=dl=>{const x=(far-dl)/Math.max(1e-6,far-near),y=1/(1+Math.exp(-6*(x-.5)));return Math.max(1,Math.min(99,Math.round(100*(y-.0474)/(.9526-.0474))));};
       const byKey=new Map(PR.map(pf=>[pf.a+'|'+pf.b,pf]));
       const pairs=[];
       for(let x=0;x<top.length;x++)for(let y=x+1;y<top.length;y++){
