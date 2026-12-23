@@ -315,3 +315,13 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
   html.st-on .shell:not(.feed-off)>.track.story{flex:1 1 auto!important;height:auto!important;min-height:0}
   html.st-on .track.story>.card .cf{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
 }
+/* 장 표지(우리 방 전체 · 세부 수치)는 화면 가운데 작은 카드 (Hans 12-24) */
+@media (max-width:899px){
+  html.st-on .track.story>.ch-in{background:transparent!important;color:#141414;align-items:center;justify-content:center;padding:24px 24px 110px!important}
+  html.st-on .track.story>.ch-in .ch-card{width:min(300px,80vw);box-sizing:border-box;padding:26px 24px 22px;border-radius:24px;background:#F4F1EA;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  html.st-on .track.story>.ch-in h3{font-size:clamp(30px,8.6vw,38px)}
+  html.st-on .track.story>.ch-in p{font-size:15px}
+}
+/* 방 이름 화면에서는 장 색 빛을 끔 (Hans 12-24: 위 양옆이 파랗게 보임) */
+html.st-on .shell.feed-off~.st-glow,html.st-on:has(.shell.feed-off) .st-glow{display:none!important}
+html.st-on:has(.shell.feed-off) .shell>.bar{display:block!important}

@@ -406,7 +406,7 @@
       var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')).filter(function (c) { return chapterOf(c.dataset.kind) === ci; });
       if (!cs.length) return;
       var intro = document.createElement('section'); intro.className = 'ch-in'; intro.dataset.ch = ci;
-      intro.innerHTML = '<small>' + (ci + 1) + ' / ' + CH.length + '</small><h3>' + e(ch.t) + '</h3><p>' + e(ch.d) + '</p><span class="ch-n">' + cs.length + '장<button type="button" class="ch-next" data-step="1" aria-label="다음 카드">→</button></span>';
+      intro.innerHTML = '<div class="ch-card"><small>' + (ci + 1) + ' / ' + CH.length + '</small><h3>' + e(ch.t) + '</h3><p>' + e(ch.d) + '</p><span class="ch-n">' + cs.length + '장<button type="button" class="ch-next" data-step="1" aria-label="다음 카드">→</button></span></div>'; /* 장 표지는 화면 가운데 작은 카드 (Hans 12-24) */
       track.insertBefore(intro, cs[0]);
       var sum = document.createElement('section'); sum.className = 'ch-sum'; sum.dataset.ch = ci;
       sum.innerHTML = '<h3>' + e(ch.t) + ' 한눈에</h3><div class="ch-g">' + cs.map(function (c) {

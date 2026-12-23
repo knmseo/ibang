@@ -50,19 +50,19 @@
   "counts": "{\"card\":20,\"box\":0,\"canvas\":0}"
  },
  "certs-group@1280": {
-  "text": "a216b9b81960e1c7",
-  "svg": "14cba67d4878b1f4",
-  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
+  "text": "71f4c0711efe9110",
+  "svg": "4897dbd19fe81b3f",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "certs-group-me@1280": {
-  "text": "a216b9b81960e1c7",
-  "svg": "14cba67d4878b1f4",
-  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
+  "text": "71f4c0711efe9110",
+  "svg": "4897dbd19fe81b3f",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "certs-duo@1280": {
-  "text": "6f03fb46f1bd5927",
-  "svg": "e2805139f2128d75",
-  "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
+  "text": "7e04fc6421963fad",
+  "svg": "4897dbd19fe81b3f",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "lab@1280": {
   "text": "03d9eb71b87102d9",
@@ -115,29 +115,29 @@
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "stats-group@390": {
-  "text": "63bc147486e00535",
+  "text": "8de3ccb96a6db246",
   "svg": "2a6767e0c95aaef2",
   "counts": "{\"card\":23,\"box\":0,\"canvas\":0}"
  },
  "stats-duo@390": {
-  "text": "abeeec33b3733f93",
+  "text": "3ddabd45d2880b2e",
   "svg": "b91e124ff9cf0f85",
   "counts": "{\"card\":20,\"box\":0,\"canvas\":0}"
  },
  "certs-group@390": {
-  "text": "a216b9b81960e1c7",
-  "svg": "14cba67d4878b1f4",
-  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
+  "text": "71f4c0711efe9110",
+  "svg": "4897dbd19fe81b3f",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "certs-group-me@390": {
-  "text": "a216b9b81960e1c7",
-  "svg": "14cba67d4878b1f4",
-  "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
+  "text": "71f4c0711efe9110",
+  "svg": "4897dbd19fe81b3f",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "certs-duo@390": {
-  "text": "04dd0cacb3d2f2e8",
-  "svg": "e2805139f2128d75",
-  "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
+  "text": "a91d9019b3103b9e",
+  "svg": "4897dbd19fe81b3f",
+  "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "lab@390": {
   "text": "03d9eb71b87102d9",

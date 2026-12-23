@@ -144,9 +144,8 @@
             '<div class="aw-row">' + p.stats + '</div></section>';
         }).join('') + '</div>' +
         '<div class="aw-bar"><button type="button" class="aw-next" id="awNext">' + esc(o.lastLabel || '인증서 보러 가기') + ' →</button></div></div>' +
-        '<button type="button" class="aw-skip" id="awSkip">건너뛰기</button>';
+        ''; /* 건너뛰기는 없앰 (Hans 12-24: 위 단계 막대와 겹침). 닫기는 아래 버튼 · Esc · 뒤로 */
       ov.querySelector('#awNext').addEventListener('click', function (e) { e.stopPropagation(); close(); });
-      ov.querySelector('#awSkip').addEventListener('click', function (e) { e.stopPropagation(); close(); });
     };
     var done = null, layer = null;
     function close() { if (layer) { var l = layer; layer = null; l.close(); } ov.hidden = true; document.documentElement.style.overflow = ''; var f = done; done = null; if (f) f(); }
