@@ -397,7 +397,7 @@ html.st-on:has(.shell.feed-off) .shell>.bar{display:block!important}
 
 /* PC 세부 수치: 한 줄의 카드는 높이를 맞춤(키 큰 카드 옆 빈칸 없앰). 한 줄 평은 카드 바닥에, 그림은 남는 높이 가운데 (Hans 12-24) */
 @media (min-width:900px){
-  .track[data-pg="2"]>.card{align-self:stretch!important;display:flex!important;flex-direction:column}
+  .track[data-pg="2"]>.card[data-pg="2"]{align-self:stretch!important;display:flex!important;flex-direction:column}
   .track[data-pg="2"]>.card>.cf{flex:1 1 auto;display:flex;flex-direction:column;height:auto!important}
   .track[data-pg="2"]>.card>.cf>.qp{margin-top:auto}
   .track[data-pg="2"]>.card>.cf>.vz{margin-top:auto;margin-bottom:auto}
