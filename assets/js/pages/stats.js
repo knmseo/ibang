@@ -509,6 +509,12 @@
       silence: 's', drip: 'm', english: 's', word: 's', photos: 's', settlement: 's'
     };
     [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) { c.classList.add('wt-' + (WT[c.dataset.kind] || 'm')); if (WT[c.dataset.kind] === 's') c.classList.add('lite'); });
+    /* 두 칸 카드는 그림을 제목 오른쪽에, 한 줄 평은 아래 (Hans 12-24: 카드가 덜 길게). 넓게 그려야 읽히는 그림(시간표 · 선 · 쌓기 · 날짜 막대)은 그대로 */
+    var SIDE = /^vz-(pie|tm|bars|bell|cols-u|ruler|track|books|tiles|stack)$/;
+    [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) {
+      var wide = c.dataset.pg === '2' ? c.classList.contains('grp-lead') : /wt-(xl|l)\b/.test(c.className), /* 2쪽은 묶음의 큰 카드만 두 칸 */ vz = [].filter.call(c.querySelector('.cf').children, function (x) { return x.classList.contains('vz') || x.classList.contains('op-chat'); });
+      if (wide && vz.length === 1 && vz[0].classList.contains('vz') && [].some.call(vz[0].classList, function (k) { return SIDE.test(k); })) c.classList.add('side');
+    });
     SC.fitBig(track);
   })();
   track.removeAttribute('aria-busy');
@@ -626,12 +632,14 @@
   }else if(typeof MutationObserver!=='undefined'){
     /* 운영 화면: 채워지지 않은 칸은 접음(data-ad-empty → CSS). 접히면 PC 격자는 칸 크기 변화로, 모바일 진행 막대는 scroll로 다시 맞춤 */
     var adAll=adSlots.concat(bottomAd);
-    var adEmpty=function(el,empty){if((el.dataset.adEmpty==='true')===empty)return;if(empty)el.dataset.adEmpty='true';else delete el.dataset.adEmpty;track.dispatchEvent(new Event('scroll'));};
+    /* 광고 칸은 실제로 채워진 게 보일 때까지 화면 밖에서 기다림 (Hans 12-24: 빈 자리가 떴다가 사라지지 않게). 폭은 있어야 광고가 크기를 고름 */
+    adAll.forEach(function(el){el.dataset.adPending='true';});
+    var adEmpty=function(el,empty){delete el.dataset.adPending;if((el.dataset.adEmpty==='true')===empty)return;if(empty)el.dataset.adEmpty='true';else delete el.dataset.adEmpty;track.dispatchEvent(new Event('scroll'));};
     var adCheck=function(el){
       if(el.dataset.adFailed==='true'){adEmpty(el,true);return;}
       var ins=el.querySelector('ins');if(!ins)return;var st=ins.getAttribute('data-ad-status');
       if(st==='unfilled')adEmpty(el,true);
-      else if(st==='filled'){if(el._adSeen)return;el._adSeen=true;adEmpty(el,false);setTimeout(function(){var f=ins.querySelector('iframe');if(!(f&&f.offsetHeight>0))adEmpty(el,true);},600);} /* 승인 전처럼 채웠다는데 틀이 빈 경우 */
+      else if(st==='filled'){if(el._adSeen)return;el._adSeen=true;setTimeout(function(){var f=ins.querySelector('iframe');adEmpty(el,!(f&&f.offsetHeight>0));},600);} /* 승인 전처럼 채웠다는데 틀이 빈 경우 */
       else if(!el._adWait)el._adWait=setTimeout(function(){if(!ins.getAttribute('data-ad-status'))adEmpty(el,true);},5000);
     };
     var adWatch=new MutationObserver(function(ms){var seen=[];ms.forEach(function(m){var el=m.target.closest&&m.target.closest('.ad');if(el&&seen.indexOf(el)<0){seen.push(el);adCheck(el);}});});
