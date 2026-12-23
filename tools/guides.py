@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://thisbang.com'
 CLIENT = 'ca-pub-4991202420947732'
 # 검색에 내보낼 루트 페이지 (앱 화면 stats · certs · certificate는 대화가 있어야 보이므로 뺌)
-PUBLIC = ['index.html', 'how.html', 'inside.html', 'privacy.html', 'terms.html']
+PUBLIC = ['index.html', 'how.html', 'inside.html', 'devs.html', 'privacy.html', 'terms.html']
 
 HEAD = '''<!DOCTYPE html>
 <html lang="ko">
@@ -37,7 +37,7 @@ HEAD = '''<!DOCTYPE html>
 FOOT = '''
 <aside class="g-more"><h2>다른 가이드</h2><ul>{more}</ul></aside>
 </main>
-<footer class="g-ft"><a href="../index.html">이방뭐야 홈</a><a href="../terms.html">이용약관</a><a href="../privacy.html">개인정보처리방침</a><a href="../privacy.html#cookies">쿠키</a><a href="about.html">만든 사람</a><small>© 2026 악마컴퍼니<span class="ft-ver" data-site-ver></span></small></footer>
+<footer class="g-ft"><a href="../index.html">이방뭐야 홈</a><a href="../terms.html">이용약관</a><a href="../privacy.html">개인정보처리방침</a><a href="../privacy.html#cookies">쿠키</a><a href="../devs.html">개발진</a><small>© 2026 악마컴퍼니<span class="ft-ver" data-site-ver></span></small></footer>
 <script src="../assets/js/core/back.js?v=1"></script>
 <script>fetch('../version.json',{{cache:'no-cache'}}).then(r=>r.ok?r.json():null).then(j=>{{if(j&&j.version)document.querySelectorAll('[data-site-ver]').forEach(e=>e.textContent=' v'+j.version)}}).catch(()=>{{}});</script>
 </body>
@@ -114,12 +114,12 @@ PAGES = [
 <h2>기기에 남은 결과 지우기</h2>
 <p>분석 결과는 다음 화면으로 넘기기 위해 브라우저 저장 공간에 잠시 남습니다. 바로 지우고 싶다면 첫 화면 아래쪽의 ‘이 탭에 남은 대화와 분석 결과 지우기’를 누르거나, 브라우저 설정에서 이 사이트의 데이터를 지우면 됩니다. 공용 컴퓨터에서 썼다면 꼭 지워 주세요.</p>
 '''),
- ('about.html', '이방뭐야를 만든 사람', '이방뭐야가 어떤 서비스인지, 누가 왜 만들었는지, 문의는 어디로 하는지 안내합니다.', '''
+ ('about.html', '이방뭐야 소개', '이방뭐야가 어떤 서비스인지, 왜 만들었는지, 어떤 원칙으로 운영하는지 안내합니다.', '''
 <p>이방뭐야는 단톡방과 1:1 대화를 한 해 단위로 돌아보는 연말결산 서비스입니다. 카카오톡, 인스타그램 DM, 왓츠앱, 라인에서 내보낸 대화 파일을 올리면 그 방만의 통계와 웃긴 장면을 골라 만든 인증서를 보여 줍니다.</p>
 <h2>왜 만들었나요</h2>
 <p>음악 앱의 연말결산처럼, 매일 쓰는 대화방에도 한 해를 돌아보는 순간이 있으면 좋겠다는 생각에서 시작했습니다. 다만 대화는 음악 기록보다 훨씬 사적이라, 대화를 서버로 보내지 않고 휴대폰 안에서 끝내는 방식을 가장 먼저 정했습니다.</p>
 <h2>누가 만드나요</h2>
-<p>대학생 개발자가 직접 기획하고 개발합니다. 통계 계산, 장면을 찾는 규칙, 카드 디자인을 계속 고치고 있어서 화면과 항목이 자주 바뀝니다. 바뀐 내용은 사이트에 바로 반영됩니다.</p>
+<p>대학생 다섯 명이 기획, 개발, 디자인, 마케팅을 나눠 맡고 있습니다. 통계 계산, 장면을 찾는 규칙, 카드 디자인을 계속 고치고 있어서 화면과 항목이 자주 바뀝니다. 누가 무엇을 하는지는 <a href="../devs.html">개발진</a> 페이지에 있습니다.</p>
 <h2>무엇을 볼 수 있나요</h2>
 <p>통계 페이지에서는 누가 가장 말이 많았는지, 언제 가장 시끄러웠는지, 웃음과 사진이 얼마나 오갔는지 같은 숫자를 그래프로 봅니다. 이어서 그 방에서 있었던 장면을 골라 만든 인증서가 나오고, 마지막으로 나에게 주는 인증서를 고를 수 있습니다. 결과는 이미지로 저장하거나 링크로 친구들과 나눌 수 있습니다.</p>
 <h2>운영 원칙</h2>
@@ -130,7 +130,7 @@ PAGES = [
 <li>잘못 읽히는 대화 형식이나 이상한 카드를 알려 주시면 고칩니다.</li>
 </ul>
 <h2>문의</h2>
-<p>문의와 삭제 요청 방법은 <a href="../privacy.html">개인정보처리방침</a>의 연락처를 확인해 주세요.</p>
+<p>문의는 <a href="../devs.html#contact">개발진</a> 페이지로, 삭제 요청은 <a href="../privacy.html">개인정보처리방침</a>의 연락처로 해 주세요.</p>
 '''),
 ]
 
