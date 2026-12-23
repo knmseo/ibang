@@ -433,7 +433,7 @@
       var sum = document.createElement('section'); sum.className = 'ch-sum'; sum.dataset.ch = ci;
       sum.innerHTML = '<h3>' + e(ch.t) + ' 한눈에</h3><div class="ch-g">' + cs.map(function (c) {
         var k = c.querySelector('.k'), b = c.querySelector('.big'); if (b) { b = b.cloneNode(true); [].forEach.call(b.querySelectorAll('.big-label'), function (x) { x.remove(); }); }
-        return '<button type="button" data-go="' + c.dataset.i + '" style="--vz:' + e(c.style.getPropertyValue('--vz')) + '"><small>' + e(k ? k.textContent.replace(/^우리 방의\s+/, '') : '') + '</small><b>' + e(b ? b.textContent : '') + '</b></button>';
+        return '<div class="ch-t" style="--vz:' + e(c.style.getPropertyValue('--vz')) + '"><small>' + e(k ? k.textContent.replace(/^우리 방의\s+/, '') : '') + '</small><b>' + e(b ? b.textContent : '') + '</b></div>'; /* 눌러서 그 카드로 가지 않음 (Hans 12-24) */
       }).join('') + '</div>';
       var last = cs[cs.length - 1], after = last.nextElementSibling; while (after && after.classList.contains('ad')) after = after.nextElementSibling;
       track.insertBefore(sum, after);
@@ -480,10 +480,6 @@
     track.parentNode.insertBefore(nav, track);
     nav.addEventListener('click', function (ev) { var b = ev.target.closest('[data-step]'); if (b) step(+b.dataset.step); });
     track.addEventListener('click', function (ev) { var b = ev.target.closest('.ch-next'); if (b) { ev.stopPropagation(); step(1); } }, true);
-    track.addEventListener('click', function (ev) {
-      var b = ev.target.closest('.ch-sum [data-go]'); if (!b) return; ev.stopPropagation();
-      var c = track.querySelector('.card[data-i="' + b.dataset.go + '"]'); if (c) track.scrollTo({ left: c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
-    }, true);
     var raf = 0, sync = function () {
       raf = 0; if (!mq.matches) return;
       var mid = track.scrollLeft + track.clientWidth / 2, kids = [].slice.call(track.children).filter(function (x) { return x.offsetParent; }), cur = -1, inCh = 0, at = 0;

@@ -25,10 +25,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
 <link rel="preload" href="assets/fonts/pretendard-hero-900.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="assets/css/common.css?v=95d3f6f1">
-<link rel="stylesheet" href="assets/css/pages/home.css?v=4772dc29">
+<link rel="stylesheet" href="assets/css/pages/home.css?v=86b496e0">
 <script src="assets/js/core/inapp.js?v=3d76303e"></script>
 <script src="assets/js/core/i18n-content.js?v=8ac52ee6"></script>
-<script src="assets/js/core/i18n.js?v=191bee30"></script>
+<script src="assets/js/core/i18n.js?v=55eff075"></script>
 </head>
 <body>
 <section class="hero hg">
@@ -47,7 +47,7 @@
     </div>
   </div>
   <div class="hg-art" aria-hidden="true"><img class="hg-g" src="assets/img/hero/glow.svg" alt="" style="left:8.44%;top:-16.20%;animation-delay:-1.1s"><img class="hg-g" src="assets/img/hero/glow.svg" alt="" style="left:43.07%;top:-16.20%;animation-delay:-3.6s"><img class="hg-g" src="assets/img/hero/glow.svg" alt="" style="left:-8.87%;top:19.83%;animation-delay:-2.4s"><img class="hg-g" src="assets/img/hero/glow.svg" alt="" style="left:25.76%;top:19.83%;animation-delay:-5.0s"><img class="hg-g" src="assets/img/hero/glow.svg" alt="" style="left:60.39%;top:19.83%;animation-delay:-0.3s"><img class="hg-p" src="assets/img/hero/books.svg" alt="" style="left:11.40%;top:-49.04%;animation-delay:-1.1s"><img class="hg-p" src="assets/img/hero/graph.svg" alt="" style="left:46.03%;top:-49.04%;animation-delay:-3.6s"><img class="hg-p" src="assets/img/hero/talker.svg" alt="" style="left:-5.92%;top:-13.01%;animation-delay:-2.4s"><img class="hg-p" src="assets/img/hero/bubbles.svg" alt="" style="left:28.72%;top:-13.01%;animation-delay:-5.0s"><img class="hg-p" src="assets/img/hero/chicken.svg" alt="" style="left:63.35%;top:-13.01%;animation-delay:-0.3s"></div>
-  <nav class="hg-foot" aria-label="약관과 정책" data-no-footer><a href="how.html">사용법</a><a href="guide/">가이드</a><a href="terms.html">이용약관</a><a href="privacy.html">개인정보처리방침</a><a href="privacy.html#cookies">쿠키</a><a href="devs.html">개발진</a><span class="ver" id="siteVersion"><button type="button" id="siteVersionCheck" aria-label="최신 버전 확인" title="최신 버전 확인" hidden>버전 <span id="siteVersionNumber">2.0.133</span></button><span class="ver-pop"><span id="siteVersionStatus" role="status"></span><button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button></span></span></nav>
+  <nav class="hg-foot" aria-label="약관과 정책" data-no-footer><a href="how.html">사용법</a><a href="guide/">가이드</a><a href="terms.html">이용약관</a><a href="privacy.html">개인정보처리방침</a><a href="privacy.html#cookies">쿠키</a><a href="devs.html">개발진</a><span class="ver" id="siteVersion"><button type="button" id="siteVersionCheck" aria-label="최신 버전 확인" title="최신 버전 확인" hidden>버전 <span id="siteVersionNumber">2.0.134</span></button><span class="ver-pop"><span id="siteVersionStatus" role="status"></span><button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button></span></span></nav>
 </section>
 
 
@@ -66,6 +66,8 @@
     <!-- 대화 파일: 어떤 앱 파일인지는 내용을 보고 알아봄 (앱 고르기 없음, Hans 12-23) -->
     <section class="up-step"><div class="up-b">
       <h3>대화 파일</h3>
+      <!-- 최근 올린 대화: 이 브라우저에만 보관, 다시 올리지 않고 고르기 (home-recent.js, Hans 12-24) -->
+      <div class="up-recent" id="recent" hidden><h4>최근 올린 대화</h4><ul id="recentList"></ul></div>
       <label class="drop" id="drop" for="uploadFiles">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V11M15 20l9-9 9 9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 30v6a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
         <b>여기에 끌어 놓거나 눌러서 고르기</b>
@@ -95,13 +97,13 @@
       <button type="button" class="up-clear" id="threadCancel">취소</button>
     </div>
     <div class="up-go">
-      <button type="button" id="uploadGo" class="go-btn" disabled>인증서 심사 시작 →</button>
+      <button type="button" id="uploadGo" class="go-btn" disabled>분석 시작 →</button>
       <p id="uploadStatus" class="up-status" role="status" aria-live="polite"></p>
     </div>
 
     <div class="up-sample"><span>파일 없이 먼저 보기</span>
       <a href="stats.html?room=group"><b>단톡방 샘플</b><small>6명 · 야식 원정대</small><i aria-hidden="true">→</i></a>
-      <a href="stats.html?room=duo"><b>1:1 샘플</b><small>2명 · 대결 모드</small><i aria-hidden="true">→</i></a>
+      <a href="stats.html?room=duo"><b>1:1 샘플</b><small>2명 · 둘만의 방</small><i aria-hidden="true">→</i></a>
     </div>
     <button type="button" id="clearAnalysis" class="up-clear">이 탭에 남은 대화와 분석 결과 지우기</button>
     <button class="vh" id="uploadOpen" type="button" tabindex="-1" aria-hidden="true">upload</button><div id="uploadForm"></div>
@@ -112,9 +114,10 @@
 <script src="assets/js/core/util.js?v=98ae9871"></script>
 <script src="assets/js/core/config.js?v=48fa5002"></script>
 <script src="assets/js/core/common.js?v=1bfad7e6"></script>
-<script src="assets/js/pages/home.js?v=01096bd7"></script>
+<script src="assets/js/pages/home.js?v=ba4529cd"></script>
 <script src="assets/js/parse/share-inbox.js?v=5fe2cd83"></script>
-<script src="assets/js/pages/home-upload.js?v=2eccbfc7"></script>
+<script src="assets/js/pages/home-upload.js?v=72781f81"></script>
+<script src="assets/js/pages/home-recent.js?v=a1ea23c8"></script>
 <script src="assets/js/pages/home-version.js?v=ecebc51e"></script>
 <script src="assets/js/core/site.js?v=b61963e0"></script>
 </body>

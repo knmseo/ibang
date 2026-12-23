@@ -83,7 +83,7 @@
   // 분석 중·오류 표시: 기존 스크립트가 버튼 disabled와 상태 글을 바꾸면 모양만 따라감
   let busy=false;
   go.addEventListener('click',()=>{busy=true;go.classList.add('busy');go.textContent='심사 준비 중';status.classList.remove('err');},true);
-  new MutationObserver(()=>{if(busy&&!go.disabled){busy=false;go.classList.remove('busy');go.textContent='인증서 심사 시작 →';status.classList.toggle('err',!!status.textContent);}}).observe(go,{attributes:true,attributeFilter:['disabled']});
+  new MutationObserver(()=>{if(busy&&!go.disabled){busy=false;go.classList.remove('busy');go.textContent='분석 시작 →';status.classList.toggle('err',!!status.textContent);}}).observe(go,{attributes:true,attributeFilter:['disabled']});
   /* 기능 연결용 (HANDOFF.md 참고)
      IBUpload.caps.share = true      공유 받기(share_target) 동작 시
      IBUpload.caps.instaZip = true   인스타그램 전체 .zip 읽기 동작 시
