@@ -167,7 +167,7 @@ async function verify(browser,base,width,archive){
   await page.locator('#uploadGo').click();
   await page.getByRole('button',{name:/Preferred fixture/}).click();
   await page.waitForURL('**/stats.html?room=upload*');
-  await page.waitForFunction(()=>document.getElementById('stage').textContent.startsWith('심사 완료'));
+  await page.waitForFunction(()=>document.getElementById('stage').textContent.startsWith('분석 완료'));
   assert.equal((await page.locator('#roomName').textContent()).trim(),'Preferred fixture');
   assert.equal(await fullWidth(),true);
   const session=await page.evaluate(()=>ChatStorage.read(ChatStorage.id()));

@@ -101,7 +101,7 @@
   }
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, liveCards=null, rendered=false, finished=false, navigating=false;
-  var fail=function(msg){if(worker)worker.terminate();shell.classList.remove('feed-off');document.getElementById('nnBox').replaceChildren();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
+  var fail=function(msg){if(worker)worker.terminate();shell.classList.remove('feed-off');document.getElementById('nnBox').replaceChildren();stage.textContent=msg||'분석 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
   /* 분석이 끝나면: 방 이름 화면(있으면) → 통계 피드 */
   var shown=false;
   /* 보던 자리 되살리기 (점검 S-06): 이 탭에서 이미 끝까지 본 방이면 새로 고치거나 약관을 보고 와도 분석 화면 · 방 이름 화면을 건너뛰고 보던 카드로 */
@@ -158,7 +158,7 @@
     if(!shown&&!fontsDone)return;
     progDone=true;bar.style.transition='transform .35s ease-out';
     bar.style.transform='none';
-    stage.textContent=shared?'친구가 보낸 방':'심사 완료 · '+N+'명';
+    stage.textContent=shared?'친구가 보낸 방':'분석 완료 · '+N+'명';
     /* 공유받은 화면 (점검 R-04): 머리줄에 '친구가 보낸 방'과 '나도 해보기', 통계 머리에도 한 줄 */
     if(shared&&!document.getElementById('shTry')){
       var tr=document.createElement('a');tr.id='shTry';tr.className='sh-try';tr.href='index.html?go=upload';tr.textContent='나도 해보기';stage.after(tr);

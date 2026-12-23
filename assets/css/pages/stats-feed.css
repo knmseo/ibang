@@ -377,3 +377,6 @@ html.st-on:has(.shell.feed-off) .shell>.bar{display:block!important}
 @media (max-width:899px){#nnBox .card.nn svg{max-height:30svh;width:auto;margin:0 auto}#nnBox{padding-top:12px!important;padding-bottom:0!important}}
 @media (max-width:899px){#nnBox .card.nn{height:calc(100svh - 250px)!important;min-height:360px!important;max-height:600px;overflow:hidden}#nnBox .card.nn>*{min-height:0}}
 @media (max-width:899px){.ad-load{position:fixed!important;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto!important;margin:0!important;z-index:5}#nnBox .card.nn{height:calc(100svh - 290px)!important}#nnBox{align-items:flex-start!important}}
+
+/* 분석 중 화면(모바일): 카드 높이가 고정이라 격자를 무대 높이에 맞춤. 그림이 단계 표시와 제목을 덮지 않게 */
+@media (max-width:899px){#nnBox .card.nn .nn-stage{flex:1 1 auto;min-height:0;container-type:size;overflow:hidden}#nnBox .card.nn .nn-grid{width:min(100%,100cqh);gap:4px}#nnBox .card.nn .nn-steps,#nnBox .card.nn .nn-cap,#nnBox .card.nn .nn-stop{flex:none;position:relative;z-index:1}#nnBox .card.nn .nn-n svg{max-height:100cqh}#nnBox .card.nn .nn-rings{max-height:100cqh;width:auto;height:min(300px,100cqh)}}
