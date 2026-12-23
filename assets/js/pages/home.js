@@ -51,6 +51,8 @@ document.getElementById('uploadGo').addEventListener('click',async()=>{
   if(window.ibTrack)ibTrack('upload_start',{files:files.length,app:'auto',device:matchMedia('(pointer: coarse)').matches?'mobile':'pc'});
   if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
   btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;
+  /* 최근 올린 대화에 보관 (이 브라우저에만, home-recent.js). 오래 걸리면 기다리지 않음 */
+  if(window.IBRecent)await Promise.race([IBRecent.save(),new Promise(r=>setTimeout(r,1500))]);
   /* 64MB 넘는 묶음(인스타그램 전체 ZIP 등)은 브라우저 저장소에 통째로 넣기 어려워서 예전처럼 여기서 정리 */
   const straight=!pickMode&&files.reduce((n,f)=>n+f.size,0)<=64*1024*1024;
   if(straight){
