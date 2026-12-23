@@ -261,3 +261,29 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
   html.st-on .track.story>.card .cf>:has(+ .qp){margin-bottom:18px}
   .shell .go.go-share{left:0;right:0;margin:0 auto;width:fit-content;min-width:200px;justify-content:center}
 }
+/* 쪽 버튼은 위 단계 막대(우리 방 전체 · 세부 수치)로 합침 (Hans 12-24) */
+.pg-tabs{display:none!important}
+.st-prog{display:none!important}
+/* 모바일: 카드 틀 없이 한 장씩 화면 가득 (Hans 12-24, 연말 결산 이야기처럼). 위 단계 막대 · 아래 공유하기만 남김 */
+@media (max-width:899px){
+  html.st-on #feedHead{display:none!important}
+  html.st-on .track.story{gap:0!important;padding:0!important;height:calc(100svh - var(--st-top,120px))!important;scroll-snap-type:x mandatory}
+  html.st-on .track.story>*{flex:0 0 100vw!important;flex-basis:100vw!important;max-width:100vw;margin:0!important;border-radius:0!important;box-sizing:border-box}
+  html.st-on .track.story>.card{outline:0!important;border:0!important;box-shadow:none!important;transform:none!important;background:linear-gradient(180deg,color-mix(in srgb,var(--vz) 22%,#0E0E0E) 0%,#0E0E0E 62%)!important}
+  html.st-on .track.story>.card .cf{background:transparent!important;border-radius:0!important;padding:30px 24px 112px!important}
+  html.st-on .track.story>.card .cf .big{font-size:clamp(46px,14vw,72px)}
+  html.st-on .track.story>.ch-in{border-radius:0!important;padding:40px 28px 112px!important}
+  html.st-on .track.story>.ch-sum{border-radius:0!important;border:0!important;padding:30px 22px 112px!important;background:#0E0E0E!important}
+  html.st-on .track.story>.ad{border-radius:0!important;padding:24px 18px 112px!important}
+  html.st-on .st-nav{display:none!important}
+}
+@media (max-width:899px){
+  /* 화면 가득 장: 카드 칸 높이 안에서 그림이 줄어듦(넘치는 그림은 잘림), 글은 그대로 */
+  html.st-on .track.story>.card>.cf{min-height:0!important;overflow:hidden}
+  html.st-on .track.story>.card .cf>.vz,html.st-on .track.story>.card .cf>.op-chat{flex:0 1 auto;min-height:0;overflow:hidden}
+}
+@media (max-width:899px){
+  /* 공유하기: 시상식 '세부 수치 보기'처럼 빛나는 둥근 버튼 (Hans 12-24) */
+  .shell .go.go-share{border:0!important;border-radius:34px!important;min-height:64px;padding:0 40px;background:#F86227!important;color:#1D1D1F!important;font:900 19px 'Noto Sans KR',sans-serif;box-shadow:0 8px 28px rgba(248,98,39,.45),0 0 0 1px rgba(255,255,255,.06)!important}
+  .shell .go.go-share:active{transform:translateY(2px);box-shadow:0 4px 18px rgba(248,98,39,.4)!important}
+}

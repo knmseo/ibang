@@ -153,10 +153,10 @@
   /* 흐름: 방 이름 → 칭호 → 시상식 → 세부 수치(stats.html?feed=1) */
   /* 시상식을 닫은 바로 그 순간 칭호 화면이 비치지 않게 화면을 가리고 넘어감 */
   addEventListener('pageshow', () => document.documentElement.classList.remove('leaving')); /* 뒤로 오면 다시 보이게 */
-  const toStats = () => { document.documentElement.classList.add('leaving'); location.assign('stats.html?room=' + st.room + '&feed=1'); };
+  const toStats = pg2 => { document.documentElement.classList.add('leaving'); location.assign('stats.html?room=' + st.room + '&feed=1' + (pg2 === true ? '&pg=2' : '')); };
   /* 단계 막대 (Hans 12-24): 방 이름 > 칭호 > 시상식 > 통계. 이 페이지에서는 칭호 · 시상식을 페이지 안에서 바꿈 */
   let bar = null, awBar = null;
-  const goStep = k => { if (k === 1) { if (awardShow) awardShow.hide(); bar.set(1); return true; } if (k === 2) { if (awardShow && awardShow.count) { openAwards(); return true; } return false; } if (k === 3) { toStats(); return true; } return false; };
+  const goStep = k => { if (k === 1) { if (awardShow) awardShow.hide(); bar.set(1); return true; } if (k === 2) { if (awardShow && awardShow.count) { openAwards(); return true; } return false; } if (k >= 3) { toStats(k === 4); return true; } return false; };
   function flow() {
     if (bar || !IB.flowBar) return;
     bar = IB.flowBar(1, st.room, { noRoom: !roomCard, go: goStep });
