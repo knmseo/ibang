@@ -26,7 +26,8 @@
     '.aw-n{margin:-4px 0 0;font-size:clamp(32px,3.4vw,46px);font-weight:900;letter-spacing:-.03em;line-height:1.1;color:var(--ac)}.aw-n em{font-style:normal;color:rgba(255,255,255,.6);margin:0 .25em;font-weight:300}',
     '.aw-q{margin:-2px 0 0;font-size:clamp(17px,1.7vw,20px);font-weight:800;line-height:1.45;color:#fff}.aw-q::before{content:"“";color:var(--ac);margin-right:2px}.aw-q::after{content:"”";color:var(--ac);margin-left:2px}',
     '.aw-row{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}',
-    '.aw-fig{width:120px;height:120px;position:relative;margin:0 0 6px}',
+    '.aw-top{display:flex;align-items:center;justify-content:space-between;gap:14px}.aw-tt{display:flex;flex-direction:column;gap:8px;min-width:0}',
+    '.aw-fig{flex:none;width:104px;height:104px;position:relative}',
     '.aw-fig svg{display:block;width:100%;height:100%;overflow:visible}',
     '.aw-st{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;color:rgba(255,255,255,.6);line-height:1.4}',
     '.aw-st b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}',
@@ -38,6 +39,7 @@
     '.aw-skip{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;z-index:4;background:none;border:0;color:rgba(255,255,255,.55);font-size:13px;min-height:36px;padding:0 6px;cursor:pointer}',
     /* 듀오: 깔끔한 원형 관계도 (Hans 12-24: 겹치던 굽은 화살표 대신). 곧은 선 하나 = 두 사람 사이 답장, 굵기 = 횟수. 듀오 선만 밝게 */
     '.aw-duo{--bg:#0A0F1F;--ac:#5B8CFF}',
+    '.aw-duo .aw-n{font-size:clamp(24px,2.4vw,34px)}', /* 두 사람 이름이 한 줄에 */
     '.net-e{stroke:rgba(255,255,255,.16);stroke-linecap:round}.net-e.duo{stroke:var(--ac)}',
     '.net-n{fill:#2A3550}.net-n.duo{fill:var(--ac);stroke:#fff;stroke-width:1.5}',
     '.aw-ov .net-l{font:700 11px "Noto Sans KR",sans-serif;fill:#fff}',
@@ -54,7 +56,7 @@
     '@keyframes aw-spin{to{transform:rotate(360deg)}}',
     '.son-dot{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--ac);opacity:.7}',
     '.son-miss{position:absolute;left:72%;top:68%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:1px dashed rgba(255,255,255,.6)}',
-    '@media(max-width:899px){.aw-grid{grid-template-columns:minmax(0,440px)}.aw-wrap{justify-content:flex-start;gap:18px;padding-top:56px}.aw-b{padding:18px 18px 16px;gap:10px}.aw-fig{width:84px;height:84px}.aw-next{width:100%;max-width:440px}}',
+    '@media(max-width:899px){.aw-grid{grid-template-columns:minmax(0,440px)}.aw-wrap{justify-content:flex-start;gap:18px;padding-top:56px}.aw-b{padding:18px 18px 16px;gap:10px}.aw-fig{width:80px;height:80px}.aw-next{width:100%;max-width:440px}}',
     '@media(prefers-reduced-motion:reduce){.aw-ov *{animation:none!important;transition:none!important}.aw-b{opacity:1;transform:none}.host-crown path{stroke-dashoffset:0}}',
     /* 페이지 안: 다시 보기 */
     '.aw-replay{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}',
@@ -137,8 +139,8 @@
     var paint = function () {
       ov.innerHTML = '<div class="aw-wrap"><h2 class="aw-h"><small>2026 Awards</small><b>이 방 시상식</b></h2>' +
         '<div class="aw-grid" style="--n:' + Math.max(1, list.length) + '">' + list.map(function (p) {
-          /* 그림이 맨 위, 상 이름(흰색) → 받는 사람(가장 크게) → 한 줄 평 → 숫자 (Hans 12-24) */
-          return '<section class="aw-b aw-' + p.k + '" data-k="' + p.k + '" aria-label="' + esc(p.title) + '"><div class="aw-fig">' + p.fig + '</div><p class="aw-k">' + esc(p.title) + '</p><p class="aw-n">' + p.name + '</p><p class="aw-q">' + esc(p.quip) + '</p>' +
+          /* 위: 상 이름(흰색) · 받는 사람(가장 크게), 그 오른쪽에 그림 → 한 줄 평 → 숫자 (Hans 12-24) */
+          return '<section class="aw-b aw-' + p.k + '" data-k="' + p.k + '" aria-label="' + esc(p.title) + '"><div class="aw-top"><div class="aw-tt"><p class="aw-k">' + esc(p.title) + '</p><p class="aw-n">' + p.name + '</p></div><div class="aw-fig">' + p.fig + '</div></div><p class="aw-q">' + esc(p.quip) + '</p>' +
             '<div class="aw-row">' + p.stats + '</div></section>';
         }).join('') + '</div>' +
         '<div class="aw-bar"><button type="button" class="aw-next" id="awNext">' + esc(o.lastLabel || '인증서 보러 가기') + ' →</button></div></div>' +

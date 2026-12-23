@@ -174,7 +174,19 @@
         var rg=document.getElementById('roomGo');if(!shared&&!feedMode){rg.textContent='우리 방 칭호 보기 →';rg.onclick=function(){saveSeenLater();openCertificates();};}else rg.onclick=showFeed;
       }else if(!shared&&!feedMode){openCertificates();return;}else showFeed();
     }
+    /* 모바일 내 방: 아래 가운데 '공유하기' (Hans 12-24). 칭호로 돌아가기는 위 단계 막대로. PC는 그대로 '칭호 다시 보기' */
+    var mqM=matchMedia('(max-width:899px)'),label0=btn.textContent;
+    var setLabel=function(){var on=!shared&&mqM.matches;btn.classList.toggle('go-share',on);btn.textContent=on?'공유하기':label0;};
+    setLabel();if(mqM.addEventListener)mqM.addEventListener('change',setLabel);
+    var shareStats=function(){
+      /* 기기 안에만 있는 한 줄(인용 든 줄)은 빼고 통계만 링크로 */
+      var cs=data.map(function(c){var o=Object.assign({},c);if(o.quip&&o.quip.local)delete o.quip;return o;});
+      btn.disabled=true;
+      IB.statsLink(cs,roomCard?roomCard.name:'').then(function(long){return IB.shortFor(long);}).then(function(url){return IB.shareLink(url,(roomCard?roomCard.name+' · ':'')+'이방뭐야 통계');})
+        .then(function(r){if(r==='copied')IB.toast('링크를 복사했어요');}).catch(function(e){if(e&&e.name==='AbortError')return;IB.toast(IB.shareFailText(e));}).then(function(){btn.disabled=false;});
+    };
     btn.onclick=async()=>{
+      if(btn.classList.contains('go-share')){shareStats();return;}
       if(navigating)return;
       navigating=true;btn.disabled=true;
       try{
