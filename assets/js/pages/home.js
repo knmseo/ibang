@@ -32,6 +32,10 @@ document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('clic
   if (!dlg.open) dlg.showModal();
 }));
 document.getElementById('pickClose').addEventListener('click', () => dlg.close());
+/* 올리기 창: 열 때 방문 기록을 하나 쌓아 브라우저 뒤로 = 창 닫기 (점검 N-01). 어디서 열든(버튼 · ?go=upload · 공유 받기) 같게 */
+let upLayer=null;
+new MutationObserver(()=>{if(dlg.open&&!upLayer)upLayer=IB.layer(dlg,()=>{upLayer=null;if(dlg.open)dlg.close();},{inert:false});}).observe(dlg,{attributes:true,attributeFilter:['open']});
+dlg.addEventListener('close',()=>{if(upLayer){const l=upLayer;upLayer=null;l.close();}});
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 ChatStorage.prune().catch(()=>{});
 document.getElementById('clearAnalysis').addEventListener('click',async()=>{
@@ -50,7 +54,7 @@ document.getElementById('uploadGo').addEventListener('click',async()=>{
   /* 64MB 넘는 묶음(인스타그램 전체 ZIP 등)은 브라우저 저장소에 통째로 넣기 어려워서 예전처럼 여기서 정리 */
   const straight=!pickMode&&files.reduce((n,f)=>n+f.size,0)<=64*1024*1024;
   if(straight){
-    try{await ChatStorage.storeFiles(files,IBUpload.paths(),IB.issuancePool('upload','live'));location.href='stats.html?room=upload&v=20261216-local1';return;}
+    try{await ChatStorage.storeFiles(files,IBUpload.paths(),IB.issuancePool('upload','live'));upLayer=null;location.replace('stats.html?room=upload&v=20261216-local1');return;}
     catch(e){/* 저장소에 못 넣으면 예전처럼 여기서 정리 */}
   }
   status.textContent='대화 정리 중…';
@@ -70,7 +74,7 @@ document.getElementById('uploadGo').addEventListener('click',async()=>{
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
       worker.terminate();
-      location.href='stats.html?room=upload&v=20261216-local1';
+      upLayer=null;location.replace('stats.html?room=upload&v=20261216-local1');
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,paths:IBUpload.paths(),chooseInstagram:true,format:'auto',order:'auto'});

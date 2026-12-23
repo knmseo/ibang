@@ -30,16 +30,16 @@
     $('inappGo').addEventListener('click',()=>IB.openOutside('./#upload'));
     note.hidden=false;
   }
-  const size=n=>n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+  const size=n=>!n?'빈 파일':n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
   /* 폴더: 대화 파일만 남기고 사진 · 동영상은 읽지 않음. paths는 input.files와 같은 순서 */
   let paths=[],folderName='';
   const CHAT=/\.(?:txt|csv)$/i,INSTA=/(?:^|\/)message_\d+\.(?:json|html?)$/i;
   /* 카카오톡 내보내기에 딸려 오는 사진 · 동영상 · 파일은 오류 대신 조용히 건너뜀 (Hans) */
   const MEDIA=/\.(?:jpe?g|png|gif|webp|heic|heif|bmp|tiff?|mp4|mov|m4v|avi|3gp|webm|mkv|m4a|aac|mp3|wav|ogg|opus|amr|pdf|docx?|xlsx?|pptx?|hwp|vcf|apk|key|numbers|pages)$/i;
-  let skipped=0;
-  function dropMedia(files){const all=Array.from(files||[]),keep=all.filter(f=>!MEDIA.test(f.name));skipped=all.length-keep.length;if(!skipped)return files;const dt=new DataTransfer();keep.forEach(f=>dt.items.add(f));return dt.files;}
+  let skipped=0,skippedNames=[];
+  function dropMedia(files){const all=Array.from(files||[]),keep=all.filter(f=>!MEDIA.test(f.name));skipped=all.length-keep.length;skippedNames=all.filter(f=>MEDIA.test(f.name)).map(f=>f.name);if(!skipped)return files;const dt=new DataTransfer();keep.forEach(f=>dt.items.add(f));return dt.files;}
   function useFolder(items,name){
-    skipped=0;
+    skipped=0;skippedNames=[];status.textContent='';
     const ok=items.filter(x=>!/(?:^|\/)(?:\.|__MACOSX\/)/.test(x.path)),pick=ok.filter(x=>CHAT.test(x.path)||INSTA.test(x.path)),zip=ok.filter(x=>/\.zip$/i.test(x.path)),use=pick.length?pick:zip.length===1?zip:[];
     const dt=new DataTransfer();use.forEach(x=>dt.items.add(x.file));input.files=dt.files;paths=use===zip?[]:use.map(x=>x.path);folderName=name||'폴더';check();
     if(!use.length){warn.hidden=false;warn.textContent='이 폴더에는 대화 파일이 없어요. 카카오톡에서 내보낸 폴더인지 확인해 주세요.';}
@@ -58,7 +58,9 @@
     const exts=fs.map(ext),isInsta=x=>['json','html','htm'].includes(x);
     const shown=fs.length>4?fs.slice(0,3):fs;
     list.innerHTML=(paths.length?'<li><b>'+IB.esc(folderName)+'</b><small>대화 파일 '+fs.length+'개</small></li>':'')+shown.map(f=>{const bad=!allowed.includes(ext(f));return '<li class="'+(bad?'bad':'')+'"><b>'+IB.esc(f.name)+'</b><small>'+size(f.size)+'</small></li>';}).join('')+(fs.length>shown.length?'<li><b>외 '+(fs.length-shown.length)+'개</b><small>'+size(fs.slice(shown.length).reduce((n,f)=>n+f.size,0))+'</small></li>':'');
-    if(fs.some(f=>!allowed.includes(ext(f))))msg='읽을 수 없는 파일 형식이에요. 앱에서 내보낸 대화 파일(.txt · .csv · .json · .html · .zip)을 올려 주세요.';
+    /* 읽을 수 없는 파일(사진 · PDF 등)만 골랐으면 조용히 비우지 않고 이유를 말함 (점검 U-02) */
+    if(!fs.length&&skippedNames.length)msg=(skippedNames.length===1?skippedNames[0]+'는':skippedNames[0]+' 외 '+(skippedNames.length-1)+'개는')+' 읽을 수 없어요. 대화방에서 ‘대화 내보내기’로 받은 .txt 파일을 골라 주세요.';
+    else if(fs.some(f=>!allowed.includes(ext(f))))msg='읽을 수 없는 파일 형식이에요. 앱에서 내보낸 대화 파일(.txt · .csv · .json · .html · .zip)을 올려 주세요.';
     else if(fs.length>1&&!paths.length&&!exts.every(x=>x==='txt'||x==='csv')&&(!exts.every(isInsta)||new Set(exts.map(x=>x==='htm'?'html':x)).size!==1))msg='같은 방의 Instagram 메시지 파일만 여러 개 선택할 수 있어요. JSON과 HTML을 섞지 마세요.';
     else if(exts.includes('zip')&&fs.length>1)msg='ZIP 파일은 하나만 선택해 주세요.';
     else if(fs.some(f=>ext(f)!=='zip'&&f.size>64*1048576))msg='텍스트 파일은 각각 64MB까지 읽을 수 있어요.';
@@ -67,7 +69,7 @@
     go.disabled=!fs.length||!!msg;
     if(fs.length&&!msg)status.textContent=skipped?'사진 · 동영상 등 '+skipped+'개는 건너뛰었어요.':'';
   }
-  input.addEventListener('change',()=>{const f=dropMedia(input.files);if(f!==input.files)input.files=f;paths=[];folderName='';check();});
+  input.addEventListener('change',()=>{status.textContent='';status.classList.remove('err');const f=dropMedia(input.files);if(f!==input.files)input.files=f;paths=[];folderName='';check();});
   const folder=$('uploadFolder');$('folderRow').hidden=!('webkitdirectory' in folder);
   folder.addEventListener('change',()=>{const fs=Array.from(folder.files||[]);if(!fs.length)return;useFolder(fs.map(f=>({file:f,path:f.webkitRelativePath||f.name})),(fs[0].webkitRelativePath||'').split('/')[0]);folder.value='';});
   ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
@@ -76,7 +78,7 @@
     const d=e.dataTransfer;if(!d)return;
     const entries=[...(d.items||[])].map(x=>x.webkitGetAsEntry&&x.webkitGetAsEntry()).filter(Boolean),files=d.files;
     if(entries.some(x=>x.isDirectory)){const out=[];walked=0;for(const x of entries)await walk(x,out,0);useFolder(out,entries.length===1?entries[0].name:'폴더 '+entries.length+'개');return;}
-    if(files.length){input.files=dropMedia(files);paths=[];folderName='';check();}
+    if(files.length){status.textContent='';input.files=dropMedia(files);paths=[];folderName='';check();}
   });
   // 분석 중·오류 표시: 기존 스크립트가 버튼 disabled와 상태 글을 바꾸면 모양만 따라감
   let busy=false;

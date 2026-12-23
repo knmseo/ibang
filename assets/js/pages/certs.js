@@ -82,14 +82,21 @@
     document.getElementById('mine').innerHTML = list.map((x, k) =>
       '<div class="rv" style="--k:' + k + '"><button type="button" class="rv-cover" aria-label="' + esc(x.name) + '의 칭호 열기">' +
       '<span class="rv-k">2026 칭호</span><b class="rv-n">' + esc(x.name) + '</b><span class="rv-hint">눌러서 열기</span></button>' +
-      '<div class="rv-card">' + ticketFor(x.card, x.name, x.person, true) + '</div></div>').join('');
+      '<div class="rv-card" inert>' + ticketFor(x.card, x.name, x.person, true) + '</div></div>').join('');
     document.getElementById('revealAll').hidden = list.length < 2;
+    /* 이 탭에서 열어 둔 칭호는 새로 고치거나 약관을 보고 와도 열린 채로 (점검 S-06) */
+    const was = seenGet().open || [];
+    [...document.querySelectorAll('#mine .rv')].forEach((rv, k) => { if (was.includes(k)) reveal(rv, true); });
   }
-  function reveal(rv) {
+  /* 덮개를 열기 전에는 아래 카드가 Tab · 화면 읽기에 나오지 않음(inert, 점검 A-02). 열면 풀고 초점을 카드로 */
+  function reveal(rv, quiet) {
     if (!rv || rv.classList.contains('open')) return;
     rv.classList.add('open');
-    rv.querySelector('.rv-cover').setAttribute('aria-hidden', 'true');
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const cov = rv.querySelector('.rv-cover'), card = rv.querySelector('.rv-card'), hadFocus = document.activeElement === cov;
+    cov.setAttribute('aria-hidden', 'true'); cov.tabIndex = -1; card.inert = false;
+    if (hadFocus) { const f = card.querySelector('[data-ib-box],button,a[href],[tabindex]:not([tabindex="-1"])'); if (f) { if (!f.hasAttribute('tabindex') && !/^(BUTTON|A)$/.test(f.tagName)) f.tabIndex = -1; f.focus({ preventScroll: true }); } }
+    const open = [...document.querySelectorAll('#mine .rv')].map((x, k) => x.classList.contains('open') ? k : -1).filter(k => k >= 0); seenSet({ open });
+    if (!quiet && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       /* 색종이: 카드 가운데에서 사방으로 */
       const box = document.createElement('i'); box.className = 'rv-burst'; box.setAttribute('aria-hidden', 'true');
       for (let j = 0; j < 18; j++) { const p = document.createElement('i'), a = j / 18 * Math.PI * 2 + Math.random() * .3, d = 90 + Math.random() * 90; p.style.cssText = '--x:' + Math.round(Math.cos(a) * d) + 'px;--y:' + Math.round(Math.sin(a) * d) + 'px;--h:' + (j * 47 % 360) + ';--r:' + Math.round(Math.random() * 360) + 'deg'; box.appendChild(p); }
@@ -101,7 +108,11 @@
   document.getElementById('revealAll').addEventListener('click', () => {
     [...document.querySelectorAll('#mine .rv:not(.open)')].forEach((rv, k) => setTimeout(() => reveal(rv), k * 220));
   });
-  let awardsPlayed = false, awardShow = null;
+  /* 이 탭의 칭호 화면 상태(시상식을 봤는지 · 열어 둔 칭호). 세션이 바뀌면 처음부터 */
+  const seenKey = 'ibang-certs:' + st.room + ':' + (IB.sessionId ? IB.sessionId() || '' : '');
+  function seenGet() { try { return JSON.parse(sessionStorage.getItem(seenKey) || '{}') || {}; } catch (e) { return {}; } }
+  function seenSet(v) { try { sessionStorage.setItem(seenKey, JSON.stringify(Object.assign(seenGet(), v))); } catch (e) {} }
+  let awardsPlayed = !!seenGet().aw, awardShow = null;
   /* 팩 전체 링크: 방 이름 + 모든 사람의 칭호 */
   IB.packLinkFor = function () {
     const seen = new Set(), cards = [];
@@ -133,7 +144,7 @@
     document.querySelector('header h1').textContent = '인증서를 불러올 수 없어요';
     document.querySelector('main').hidden = true; document.getElementById('battle').hidden = true;
   }
-  function playAwards() { if (awardsPlayed || !awardShow || !awardShow.count) return; awardsPlayed = true; awardShow.open(); }
+  function playAwards() { if (awardsPlayed || !awardShow || !awardShow.count) return; awardsPlayed = true; seenSet({ aw: 1 }); awardShow.open(); }
   try { if (await exec()) { await issueAll(); renderAll(); playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
   document.documentElement.classList.remove('aw-wait'); /* certs.html 머리의 가림막: 시상식이 열린 뒤(또는 없으면 바로) 풂 */
 })();

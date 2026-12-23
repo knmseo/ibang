@@ -13,7 +13,7 @@
 
   /* 프리미엄 톤(Hans 12-23): 짙은 단색 바탕, 가는 선, 절제된 움직임. 굵은 테두리 · 딱딱한 그림자 · 스티커 없음 */
   var CSS = [
-    '.aw-ov{position:fixed;inset:0;z-index:95;background:#07080B;color:#fff;overflow:hidden;font-family:"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent}',
+    '.aw-ov{position:fixed;inset:0;z-index:95;background:#07080B;color:#fff;overflow:hidden;font-family:"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}',
     '.aw-ov[hidden]{display:none}',
     '.aw-p{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:64px 24px 112px;text-align:center;background:var(--bg);color:#fff;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}',
     '.aw-p.on{opacity:1;visibility:visible;transition:opacity .6s}',
@@ -44,7 +44,8 @@
     '.aw-dots{display:flex;gap:6px}.aw-dots i{width:18px;height:2px;background:rgba(255,255,255,.22)}.aw-dots i.on{background:#fff}',
     '.aw-next{min-height:46px;padding:0 22px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-weight:500;font-size:15px;border-radius:999px;letter-spacing:.01em}',
     '.aw-next:active{background:rgba(255,255,255,.08)}',
-    '.aw-ov button:focus,.aw-ov button:focus-visible{outline:1px solid rgba(255,255,255,.5);outline-offset:3px;box-shadow:none}',
+    '.aw-ov button:focus:not(:focus-visible){outline:none}.aw-ov button:focus-visible{outline:3px solid #FFE45C;outline-offset:3px;box-shadow:0 0 0 2px #07080B}',
+    '.aw-prev{min-height:46px;padding:0 18px;border:0;background:transparent;color:rgba(255,255,255,.7);font-weight:500;font-size:15px;border-radius:999px}.aw-prev[hidden]{display:block;visibility:hidden}',
     '.aw-skip{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;z-index:4;background:none;border:0;color:rgba(255,255,255,.55);font-size:13px;min-height:36px;padding:0 6px}',
     /* 듀오: 숨은 1:1 지도 + 읽씹 확률 곡선 */
     '.aw-duo{--bg:#070B18;--ac:#5B8CFF}',
@@ -184,28 +185,39 @@
     if (!ov) { ov = document.createElement('div'); ov.id = 'awShow'; ov.className = 'aw-ov'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '2026 이 방 시상식'); document.body.appendChild(ov); }
     ov.innerHTML = list.map(function (p) { return '<section class="aw-p aw-' + p.k + '" data-k="' + p.k + '"><div class="aw-in">' + p.html + '</div></section>'; }).join('') +
       '<button type="button" class="aw-skip" id="awSkip">건너뛰기</button>' +
-      '<div class="aw-bar"><div class="aw-dots">' + list.map(function () { return '<i></i>'; }).join('') + '</div><button type="button" class="aw-next" id="awNext">다음</button></div>';
-    var ps = ov.querySelectorAll('.aw-p'), dots = ov.querySelectorAll('.aw-dots i'), cur = -1, done = null;
-    function go(i) {
+      '<div class="aw-bar"><button type="button" class="aw-prev" id="awPrev" hidden>이전</button><div class="aw-dots">' + list.map(function () { return '<i></i>'; }).join('') + '</div><button type="button" class="aw-next" id="awNext">다음</button></div>';
+    var ps = ov.querySelectorAll('.aw-p'), dots = ov.querySelectorAll('.aw-dots i'), cur = -1, done = null, layer = null, lastGo = 0;
+    function go(i, force) {
+      /* 빠르게 여러 번 눌러도 한 장씩 (점검 C-01) */
+      var now = Date.now(); if (!force && now - lastGo < 300) return; lastGo = now;
+      if (i < 0) return;
       if (i >= ps.length) { close(); return; }
       if (cur >= 0) { ps[cur].classList.remove('on'); ps[cur].classList.add('off'); }
       cur = i; ps[i].classList.remove('off'); ps[i].scrollTop = 0; ov.style.setProperty('--bgb', getComputedStyle(ps[i]).backgroundColor);
       void ps[i].offsetWidth; ps[i].classList.add('on');
       dots.forEach(function (d, k) { d.classList.toggle('on', k === i); });
       ov.querySelector('#awNext').textContent = i === ps.length - 1 ? (o.lastLabel || '인증서 보러 가기') : '다음';
+      ov.querySelector('#awPrev').hidden = i === 0;
       countUp(ps[i]);
     }
-    function close() { ov.hidden = true; document.documentElement.style.overflow = ''; var f = done; done = null; if (f) f(); }
+    function close() { if (layer) { var l = layer; layer = null; l.close(); } ov.hidden = true; document.documentElement.style.overflow = ''; var f = done; done = null; if (f) f(); }
     ov.querySelector('#awNext').addEventListener('click', function (e) { e.stopPropagation(); go(cur + 1); });
     ov.querySelector('#awSkip').addEventListener('click', function (e) { e.stopPropagation(); close(); });
-    ov.addEventListener('click', function (e) { if (!e.target.closest('button')) go(cur + 1); });
-    ov.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(cur + 1); } else if (e.key === 'Escape') close(); });
+    ov.querySelector('#awPrev').addEventListener('click', function (e) { e.stopPropagation(); go(cur - 1); });
+    /* 넘김은 버튼 · 방향키 · 옆으로 쓸기로만 (점검 C-01): 그림을 누르는 것만으로는 넘어가지 않음 */
+    var sx = null, sy = 0;
+    ov.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; sx = e.clientX; sy = e.clientY; });
+    ov.addEventListener('pointerup', function (e) { if (sx == null) return; var dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(cur + (dx < 0 ? 1 : -1)); });
+    ov.addEventListener('pointercancel', function () { sx = null; });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); } else if (e.key === 'Escape') close(); });
     return {
       count: list.length, list: list,
       open: function (onDone, at) {
         if (!list.length) { if (onDone) onDone(); return; }
         done = onDone || null; ov.hidden = false; document.documentElement.style.overflow = 'hidden';
-        ps.forEach(function (p) { p.classList.remove('on', 'off'); }); cur = -1; go(at || 0);
+        ps.forEach(function (p) { p.classList.remove('on', 'off'); }); cur = -1; go(at || 0, true);
+        /* 뒤 화면은 inert, 뒤로 = 닫기 (점검 A-01 · N-01) */
+        if (!layer && IB.layer) layer = IB.layer(ov, function () { layer = null; close(); });
         ov.querySelector('#awNext').focus();
       }
     };
