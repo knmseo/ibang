@@ -458,6 +458,8 @@
     /* 단골 단어는 '우리 방다운' 말만: 누구나 매일 쓰는 말은 뺌 */
     for(const w of EVERYDAY)stop.add(w);
     for(const name of P)for(const w of String(name).normalize('NFC').toLowerCase().match(/[\p{L}]{2,}/gu)||[])stop.add(w);
+    /* 성을 뗀 이름(김한서 → 한서)과 부르는 꼴(한서야 · 한서가 …)도 뺌 (Hans 12-24: 입에 붙은 말에 사람 이름) */
+    for(const name of P)for(const w of String(name).normalize('NFC').match(/[\uac00-\ud7a3]{3,4}/gu)||[]){const g=w.slice(1);for(const x of ['','아','야','이','이가','가','는','은','도','랑','이랑','한테','이한테','이도','이는','님','씨'])stop.add(g+x);}
     /* 맥락: 끊기기 전 메시지 15개와 다시 시작한 뒤 10개의 낱말(2글자 이상, 누구나 쓰는 말 · 이름 · 웃음 빼고)이 2개 이상 겹치거나,
        다시 시작한 첫 메시지가 앞말을 받는 말(응 · 맞아 · 그거 · 아까 · 그래서 …)로 시작하면 같은 이야기 */
     const CTX_GAP=30,CUE=/^(응|ㅇㅇ|어 |맞아|그거|그건|그럼|아까|그래서|그니까|ㄹㅇ|인정|헐|아 그|오 그|그러면)/u,tokCache=new Map();

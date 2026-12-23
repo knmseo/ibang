@@ -33,7 +33,7 @@
   const inlineTicket = (x, name, plain) => IB.issuedTicket(x, name, { R, quotes: privateQuotes, citations: privateCitations, person: activePerson, plain });
   function renderTop() {
     const B = document.getElementById('battle');
-    if (R.battle) {
+    if (false && R.battle) { /* 1:1 대화의 대결 화면은 뺌 (Hans 12-24) */
       const b = R.battle, n = R.chat.people, bIn = document.getElementById('battleIn'), bKey = [n[0], n[1], b.sa, b.sb, b.combo, R.fp].join('|');
       if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map(p => p.msgs) }); }
       B.hidden = false;
@@ -75,7 +75,7 @@
   /* 우리 방 칭호: 카드 없이 목록 (Hans 12-24). 메시지 많은 순, 한 줄씩 차례로 나타남. 누르면 크게 보기(상세 · 근거 인용) */
   function renderMine() {
     const list = personal.slice().sort((a, b) => (R.people[b.i].msgs || 0) - (R.people[a.i].msgs || 0));
-    document.getElementById('mine').innerHTML = '<ol class="tt-list">' + list.map((x, k) => {
+    document.getElementById('mine').innerHTML = '<ol class="tt-list" style="--n:' + list.length + '" data-n="' + Math.min(list.length, 4) + '">' + list.map((x, k) => {
       const h = ticketFor(x.card, x.name, x.person, true), tid = (/data-tid="([^"]+)"/.exec(h) || [])[1] || '';
       /* 두 줄 갤러리 (Hans 12-24): 칸마다 그 칭호 카드의 그림을 옅게 깔아 둠 */
       let art = '', abg = '';

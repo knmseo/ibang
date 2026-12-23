@@ -276,6 +276,12 @@ function metaDate(s){
   if(m)return combine([+m[3],month(m[2]),+m[1]],time(m[4]));
   return null;
 }
+/* 인스타그램 알림 줄 (Hans 12-24: 입에 붙은 말에 sent · attachment가 나옴).
+   'OO sent an attachment.'(게시물 · 릴스 공유, 뒤에 남의 캡션 · 계정 · 주소가 붙음) → 글이 아닌 공유 하나로만 셈.
+   좋아요 · 반응 · 테마 바꿈 · 보내기 취소 같은 알림은 메시지가 아니므로 뺌. 한국어로 내보낸 파일도 같이 */
+const IG_SHARE=/^(?:.{0,60}? )?sent an attachment\.?$|^(?:.{0,60}?님이 )?첨부 ?파일을 보냈습니다\.?$|^(?:.{0,60}? )?(?:shared|sent) (?:a |an )?(?:post|reel|story|link|video|photo)(?: by .{0,60})?\.?$/i;
+const IG_NOTE=/^(?:.{0,60}? )?(?:liked a message|reacted .{1,12} to (?:a|your) message|changed the (?:chat )?theme to .*|changed the group (?:photo|name).*|named the group .*|unsent a message|pinned a message|set (?:the|your|their|his|her) nickname.*|started a (?:video|audio) chat|joined the (?:video|audio) chat|(?:video|audio) chat ended|missed a (?:video|audio) (?:call|chat))\.?$|^(?:liked a message|reacted .{1,12} to your message)$|^.{0,60}?(?:님이 )?(?:메시지를 좋아합니다|메시지에 공감했습니다|메시지에 .{1,12} 반응을 남겼습니다|메시지 전송을 취소했습니다|채팅 테마를 .*(?:변경|바꿨)했습니다|그룹 이름을 .*(?:변경|바꿨)했습니다|메시지를 고정했습니다)\.?$/i;
+function igSystem(v){const first=clean(v).trim().split(/\n/)[0].trim();if(IG_NOTE.test(first))return 'note';if(IG_SHARE.test(first))return 'share';return '';}
 function instagramHTML(files){
   const rows=[];let name='',folder=null;
   for(const f of files){
@@ -313,7 +319,8 @@ function instagramHTML(files){
         }else if(/(?:^|\/)(?:videos?|audio|audio_files|files|gifs?)\//i.test(src)||['video','audio','source'].includes(x.tag))media=true;
       });
       photoCount=photos.size;
-      const value=clean(htmlText(body)).trim();
+      let value=clean(htmlText(body)).trim();
+      const ig=igSystem(value);if(ig==='note')return;if(ig==='share'){value='';media=true;photoCount=0;}
       if(!value&&!media&&!sticker)return;
       // A genuine media message is counted once; explicit photo assets are counted separately.
       const type=media?'photo':sticker?'emoticon':classification(value);
@@ -332,8 +339,10 @@ function instagram(files){
     name=name||decodeMeta(j.title||'');
     for(const m of j.messages){if(!m.sender_name||!Number.isFinite(m.timestamp_ms)||m.is_unsent)continue;
       const dt=new Date(m.timestamp_ms),t=stamp(dt.getFullYear(),dt.getMonth()+1,dt.getDate(),dt.getHours(),dt.getMinutes());
-      const media=['photos','videos','audio_files','files','gifs'].some(k=>m[k]?.length);
+      const ig=igSystem(decodeMeta(m.content||''));if(ig==='note')continue;
+      const media=['photos','videos','audio_files','files','gifs'].some(k=>m[k]?.length)||ig==='share'||!!m.share&&!m.content;
       const type=media?'photo':m.sticker?'emoticon':m.content?'text':null;
+      if(ig==='share'){rows.push({t,sortTime:t*60+dt.getSeconds()+dt.getMilliseconds()/1000,name:decodeMeta(m.sender_name),text:'',type:'photo',photoCount:Array.isArray(m.photos)?m.photos.length:0});continue;}
       if(type)rows.push({t,sortTime:t*60+dt.getSeconds()+dt.getMilliseconds()/1000,name:decodeMeta(m.sender_name),text:decodeMeta(m.content||''),type,photoCount:Array.isArray(m.photos)?m.photos.length:0});
     }
   }

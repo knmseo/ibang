@@ -1,4 +1,4 @@
-importScripts('parse.js?v=345734f0','zip.js?v=221f635f');
+importScripts('parse.js?v=fd36f7b8','zip.js?v=221f635f');
 const MAX_TOTAL=128*1024*1024,MAX_PREVIEW=128*1024*1024,MAX_PREVIEW_THREAD=24*1024*1024;
 let archive=null;
 function decode(bytes){
