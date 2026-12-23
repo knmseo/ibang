@@ -66,3 +66,25 @@ window.IB = Object.assign(window.IB || {}, {
 /* 보안 문구: 신경망이 켜졌을 때만 신경망 문장을 보임 */
 (function(){function apply(){var on=!!(window.IB&&IB.contextModel);document.querySelectorAll('[data-nn]').forEach(function(e){e.hidden=(e.getAttribute('data-nn')==='on')!==on;});}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();}})();
+/* 겹쳐 뜨는 화면 (점검 N-01 · A-01): 열 때 방문 기록을 하나 쌓아 뒤로 = 닫기, 열린 동안 뒤 화면은 inert(Tab · 화면 읽기가 못 들어감).
+   IB.layer(el, close, {inert:false}) → {close()} : close()는 닫을 때 부름(기록을 되돌림). 뒤로로 닫히면 close 콜백이 불림 */
+IB.layer = function (el, onClose, opt) {
+  var useInert = !(opt && opt.inert === false), others = useInert ? [].filter.call(document.body.children, function (n) { return n !== el && !n.contains(el) && !n.inert && n.id !== 'ib-toast' && n.tagName !== 'SCRIPT'; }) : [];
+  others.forEach(function (n) { n.inert = true; });
+  var id = Math.random().toString(36).slice(2), done = false;
+  try { history.pushState(Object.assign({}, history.state, { ibLayer: id }), ''); } catch (e) {}
+  function finish() { if (done) return false; done = true; removeEventListener('popstate', onPop); others.forEach(function (n) { n.inert = false; }); return true; }
+  function onPop() { if (finish() && onClose) onClose(); }
+  addEventListener('popstate', onPop);
+  return { close: function () { if (finish() && history.state && history.state.ibLayer === id) history.back(); } };
+};
+/* Esc로 겹친 화면을 닫은 뒤 돌아간 버튼에 노란 키보드 테두리가 생기지 않게: Esc 뒤에는 Tab · 방향키를 다시 누를 때까지 숨김 (Hans 12-23) */
+(function () {
+  if (typeof document === 'undefined') return;
+  var de = document.documentElement;
+  addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') de.classList.add('no-ring');
+    else if (e.key === 'Tab' || /^Arrow/.test(e.key)) de.classList.remove('no-ring');
+  }, true);
+  addEventListener('pointerdown', function () { de.classList.remove('no-ring'); }, true);
+})();

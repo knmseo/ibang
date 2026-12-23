@@ -579,8 +579,8 @@ document.addEventListener('click', function (e) {
       .catch(function () { IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.'); })
       .then(function () { b.disabled = false; b.textContent = txt; });
   } else {
-    // 팩이 있는 화면(인증서 · 공유받은 팩)에서는 팩 통째로 공유 (Hans 결정)
-    if (IB.packLinkFor && IB.sharePack) {
+    // 팩이 있는 화면(인증서 · 공유받은 팩)의 카드 버튼은 팩 통째로. 크게 보기의 '링크 공유'는 그 칭호 한 장만 (점검 R-03)
+    if (IB.packLinkFor && IB.sharePack && !b.closest('[data-ib-solo]')) {
       IB.sharePack().then(function (r) { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(function (e) { IB.toast(IB.shareFailText(e)); });
       return;
     }

@@ -51,3 +51,5 @@ body.me-view #pkReplay{display:none!important}
 @keyframes rvPulse{50%{transform:scale(1.06);opacity:.8}}
 @keyframes rvBurst{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 60px)) rotate(var(--r));opacity:0}}
 @media (prefers-reduced-motion:reduce){.rv.open .rv-card{transition:opacity .2s}.rv.open .rv-cover{animation:none;opacity:0}.rv-cover,.rv-cover::before,.rv-hint{animation:none}}
+/* 긴 닉네임 (점검 S-07) */
+.rv-n,.aw-chip,.aw-chip small{overflow-wrap:anywhere}

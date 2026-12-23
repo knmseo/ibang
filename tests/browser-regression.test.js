@@ -219,7 +219,7 @@ async function verify(browser,base,width,archive){
   await page.evaluate(()=>{
    IB.shortenLink=async long=>{window.didShortenRecap=true;return long;};
   });
-  /* 공유는 팩 통째로: 카드의 링크 공유도, 팩 공유 버튼도 같은 팩 링크 */
+  /* 카드 버튼의 링크 공유 · 팩 공유 버튼은 팩 통째로, 크게 보기의 링크 공유는 한 장만 */
   const participationShare=page.locator('#mine [data-ib-box]').first().locator('[data-ib-link]');
   if(await participationShare.isVisible())await participationShare.click();
   else{
@@ -228,7 +228,14 @@ async function verify(browser,base,width,archive){
   }
   await page.waitForFunction(()=>window.lastShared);
   assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),true); // 공유는 짧은 주소 만들기를 거침
-  const packShared=await page.evaluate(()=>window.lastShared);
+  let packShared=await page.evaluate(()=>window.lastShared);
+  /* 크게 보기의 '링크 공유'는 그 칭호 한 장만 (점검 R-03): certificate.html. 팩 전체는 팩 공유 버튼으로 */
+  if(new URL(packShared).pathname.endsWith('/certificate.html')){
+   await page.evaluate(()=>{window.lastShared=null;});
+   if(await page.locator('.tk-focus.on .tk-focus-x').isVisible()){await page.locator('.tk-focus.on .tk-focus-x').click();await page.waitForFunction(()=>!document.querySelector('.tk-focus.on'));}
+   await page.locator('#packLink').click();await page.waitForFunction(()=>window.lastShared);
+   packShared=await page.evaluate(()=>window.lastShared);
+  }
   /* 공유 링크는 통계 페이지로 (12-22): stats.html#s… → 통계 카드, '다음'은 팩 화면 */
   assert.match(new URL(packShared).pathname,/\/stats\.html$/);
   assert.match(new URL(packShared).hash,/^#s[\w-]+$/);
