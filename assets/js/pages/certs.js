@@ -118,7 +118,7 @@
   };
   document.getElementById('packLink').addEventListener('click', ev => {
     const b = ev.currentTarget; b.disabled = true;
-    IB.sharePack().then(r => { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(() => IB.toast('링크를 만들 수 없어요')).then(() => { b.disabled = false; });
+    IB.sharePack().then(r => { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(e => IB.toast(IB.shareFailText(e))).then(() => { b.disabled = false; });
   });
   function renderAll() {
     history.replaceState(null, '', '?room=' + st.room);

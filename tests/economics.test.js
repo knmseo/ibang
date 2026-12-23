@@ -55,6 +55,12 @@ async function browserPlacements(){
  assert.equal(anotherCard.ad.dataset.adSlot,'12');
  assert.equal(banner.ad.dataset.adFormat,'rectangle');
  assert.equal(third.ad,undefined);
+ /* 미리 요청(점검 S-01): 화면 밖 칸도 한 번만 붙임. 운영이 아니면 아무것도 안 함 */
+ assert.equal(test.request(third),false);
+ assert.equal(live.request(third),true);
+ assert.equal(third.ad.dataset.adSlot,'13');
+ assert.equal(live.request(third),false);
+ assert.equal(context.adsbygoogle.length,4);
  await Promise.all([live.recordStart('raw-session-id'),live.recordStart('raw-session-id'),live.recordStart('raw-session-id')]);
  await live.recordStart('raw-session-id');
  assert.equal(receipts.length,1);

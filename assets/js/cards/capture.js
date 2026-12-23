@@ -179,12 +179,25 @@
       return { title: p[1] || '', cards: p[2], moments: pk && Array.isArray(pk[2]) ? pk[2].filter(ok).map(fromV2) : [], packHash: packHash };
     }).catch(function () { return null; });
   };
-  /* 팩 공유: 짧은 주소(1.5초 안에 되면) → 아니면 긴 주소 */
+  /* 공유는 짧은 주소로만 (점검 R-02): 서버가 답하지 않을 때 수천 자짜리 긴 주소를 말없이 대신 복사하지 않고, 실패(err.shortFail)로 알려 다시 누르게 함.
+     같은 주소는 한 번만 만들어 기억해 둠: 여러 번 눌러도 요청은 하나, 만든 뒤에는 바로 공유.
+     서버에 담기에 너무 큰 방만 예외로 긴 주소 그대로 (깨진 긴 주소는 받는 쪽에서 안내가 나옴, R-01) */
+  var shortMemo = {};
+  IB.shortFor = function (long) {
+    if (!IB.shortenLink) return Promise.reject(Object.assign(new Error('no short link'), { shortFail: true }));
+    if (!shortMemo[long]) shortMemo[long] = IB.shortenLink(long).catch(function (e) {
+      delete shortMemo[long];
+      if (e && /too large/i.test(e.message || '')) return long;
+      throw Object.assign(new Error('short link unavailable'), { shortFail: true });
+    });
+    return shortMemo[long];
+  };
+  IB.shareFailText = function (e) { return e && e.shortFail ? '지금은 링크를 만들 수 없어요. 잠시 뒤 다시 눌러 주세요.' : '링크를 만들 수 없어요'; };
+  /* 팩 공유: 짧은 주소로 */
   IB.sharePack = function () {
     if (!IB.packLinkFor) return Promise.reject(new Error('no pack'));
     return Promise.resolve(IB.packLinkFor()).then(function (long) {
-      var wait = IB.shortenLink ? Promise.race([IB.shortenLink(long).catch(function () { return long; }), new Promise(function (r) { setTimeout(function () { r(long); }, 1500); })]) : Promise.resolve(long);
-      return wait.then(function (url) { if (window.ibTrack) ibTrack('pack_link'); return IB.shareLink(url, (window.IB_PACK_NAME || '이방뭐야') + ' · 이방뭐야'); });
+      return IB.shortFor(long).then(function (url) { if (window.ibTrack) ibTrack('pack_link'); return IB.shareLink(url, (window.IB_PACK_NAME || '이방뭐야') + ' · 이방뭐야'); });
     });
   };
   function fromV2(p) {
@@ -229,10 +242,10 @@
     return Promise.reject(new Error('no share'));
   };
 
-  /* 작은 알림 */
+  /* 작은 알림. 크게 보기(z 60) · 시상식(z 95) 위에서도 보이게 맨 위 층에 둠: 그 화면에서 누른 공유의 성공 · 실패가 가려지던 문제 (점검 C-03, R-02). 긴 문장은 더 오래, 좁은 화면에서도 화면 폭을 다 써서 두 줄 안에 */
   IB.toast = function (msg) {
     var t = document.getElementById('ib-toast');
-    if (!t) { t = document.createElement('div'); t.id = 'ib-toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:50;padding:12px 18px;border-radius:999px;background:#111;color:#FFE45C;font:700 14px/1.3 "Noto Sans KR",sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center'; document.body.appendChild(t); }
-    t.textContent = msg; t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.opacity = '0'; }, 2200);
+    if (!t) { t = document.createElement('div'); t.id = 'ib-toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:16px;right:16px;bottom:76px;margin:0 auto;width:fit-content;box-sizing:border-box;z-index:9000;padding:12px 18px;border-radius:22px;background:#111;color:#FFE45C;font:700 14px/1.4 "Noto Sans KR",sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none;max-width:min(420px,calc(100vw - 32px));text-align:center;word-break:keep-all;text-wrap:balance'; document.body.appendChild(t); }
+    t.textContent = msg; t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.opacity = '0'; }, Math.max(2200, 1000 + String(msg).length * 80));
   };
 })();

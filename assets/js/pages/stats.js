@@ -3,14 +3,35 @@
   /* 공유 링크로 들어옴 (Hans 12-22): 분석 없이 링크에 든 통계 카드를 그대로 보여 주고, '다음'은 팩(시상식 · 칭호) 화면으로 */
   var sharedHash = IB.isShortHash && IB.isShortHash(location.hash) ? await IB.resolveShortLink(location.hash).catch(function () { return ''; }) : location.hash;
   var shared = IB.isStatsHash && IB.isStatsHash(sharedHash) ? await IB.readStatsLink(sharedHash) : null;
+  /* 깨진 공유 링크 (점검 R-01): 주소 # 뒤에 뭔가 있는데 통계로 풀리지 않으면(잘림 · 한 글자 바뀜 · 없는 코드) 샘플 방을 대신 보여 주지 않고 안내만.
+     페이지 안 이동(#main 같은 실제 id)은 공유 링크가 아님 */
+  var hashId = location.hash.slice(1), hashIsAnchor = false;
+  try { hashIsAnchor = !!hashId && !!document.getElementById(decodeURIComponent(hashId)); } catch (e) {}
+  if (hashId && !hashIsAnchor && !(shared && shared.cards.length)) {
+    var errShell = document.querySelector('.shell'), errBox = document.createElement('section');
+    errBox.className = 'lk-err'; errBox.setAttribute('role', 'alert');
+    errBox.innerHTML = '<h1>' + IB.t('링크가 잘렸거나 잘못됐어요') + '</h1><p>' + IB.t('보낸 사람에게 링크를 다시 받아 주세요.') + '</p><a class="lk-go" href="./">' + IB.t('이방뭐야 구경하기') + ' →</a>';
+    document.getElementById('stage').textContent = '';
+    errShell.classList.remove('feed-off'); errShell.classList.add('link-err'); errShell.appendChild(errBox);
+    document.title = IB.t('링크를 열 수 없어요') + ' · ' + IB.t('이방뭐야');
+    return;
+  }
   const session=key==='upload'?IB.sessionId():null;
   // Each placement has one opportunity. Publisher settings control live requests.
   var bottomAd=document.getElementById('bottomAd'),shell=document.querySelector('.shell');
   var adSlots=[],adPlacements={cards:[],bottom:false};
+  var adAhead=null;
+  /* 광고 칸 (점검 S-01): 광고가 없으면 자리도 없음.
+     · 광고를 붙이지 않는 화면(샘플 방 · 공유받은 통계)은 칸을 아예 만들지 않은 것처럼 숨김
+     · 광고를 요청한 칸은 답을 기다리는 동안만 자리를 잡고, 못 채웠으면(unfilled · 빈 틀 · 5초 무응답 · 광고 스크립트 차단) 접음. 늦게 채워지면 다시 폄
+     · 자리 확인용: 운영 주소가 아닌 곳과 ?ads=preview 에서는 예전처럼 점선 '광고' 상자를 모두 보임 (Hans 12-17 요청) */
+  var adPreview=!IB.isProductionSite()||/[?&]ads=preview(&|$)/.test(location.search);
+  shell.classList.toggle('ads-preview',adPreview);
   function syncAds(){
     const visible=rendered&&finished;
     adSlots.forEach((el,i)=>{el.hidden=!(visible&&adPlacements.cards[i]);});
     bottomAd.hidden=!(visible&&adPlacements.bottom);
+    if(adAhead)adAhead();
   }
   async function openCertificates(){
     if(shared){var ph=await shared.packHash;if(ph){location.href='certificate.html#'+ph;return;}throw Error('이 링크에는 시상식이 없어요');}
@@ -410,9 +431,29 @@
   });
   adSlots=[].slice.call(track.querySelectorAll('.ad'));
   adPlacements=monetization.placements(adSlots,bottomAd);
-  /* 광고가 안 붙는 곳(테스트 주소 등)에서는 자리만 보여 줌 */
-  adSlots.forEach((el,i)=>{if(!adPlacements.cards[i]){el.classList.add('ad-ph');el.innerHTML='<span>광고</span>';adPlacements.cards[i]=true;}});
-  if(!adPlacements.bottom){bottomAd.classList.add('ad-ph');bottomAd.innerHTML='<span>광고</span>';adPlacements.bottom=true;}
+  if(adPreview){
+    /* 자리 확인용 화면: 광고가 안 붙는 칸도 자리만 보여 줌 */
+    adSlots.forEach((el,i)=>{if(!adPlacements.cards[i]){el.classList.add('ad-ph');el.innerHTML='<span>광고</span>';adPlacements.cards[i]=true;}});
+    if(!adPlacements.bottom){bottomAd.classList.add('ad-ph');bottomAd.innerHTML='<span>광고</span>';adPlacements.bottom=true;}
+  }else if(typeof MutationObserver!=='undefined'){
+    /* 운영 화면: 채워지지 않은 칸은 접음(data-ad-empty → CSS). 접히면 PC 격자는 칸 크기 변화로, 모바일 진행 막대는 scroll로 다시 맞춤 */
+    var adAll=adSlots.concat(bottomAd);
+    var adEmpty=function(el,empty){if((el.dataset.adEmpty==='true')===empty)return;if(empty)el.dataset.adEmpty='true';else delete el.dataset.adEmpty;track.dispatchEvent(new Event('scroll'));};
+    var adCheck=function(el){
+      if(el.dataset.adFailed==='true'){adEmpty(el,true);return;}
+      var ins=el.querySelector('ins');if(!ins)return;var st=ins.getAttribute('data-ad-status');
+      if(st==='unfilled')adEmpty(el,true);
+      else if(st==='filled'){if(el._adSeen)return;el._adSeen=true;adEmpty(el,false);setTimeout(function(){var f=ins.querySelector('iframe');if(!(f&&f.offsetHeight>0))adEmpty(el,true);},600);} /* 승인 전처럼 채웠다는데 틀이 빈 경우 */
+      else if(!el._adWait)el._adWait=setTimeout(function(){if(!ins.getAttribute('data-ad-status'))adEmpty(el,true);},5000);
+    };
+    var adWatch=new MutationObserver(function(ms){var seen=[];ms.forEach(function(m){var el=m.target.closest&&m.target.closest('.ad');if(el&&seen.indexOf(el)<0){seen.push(el);adCheck(el);}});});
+    adAll.forEach(function(el){adWatch.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['data-ad-status','data-ad-failed']});});
+    /* 모바일(한 장씩 넘기는 통계): 다음 광고 장은 두 장 앞에서 미리 요청. 못 채운 장이 눈앞에서 떴다 사라지지 않고, 보기 전에 접힘 */
+    adAhead=function(){if(!track.classList.contains('story')||!monetization.request)return;var edge=track.scrollLeft+track.clientWidth*3;adSlots.forEach(function(el){if(!el.hidden&&el.offsetParent&&el.offsetLeft<edge)monetization.request(el);});};
+    track.addEventListener('scroll',adAhead,{passive:true});adAhead();
+    /* 광고 스크립트가 막히면(차단 프로그램 등) 어느 칸도 채워지지 않음: 한꺼번에 접음 */
+    document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/adsbygoogle/.test(t.src||''))adAll.forEach(function(el){adEmpty(el,true);});},true);
+  }
   /* 등장 애니메이션: 화면에 들어온 카드에 .in, 큰 숫자는 0부터 올라감 */
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function countUp(el){
