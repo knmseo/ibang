@@ -346,7 +346,7 @@
 .vz-yh-g{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-auto-columns:minmax(0,1fr);gap:2px}
 .vz-yh-g i{aspect-ratio:1;border-radius:2px;background:color-mix(in srgb,var(--vz) calc(var(--a) * 100%),var(--vz-trk))}
 .vz-yh-g i.e{background:none}.vz-yh-g i.pk{outline:1.5px solid currentColor}
-.vz-yh-m{display:grid;grid-auto-flow:column;grid-template-columns:repeat(53,minmax(0,1fr));margin-top:4px;font-size:9.5px;opacity:.7}
+.vz-yh-m{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));margin-top:4px;font-size:9.5px;opacity:.7}.vz-yh-m span{grid-row:1;white-space:nowrap}
 :is(.card,.dw-c) .vz-yh-g{transition:clip-path 1.1s cubic-bezier(.45,0,.25,1) var(--vz-b);clip-path:inset(-3px)}
 :is(.card,.dw-c):not(.in) .vz-yh-g{clip-path:inset(-3px 100% -3px -3px)}
 /* 와플 */
