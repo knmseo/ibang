@@ -294,3 +294,13 @@ console.log('complex statistics (initiative, meetups, call names, memes, milesto
  assert.ok(!mm.some(m=>/사랑해|오늘 뭐해/.test(m.word)));
  console.log('multi-word catchphrases and everyday-word filter passed');
 }
+{ /* 인스타그램 알림 줄: 공유는 글 없이 하나로, 좋아요 · 반응은 뺌 */
+  const ms=[];const base=Date.UTC(2026,2,1,3);
+  const add=(s,c,k)=>ms.push({sender_name:s,timestamp_ms:base+k*60000,content:c});
+  for(let k=0;k<12;k++){add('가',k%3?'오늘 뭐함':'가 sent an attachment.',k*2);add('나',k%4?'ㅋㅋ 몰라':'나 liked a message',k*2+1);}
+  add('나','나 reacted ❤ to a message',40);
+  const chat=P.parse([{name:'message_1.json',text:JSON.stringify({participants:[{name:'가'},{name:'나'}],title:'테스트',messages:ms})}],'instagram');
+  assert.equal(chat.msgs.filter(m=>m.type==='text'&&/sent an attachment|liked a message|reacted/.test(m.text)).length,0);
+  assert.equal(chat.msgs.filter(m=>m.type==='photo').length,4);
+  console.log('instagram notice-line fixtures passed');
+}

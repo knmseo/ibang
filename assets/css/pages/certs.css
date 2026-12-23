@@ -121,3 +121,10 @@ main.wrap section#me>h2{color:#F3EDE4;border-color:rgba(243,237,228,.16)}
 .certs-ad{width:100%;box-sizing:border-box}
 @media (max-width:560px){.tt-row{min-height:0!important}}
 #me #mine{margin-left:auto!important;margin-right:auto!important}
+
+/* 칭호 갤러리: 줄마다 가운데 정렬(마지막 줄이 홀수여도 가운데). 사람이 적으면 칸을 키워 빈자리를 채움 (Hans 12-24)
+   PC: 1명 1칸(최대 520px) · 2명 2칸 · 3명 이상 3칸 / 모바일: 1명 1칸 · 그 밖엔 2칸 */
+.tt-list{display:flex!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center!important;--cols:2;--gap:12px;gap:var(--gap)!important}
+.tt-list>li{flex:0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));min-width:0}
+.tt-list[data-n="1"],.tt-list[data-n="2"]{--cols:1}.tt-list[data-n="1"]>li,.tt-list[data-n="2"]>li{max-width:420px}
+@media (min-width:561px){.tt-list{--cols:3;--gap:14px}.tt-list[data-n="2"]{--cols:2}.tt-list[data-n="2"]>li{max-width:none}.tt-list[data-n="1"]>li{max-width:520px}}

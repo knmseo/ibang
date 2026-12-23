@@ -204,7 +204,7 @@
   /* 올린 파일이 아직 정리 전이면(첫 화면에서 바로 넘어옴) 여기서 정리: 분석 화면을 띄운 채로 */
   function parseUpload(row){
     return new Promise((resolve,reject)=>{
-      worker=new Worker('assets/js/parse/parse-worker.js?v=d3fabe04');
+      worker=new Worker('assets/js/parse/parse-worker.js?v=78e6566f');
       worker.onerror=()=>reject(Error('파일 분석 중 오류가 발생했습니다. 대화를 다시 올려 주세요.'));
       worker.onmessage=({data:d})=>{
         worker.terminate();
@@ -252,7 +252,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=b838e34c');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=43ac0969');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -436,8 +436,10 @@
     /* 마지막 장 (Hans 12-24): 위에 방 이름, 가운데 공유하기, 아래 광고 */
     (function () {
       var rn = roomCard && roomCard.name || (room && room.name) || '우리 방', end = document.createElement('section'); end.className = 'ch-end'; end.dataset.ch = CH.length - 1;
-      end.innerHTML = '<div class="end-in"><p class="end-k">2026 우리 방</p><h3 class="end-n">' + e(rn) + '</h3><p class="end-s">올해 우리 방 통계를 친구들과 나눠 보세요</p><button type="button" class="end-share">공유하기</button></div><aside class="ad ad-slot ad-end" aria-label="광고" hidden></aside>';
+      end.innerHTML = '<div class="end-in"><a class="end-logo" href="./" aria-label="이방뭐야 홈">' + IB.mark(30) + '<span>이방뭐야</span></a><p class="end-k">2026 우리 방</p><h3 class="end-n">' + e(rn) + '</h3><p class="end-s">올해 우리 방 통계를 친구들과 나눠 보세요</p><button type="button" class="end-share">공유하기</button></div><aside class="ad ad-slot ad-end" aria-label="광고" hidden></aside>';
       track.appendChild(end);
+      /* 통계 화면 왼쪽 아래 이방뭐야 로고 → 홈 (Hans 12-24) */
+      if (!document.querySelector('.st-home')) { var hm = document.createElement('a'); hm.className = 'st-home'; hm.href = './'; hm.setAttribute('aria-label', '이방뭐야 홈'); hm.innerHTML = IB.mark(22) + '<span>이방뭐야</span>'; document.body.appendChild(hm); }
       end.querySelector('.end-share').addEventListener('click', function () { if (shareStatsFn) shareStatsFn(); else { var g = document.getElementById('go'); if (g) g.click(); } });
     })();
     /* 모바일: '상세보기 →' 대신 한 줄 평 위에 위아래로 까딱이는 아래 화살표 (Hans 12-24). 누르거나 위로 쓸어 올리면 상세보기가 아래에서 밀고 올라옴 */
@@ -447,12 +449,21 @@
       b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       cf.insertBefore(b, q || null);
     });
+    /* 모바일 손짓 (Hans 12-24): 위로 쓸기 = 상세보기 열기(세로로 분명히 움직였을 때만: 세로가 가로의 두 배 이상 · 70px 이상 · 0.7초 안),
+       옆으로 쓸기 = 넘기기(브라우저 스크롤), 화면 왼쪽 · 오른쪽 30%를 톡 = 이전 · 다음, 가운데는 상세보기 버튼(버튼보다 조금 넓은 자리)만 */
     var sw0 = null;
-    track.addEventListener('touchstart', function (e) { if (!mq.matches || e.touches.length !== 1) return; sw0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }; }, { passive: true });
+    track.style.touchAction = 'pan-x';
+    track.addEventListener('touchstart', function (e) { if (!mq.matches || e.touches.length !== 1) return; sw0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), sl: track.scrollLeft }; }, { passive: true });
     track.addEventListener('touchend', function (e) {
-      if (!sw0 || !mq.matches) return; var t = e.changedTouches[0], dx = t.clientX - sw0.x, dy = t.clientY - sw0.y, quick = Date.now() - sw0.t < 600; sw0 = null;
-      if (quick && dy < -70 && Math.abs(dx) < 45) { var c = e.target.closest('.card[data-kind]'), b = c && c.querySelector('[data-flip]'); if (b) b.click(); }
+      if (!sw0 || !mq.matches) return; var t = e.changedTouches[0], dx = t.clientX - sw0.x, dy = t.clientY - sw0.y, quick = Date.now() - sw0.t < 700, moved = Math.abs(track.scrollLeft - sw0.sl); sw0 = null;
+      if (quick && dy < -70 && Math.abs(dy) > 2 * Math.abs(dx) && moved < 30) { var c = e.target.closest('.card[data-kind]'), b = c && c.querySelector('[data-flip]'); if (b) b.click(); }
     }, { passive: true });
+    track.addEventListener('click', function (e) {
+      if (!mq.matches || e.target.closest('button,a,input,select,textarea,label,summary,[data-flip]')) return;
+      if (getSelection && String(getSelection()).length) return;
+      var x = e.clientX, w = innerWidth;
+      if (x < w * .3) { e.stopImmediatePropagation(); step(-1); } else if (x > w * .7) { e.stopImmediatePropagation(); step(1); } else e.stopImmediatePropagation();
+    }, true);
     /* 넘기기 버튼 (점검 S-05): 장 표지의 화살표는 진짜 버튼, 마우스 화면에서는 양옆에 이전 · 다음 */
     var step = function (d) {
       var kids = [].slice.call(track.children).filter(function (x) { return x.offsetParent; }), mid = track.scrollLeft + track.clientWidth / 2, at = 0;
@@ -700,6 +711,18 @@
   var dwFrom=null,dwT=0,dwL=null;
   function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];var dc=dw.querySelector('.dw-c');dc.classList.remove('in');dc.innerHTML=back(it);dc.scrollTop=0;dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#4A86FF');dw.hidden=false;document.documentElement.style.overflow='hidden';dwL=IB.layer(dw,closeDetail);if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');document.documentElement.classList.add('dw-up');dc.scrollTop=0;dc.classList.add('in');if(IB.viz&&IB.viz.mount)IB.viz.mount(dc);});});dw.querySelector('.dw-x').focus({preventScroll:true});}
   function closeDetail(){if(dw.hidden)return;if(dwL){var l=dwL;dwL=null;l.close();}dw.classList.remove('open');document.documentElement.classList.remove('dw-up');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:440);}
+  /* 모바일 상세보기 아래로 쓸어 닫기 (Hans 12-24): 내용이 맨 위일 때 아래로 끌면 손가락을 따라 내려가고, 110px 넘게 · 빠르게 내리면 닫힘, 아니면 제자리로 */
+  (function(){
+    var pn=dw.querySelector('.dw-p'),dc=dw.querySelector('.dw-c'),root=document.documentElement,sh=document.querySelector('.shell'),d0=null,dy=0,live=false;
+    var st=function(){return root.classList.contains('st-on');};
+    pn.addEventListener('touchstart',function(e){if(!st()||e.touches.length!==1||!dw.classList.contains('open'))return;d0={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),top:dc.scrollTop<=0||!dc.contains(e.target)};dy=0;live=false;},{passive:true});
+    pn.addEventListener('touchmove',function(e){if(!d0)return;var x=e.touches[0].clientX-d0.x,y=e.touches[0].clientY-d0.y;
+      if(!live){if(Math.abs(x)<8&&Math.abs(y)<8)return;if(d0.top&&y>0&&y>=1.5*Math.abs(x)){live=true;pn.classList.add('drag');root.classList.add('dw-drag');}else{d0=null;return;}}
+      e.preventDefault();dy=Math.max(0,y);var h=innerHeight;pn.style.transform='translateY('+dy+'px)';if(sh)sh.style.transform='translateY('+(dy-h)+'px)';},{passive:false});
+    var end=function(){if(!d0)return;var fast=dy>50&&Date.now()-d0.t<300,go=live&&(dy>110||fast);d0=null;if(!live)return;live=false;
+      pn.classList.remove('drag');root.classList.remove('dw-drag');void pn.offsetWidth;pn.style.transform='';if(sh)sh.style.transform='';if(go)closeDetail();};
+    pn.addEventListener('touchend',end,{passive:true});pn.addEventListener('touchcancel',end,{passive:true});
+  })();
   dw.addEventListener('click',function(e){if(e.target.closest('[data-close]'))closeDetail();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!dw.hidden)closeDetail();
     /* 상세보기 안에서만 Tab이 돎 (점검 A-01) */

@@ -64,8 +64,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .flow-bar li{flex:1;min-width:0}
 .flow-bar a{display:flex;flex-direction:column;gap:6px;min-height:44px;justify-content:center;text-decoration:none;color:rgba(255,255,255,.45);font:700 13px/1.2 'Noto Sans KR',sans-serif;border-radius:8px}
 .flow-bar a i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}
-.flow-bar li.done a{color:rgba(255,255,255,.75)}.flow-bar li.done a i{background:rgba(248,98,39,.6)}
-.flow-bar li.on a{color:#fff}.flow-bar li.on a i{background:linear-gradient(90deg,#F86227 var(--p,100%),rgba(248,98,39,.28) 0)}
+.flow-bar li.done a{color:rgba(255,255,255,.75)}.flow-bar li.done a i{background:rgba(255,255,255,.55)}
+.flow-bar li.on a{color:#fff}.flow-bar li.on a i{background:linear-gradient(90deg,#F86227 var(--p,100%),rgba(255,255,255,.14) 0)}
 .flow-bar a:hover{color:#fff}
 @media (max-width:899px){.flow-bar{padding:8px 16px 2px}.flow-bar a{font-size:12px;min-height:38px;gap:5px}}
 /* 페이지를 옮기는 동안 (Hans 12-24): 빈 화면 · 바닥글 대신 가운데 불러오기 표시 */
