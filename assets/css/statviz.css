@@ -379,3 +379,4 @@
 :is(.card,.dw-c) .vz-pl-v{transition:bottom 2.4s cubic-bezier(.3,.7,.2,1) var(--vz-b)}
 :is(.card,.dw-c):not(.in) .vz-pl-v{bottom:14px}
 @media (prefers-reduced-motion:reduce){.vz-pl-w svg{animation:none}}
+.vz-stack.many .vz-skt{gap:2px}.vz-stack.many .vz-skt i{height:7px;border-radius:3px}

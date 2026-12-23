@@ -188,7 +188,7 @@
       var f = clamp(n - k, 0, 1);
       s += '<i class="' + (k % 2 ? 'r' : 'l') + '" style="--w:' + Math.round(W[k % W.length] * (f < 1 ? Math.max(.35, f) : 1)) + '%;--d:' + k * clamp(Math.round(1100 / total), 45, 110) + 'ms"></i>';
     }
-    return box('vz-stack', '<div class="vz-sk"><div class="vz-skt">' + s + '</div><div class="vz-skr"><b>' + esc(o.top || '') + '</b><span>' + esc(o.base || '') + '</span></div></div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
+    return box('vz-stack' + (o.many ? ' many' : ''), '<div class="vz-sk"><div class="vz-skt">' + s + '</div><div class="vz-skr"><b>' + esc(o.top || '') + '</b><span>' + esc(o.base || '') + '</span></div></div>' + (o.a || o.b ? cap(o.a, o.b) : ''), o.label);
   }
   /* 트랙: 400m 트랙 그림. 바퀴마다 레인 하나(바깥부터), 레인을 따라 선이 그려지고 끝에 러너 점 */
   /* 트랙: 400m 트랙 그림. 바퀴마다 레인 하나(바깥부터). 카드가 들어오면 바퀴 전체를 한 번의 부드러운 움직임
@@ -463,7 +463,8 @@
         if (c.period === 'day' && c.around) { var pi = c.around.findIndex(function (r) { return r.on; }), far = Math.max(pi, c.around.length - 1 - pi) || 1; /* 최다 활동일에서 멀어질수록 옅게 (Hans 12-23) */
           return cols(c.around.map(function (r, i) { return { label: r.label, v: r.chars, on: true, a: pi < 0 ? null : 1 - .82 * Math.abs(i - pi) / far, title: (r.date || r.label) + ' · ' + fmt(r.chars) + '자' }; }), { dense: true, label: '최다 활동일 전후 4주 글자 수' }); }
         return cols((c.monthlyChars || []).map(function (v, i) { return { label: String(i + 1), v: v, on: c.label === (i + 1) + '월', title: (i + 1) + '월 · ' + fmt(v) + '자' }; }), { dense: true, label: '달마다 글자 수' });
-      case 'total': { var fl = Math.max(1, c.total), u = unitFor(fl, 24); return stack(fl / u, { top: fmt(fl) + '층', base: '1층', a: '상자 1개 = ' + fmt(u) + '층', b: '말풍선 1개 = 1층', label: '말풍선 1개를 1층으로 쌓으면 ' + fmt(fl) + '층' }); } /* 1개 = 1층 (Hans 12-23) */
+      case 'total': { var fl = Math.max(1, Math.round(c.total * 0.0091 / 3)), u = fl > 80 ? unitFor(fl, 80) : 1; /* 높이는 예전대로(말풍선 한 줄 0.91cm, 층당 3m), 칸 하나 = 1층 (Hans 12-23) */
+        return stack(fl / u, { top: '약 ' + fmt(fl) + '층', base: '1층', many: fl / u > 30, a: u > 1 ? '칸 1개 = ' + fmt(u) + '층' : '칸 1개 = 1층', b: '아파트 약 ' + fmt(fl) + '층 높이', label: '말풍선을 쌓으면 아파트 약 ' + fmt(fl) + '층' }); }
       case 'chars': { var laps = c.total * 0.01 / 400, /* 한 글자 10mm (Hans 12-23) */ lu = unitFor(laps, 6); return track(laps, { big: one(laps) + '바퀴', small: '400m 트랙', a: lu > 1 ? '레인 1줄 = ' + fmt(lu) + '바퀴' : '레인 1줄 = 1바퀴', b: '400m 트랙 약 ' + one(laps) + '바퀴', label: '400m 트랙 약 ' + one(laps) + '바퀴' }); }
       case 'laugh': { var lmM = (c.total || 0) * 0.012, LM = [{ at: 12, label: '버스', sub: '12m' }, { at: 50, label: '수영장', sub: '50m' }, { at: 249, label: '63빌딩', sub: '249m' }], passed = LM.filter(function (m) { return m.at <= lmM; }).pop(); /* ㅋ 한 글자 12mm, 기준점 버스 · 수영장 · 63빌딩 (Hans 12-23) */
         return ruler(lmM, { max: Math.max(lmM, 249) * 1.12, ms: LM, end: one(lmM) + 'm', b: passed ? passed.label + ' 넘음' : '', label: 'ㅋ를 이으면 ' + one(lmM) + 'm' }); }
