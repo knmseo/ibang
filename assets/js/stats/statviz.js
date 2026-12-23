@@ -466,7 +466,7 @@
       if (side === box0.w) { box0.y += th; box0.h -= th; } else { box0.x += th; box0.w -= th; }
     }
     var cells = out.map(function (q, k) {
-      var col = PAL[Math.min(q.r.i, PAL.length - 1)], dark = q.r.i > 0 && q.r.i < 2, small = q.w < 26 || q.h < 22, xs = q.w < 12 || q.h < 14; /* 아주 작은 칸은 글씨 없이 (마우스를 올리면 이름 · 비율) */
+      var col = PAL[Math.min(q.r.i, PAL.length - 1)], dark = q.r.i > 0 && q.r.i < 2, small = q.w < 34 || q.h < 26, xs = q.w < 14 || q.h < 14; /* 아주 작은 칸은 글씨 없이 (마우스를 올리면 이름 · 비율) */
       return '<div class="vz-tm-c' + (q.r.i === 0 ? ' on' : '') + (small ? ' sm' : '') + (xs ? ' xs' : '') + '" style="left:' + r1(q.x / W * 100) + '%;top:' + r1(q.y) + '%;width:' + r1(q.w / W * 100) + '%;height:' + r1(q.h) + '%;background:' + col + ';--d:' + (k * 70) + 'ms"' + (dark ? ' data-l' : '') + ' title="' + esc(q.r.label + ' ' + one(q.r.sh) + '%') + '"><b>' + esc(q.r.label) + '</b><em>' + one(q.r.sh) + '%</em></div>';
     }).join('');
     return box('vz-tm', '<div class="vz-tm-g" style="--h:' + (o.h || 190) + 'px">' + cells + '</div>', o.label);
