@@ -129,7 +129,10 @@ async function verify(browser,base,width,archive){
   await page.goto(base+'index.html?lang=ko');
 
   await page.locator('[data-open]:visible').first().click();
-  await page.locator('[data-app="instagram"]').click();
+  /* 앱은 고르지 않음(자동 감지만): 앱 칸 · 날짜 순서 칸이 없고, 앱별 내보내기 가이드로 가는 줄이 있음 */
+  assert.equal(await page.locator('[data-app],#uploadFormat,#dateOrder').count(),0);
+  assert.equal(await page.locator('.up-guides a').count(),4);
+  assert.equal(await page.locator('#inappNote').isVisible(),false);
   assert.match(await page.locator('#uploadFiles').getAttribute('accept'),/\.zip/);
   await page.locator('#uploadFiles').setInputFiles(archive);
   assert.ok(await page.locator('#uploadFiles').evaluate(input=>input.files[0].size>256*1024**2));
@@ -310,7 +313,6 @@ async function verifyScenePack(browser,base,width){
   await page.goto(base+'index.html?lang=ko');
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.locator('[data-open]:visible').first().click();
-  await page.locator('[data-app="kakao"]').click();
   await page.locator('#uploadFiles').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from([
    'Date,User,Message','2026-07-01 13:00:00,Fixture Chat A,통화 괜찮아?',
    '2026-07-01 13:00:11,Fixture Chat B,ㅇㅋ','2026-07-01 13:00:20,Fixture Chat A,010-0000-1234',
@@ -355,7 +357,6 @@ async function verifyLargeLocalScenes(browser,base){
   await page.goto(base+'index.html?lang=ko');
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.locator('[data-open]:visible').first().click();
-  await page.locator('[data-app="kakao"]').click();
   await page.locator('#uploadFiles').setInputFiles({name:'large.csv',mimeType:'text/csv',buffer:Buffer.from([
    'Date,User,Message','2026-07-01 13:00:00,Fixture A,도착했어!',
    '2026-07-01 13:00:05,Fixture B,어딘데?','2026-07-01 13:00:11,Fixture A,골목 입구',

@@ -65,7 +65,8 @@ new ResizeObserver(layFan).observe(fan);
 let fanTick = 0;
 addEventListener('scroll', () => { if (!fanTick) fanTick = requestAnimationFrame(() => { fanTick = 0; spreadFan(); }); }, { passive: true });
 addEventListener('load', layFan);
-if (location.hash === '#upload') addEventListener('load', () => document.querySelector('[data-open]').click());
+/* 올리기 창을 연 채로 시작: #upload, 또는 인앱 브라우저에서 넘어올 때의 ?go=upload (inapp.js) */
+if (location.hash === '#upload' || /[?&]go=upload(&|$)/.test(location.search)) addEventListener('load', () => document.querySelector('[data-open]').click());
 (function () {
   const ver = document.getElementById('siteVersion'), st = document.getElementById('siteVersionStatus'), upd = document.getElementById('siteVersionUpdate');
   let timer = 0;
@@ -88,7 +89,13 @@ if (location.hash === '#upload') addEventListener('load', () => document.querySe
   document.getElementById('pick').addEventListener('toggle', draw);
 })();
 const dlg = document.getElementById('pick');
-document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => dlg.showModal()));
+/* 올리기 열기. 카카오톡 안에서 열린 화면이면 처음 한 번은 기본 브라우저로 옮김(inapp.js): 대화를 내보내려고 채팅방으로 가면
+   카카오톡 안 화면은 닫히지만, 브라우저에 열어 둔 화면은 남아 있어서 돌아와 바로 파일을 고를 수 있음.
+   옮기기가 안 먹히는 기기도 있으므로 이 화면의 올리기 창도 그대로 엶(창 위쪽에 안내와 버튼) */
+document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => {
+  if (window.IB && IB.inApp === 'kakao') { let once = false; try { once = !sessionStorage.getItem('ibang-outside'); sessionStorage.setItem('ibang-outside', '1'); } catch (e) {} if (once) IB.openOutside('./#upload'); }
+  if (!dlg.open) dlg.showModal();
+}));
 document.getElementById('pickClose').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 ChatStorage.prune().catch(()=>{});
@@ -99,16 +106,16 @@ document.getElementById('clearAnalysis').addEventListener('click',async()=>{
 document.getElementById('uploadOpen').addEventListener('click',()=>{document.getElementById('uploadForm').hidden=false;});
 document.getElementById('uploadGo').addEventListener('click',()=>{
   const files=Array.from(document.getElementById('uploadFiles').files),status=document.getElementById('uploadStatus'),btn=document.getElementById('uploadGo');
-  if(window.ibTrack)ibTrack('upload_start',{files:files.length,app:(document.getElementById('uploadFormat')||{}).value||'',device:matchMedia('(pointer: coarse)').matches?'mobile':'pc'});
+  if(window.ibTrack)ibTrack('upload_start',{files:files.length,app:'auto',device:matchMedia('(pointer: coarse)').matches?'mobile':'pc'});
   if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
   btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;
   status.textContent='대화 정리 중…';
   let worker,threads=null;
   /* 인스타그램 ZIP: 방을 고르고, 고른 방이 실패하면 ZIP을 다시 올리지 않고 목록으로 돌아감 */
   const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
-  const fail=msg=>{if(msg&&window.ibTrack)ibTrack('upload_error',{app:(document.getElementById('uploadFormat')||{}).value||''});if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
+  const fail=msg=>{if(msg&&window.ibTrack)ibTrack('upload_error',{app:'auto'});if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('assets/js/parse/parse-worker.js?v=179a8098');
+    worker=new Worker('assets/js/parse/parse-worker.js?v=d3fabe04');
     worker.onmessage=async ({data})=>{
       if(data.error&&data.failedThread&&threads){
         const t=threads.find(x=>x.id===data.failedThread);if(t)Object.assign(t,{state:'failed',error:data.error});
@@ -122,6 +129,6 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
       location.href='stats.html?room=upload&v=20261216-local1';
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
-    worker.postMessage({files,paths:IBUpload.paths(),chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
+    worker.postMessage({files,paths:IBUpload.paths(),chooseInstagram:true,format:'auto',order:'auto'});
   }catch(e){fail('이 브라우저에서는 파일 분석을 시작할 수 없습니다.');}
 });

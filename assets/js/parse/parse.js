@@ -21,6 +21,23 @@ function date(s,order='ymd'){
   if(x[1].length===4||order==='ymd')return [+x[1],+x[2],+x[3]];
   return order==='dmy'?[+x[3],+x[2],+x[1]]:[+x[3],+x[1],+x[2]];
 }
+/* '1/2/26' 꼴 날짜(왓츠앱)의 순서를 파일에서 알아냄. 예전에는 사용자가 일/월/년 · 월/일/년 · 년/월/일을 골랐음 (Hans 12-23).
+   날이 바뀔 때마다 바뀌는 자리가 '일': 1/2 다음이 2/2면 앞자리가 일(일/월), 1/3이면 뒷자리가 일(월/일).
+   파일 전체에서 자리마다 바뀐 횟수를 세어 가장 자주 바뀐 자리를 일로 봄(31/1 → 1/2처럼 둘 다 바뀌는 날이 있어도 흔들리지 않게).
+   네 자리 수는 년. 12를 넘는 수가 나온 자리는 월이 될 수 없음. 끝까지 가릴 수 없으면(날짜가 하나뿐 등) 일/월/년.
+   parts: 파일에 나온 순서대로 [앞, 가운데, 뒤] 글자 */
+function dateOrder(parts){
+  if(!parts.length)return 'dmy';
+  if(parts[0][0].length===4)return 'ymd';
+  const cand=parts[0][2].length===4?[0,1]:[0,1,2],chg=[0,0,0],max=[0,0,0];
+  let prev=null;
+  for(const p of parts){const n=[+p[0],+p[1],+p[2]];for(let k=0;k<3;k++){if(n[k]>max[k])max[k]=n[k];if(prev&&n[k]!==prev[k])chg[k]++;}prev=n;}
+  /* 일이 k번째 자리일 때 월의 자리: 일/월/년 → 1, 월/일/년 → 0, 년/월/일 → 1 */
+  const month=k=>k===1?0:1,fit=cand.filter(k=>max[k]<=31&&max[month(k)]<=12);
+  if(!fit.length)return 'dmy';
+  fit.sort((x,y)=>chg[y]-chg[x]||x-y);
+  return ['dmy','mdy','ymd'][fit[0]];
+}
 function time(s){
   const x=clean(s).trim().match(/^(?:(오전|오후|AM|PM)\s*)?(\d{1,2}):(\d{2})(?::\d{2})?\s*(오전|오후|AM|PM)?$/i);
   return x?[+x[2],+x[3],x[1]||x[4]||'']:null;
@@ -134,6 +151,14 @@ function memberNotice(l){
 }
 function lines(s,format,order){
   const rows=[];let day=null,last=null;
+  if(format==='whatsapp'&&(!order||order==='auto')){
+    const parts=[];let seen='';
+    for(const l of clean(s).split(/\r?\n/)){
+      const x=l.match(/^\[?(\d{1,4})[.\/-](\d{1,2})[.\/-](\d{1,4}),?\s+\d{1,2}:\d{2}/);
+      if(x){const key=x[1]+'/'+x[2]+'/'+x[3];if(key!==seen){seen=key;parts.push([x[1],x[2],x[3]]);}}
+    }
+    order=dateOrder(parts);
+  }
   let lastT=null;
   function push(t,name,text){last={t,name,text};if(t!=null)lastT=t;rows.push(last);}
   for(const l of clean(s).split(/\r?\n/)){
@@ -345,7 +370,7 @@ function kakaoRoomName(head,people){
 function peopleRoomName(people){
   return people.length===2?people[0]+' · '+people[1]:people[0]+', '+people[1]+' 외 '+(people.length-2)+'명';
 }
-function parse(files,format='auto',order='dmy'){
+function parse(files,format='auto',order='auto'){
   if(!Array.isArray(files)||!files.length)throw Error('파일을 선택해 주세요.');
   const first=files[0],s=clean(first.text);let name='',rows;
   if(format==='auto'){
@@ -406,5 +431,5 @@ function previewRows(rows,name){
   const state=!messagesAll?'empty':!messages?'old':year.size<2||messages<2?'solo':'ok';
   return {title:name,people:year.size,messages,peopleAll:all.size,messagesAll,state,last:last===null?'':new Date(BASE+last*60000).toISOString().slice(0,10)};
 }
-const api={parse,instagramPreview,kakaoPreview,kakaoGroups,kakaoFileName,csv};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
+const api={parse,dateOrder,instagramPreview,kakaoPreview,kakaoGroups,kakaoFileName,csv};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
 })(typeof self!=='undefined'?self:this);

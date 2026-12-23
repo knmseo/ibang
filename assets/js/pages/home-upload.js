@@ -1,73 +1,34 @@
 /* 대화 올리기 화면 동작 (디자인): 업로드·분석 자체는 아래 기존 스크립트가 그대로 함 */
 (function(){
-  const $=id=>document.getElementById(id),fmt=$('uploadFormat'),input=$('uploadFiles'),drop=$('drop'),list=$('fileList'),warn=$('fileWarn'),go=$('uploadGo'),status=$('uploadStatus');
-  /* 기기별 내보내기 단계. 글머리 기호: ≡ 메뉴, ⚙ 설정, ↑ 공유, ▢ 파일 */
-  const IG_LINK='https://accountscenter.instagram.com/info_and_permissions/dyi/';
-  const caps=()=>window.IBUpload&&IBUpload.caps||{};
-  const HOW={
-    auto:{acc:'.txt,.csv,.json,.html,.htm,.zip',hint:'.txt · .csv · .json · .html · .zip · 폴더'},
-    kakao:{acc:'.txt,.csv,.zip',hint:'.txt · .csv · .zip · 폴더',steps:{
-      ios:[['≡','채팅방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['↑','텍스트 메시지만 보내기'],['▢','나의 iPhone › 카카오톡에 저절로 저장됨'],['↓','아래를 눌러 최근 항목 맨 위 파일 고르기']],
-      android:[['≡','채팅방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['↑','텍스트만 보내기'],['▢','휴대폰에 저절로 저장됨'],['↓','아래를 눌러 최근 맨 위 파일 고르기']],
-      pc:[['≡','채팅방 오른쪽 위 메뉴'],['▢','대화 내용 → 저장'],['↓','저장한 .txt를 여기로']]}},
-    instagram:{link:[IG_LINK,'인스타그램 다운로드 페이지 열기'],tip:'준비까지 몇 시간 걸릴 수 있음',steps:{
-      all:[['1','정보 일부 다운로드 → 메시지만'],['2','형식 JSON · 기간 전체 → 요청'],['3','알림이 오면 .zip 다운로드'],['zip','받은 .zip 그대로 여기로','압축 풀고 대화방 폴더의 message_1.json']]}},
-    whatsapp:{acc:'.txt,.zip',hint:'.txt · .zip',steps:{
-      ios:[['☰','채팅방 위쪽 이름'],['↑','채팅 내보내기 → 미디어 없이'],['▢','파일에 저장'],['↓','여기서 .zip 그대로']],
-      android:[['⋮','채팅방 메뉴 → 더보기'],['↑','채팅 내보내기 → 미디어 없이'],['share','공유 목록에서 이방뭐야','내 파일에 저장'],['↓','여기서 파일 고르기']],
-      pc:[['↓','휴대폰에서 내보낸 .zip이나 .txt를 여기로']]}},
-    line:{acc:'.txt',hint:'.txt',steps:{
-      ios:[['≡','대화방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['▢','파일에 저장'],['↓','여기서 파일 고르기']],
-      android:[['≡','대화방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['share','공유 목록에서 이방뭐야','내 파일에 저장'],['↓','여기서 파일 고르기']],
-      pc:[['≡','대화방 메뉴'],['▢','대화 내용 저장'],['↓','저장한 .txt를 여기로']]}}
-  };
+  const $=id=>document.getElementById(id),input=$('uploadFiles'),drop=$('drop'),list=$('fileList'),warn=$('fileWarn'),go=$('uploadGo'),status=$('uploadStatus'),dlg=$('pick');
+  /* 앱은 고르지 않음: 파일 내용을 보고 카카오톡 · 인스타그램 · 왓츠앱 · 라인을 알아봄 (Hans 12-23). 앱별 내보내기 방법은 가이드로 */
   const ua=navigator.userAgent;
-  let os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';
-  function instaAcc(){return caps().instaZip?'.json,.html,.htm,.zip':'.json,.html,.htm';}
-  function renderHow(k){
-    const h=HOW[k];if(!h.steps){$('howBody').innerHTML='';return;}
-    const list=h.steps.all||h.steps[os]||h.steps.ios;
-    document.querySelector('.os').hidden=!!h.steps.all;
-    document.querySelectorAll('.os button').forEach(b=>b.setAttribute('aria-selected',b.dataset.os===os));
-    const shared=caps().share&&installed;
-    const row=s=>{
-      let icon=s[0],text=s[1];
-      if(icon==='share'){icon='↑';text=shared?s[1]:s[2];}
-      if(icon==='zip'){icon='↓';text=caps().instaZip?s[1]:s[2];}
-      return '<li><i aria-hidden="true">'+IB.esc(icon)+'</i><span>'+IB.esc(text)+'</span></li>';
-    };
-    $('howBody').innerHTML=(h.link?'<a class="ig-link" href="'+h.link[0]+'" target="_blank" rel="noopener">'+IB.esc(h.link[1])+' ↗</a>':'')+'<ol class="steps">'+list.map(row).join('')+'</ol>'+(h.tip?'<p class="tip">'+IB.esc(h.tip)+'</p>':'');
-  }
-  document.querySelectorAll('.os button').forEach(b=>b.addEventListener('click',()=>{os=b.dataset.os;renderHow(fmt.value);}));
-  function setApp(k){
-    document.querySelectorAll('.app').forEach(b=>b.setAttribute('aria-checked',b.dataset.app===k));
-    fmt.value=k;const h=HOW[k];
-    renderHow(k);
+  const os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';
+  /* 가이드는 지금 기기 탭이 열린 채로 */
+  document.querySelectorAll('.up-guides a').forEach(a=>{a.href=a.getAttribute('href').split('#')[0]+'#'+os;});
+  function refresh(){
     /* 휴대폰은 내보낸 파일이 저절로 저장되므로, 파일 고르는 창의 '최근'에서 맨 위를 고르면 됨 */
-    const tip=$('pickTip'),mobile=os==='ios'||os==='android';
-    tip.hidden=!(mobile&&(k==='kakao'||k==='auto'));
+    const tip=$('pickTip');
+    tip.hidden=os==='pc';
     tip.textContent=os==='ios'?'방금 저장한 대화는 최근 항목 맨 위에 있어요':'방금 저장한 대화는 최근 맨 위에 있어요';
-    input.accept=k==='instagram'?instaAcc():h.acc;$('dropHint').textContent=k==='instagram'?(caps().instaZip?'.zip · .json · .html':'.json · .html (같은 방, 같은 형식 여러 개 가능)'):h.hint;
-    $('orderRow').hidden=!(k==='whatsapp');
-    $('how').hidden=k==='auto';if(k!=='auto'&&!matchMedia('(max-width:600px)').matches)$('how').open=true; /* 휴대폰은 접어 둠: 시작 버튼이 스크롤 없이 보이게 */
-    $('installApp').hidden=!(deferred&&os==='android'&&(k==='kakao'||k==='whatsapp'||k==='line'));
+    /* 안드로이드: 설치해 두면 카카오톡 · 왓츠앱 · 라인의 공유 목록에서 이방뭐야로 바로 보낼 수 있음 */
+    $('installApp').hidden=!(deferred&&os==='android');
     check();
   }
-  /* 안드로이드 설치 후 지원하는 파일 공유를 받을 수 있습니다. */
-  let deferred=null,installed=matchMedia('(display-mode: standalone)').matches;
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;setApp(fmt.value);});
-  addEventListener('appinstalled',()=>{deferred=null;installed=true;setApp(fmt.value);IB.toast&&IB.toast('설치했어요');});
-  $('installApp').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice;}catch(e){}deferred=null;setApp(fmt.value);});
-  document.querySelectorAll('.app').forEach(b=>b.addEventListener('click',()=>setApp(b.dataset.app)));
-  /* 앱 고르기: 라디오 그룹처럼 화살표로 이동, Tab은 고른 칸 하나만 */
-  const appBtns=[...document.querySelectorAll('.app')];
-  const rove=()=>appBtns.forEach(b=>b.tabIndex=b.getAttribute('aria-checked')==='true'?0:-1);
-  new MutationObserver(rove).observe(document.querySelector('.apps'),{attributes:true,subtree:true,attributeFilter:['aria-checked']});rove();
-  document.querySelector('.apps').addEventListener('keydown',e=>{
-    const k={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!k&&e.key!=='Home'&&e.key!=='End')return;
-    e.preventDefault();const i=appBtns.indexOf(document.activeElement),n=appBtns.length;
-    const j=e.key==='Home'?0:e.key==='End'?n-1:((i<0?0:i)+k+n)%n;appBtns[j].focus();setApp(appBtns[j].dataset.app);
-  });
+  let deferred=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;refresh();});
+  addEventListener('appinstalled',()=>{deferred=null;refresh();IB.toast&&IB.toast('설치했어요');});
+  $('installApp').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice;}catch(e){}deferred=null;refresh();});
+  /* 인앱 브라우저(카카오톡 · 인스타그램 안): 기본 브라우저로 옮기기. 카카오톡은 올리기를 처음 누를 때 한 번 저절로 옮기고(home.js),
+     여기서는 안내와 버튼, 그리고 저절로 안 될 때 손으로 하는 방법을 보여 줌 */
+  if(window.IB&&IB.inApp){
+    const note=$('inappNote'),can=IB.canOpenOutside('./#upload');
+    $('inappTitle').textContent=IB.t('{app} 안에서 열려 있어요',{app:IB.t(IB.inAppName)});
+    $('inappGo').hidden=!can;
+    $('inappHow').textContent=IB.t(os==='ios'?(can?'안 열리면 화면 아래나 위의 공유 · 더보기(⋯) 버튼 → ‘Safari로 열기’ 또는 ‘외부 브라우저에서 열기’':'화면 아래나 위의 공유 · 더보기(⋯) 버튼 → ‘Safari로 열기’ 또는 ‘외부 브라우저에서 열기’를 눌러 주세요.'):(can?'안 열리면 화면 오른쪽 위 더보기(⋮) → ‘다른 브라우저로 열기’':'화면 오른쪽 위 더보기(⋮) → ‘다른 브라우저로 열기’를 눌러 주세요.'));
+    $('inappGo').addEventListener('click',()=>IB.openOutside('./#upload'));
+    note.hidden=false;
+  }
   const size=n=>n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
   /* 폴더: 대화 파일만 남기고 사진 · 동영상은 읽지 않음. paths는 input.files와 같은 순서 */
   let paths=[],folderName='';
@@ -91,17 +52,16 @@
   }
   function check(){
     const fs=Array.from(input.files||[]);let msg='';
-    const app=fmt.value,ext=f=>(f.name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
-    const allowed={auto:['txt','csv','json','html','htm','zip'],kakao:paths.length?['txt','csv','json','html','htm']:['txt','csv','zip'],instagram:caps().instaZip?['json','html','htm','zip']:['json','html','htm'],whatsapp:['txt','zip'],line:['txt']}[app];
+    const ext=f=>(f.name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
+    const allowed=['txt','csv','json','html','htm','zip'];
     const exts=fs.map(ext),isInsta=x=>['json','html','htm'].includes(x);
     const shown=fs.length>4?fs.slice(0,3):fs;
     list.innerHTML=(paths.length?'<li><b>'+IB.esc(folderName)+'</b><small>대화 파일 '+fs.length+'개</small></li>':'')+shown.map(f=>{const bad=!allowed.includes(ext(f));return '<li class="'+(bad?'bad':'')+'"><b>'+IB.esc(f.name)+'</b><small>'+size(f.size)+'</small></li>';}).join('')+(fs.length>shown.length?'<li><b>외 '+(fs.length-shown.length)+'개</b><small>'+size(fs.slice(shown.length).reduce((n,f)=>n+f.size,0))+'</small></li>':'');
-    if(fs.some(f=>!allowed.includes(ext(f))))msg='선택한 앱에서 지원하지 않는 파일 형식입니다. 위 내보내기 방법을 확인해 주세요.';
-    else if(fs.length>1&&!paths.length&&!(['auto','kakao'].includes(app)&&exts.every(x=>x==='txt'||x==='csv'))&&(!exts.every(isInsta)||new Set(exts.map(x=>x==='htm'?'html':x)).size!==1))msg='같은 방의 Instagram 메시지 파일만 여러 개 선택할 수 있어요. JSON과 HTML을 섞지 마세요.';
-    else if(app==='whatsapp'&&exts[0]==='zip'&&fs[0].size>256*1048576)msg='왓츠앱 ZIP은 256MB까지 읽을 수 있어요.';
+    if(fs.some(f=>!allowed.includes(ext(f))))msg='읽을 수 없는 파일 형식이에요. 앱에서 내보낸 대화 파일(.txt · .csv · .json · .html · .zip)을 올려 주세요.';
+    else if(fs.length>1&&!paths.length&&!exts.every(x=>x==='txt'||x==='csv')&&(!exts.every(isInsta)||new Set(exts.map(x=>x==='htm'?'html':x)).size!==1))msg='같은 방의 Instagram 메시지 파일만 여러 개 선택할 수 있어요. JSON과 HTML을 섞지 마세요.';
+    else if(exts.includes('zip')&&fs.length>1)msg='ZIP 파일은 하나만 선택해 주세요.';
     else if(fs.some(f=>ext(f)!=='zip'&&f.size>64*1048576))msg='텍스트 파일은 각각 64MB까지 읽을 수 있어요.';
     else if(!exts.includes('zip')&&!paths.length&&fs.reduce((n,f)=>n+f.size,0)>128*1048576)msg='전체 텍스트 파일은 128MB까지 읽을 수 있어요.';
-    $('orderRow').hidden=!(app==='whatsapp'||app==='auto'&&fs.some(f=>ext(f)==='txt'||ext(f)==='zip'));
     warn.hidden=!msg;warn.textContent=msg;
     go.disabled=!fs.length||!!msg;
     if(fs.length&&!msg)status.textContent=skipped?'사진 · 동영상 등 '+skipped+'개는 건너뛰었어요.':'';
@@ -124,16 +84,16 @@
   /* 기능 연결용 (HANDOFF.md 참고)
      IBUpload.caps.share = true      공유 받기(share_target) 동작 시
      IBUpload.caps.instaZip = true   인스타그램 전체 .zip 읽기 동작 시
-     IBUpload.setFiles(files, app)   공유로 받은 파일을 화면에 넣고 대화상자를 엶
+     IBUpload.setFiles(files)        공유로 받은 파일을 화면에 넣고 대화상자를 엶
      IBUpload.chooseThread(threads)  [{id,title,people,messages,last}] → 고른 id(취소 시 null) Promise */
   window.IBUpload=Object.assign(window.IBUpload||{},{
     caps:Object.assign({share:false,instaZip:false},window.IBUpload&&IBUpload.caps||{}),
-    refresh(){setApp(fmt.value);},
+    refresh(){refresh();},
     paths(){return paths;},
-    setFiles(files,app){
+    setFiles(files){
       const dt=new DataTransfer();Array.from(files).forEach(f=>dt.items.add(f));input.files=dt.files;paths=[];folderName='';
-      const d=document.getElementById('pick');if(!d.open)d.showModal();
-      $('uploadForm').hidden=false;setApp(app||'auto');
+      if(!dlg.open)dlg.showModal();
+      $('uploadForm').hidden=false;refresh();
     },
     chooseThread(threads){
       /* 방마다 state: ok | unknown(미리보기 생략) | old | solo | empty | bad | failed(골랐는데 실패) */
@@ -170,7 +130,7 @@
     }
   });
   IBUpload.caps.instaZip=true;
-  setApp('auto');
+  refresh();
   if('serviceWorker' in navigator){
     navigator.serviceWorker.register('share-worker.js?v=d300f79f').then(()=>navigator.serviceWorker.ready).then(()=>{
       IBUpload.caps.share=true;IBUpload.refresh();
@@ -183,7 +143,7 @@
     history.replaceState(history.state,'',current);
     Promise.resolve().then(()=>shared==='1'?ShareInbox.take(receipt):null).then(files=>{
       if(!files?.length)throw Error('Share unavailable');
-      IBUpload.setFiles(files,'auto');
+      IBUpload.setFiles(files);
     }).catch(()=>{
       if(!dlg.open)dlg.showModal();
       $('uploadForm').hidden=false;

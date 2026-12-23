@@ -15,3 +15,39 @@ li{margin:4px 0}b{color:#fff}
 .g-more{margin-top:48px;padding-top:12px;border-top:1px solid #333}.g-more h2{font-size:16px}
 .g-ft{border-top:1px solid #2c2c2c;justify-content:flex-start}
 .g-ft small{opacity:.7;font-size:12.5px}.g-ft .ft-ver{margin-left:6px;opacity:.75}
+/* 내보내기 가이드 (tools/guide_export.py): 한눈에 보는 표 · 기기 탭 · 그림 있는 단계 */
+.g-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 6px}
+.g-facts div{padding:12px 14px;background:#262626;border-radius:12px}
+.g-facts dt{font-size:12.5px;color:#bdb0a1}.g-facts dd{margin:2px 0 0;font-size:14.5px;font-weight:700;color:#fff;line-height:1.45}
+.g-tabs{display:none;gap:0;margin:26px 0 0;padding:4px;background:#262626;border-radius:999px}
+.g-tabbed .g-tabs{display:flex}
+.g-tabs a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;color:#d8cbbb;font-size:15px;font-weight:700;text-decoration:none}
+.g-tabs a[aria-current]{background:#FFE45C;color:#1a1a1a}
+.g-tabs a:focus-visible,.g-go a:focus-visible,.g-inapp button:focus-visible{outline:3px solid #FFE45C;outline-offset:3px}
+.g-dev[hidden]{display:none}
+.g-tabbed .g-dev>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}  /* 탭이 제목을 대신함 */
+.g-steps{list-style:none;margin:18px 0 0;padding:0;counter-reset:gs;display:grid;gap:12px}
+.g-step{counter-increment:gs;display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center;margin:0;padding:14px;background:#232323;border-radius:16px}
+.g-step.g-wide{grid-template-columns:212px minmax(0,1fr)}
+.g-pic{display:flex;justify-content:center}
+.g-ill{display:block;width:100%;height:auto;font-family:'Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif}
+.g-txt>b{display:block;font-size:17px;line-height:1.45;font-weight:700;color:#f3e9dc}
+.g-txt>b b{color:#FFE45C}
+.g-txt>b::before{content:counter(gs);display:inline-grid;place-items:center;width:26px;height:26px;margin-right:8px;border-radius:50%;background:#FFE45C;color:#1a1a1a;font-size:14px;font-weight:800;vertical-align:1px}
+.g-txt p{margin:8px 0 0;font-size:15px;line-height:1.65;color:#d3c7b8}
+.g-tip{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#262626;font-size:15px}
+.g-go{margin:18px 0 0}
+.g-go a{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:#FFE45C;color:#1a1a1a;font-size:17px;font-weight:800;text-decoration:none}
+.g-go-ig a{background:#262626;color:#fff;border:1.5px solid #555}
+.g-inapp{margin:18px 0 0;padding:14px;border-radius:14px;background:#3a3214;border:1.5px solid #6b5f1f}
+.g-inapp[hidden]{display:none}
+.g-inapp b{display:block;font-size:16px}.g-inapp p{margin:4px 0 0;font-size:14.5px;line-height:1.6}
+.g-inapp button{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:#FFE45C;color:#1a1a1a;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.g-inapp button[hidden]{display:none}
+.g-inapp small{display:block;margin-top:8px;font-size:13px;line-height:1.55;color:#d3c7b8}
+@media(max-width:560px){
+  .g-facts{grid-template-columns:1fr}
+  .g-step{grid-template-columns:128px minmax(0,1fr);gap:12px;padding:12px}
+  .g-step.g-wide{grid-template-columns:1fr}.g-step.g-wide .g-pic{max-width:240px;margin:0 auto}
+  .g-txt>b{font-size:16px}.g-txt p{font-size:14.5px}
+}
