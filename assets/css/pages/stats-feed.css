@@ -251,3 +251,13 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
   .track>.card.side .cf .big{font-size:clamp(44px,4.2vw,72px)}
   .track[data-pg="2"]>.card.side.grp-lead .cf .big{font-size:clamp(44px,4.2vw,72px)}
 }
+/* 모바일 이야기 화면 (Hans 12-24): 카드 조금 작게, 카드 안은 내용 → 여백 → 한 줄 평(맨 아래), 카드는 아래 버튼 전에 끝남. 버튼은 가운데 '공유하기' */
+@media (max-width:899px){
+  html.st-on .track.story{height:calc(100svh - var(--st-top,170px) - 104px)}
+  html.st-on .track.story>*{flex-basis:calc(100vw - 52px)!important}
+  html.st-on .track.story>.card{display:flex;flex-direction:column}
+  html.st-on .track.story>.card>.cf{flex:1 1 auto;display:flex;flex-direction:column}
+  html.st-on .track.story>.card .cf>.qp{margin-top:auto!important}
+  html.st-on .track.story>.card .cf>:has(+ .qp){margin-bottom:18px}
+  .shell .go.go-share{left:0;right:0;margin:0 auto;width:fit-content;min-width:200px;justify-content:center}
+}

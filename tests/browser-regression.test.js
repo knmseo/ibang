@@ -29,6 +29,8 @@ async function statsToEnd(page){
  if(await page.locator('.pg-next').isVisible()){await page.locator('.pg-next').click();assert.equal(await page.locator('#feedHead h1').textContent(),'세부 수치');} /* PC는 두 쪽 */
  await page.locator('#go').scrollIntoViewIfNeeded();
 }
+/* 통계 → 칭호: PC는 아래 버튼, 모바일은 위 단계 막대의 '칭호' (아래 버튼은 공유하기) */
+async function toCerts(page){if(await page.locator('#go.go-share').count())await page.locator('.flow-bar a[data-step="1"]').click();else await page.locator('#go').click();}
 const http=require('node:http');
 const fs=require('node:fs/promises');
 const path=require('node:path');
@@ -187,8 +189,8 @@ async function verify(browser,base,width,archive){
   await statsToEnd(page);
   assert.equal(await page.locator('#moments, #moGrid').count(),0);
   assert.equal(await page.getByText('우리 방의 기록실').count(),0); /* 기록실 카드 없앰 (Hans 12-22) */
-  assert.equal(await page.locator('#go').textContent(),'칭호 다시 보기 →');
-  await page.locator('#go').click();
+  assert.equal(await page.locator('#go').textContent(),page.viewportSize().width<900?'공유하기':'칭호 다시 보기 →'); /* 모바일은 가운데 공유하기 (Hans 12-24) */
+  await toCerts(page);
   await page.waitForURL('**/certs.html?room=upload*');
   await skipAw(page);
   assert.equal(new URL(page.url()).hash,'');
@@ -355,7 +357,7 @@ async function verifyScenePack(browser,base,width){
   for(let i=0;i<2;i++){
    if(i){await page.goto(base+'stats.html?room=upload&feed=1');await statsToEnd(page);}
    assert.equal(await page.locator('#moGrid').count(),0);
-   await page.locator('#go').click();
+   await toCerts(page);
    await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
    await page.locator('#mine [data-ib-box]').first().waitFor();
   }
@@ -400,7 +402,7 @@ async function verifyLargeLocalScenes(browser,base){
   /* 큰 파일도 기기 안에서: 저장된 결과에 대화 원문이 없음 */
   const snap=await page.evaluate(async()=>JSON.stringify((await ChatStorage.read(ChatStorage.id())).snapshot));
   assert.doesNotMatch(snap,/드디어 너 찾았다|송금 말고/);
-  await page.locator('#go').click();
+  await toCerts(page);
   await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
   await page.locator('#mine [data-ib-box]').first().waitFor();
   console.log('Large file stays local, stats → titles at 390px');
