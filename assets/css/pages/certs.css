@@ -82,3 +82,19 @@ header.top .tnav{margin-bottom:4px}
 .flow-go{border:0!important;border-radius:40px!important;box-shadow:0 8px 28px rgba(248,98,39,.45),0 0 0 1px rgba(255,255,255,.06)!important}
 .flow-go:hover{box-shadow:0 10px 34px rgba(248,98,39,.55)!important}
 .flow-go:active{transform:translateY(2px)!important;box-shadow:0 4px 18px rgba(248,98,39,.4)!important}
+/* 칭호는 카드 없이 목록 (Hans 12-24): 이름 · 칭호 한 줄씩, 누르면 크게 보기 */
+.tt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tt-list li{opacity:0;transform:translateY(8px);animation:ttIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.2s + var(--k,0) * .12s)}
+@keyframes ttIn{to{opacity:1;transform:none}}
+.tt-row{width:100%;display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 18px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.04);color:#F4F1EA;text-align:left;font:inherit;cursor:pointer}
+.tt-row:hover{background:rgba(255,255,255,.08)}
+.tt-n{font-size:15px;font-weight:700;color:rgba(244,241,234,.7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-t{font-size:18px;font-weight:900;line-height:1.35;word-break:keep-all}
+.tt-go{font-size:18px;color:rgba(244,241,234,.5)}
+@media (max-width:560px){.tt-row{grid-template-columns:1fr auto;gap:4px 12px;padding:14px 16px}.tt-n{grid-column:1;font-size:13px}.tt-t{grid-column:1;font-size:17px}.tt-go{grid-column:2;grid-row:1/span 2}}
+@media (prefers-reduced-motion:reduce){.tt-list li{animation:none;opacity:1;transform:none}}
+/* 목록이 된 칭호 칸도 예전 카드 칸처럼 어두운 판 위에 */
+main.wrap section#me{position:relative;margin:22px 0 0;padding:26px 18px 30px;border-radius:24px;background:#1A1816;color:#F3EDE4}
+.flow-bar.in-aw{padding-right:32px!important}
+#mine{display:block!important;max-width:760px}
+main.wrap section#me>h2{color:#F3EDE4;border-color:rgba(243,237,228,.16)}

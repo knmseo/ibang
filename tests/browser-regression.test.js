@@ -11,15 +11,13 @@ async function statsToEnd(page){
  }
  if(!/feed=1/.test(page.url())){
   await page.waitForURL('**/certs.html*');
-  await page.locator('#mine [data-ib-box]').first().waitFor();
+  await page.locator('#mine .tt-row').first().waitFor();
   await page.locator('#flowGo.on').waitFor({timeout:15000});
-  await page.waitForFunction(()=>!document.querySelector('#mine .rv:not(.open)'),null,{timeout:15000}); /* 누르지 않아도 차례로 모두 열림 */
-  assert.equal(await page.getByText('카드를 클릭해보세요').count(),1); /* 안내는 이 한 줄만 */
+  assert.equal(await page.getByText('칭호를 눌러보세요').count(),1); /* 안내는 이 한 줄만 */
   assert.equal(await page.locator('.flow-bar [data-step]').count()>=3,true); /* 단계 막대 */
-  assert.equal(await page.locator('#revealAll').isVisible(),false);
   const lbl=await page.locator('#flowGo').textContent();
   await page.locator('#flowGo').click();
-  if(/시상식/.test(lbl)){await page.locator('#awShow').waitFor();await page.locator('#awSkip').click();}
+  if(/시상식/.test(lbl)){await page.locator('#awShow').waitFor();await page.locator('#awNext').click();}
   await page.waitForURL('**/stats.html*feed=1*');
  }
  await page.waitForFunction(()=>document.querySelectorAll('#track>.card:not(.sk)').length>0&&!document.getElementById('go').disabled);
@@ -30,6 +28,8 @@ async function statsToEnd(page){
  await page.locator('#go').scrollIntoViewIfNeeded();
 }
 /* 통계 → 칭호: PC는 아래 버튼, 모바일은 위 단계 막대의 '칭호' (아래 버튼은 공유하기) */
+/* 팩 링크 공유 (버튼은 없앰, 같은 동작을 직접) */
+async function sharePackNow(page){await page.evaluate(()=>IB.sharePack().then(r=>{if(r==='copied')IB.toast('링크를 복사했어요');}).catch(e=>IB.toast(IB.shareFailText(e))));}
 async function toCerts(page){if(await page.locator('#go.go-share').count())await page.locator('.flow-bar a[data-step="1"]').click();else await page.locator('#go').click();}
 const http=require('node:http');
 const fs=require('node:fs/promises');
@@ -194,18 +194,17 @@ async function verify(browser,base,width,archive){
   await page.waitForURL('**/certs.html?room=upload*');
   await skipAw(page);
   assert.equal(new URL(page.url()).hash,'');
-  assert.match(await page.locator('#awardLbl').textContent(),/시상식/);
+  assert.equal(await page.locator('#awardLbl, #packLink').count(),0); /* 시상식 다시 보기 칸 · 팩 링크 버튼 없음 (Hans 12-24) */
   /* 시상식 다음 바로 모든 사람의 칭호 (최고의 순간은 통계 페이지에만) */
-  await page.locator('#mine [data-ib-box]').first().waitFor();
-  assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
+  await page.locator('#mine .tt-row').first().waitFor();
+  assert.equal(await page.locator('#mine .tt-row').count(),3);
   assert.equal(await page.locator('#rep').count(),0);
   /* 칭호 카드: 앞면은 칭호와 이름만 (횟수 · 인용 줄 없음) */
-  assert.equal(await page.locator('#mine .rv.open').count(),3);
   assert.equal(await page.locator('#mine .tc-sub, #mine .tc-quote').count(),0);
   assert.equal(await page.locator('#awShow').isVisible(),false);
   await page.reload();await skipAw(page); /* 시상식은 '다음 · 시상식' 버튼으로만 */
-  await page.locator('#mine [data-ib-box]').first().waitFor();
-  assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
+  await page.locator('#mine .tt-row').first().waitFor();
+  assert.equal(await page.locator('#mine .tt-row').count(),3);
   assert.equal(await fullWidth(),true);
   const ledgerAfterSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
   assert.ok(ledgerAfterSelection.includes(session.snapshot.result.fp+'|Fixture C|TT'));
@@ -226,17 +225,16 @@ async function verify(browser,base,width,archive){
    await page.locator('#pkSkip').click();
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
-  await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#mine [data-ib-box]'));
+  await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#mine .tt-row'));
   /* 짧은 주소를 못 만들면 긴 주소로 넘어가지 않음 (점검 R-02): 공유 없이 '다시 눌러 주세요' 알림, 다시 누르면 다시 시도 */
   await page.evaluate(()=>{
    window.shortTries=0;window.lastShared=null;
    IB.shortenLink=async ()=>{window.shortTries++;throw Error('Certificate link unavailable');};
    IB.shareLink=async url=>{window.lastShared=url;return 'shared';};
   });
-  await page.locator('#packLink').click();
+  await sharePackNow(page);
   await page.waitForFunction(()=>/다시 눌러/.test(document.getElementById('ib-toast')?.textContent||''));
-  await page.waitForFunction(()=>!document.getElementById('packLink').disabled);
-  await page.locator('#packLink').click();
+  await sharePackNow(page);
   await page.waitForFunction(()=>window.shortTries===2);
   assert.equal(await page.evaluate(()=>window.lastShared),null);
   /* 여기서부터는 서버 없이 팩 링크 내용을 보려고, 짧게 만들기가 긴 주소를 그대로 돌려주게 함 */
@@ -244,10 +242,10 @@ async function verify(browser,base,width,archive){
    IB.shortenLink=async long=>{window.didShortenRecap=true;return long;};
   });
   /* 카드 버튼의 링크 공유 · 팩 공유 버튼은 팩 통째로, 크게 보기의 링크 공유는 한 장만 */
-  const participationShare=page.locator('#mine [data-ib-box]').first().locator('[data-ib-link]');
+  const participationShare=page.locator('#mine .tt-row').first().locator('[data-ib-link]');
   if(await participationShare.isVisible())await participationShare.click();
   else{
-   await page.locator('#mine [data-ib-box]').first().locator('.tk-tap').click();
+   await page.locator('#mine .tt-row').first().click();
    await page.locator('.tk-focus [data-ib-link]').click();
   }
   await page.waitForFunction(()=>window.lastShared);
@@ -257,7 +255,7 @@ async function verify(browser,base,width,archive){
   if(new URL(packShared).pathname.endsWith('/certificate.html')){
    await page.evaluate(()=>{window.lastShared=null;});
    if(await page.locator('.tk-focus.on .tk-focus-x').isVisible()){await page.locator('.tk-focus.on .tk-focus-x').click();await page.waitForFunction(()=>!document.querySelector('.tk-focus.on'));}
-   await page.locator('#packLink').click();await page.waitForFunction(()=>window.lastShared);
+   await sharePackNow(page);await page.waitForFunction(()=>window.lastShared);
    packShared=await page.evaluate(()=>window.lastShared);
   }
   /* 공유 링크는 통계 페이지로 (12-22): stats.html#s… → 통계 카드, '다음'은 팩 화면 */
@@ -265,7 +263,7 @@ async function verify(browser,base,width,archive){
   assert.match(new URL(packShared).hash,/^#s[\w-]+$/);
   await page.evaluate(()=>{window.lastShared=null;});
   if(await page.locator('.tk-focus.on .tk-focus-x').isVisible())await page.locator('.tk-focus.on .tk-focus-x').click();
-  await page.locator('#packLink').click();
+  await sharePackNow(page);
   await page.waitForFunction(()=>window.lastShared);
   assert.equal(await page.evaluate(()=>window.lastShared),packShared);
   /* 깨진 공유 링크(잘림 · 엉터리)는 샘플 방 대신 안내 한 장 (점검 R-01) */
@@ -331,11 +329,11 @@ async function verify(browser,base,width,archive){
 }
 /* 칭호 화면이 준비될 때까지 (시상식이 떠 있으면 건너뜀) */
 async function skipAw(page){
- await page.waitForFunction(()=>document.querySelector('#rep [data-ib-box]')||document.querySelector('#mine [data-ib-box]')||document.querySelector('#awShow')&&!document.querySelector('#awShow').hidden);
+ await page.waitForFunction(()=>document.querySelector('#rep [data-ib-box]')||document.querySelector('#mine .tt-row')||document.querySelector('#awShow')&&!document.querySelector('#awShow').hidden);
  await page.locator('#awShow').waitFor({state:'visible',timeout:1500}).catch(()=>{});
- if(await page.locator('#awShow').isVisible())await page.locator('#awSkip').click();
- /* 사람별 칭호는 덮개를 눌러 열기(12-22): 검사에서는 모두 열고 애니메이션이 끝날 때까지 */
- if(await page.locator('#revealAll').isVisible().catch(()=>false)){await page.locator('#revealAll').click();await page.waitForFunction(()=>!document.querySelector('#mine .rv:not(.open)'));await page.waitForTimeout(1600);}}
+ if(await page.locator('#awShow').isVisible())await page.locator('#awNext').click();
+
+ }
 async function verifyScenePack(browser,base,width){
  const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'allow',reducedMotion:'reduce'});
  const calls=[];
@@ -359,7 +357,7 @@ async function verifyScenePack(browser,base,width){
    assert.equal(await page.locator('#moGrid').count(),0);
    await toCerts(page);
    await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
-   await page.locator('#mine [data-ib-box]').first().waitFor();
+   await page.locator('#mine .tt-row').first().waitFor();
   }
   const privateCheck=await page.evaluate(async()=>{
    const card=Object.values(IB._t).find(o=>o.name==='Fixture Chat B')||Object.values(IB._t)[0];
@@ -404,7 +402,7 @@ async function verifyLargeLocalScenes(browser,base){
   assert.doesNotMatch(snap,/드디어 너 찾았다|송금 말고/);
   await toCerts(page);
   await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);
-  await page.locator('#mine [data-ib-box]').first().waitFor();
+  await page.locator('#mine .tt-row').first().waitFor();
   console.log('Large file stays local, stats → titles at 390px');
  }finally{await page.close();}
 }

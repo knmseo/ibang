@@ -18,9 +18,9 @@ function serve(){
 const ready={
  stats:p=>p.waitForFunction(()=>document.querySelectorAll('#track>.card:not(.sk)').length>0&&!document.getElementById('go').disabled,null,{timeout:60000}),
  certs:async p=>{
-  await p.waitForFunction(()=>document.querySelector('#rep [data-ib-box]')||document.querySelector('#mine [data-ib-box]')||document.querySelector('#awShow')&&!document.querySelector('#awShow').hidden,null,{timeout:60000});
+  await p.waitForFunction(()=>document.querySelector('#rep [data-ib-box]')||document.querySelector('#mine .tt-row')||document.querySelector('#awShow')&&!document.querySelector('#awShow').hidden,null,{timeout:60000});
   await p.locator('#awShow').waitFor({state:'visible',timeout:1500}).catch(()=>{});
-  if(await p.locator('#awShow').isVisible())await p.locator('#awSkip').click();
+  if(await p.locator('#awShow').isVisible())await p.locator('#awNext').click();
  }
 };
 const PAGES=[
@@ -51,7 +51,7 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
      for(let t=0;t<40&&same<3;t++){await page.waitForTimeout(500);const now=await page.evaluate(()=>document.querySelectorAll('svg').length+'|'+document.body.innerText.length);same=now===last?same+1:0;last=now;}};
     await settle();
     /* 시상식 전체 화면이 늦게 뜨면 여기서 건너뛰고 다시 기다림 */
-    if(await page.locator('#awShow').isVisible().catch(()=>false)){await page.locator('#awSkip').click();await settle();}
+    if(await page.locator('#awShow').isVisible().catch(()=>false)){await page.locator('#awNext').click();await settle();}
     const snap=await page.evaluate(VERSION=>{
      const text=document.body.innerText.replace(/\s+/g,' ').trim().split(VERSION).join('VERSION'); /* 버전 숫자는 합칠 때마다 바뀜 */
      /* 질감 카드는 그림을 언제 PNG로 굽느냐가 그때그때 다름: 구운 것은 원래 SVG(_fxSrc)로 바꿔 비교 */

@@ -62,56 +62,26 @@
   const personFor = i => issuedAll.find(p => p.i === i) || null;
   function ticketFor(x, name, person, plain) { activePerson = person; const h = inlineTicket(x, name, plain); activePerson = null; return h; }
   function renderPerson() {
-    for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
+    for (const id of ['diagnoses', 'personalExtras']) { const el = document.getElementById(id); if (el) { el.replaceChildren(); el.closest('section').hidden = true; } }
     /* 1. 시상식: 카드가 아니라 한 장씩 전체 화면(award-show.js). 처음 한 번 자동으로, 아래에서 다시 보기 */
-    const show = IB.awardShow({ awards: R.awards || {}, text: privateQuotes && privateQuotes._awards, people: R.chat.people, lastLabel: '세부 수치 보기' });
-    const awEl = document.getElementById('awards');
-    awEl.className = 'aw-replay';
-    awEl.innerHTML = show.list.map((p, k) => '<button type="button" class="aw-chip" data-aw="' + k + '">' + esc(p.title) + '<small>' + esc(p.who) + '</small></button>').join('');
-    awEl.onclick = ev => { const b = ev.target.closest('[data-aw]'); if (b) show.open(null, Number(b.dataset.aw)); };
-    awEl.closest('section').hidden = !show.count;
+    const show = IB.awardShow({ awards: R.awards || {}, text: privateQuotes && privateQuotes._awards, people: R.chat.people, lastLabel: '통계자료 보기' }); /* 아래 '2026 이 방 시상식' 다시 보기 칸은 없앰 (Hans 12-24): 단계 막대의 '시상식'으로 */
     awardShow = show;
     document.querySelector('header h1').textContent = roomCert || awardCards.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
     window.IB_PACK_NAME = roomCert ? roomCert.title : (R.chat.room && R.chat.room.name || '');
     document.getElementById('me').hidden = !personal.length;
     document.querySelector('header h1').textContent = '우리 방 칭호';
-    document.getElementById('packShare').hidden = !personal.length;
     renderMine();
   }
-  /* 우리 방 칭호: 모든 사람의 칭호를 메시지 많은 순으로 (이름 고르기 없음, Hans 12-21) */
+  /* 우리 방 칭호: 카드 없이 목록 (Hans 12-24). 메시지 많은 순, 한 줄씩 차례로 나타남. 누르면 크게 보기(상세 · 근거 인용) */
   function renderMine() {
     const list = personal.slice().sort((a, b) => (R.people[b.i].msgs || 0) - (R.people[a.i].msgs || 0));
-    /* 사람마다 덮개를 눌러 한 장씩 열기 (Hans 12-22). 카드 앞면은 칭호와 이름만 */
-    document.getElementById('mine').innerHTML = list.map((x, k) =>
-      '<div class="rv" style="--k:' + k + '"><span class="rv-cover" aria-hidden="true">' +
-      '<span class="rv-k">2026 칭호</span><b class="rv-n">' + esc(x.name) + '</b></span>' +
-      '<div class="rv-card" inert>' + ticketFor(x.card, x.name, x.person, true) + '</div></div>').join('');
-    document.getElementById('revealAll').hidden = true;
-    /* 누르지 않아도 한 사람씩 차례로 열림 (Hans 12-23). 다 열리면 오른쪽 아래 '다음 · 시상식' */
-    const rvs = [...document.querySelectorAll('#mine .rv')], quick = matchMedia('(prefers-reduced-motion: reduce)').matches; /* 다시 열어도 차례로 공개 (흐름 그대로) */
-    rvs.forEach((rv, k) => quick ? reveal(rv, true) : setTimeout(() => reveal(rv), 500 + k * 450));
+    document.getElementById('mine').innerHTML = '<ol class="tt-list">' + list.map((x, k) => {
+      const h = ticketFor(x.card, x.name, x.person, true), tid = (/data-tid="([^"]+)"/.exec(h) || [])[1] || '';
+      return '<li style="--k:' + k + '"><button type="button" class="tt-row" data-tid="' + esc(tid) + '"><span class="tt-n">' + esc(x.name) + '</span><b class="tt-t">' + esc(x.card.title || '') + '</b><span class="tt-go" aria-hidden="true">→</span></button></li>';
+    }).join('') + '</ol>';
     showNext(); /* 다음 버튼은 처음부터 (Hans 12-24) */
   }
-  /* 덮개를 열기 전에는 아래 카드가 Tab · 화면 읽기에 나오지 않음(inert, 점검 A-02). 열면 풀고 초점을 카드로 */
-  function reveal(rv, quiet) {
-    if (!rv || rv.classList.contains('open')) return;
-    rv.classList.add('open');
-    const cov = rv.querySelector('.rv-cover'), card = rv.querySelector('.rv-card'), hadFocus = document.activeElement === cov;
-    cov.setAttribute('aria-hidden', 'true'); cov.tabIndex = -1; card.inert = false;
-    if (hadFocus) { const f = card.querySelector('[data-ib-box],button,a[href],[tabindex]:not([tabindex="-1"])'); if (f) { if (!f.hasAttribute('tabindex') && !/^(BUTTON|A)$/.test(f.tagName)) f.tabIndex = -1; f.focus({ preventScroll: true }); } }
-    const open = [...document.querySelectorAll('#mine .rv')].map((x, k) => x.classList.contains('open') ? k : -1).filter(k => k >= 0); seenSet({ open });
-    if (!quiet && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      /* 색종이: 카드 가운데에서 사방으로 */
-      const box = document.createElement('i'); box.className = 'rv-burst'; box.setAttribute('aria-hidden', 'true');
-      for (let j = 0; j < 18; j++) { const p = document.createElement('i'), a = j / 18 * Math.PI * 2 + Math.random() * .3, d = 90 + Math.random() * 90; p.style.cssText = '--x:' + Math.round(Math.cos(a) * d) + 'px;--y:' + Math.round(Math.sin(a) * d) + 'px;--h:' + (j * 47 % 360) + ';--r:' + Math.round(Math.random() * 360) + 'deg'; box.appendChild(p); }
-      rv.appendChild(box); setTimeout(() => box.remove(), 1200);
-    }
-    document.getElementById('revealAll').hidden = true; /* 저절로 열리므로 '모두 열기'는 없음 */
-  }
-  document.getElementById('mine').addEventListener('click', ev => { const c = ev.target.closest('.rv-cover'); if (c) reveal(c.closest('.rv')); });
-  document.getElementById('revealAll').addEventListener('click', () => {
-    [...document.querySelectorAll('#mine .rv:not(.open)')].forEach((rv, k) => setTimeout(() => reveal(rv), k * 220));
-  });
+  document.getElementById('mine').addEventListener('click', ev => { const b = ev.target.closest('.tt-row'); if (b && b.dataset.tid && IB.focus) IB.focus(b.dataset.tid); });
   /* 이 탭의 칭호 화면 상태(시상식을 봤는지 · 열어 둔 칭호). 세션이 바뀌면 처음부터 */
   const seenKey = 'ibang-certs:' + st.room + ':' + (IB.sessionId ? IB.sessionId() || '' : '');
   function seenGet() { try { return JSON.parse(sessionStorage.getItem(seenKey) || '{}') || {}; } catch (e) { return {}; } }
@@ -131,7 +101,8 @@
     const title = roomCert ? roomCert.title : '';
     return IB.statsLink(statsCards, title, IB.packArray(cards, title, mine)).catch(() => IB.packLink(cards, title, mine));
   };
-  document.getElementById('packLink').addEventListener('click', ev => {
+  const packBtn = document.getElementById('packLink'); /* 팩 전체 링크 버튼은 없앰 (Hans 12-24). 팩 링크 만들기(IB.sharePack)는 그대로 */
+  if (packBtn) packBtn.addEventListener('click', ev => {
     const b = ev.currentTarget; b.disabled = true;
     IB.sharePack().then(r => { if (r === 'copied') IB.toast('링크를 복사했어요'); }).catch(e => IB.toast(IB.shareFailText(e))).then(() => { b.disabled = false; });
   });
