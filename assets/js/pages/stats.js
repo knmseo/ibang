@@ -235,7 +235,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=bb2ddff3');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=d726b9ed');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{

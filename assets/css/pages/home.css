@@ -229,3 +229,12 @@ dialog#pick{filter:drop-shadow(0 18px 40px rgba(0,0,0,.28))}
   .up-guides{margin-top:10px;gap:5px}.up-guides a{flex:1 1 40%;min-height:42px}
   .up-inapp{padding:11px 12px}
 }
+/* 모바일 첫 화면 (Hans 12-24): 제목은 더 크게, 버튼은 조금 작게 */
+@media(max-width:560px){
+  .hg h1{font-size:clamp(46px,14.2vw,72px);line-height:1.12;margin-top:40px}
+  html[lang="en"] .hg h1,html[lang="ja"] .hg h1{font-size:clamp(38px,11vw,60px)}
+  .hg-btn{min-height:58px;font-size:18px;border-width:3px;box-shadow:5px 5px 0 #1D1D1F}
+  .hg-cta{gap:14px;margin-top:28px}
+}
+.hg-arr{display:inline-block;margin-left:2px;transition:transform .2s}
+.hg-safe:hover .hg-arr{transform:translateX(3px)}
