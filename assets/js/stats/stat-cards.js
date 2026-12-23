@@ -20,8 +20,8 @@
 
   var V=null,bars=rows=>V.bars(rows);
   /* 따라온 ㅋ: 드립 뒤 다른 사람 메시지의 ㅋ 글자 수 (화면에 받은 인용 안에서만 셈) */
-  var kkAfter=c=>(c.messages||[]).slice(1).filter(m=>m.who!==c.name).reduce((a,m)=>a+((m.text||'').match(/ㅋ/g)||[]).length,0);
-  /* 답장 속도: 평균값(없으면 예전 중앙값). TODO(func): replySpeed.people[].mean(분) · hist(분 구간별 답장 수)를 넣어 주세요 */
+  var kkAfter=c=>c.kk!=null?c.kk:(c.messages||[]).slice(1).filter(m=>m.who!==c.name).reduce((a,m)=>a+((m.text||'').match(/ㅋ/g)||[]).length,0);
+  /* 답장 속도: 평균값(예전에 저장한 결과는 중앙값) */
   var avg=x=>x.mean!=null?x.mean:x.median;
   /* 주도권 지수 (Hans 12-23): 연 대화 중 답장을 받은 것(베이즈 보정: 대화를 적게 연 사람은 방 평균 쪽으로) + 끝낸 대화 0.35배를 더해 방 전체 100으로 나눔 */
   IB.initiativeIndex=function(ps){var tO=ps.reduce((a,x)=>a+x.opens,0)||1,avgA=ps.reduce((a,x)=>a+x.answered*x.opens,0)/tO,K=8;
@@ -45,7 +45,7 @@
       case 'hours':{if(!c.week)return title('우리 방의 시간대별 메시지')+big(String(c.peakHour).padStart(2,'0')+'시');
         const pk=c.peak||{weekday:0,hour:c.peakHour,count:0},W=['일','월','화','수','목','금','토'];
         return title('우리 방의 요일 × 시간')+'<div class="big big-date">'+W[pk.weekday]+'요일 '+pk.hour+'시</div>'+V.heat(c.week,{peak:[pk.weekday,pk.hour]})+p('가장 뜨거운 시간 · '+fmt(pk.count)+'개');}
-      case 'burst':return title('우리 방이 터진 10분')+big(fmt(c.count)+'개')+p(c.label+'부터 10분 이내')+ /* TODO(func): burst.messages(그 10분의 메시지 인용, opening.messages와 같은 모양)를 넣어 주세요 */ (c.messages&&c.messages.length&&IB.chat?'<div class="op-chat bu-chat">'+IB.chat(c.messages.slice(0,4),{compact:true,noDays:true})+'</div>':'');
+      case 'burst':return title('우리 방이 터진 10분')+big(fmt(c.count)+'개')+p(c.label+'부터 10분 이내')+(c.messages&&c.messages.length&&IB.chat?'<div class="op-chat bu-chat">'+IB.chat(c.messages.slice(0,4),{compact:true,noDays:true})+'</div>':'');
       case 'drip':return title('우리 방의 올해 드립')+'<div class="big"><span class="big-label">따라온 ㅋ</span>'+fmt(kkAfter(c))+'개</div>'+p(c.name+'의 메시지 · '+c.label)+(c.messages&&c.messages.length&&IB.chat?'<div class="op-chat dr-chat">'+IB.chat(c.messages,{compact:true,noDays:true})+'</div>':'');
       case 'photoDay':return title('우리 방의 사진이 가장 많았던 날')+big(fmt(c.total)+'장')+p(c.label+' · 전체 사진의 '+pct(c.share));
       case 'percentile':return title('우리 방의 대화량 순위')+big(pct(c.topPercent));

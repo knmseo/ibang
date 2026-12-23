@@ -425,7 +425,7 @@
     const pct=(v,total)=>total?100*v/total:0;
     const sum=a=>a.reduce((x,y)=>x+y,0);
     let settleSum=0,settleCount=0;const settleSeen=new Set();
-    let kk=0,photos=0,short=0,long=0,longest=null,peak={count:0},left=0,drip=null,anchor=null,reactors=new Set(),gap=null,sessionStart=0,continuous=null,sessionMaxGap=0,sessionMembers=new Set();
+    let kk=0,photos=0,short=0,long=0,longest=null,peak={count:0},left=0,drip=null,anchor=null,reactors=new Set(),gap=null,sessionStart=0,continuous=null,sessionMaxGap=0,sessionMembers=new Set(),sessionJoins=0;
     const tagNames=new Map();
     for(let i=0;i<N;i++){const k=P[i].normalize('NFC').toLowerCase();if(tagNames.has(k))tagNames.set(k,null);else tagNames.set(k,i);}
     const replyBy=names.map(()=>[]),wordsBy=names.map(()=>new Map()),week=Array.from({length:7},()=>Array(24).fill(0)),perMsgs=Array(N).fill(0);
@@ -439,6 +439,16 @@
     /* 단골 단어는 '우리 방다운' 말만: 누구나 매일 쓰는 말은 뺌 */
     for(const w of EVERYDAY)stop.add(w);
     for(const name of P)for(const w of String(name).normalize('NFC').toLowerCase().match(/[\p{L}]{2,}/gu)||[])stop.add(w);
+    /* 맥락: 끊기기 전 메시지 15개와 다시 시작한 뒤 10개의 낱말(2글자 이상, 누구나 쓰는 말 · 이름 · 웃음 빼고)이 2개 이상 겹치거나,
+       다시 시작한 첫 메시지가 앞말을 받는 말(응 · 맞아 · 그거 · 아까 · 그래서 …)로 시작하면 같은 이야기 */
+    const CTX_GAP=30,CUE=/^(응|ㅇㅇ|어 |맞아|그거|그건|그럼|아까|그래서|그니까|ㄹㅇ|인정|헐|아 그|오 그|그러면)/u,tokCache=new Map();
+    const toks=j=>{if(tokCache.has(j))return tokCache.get(j);const m=msgs[j],t=new Set();if(m&&m.type==='text')for(const w of String(m.text).normalize('NFC').toLowerCase().match(/[\p{L}]{2,}/gu)||[])if(!stop.has(w)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(w))t.add(w);tokCache.set(j,t);return t;};
+    function sameContext(i){
+      if(msgs[i].type==='text'&&CUE.test(String(msgs[i].text).trim()))return true;
+      const before=new Set();for(let j=Math.max(0,i-15);j<i;j++)for(const w of toks(j))before.add(w);
+      let hit=0;for(let j=i;j<Math.min(n,i+10);j++)for(const w of toks(j))if(before.has(w)&&++hit>=2)return true;
+      return false;
+    }
     function closeDrip(){
       if(anchor&&reactors.size>=2&&(!drip||reactors.size>drip.count))drip={...anchor,count:reactors.size};
       anchor=null;reactors=new Set();
@@ -448,7 +458,8 @@
       const start=msgs[sessionStart].t,end=msgs[endIndex].t,minutes=end-start,count=endIndex-sessionStart+1;
       if(minutes<60||count<20)return;
       if(!continuous||minutes>continuous.minutes||(minutes===continuous.minutes&&count>continuous.count)){
-        continuous={minutes,start,end,count,startLabel:when(start),endLabel:when(end),maxGap:sessionMaxGap,memberCount:sessionMembers.size};
+        const cnt=new Map();for(let j=sessionStart;j<=endIndex;j++)cnt.set(msgs[j].a,(cnt.get(msgs[j].a)||0)+1);
+        continuous={minutes,start,end,count,startLabel:when(start),endLabel:when(end),maxGap:sessionMaxGap,memberCount:sessionMembers.size,members:[...cnt].sort((x,y)=>y[1]-x[1]).map(([a])=>P[a]),contextJoins:sessionJoins};
       }
     }
     for(let i=0;i<n;i++){
@@ -461,8 +472,9 @@
       if(i){
         const delta=m.t-msgs[i-1].t;
         if(!gap||delta>gap.minutes)gap={minutes:delta,t:m.t,name:P[m.a]};
-        if(delta>10){closeContinuous(i-1);sessionStart=i;sessionMaxGap=0;sessionMembers=new Set();}
-        else sessionMaxGap=Math.max(sessionMaxGap,delta);
+        /* 10분 넘게 끊겨도 30분 안이고 같은 이야기가 이어지면(맥락) 한 대화로 봄 (Hans 12-23) */
+        if(delta>10&&!(delta<=CTX_GAP&&sameContext(i))){closeContinuous(i-1);sessionStart=i;sessionMaxGap=0;sessionMembers=new Set();sessionJoins=0;}
+        else{sessionMaxGap=Math.max(sessionMaxGap,delta);if(delta>10)sessionJoins++;}
       }
       sessionMembers.add(m.a);
       // Distinguish actual photos from generic media placeholders.
@@ -509,7 +521,7 @@
     const totalChars=sum(chars),textCount=lengths.length,period='day',periodRows=sorted(days),monthTop=sorted(months)[0];
     const winner=periodRows[0],periodLabel=winner?dateFull(winner[0]*1440):'기록 없음';
     const fixed=[
-      {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:firstMessage?.type||'text',firstName:firstMessage?(firstMessage.name||P[firstMessage.a]):null,estimated:true,messages:openingMessages(chat,firstMessage,validOpening)},
+      {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:firstMessage?.type||'text',firstName:firstMessage?(firstMessage.name||P[firstMessage.a]):null,estimated:true,messages:openingMessages(chat,firstMessage,validOpening,false,30)}, /* 시작 카드는 세로로 긴 인용 (Hans 12-23) */
       {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars,monthLabel:monthTop?monthTop[0]+'월':'',monthChars:monthTop?.[1]||0,weekday:winner?'일월화수목금토'[dayInfo(winner[0]).wd]:'',monthlyChars:Array.from({length:12},(_,i)=>months.get(i+1)||0),around:period==='day'&&winner?aroundDays(days,winner[0],dayInfo):null},
       {kind:'total',total:n,people:N}
     ];
@@ -525,9 +537,13 @@
     candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),{total:photos,byMonth:photoMonth,by:ranked(photoBy).slice(0,6).filter(x=>x.v>0).map(x=>({name:x.name,v:x.v}))},photos>0);
     candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:c.M[x.i].msgs})),total:totalChars},totalChars>0);
     let wk=[0,0,0];week.forEach((row,w)=>row.forEach((v,h)=>{if(v>wk[0])wk=[v,w,h];}));
-    candidate('hours','time',40+Math.min(45,pct(topHour,n)),{hours:hour,peakHour:topHourIndex,week,peak:{count:wk[0],weekday:wk[1],hour:wk[2]}},n>0);
+    /* 1년 날짜 칸: 마지막 메시지가 있는 해의 1월 1일부터 하루씩 메시지 수 (Hans 12-23) */
+    const lastY=dayInfo(Math.floor(msgs[n-1].t/1440)).y,y0=Math.round((Date.UTC(lastY,0,1)-BASE_DAY)/86400000),yLen=Math.round((Date.UTC(lastY+1,0,1)-Date.UTC(lastY,0,1))/86400000),daily=Array(yLen).fill(0);
+    for(const m of msgs){const k=Math.floor(m.t/1440)-y0;if(k>=0&&k<yLen)daily[k]++;}
+    candidate('hours','time',40+Math.min(45,pct(topHour,n)),{hours:hour,peakHour:topHourIndex,week,peak:{count:wk[0],weekday:wk[1],hour:wk[2]},daily,year:lastY},n>0);
     /* 사람마다 답장 속도(중앙값, 분): 빠른 순 */
-    const speed=names.map(({name,i})=>({name,n:replyBy[i].length,median:replyBy[i].length?median(replyBy[i]):null})).filter(x=>x.n>=1).sort((a,b)=>a.median-b.median||b.n-a.n);
+    const RB=[1,3,10,30,60]; /* 답장 시간 구간: 1분 안 · 1–3분 · 3–10분 · 10–30분 · 30분–1시간 · 1시간+ */
+    const speed=names.map(({name,i})=>{const r=replyBy[i],h=Array(6).fill(0);for(const v of r){let k=RB.findIndex(b=>v<b);if(k<0)k=5;h[k]++;}return {name,n:r.length,median:r.length?median(r):null,mean:r.length?Math.round(sum(r)/r.length*10)/10:null,hist:h};}).filter(x=>x.n>=1).sort((a,b)=>a.mean-b.mean||b.n-a.n); /* 평균값으로 (Hans 12-23) */
     candidate('replySpeed','people',55,{people:speed},speed.length>=1);
     /* 사람마다 대화량 순위: 하루 평균 메시지를 보통 단톡방 이용자 분포(추정: 로그정규, 중앙값 하루 8개)와 비교 */
     const spanDays=Math.max(1,Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1);
@@ -536,9 +552,14 @@
     /* 터진 10분: 분마다 메시지 수 · 사람마다 (카드 그림용) */
     const bMin=Array(10).fill(0),bBy=Array(N).fill(0);
     if(peak.count>1)for(const m of msgs){if(m.t<peak.start)continue;if(m.t-peak.start>=10)break;bMin[Math.min(9,m.t-peak.start)]++;bBy[m.a]++;}
-    candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),{...peak,label:when(peak.start),mins:bMin,by:ranked(bBy).filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v}))},peak.count>1);
+    const bStart=peak.count>1?msgs.findIndex(m=>m.t>=peak.start):-1,burstMsgs=bStart>=0?openingMessages(chat,msgs[bStart],m=>m.type!=='system'&&m.t>=peak.start&&m.t-peak.start<10,true,20).map(x=>({...x,text:x.text&&maskLine(x.text)})):[]; /* 그 10분의 대화 인용 (Hans 12-23) */
+    candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),{...peak,label:when(peak.start),mins:bMin,messages:burstMsgs,by:ranked(bBy).filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v}))},peak.count>1);
     /* 올해 드립: 드립 한 줄 + 2분 안의 반응을 상자에 (사진 · 링크 저장 때는 빠짐) */
-    const dripMsgs=drip?openingMessages(chat,msgs[drip.i],m=>m.t>=msgs[drip.i].t&&m.t-msgs[drip.i].t<=2).map(x=>({...x,text:x.text&&maskLine(x.text)})):[];
+    const dripMsgs=drip?openingMessages(chat,msgs[drip.i],m=>m.t>=msgs[drip.i].t&&m.t-msgs[drip.i].t<=10,false,15).map(x=>({...x,text:x.text&&maskLine(x.text)})):[];
+    /* 따라온 ㅋ: 메시지마다 뒤 2분 · 10개 안에서 다른 사람이 친 ㅋ 글자 수. 분포는 웃음만 있는 메시지를 뺀 글 메시지 전체 (Hans 12-23) */
+    const KB=[1,3,6,11,21],kkDist=Array(6).fill(0),kkOf=i=>{let q=0;for(let j=i+1;j<n&&j<=i+10&&msgs[j].t-msgs[i].t<=2;j++)if(msgs[j].a!==msgs[i].a&&msgs[j].type==='text')q+=(String(msgs[j].text).match(/ㅋ/g)||[]).length;return q;};
+    for(let i=0;i<n;i++){const m=msgs[i];if(m.type!=='text'||/^\s*[ㅋㅎ!?.,~\s]+\s*$/u.test(m.text))continue;const q=kkOf(i);let k=KB.findIndex(b=>q<b);if(k<0)k=5;kkDist[k]++;}
+    if(drip){drip.kk=kkOf(drip.i);drip.kkDist=kkDist;}
     candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),{...(drip||{}),label:drip?when(drip.t):'',messages:dripMsgs},!!drip);
     candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos),hours:photoDay?photoHours.get(photoDay[0]):null},!!photoDay);
     // Global percentile requires a real population baseline; never fabricate.
@@ -569,7 +590,7 @@
     const out=[];for(let d=a;d<=b;d++){const di=dayInfo(d),k=d-peak;out.push({label:k%7===0?di.mo+'/'+di.da:'',date:di.mo+'/'+di.da,chars:days.get(d)||0,on:k===0});}
     return out;
   }
-  function openingMessages(chat,firstMessage,valid,keepSame){ /* keepSame: 같은 사람 · 같은 말 · 같은 분도 따로 (메아리) */
+  function openingMessages(chat,firstMessage,valid,keepSame,max){ /* max: 몇 개까지 (기본 5) */ /* keepSame: 같은 사람 · 같은 말 · 같은 분도 따로 (메아리) */
     if(!firstMessage)return [];
     const msgs=chat.msgs,P=chat.people,label={photo:'사진',emoticon:'이모티콘',video:'동영상',file:'파일',media:'미디어'};
     const clock=t=>{const m=((t%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
@@ -580,7 +601,7 @@
     const rows=start>=0?msgs.slice(start):[firstMessage,...msgs.filter(m=>m.t>=firstMessage.t)];
     const out=[],seen=new Set();
     for(const m of rows){
-      if(out.length>=5)break;
+      if(out.length>=(max||5))break;
       if(!valid(m)||(!keepSame&&seen.has(key(m))))continue;seen.add(key(m));
       const text=m.type==='text'?Array.from(String(m.text).trim().replace(/\s+/g,' ')):null;
       out.push({who:m.name||P[m.a]||'',a:m.a,at:clock(m.t),text:text?(text.length>60?text.slice(0,60).join('')+'…':text.join('')):null,media:text?null:(label[m.type]||'미디어')});
