@@ -200,9 +200,21 @@ async function verify(browser,base,width,archive){
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#mine [data-ib-box]'));
+  /* 짧은 주소를 못 만들면 긴 주소로 넘어가지 않음 (점검 R-02): 공유 없이 '다시 눌러 주세요' 알림, 다시 누르면 다시 시도 */
   await page.evaluate(()=>{
-   IB.shortenLink=async ()=>{window.didShortenRecap=true;throw Error('unexpected');};
+   window.shortTries=0;window.lastShared=null;
+   IB.shortenLink=async ()=>{window.shortTries++;throw Error('Certificate link unavailable');};
    IB.shareLink=async url=>{window.lastShared=url;return 'shared';};
+  });
+  await page.locator('#packLink').click();
+  await page.waitForFunction(()=>/다시 눌러/.test(document.getElementById('ib-toast')?.textContent||''));
+  await page.waitForFunction(()=>!document.getElementById('packLink').disabled);
+  await page.locator('#packLink').click();
+  await page.waitForFunction(()=>window.shortTries===2);
+  assert.equal(await page.evaluate(()=>window.lastShared),null);
+  /* 여기서부터는 서버 없이 팩 링크 내용을 보려고, 짧게 만들기가 긴 주소를 그대로 돌려주게 함 */
+  await page.evaluate(()=>{
+   IB.shortenLink=async long=>{window.didShortenRecap=true;return long;};
   });
   /* 공유는 팩 통째로: 카드의 링크 공유도, 팩 공유 버튼도 같은 팩 링크 */
   const participationShare=page.locator('#mine [data-ib-box]').first().locator('[data-ib-link]');
@@ -212,7 +224,7 @@ async function verify(browser,base,width,archive){
    await page.locator('.tk-focus [data-ib-link]').click();
   }
   await page.waitForFunction(()=>window.lastShared);
-  assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),true); // 짧은 주소를 시도하고, 실패하면 긴 주소
+  assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),true); // 공유는 짧은 주소 만들기를 거침
   const packShared=await page.evaluate(()=>window.lastShared);
   /* 공유 링크는 통계 페이지로 (12-22): stats.html#s… → 통계 카드, '다음'은 팩 화면 */
   assert.match(new URL(packShared).pathname,/\/stats\.html$/);
@@ -222,6 +234,16 @@ async function verify(browser,base,width,archive){
   await page.locator('#packLink').click();
   await page.waitForFunction(()=>window.lastShared);
   assert.equal(await page.evaluate(()=>window.lastShared),packShared);
+  /* 깨진 공유 링크(잘림 · 엉터리)는 샘플 방 대신 안내 한 장 (점검 R-01) */
+  for(const broken of [packShared.slice(0,-200),packShared.split('#')[0]+'#sabcd']){
+   await page.goto(base+'index.html');
+   await page.goto(broken);
+   await page.locator('.lk-err').waitFor();
+   assert.equal(await page.locator('#roomScreen').isVisible(),false);
+   assert.equal(await page.locator('#track').isVisible(),false);
+   assert.equal(await page.locator('#go').isVisible(),false);
+  }
+  await page.goto(base+'index.html');
   await page.goto(packShared);
   await page.locator('#roomGo').click();
   await page.locator('.track>.card[data-kind]').first().waitFor();
@@ -255,10 +277,11 @@ async function verify(browser,base,width,archive){
   assert.equal(await fullWidth(),true);
   assert.equal(readCount,1);
   edgeDown=true;
-  await page.evaluate(()=>{IB.shareLink=async url=>{window.lastShared=url;return 'shared';};});
+  /* 서버가 죽으면 긴 주소를 대신 공유하지 않고 알림만 (점검 R-02) */
+  await page.evaluate(()=>{window.lastShared=null;IB.shareLink=async url=>{window.lastShared=url;return 'shared';};});
   await page.locator('#acts [data-ib-link]').click();
-  await page.waitForFunction(()=>window.lastShared);
-  assert.ok(!/#[A-Za-z0-9]{18}$/.test(await page.evaluate(()=>window.lastShared)));
+  await page.waitForFunction(()=>/다시 눌러/.test(document.getElementById('ib-toast')?.textContent||''));
+  assert.equal(await page.evaluate(()=>window.lastShared),null);
   const legacy=Buffer.from(JSON.stringify({id:'R010',t:'칭호',i:'기관',ti:'Legacy fixture',n:'Fixture A',r:'Fixture room',
     s:[['횟수','1']],l:{f:'블랙 크롬',n:1,e:1,s:123}})).toString('base64url');
   await page.goto(base+'certificate.html#c='+legacy);

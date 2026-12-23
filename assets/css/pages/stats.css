@@ -66,8 +66,12 @@ body{min-height:100svh;background:#080808;color:#FFEEDB;overflow-x:clip}
 .room{min-height:44px;box-sizing:border-box}
 .dots{min-height:24px;box-sizing:border-box}
 #cardAds{min-height:116px}
-/* 광고 자리 표시(Hans 요청): 광고가 채워지기 전 · 안 채워졌을 때 · 막혔을 때 모두 점선 '광고' 상자가 보임. 광고가 오면 그 위를 덮음 */
-.ad-bottom[hidden]{display:block}
+/* 광고 자리 표시: 광고를 요청하고 답을 기다리는 동안 점선 '광고' 상자, 광고가 오면 그 위를 덮음.
+   운영 화면에서는 광고를 안 붙이는 칸 · 못 채운 칸을 접음 (점검 S-01: 빈 '광고' 상자가 방문자에게 그대로 보였음).
+   자리 확인용 화면(.ads-preview: 운영 주소가 아닌 곳 · ?ads=preview)에서는 예전처럼 모든 칸이 보임 (Hans 12-17 요청) */
+.ads-preview .ad-bottom[hidden]{display:block}
+.track>.ad[hidden]{display:none!important}
+.shell:not(.ads-preview) .ad[data-ad-empty="true"]{display:none!important}
 .ad{position:relative;box-sizing:border-box}
 .ad:not(.ad-ph)::before,#cardAds:not(:has(>.ad:not([hidden])))::before{content:'광고';display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1.5px dashed #555;border-radius:12px;color:#8A8A8A;font-size:12px;font-weight:700;letter-spacing:.2em;pointer-events:none}
 .ad:not(.ad-ph)::before{position:absolute;inset:0}
@@ -142,3 +146,12 @@ body{min-height:100svh;background:#080808;color:#FFEEDB;overflow-x:clip}
 .card .qp{transition:opacity .45s .7s,transform .55s .7s cubic-bezier(.2,1.4,.4,1)}
 .card:not(.in) .qp{opacity:0;transform:translateY(12px) scale(.97)}
 @media (prefers-reduced-motion:reduce){.card .qp{transition:none}.card:not(.in) .qp{opacity:1;transform:none}}
+/* 깨진 공유 링크 안내 (점검 R-01): 불러오는 그림 · 카드 자리 · 버튼을 모두 치우고 안내 한 장만 */
+.shell.link-err>:not(.bar):not(.lk-err){display:none!important}
+.shell.link-err .prog{visibility:hidden}
+.lk-err{max-width:560px;margin:0 auto;min-height:calc(100svh - 160px);box-sizing:border-box;padding:40px 24px 48px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.lk-err h1{margin:0;font-weight:800;font-size:clamp(26px,7.4vw,36px);line-height:1.25;letter-spacing:-.02em;color:#fff;word-break:keep-all;text-wrap:balance}
+.lk-err p{margin:14px 0 0;font-size:16px;font-weight:600;line-height:1.6;color:#BDBDBD;word-break:keep-all}
+.lk-go{margin-top:34px;display:flex;align-items:center;justify-content:center;width:min(340px,100%);min-height:60px;box-sizing:border-box;border:2.5px solid #272727;background:#4A86FF;color:#0E1A33;box-shadow:6px 6px 0 #000;font-weight:900;font-size:19px;text-decoration:none}
+.lk-go:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #000}
+.lk-go:focus-visible{outline:3px solid #FFE45C;outline-offset:3px}

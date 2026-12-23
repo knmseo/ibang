@@ -132,7 +132,8 @@
     '상세보기': ['Details', '詳しく'], '눌러서 열기': ['Tap to open', 'タップして開く'], '건너뛰기': ['Skip', 'スキップ'], '다시 열기': ['Replay', 'もう一度開く'], '다음 카드': ['Next card', '次のカード'], '팩 열기': ['Open pack', 'パックを開く'], '인증서 팩': ['Certificate pack', '証明書パック'], '접기': ['Collapse', 'たたむ'], '집계 기준': ['How it’s counted', '集計の基準'],
     '다음 카드': ['Next card', '次のカード'],
     '대화 정리': ['Organizing chat', 'トーク整理'], '기록 측정': ['Measuring records', '記録を測定'], '발급 후보 준비': ['Preparing eligible certificates', '発行候補を準備'],
-    '심사 중…': ['Reviewing…', '審査中…'], '사진을 저장했어요': ['Image saved', '画像を保存しました'], '링크를 복사했어요': ['Link copied', 'リンクをコピーしました'], '링크를 만들 수 없어요': ["Couldn't make a link", 'リンクを作れませんでした'],
+    '심사 중…': ['Reviewing…', '審査中…'], '사진을 저장했어요': ['Image saved', '画像を保存しました'], '링크를 복사했어요': ['Link copied', 'リンクをコピーしました'], '링크를 만들 수 없어요': ["Couldn't make a link", 'リンクを作れませんでした'], '지금은 링크를 만들 수 없어요. 잠시 뒤 다시 눌러 주세요.': ["Can't make a link right now. Please tap again in a moment.", '今はリンクを作れません。少ししてからもう一度押してください。'],
+    '링크가 잘렸거나 잘못됐어요': ['This link is cut off or broken', 'リンクが途中で切れているか、正しくありません'], '보낸 사람에게 링크를 다시 받아 주세요.': ['Ask the sender to share the link again.', '送ってくれた人にリンクをもう一度もらってください。'], '이방뭐야 구경하기': ['Take a look at Ibangmwoya', 'イバンムォヤを見てみる'], '링크를 열 수 없어요': ["Can't open this link", 'リンクを開けません'],
     '이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.': ["This browser can't save images. Please take a screenshot.", 'このブラウザでは画像を保存できません。スクリーンショットを撮ってください。'],
     // 인증서 페이지
     '인증서 발급 완료': ['Certificates issued', '証明書の発行完了'], '발급받을 사람을 선택해 주세요.': ['Choose a recipient', '受取人を選んでください。'],

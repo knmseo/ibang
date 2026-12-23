@@ -78,6 +78,15 @@ function create(config,live){
   observer.observe(element);
   return true;
  }
+ /* 화면에 들어오기 전에 미리 요청: 옆으로 넘기는 통계(모바일)의 다음 광고 장. 답을 미리 받아 두면 못 채운 장을 보기 전에 접을 수 있음 (점검 S-01) */
+ function request(element){
+  const placement=slots.get(element);
+  if(!placement||!observer||element.hidden||document.visibilityState!=='visible')return false;
+  observer.unobserve(element);
+  slots.delete(element);
+  mount(element,placement);
+  return true;
+ }
  function placements(cardSlots,banner){
   return {
    cards:cardSlots.map((element,i)=>{const units=config?.statsCardUnits||[];return observe(element,units[i%Math.max(1,units.length)],'horizontal','card');}), // 통계 카드마다 광고 하나 (Hans 요청)
@@ -100,7 +109,7 @@ function create(config,live){
    if(response.ok)root.sessionStorage.setItem(key,'sent');
   }catch{}finally{inFlight.delete(key);}
  }
- return {placements,recordStart};
+ return {placements,recordStart,request};
 }
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.IBStatsMonetization=api;
