@@ -181,7 +181,7 @@ async function verify(browser,base,width,archive){
   assert.doesNotMatch(JSON.stringify(session.snapshot),/Synthetic private fixture|구름콕|"quotes"/);
   assert.ok(session.local&&typeof session.local.quotes==='object');
   // The opening card shows the first messages as a chat on this page only; the saved snapshot keeps none of them.
-  assert.ok(await page.locator('#track .op-chat .ibc-b').count()>0);
+  assert.equal(await page.locator('#track .card[data-kind="opening"] .op-chat').count(),0); /* 방의 시작 카드에는 인용 없이 첫 대화 한 줄 (Hans 12-24), 인용은 상세보기 */
   assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
   /* 12-23 흐름: 방 이름 → 칭호 → 시상식 → 통계. 통계 끝 버튼은 칭호로 돌아감 */
   await statsToEnd(page);

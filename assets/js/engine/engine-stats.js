@@ -521,7 +521,7 @@
     const totalChars=sum(chars),textCount=lengths.length,period='day',periodRows=sorted(days),monthTop=sorted(months)[0];
     const winner=periodRows[0],periodLabel=winner?dateFull(winner[0]*1440):'기록 없음';
     const fixed=[
-      {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:firstMessage?.type||'text',firstName:firstMessage?(firstMessage.name||P[firstMessage.a]):null,estimated:true,messages:openingMessages(chat,firstMessage,validOpening,false,30)}, /* 시작 카드는 세로로 긴 인용 (Hans 12-23) */
+      {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:firstMessage?.type||'text',firstName:firstMessage?(firstMessage.name||P[firstMessage.a]):null,estimated:true,messages:openingMessages(chat,firstMessage,validOpening,false,30),firstTalk:firstTalk(chat,firstMessage)}, /* 인용은 상세보기에서만, 카드에는 첫 대화가 무슨 얘기였는지 한 줄 (Hans 12-24) */
       {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars,monthLabel:monthTop?monthTop[0]+'월':'',monthChars:monthTop?.[1]||0,weekday:winner?'일월화수목금토'[dayInfo(winner[0]).wd]:'',monthlyChars:Array.from({length:12},(_,i)=>months.get(i+1)||0),around:period==='day'&&winner?aroundDays(days,winner[0],dayInfo):null},
       {kind:'total',total:n,people:N}
     ];
@@ -589,6 +589,22 @@
     let a=Math.max(lo,peak-14);const b=Math.min(hi,a+W-1);a=Math.max(lo,b-W+1);
     const out=[];for(let d=a;d<=b;d++){const di=dayInfo(d),k=d-peak;out.push({label:k%7===0?di.mo+'/'+di.da:'',date:di.mo+'/'+di.da,chars:days.get(d)||0,on:k===0});}
     return out;
+  }
+  /* 첫 대화는 무슨 얘기였나 (Hans 12-24): 첫 메시지부터 60개(또는 첫날)를 낱말 묶음으로 세어 가장 많이 나온 갈래 하나.
+     결과에는 갈래 이름만 남음(대화 글은 안 남김) */
+  function firstTalk(chat,firstMessage){
+    if(!firstMessage)return null;
+    const msgs=chat.msgs;let i=msgs.indexOf(firstMessage);if(i<0)i=msgs.findIndex(m=>m.t>=firstMessage.t);if(i<0)return null;
+    const rows=[];for(let k=i;k<msgs.length&&rows.length<60;k++){const m=msgs[k];if(m.type==='system')continue;if(rows.length>=20&&m.t-firstMessage.t>1440)break;rows.push(m);}
+    const B={greet:/(안녕|ㅎㅇ|하이|반가|초대|들어왔|환영|잘 ?부탁)/,plan:/(언제|몇 ?시|어디서|만나|보자|약속|모이|모임|일정)/,study:/(시험|과제|공부|팀플|조별|발표|수업|레포트|강의)/,
+      work:/(회사|출근|퇴근|회의|업무|야근|보고서)/,food:/(배고|야식|치킨|배달|떡볶이|라면|피자|맛집|먹자|먹을래|밥)/,game:/(게임|롤|랭겜|피시방|PC방|배그|발로|듀오)/,
+      travel:/(여행|숙소|비행기|항공권|공항|펜션|에어비앤비)/,money:/(정산|입금|송금|계좌|[nN엔]빵|인당)/,alcohol:/(소주|맥주|한잔|술|해장)/,link:/https?:\/\//};
+    const c={};let photo=0,kk=0,text=0;
+    for(const m of rows){if(m.type!=='text'){if(m.type==='photo'||m.type==='video'||m.type==='media')photo++;continue;}const t=String(m.text||'');text++;if(/[ㅋㅎ]{3}/.test(t))kk++;for(const k in B)if(B[k].test(t))c[k]=(c[k]||0)+1;}
+    if(photo>=Math.max(4,rows.length*.35))c.photo=photo;
+    if(text&&kk>=Math.max(4,text*.35))c.laugh=kk*.8;
+    let best=null;for(const k in c)if(c[k]>=2&&(!best||c[k]>c[best]))best=k;
+    return best?{k:best,n:rows.length}:{k:'chat',n:rows.length};
   }
   function openingMessages(chat,firstMessage,valid,keepSame,max){ /* max: 몇 개까지 (기본 5) */ /* keepSame: 같은 사람 · 같은 말 · 같은 분도 따로 (메아리) */
     if(!firstMessage)return [];
