@@ -1,8 +1,27 @@
 const assert=require('node:assert/strict');
-// 새 흐름: 분석이 끝나면 방 이름 화면(있으면) → 세로 통계 피드(카드 사이 광고) → 최고의 순간 버튼
+// 흐름(12-23): 방 이름 → 사람별 칭호(저절로 차례로 열림) → '다음 · 시상식' → 시상식 → 세부 수치(stats ?feed=1)
 async function statsToEnd(page){
+ for(let t=0;t<600;t++){ /* 칭호로 바로 넘어가면 페이지가 바뀌므로 직접 확인 */
+  const ok=await page.evaluate(()=>/certs\.html/.test(location.href)||!!document.querySelector('#roomGo')&&!document.getElementById('roomScreen').hidden||document.querySelectorAll('#track>.card:not(.sk)').length>0&&!document.getElementById('go').disabled).catch(()=>false);
+  if(ok)break;await page.waitForTimeout(100);
+ }
+ if(!/feed=1/.test(page.url())&&!/certs\.html/.test(page.url())&&await page.locator('#roomGo').isVisible()){
+  assert.equal(await page.locator('#roomGo').textContent(),'우리 방 칭호 보기 →');
+  await page.locator('#roomGo').click();
+ }
+ if(!/feed=1/.test(page.url())){
+  await page.waitForURL('**/certs.html*');
+  await page.locator('#mine [data-ib-box]').first().waitFor();
+  await page.locator('#flowGo.on').waitFor({timeout:15000});
+  assert.equal(await page.locator('#mine .rv:not(.open)').count(),0); /* 누르지 않아도 차례로 모두 열림 */
+  assert.equal(await page.locator('#revealAll').isVisible(),false);
+  const lbl=await page.locator('#flowGo').textContent();
+  await page.locator('#flowGo').click();
+  if(/시상식/.test(lbl)){await page.locator('#awShow').waitFor();await page.locator('#awSkip').click();}
+  await page.waitForURL('**/stats.html*feed=1*');
+ }
  await page.waitForFunction(()=>document.querySelectorAll('#track>.card:not(.sk)').length>0&&!document.getElementById('go').disabled);
- if(await page.locator('#roomGo').isVisible())await page.locator('#roomGo').click();
+ assert.equal(await page.locator('#roomScreen').isVisible(),false);
  const feed=await page.evaluate(()=>({cards:document.querySelectorAll('#track>.card').length,ads:document.querySelectorAll('#track>.ad').length}));
  assert.ok(feed.ads>=1&&feed.ads<feed.cards); // 광고는 카드 사이 몇 곳에 (모바일은 들쭉날쭉, PC는 세 장마다)
  await page.locator('#go').scrollIntoViewIfNeeded();
@@ -161,11 +180,11 @@ async function verify(browser,base,width,archive){
   // The opening card shows the first messages as a chat on this page only; the saved snapshot keeps none of them.
   assert.ok(await page.locator('#track .op-chat .ibc-b').count()>0);
   assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
-  /* 12-23 흐름: 방 이름 → 통계 → '다음 · 시상식' → 시상식 → 사람별 칭호. 최고의 순간 없음 */
+  /* 12-23 흐름: 방 이름 → 칭호 → 시상식 → 통계. 통계 끝 버튼은 칭호로 돌아감 */
   await statsToEnd(page);
   assert.equal(await page.locator('#moments, #moGrid').count(),0);
   assert.equal(await page.getByText('우리 방의 기록실').count(),0); /* 기록실 카드 없앰 (Hans 12-22) */
-  assert.equal(await page.locator('#go').textContent(),'다음 · 시상식 →');
+  assert.equal(await page.locator('#go').textContent(),'칭호 다시 보기 →');
   await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await skipAw(page);
@@ -175,11 +194,11 @@ async function verify(browser,base,width,archive){
   await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
   assert.equal(await page.locator('#rep').count(),0);
-  /* 사람마다 덮개로 연 칭호 카드: 앞면은 칭호와 이름만 (횟수 · 인용 줄 없음) */
+  /* 칭호 카드: 앞면은 칭호와 이름만 (횟수 · 인용 줄 없음) */
   assert.equal(await page.locator('#mine .rv.open').count(),3);
   assert.equal(await page.locator('#mine .tc-sub, #mine .tc-quote').count(),0);
   assert.equal(await page.locator('#awShow').isVisible(),false);
-  await page.reload();await skipAw(page); /* 시상식은 열 때마다 먼저 */
+  await page.reload();await skipAw(page); /* 시상식은 '다음 · 시상식' 버튼으로만 */
   await page.locator('#mine [data-ib-box]').first().waitFor();
   assert.equal(await page.locator('#mine [data-ib-box]').count(),3);
   assert.equal(await fullWidth(),true);
@@ -304,9 +323,8 @@ async function verify(browser,base,width,archive){
   console.log('Version check, upload, stats, certificates, links and server isolation passed at '+width+'px');
  }finally{await page.close();}
 }
-/* 시상식(전체 화면)이 처음에 자동으로 뜸: 검사에서는 건너뜀 */
+/* 칭호 화면이 준비될 때까지 (시상식이 떠 있으면 건너뜀) */
 async function skipAw(page){
- /* 시상식(전체 화면)이 처음에 자동으로 뜸: 검사에서는 건너뜀 */
  await page.waitForFunction(()=>document.querySelector('#rep [data-ib-box]')||document.querySelector('#mine [data-ib-box]')||document.querySelector('#awShow')&&!document.querySelector('#awShow').hidden);
  await page.locator('#awShow').waitFor({state:'visible',timeout:1500}).catch(()=>{});
  if(await page.locator('#awShow').isVisible())await page.locator('#awSkip').click();
@@ -328,11 +346,10 @@ async function verifyScenePack(browser,base,width){
   await page.locator('#uploadGo').click();
   await page.waitForURL('**/stats.html?room=upload*');
   assert.equal(new URL(page.url()).searchParams.get('writer'),null);
-  await page.waitForFunction(()=>document.getElementById('stage').textContent.includes('심사 완료'));
-  await statsToEnd(page);
+  await statsToEnd(page); /* 방 이름이 없으면 분석 뒤 바로 칭호로 */
   /* 최고의 순간 없음(12-23): 통계 → 시상식 → 칭호. 다시 열어도 칭호가 이 기기 세션에서 그대로 */
   for(let i=0;i<2;i++){
-   if(i){await page.goto(base+'stats.html?room=upload');await statsToEnd(page);}
+   if(i){await page.goto(base+'stats.html?room=upload&feed=1');await statsToEnd(page);}
    assert.equal(await page.locator('#moGrid').count(),0);
    await page.locator('#go').click();
    await page.waitForURL('**/certs.html?room=upload*');await skipAw(page);

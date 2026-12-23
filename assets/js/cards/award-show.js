@@ -26,6 +26,7 @@
     '.aw-t{margin:0;font-weight:700;font-size:clamp(38px,10vw,84px);line-height:1.05;letter-spacing:-.035em}',
     '.aw-n{margin:0;font-weight:400;font-size:clamp(20px,5.4vw,32px);letter-spacing:-.01em;color:rgba(255,255,255,.86)}',
     '.aw-n em{font-style:normal;color:var(--ac);margin:0 .35em;font-weight:300}',
+    '.aw-q{margin:4px 0 0;max-width:520px;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:clamp(15px,4vw,18px);font-weight:700;line-height:1.5;color:#fff}.aw-q::before{content:"한 줄 평";display:block;margin-bottom:3px;font-size:11px;font-weight:800;color:var(--ac,#5B8CFF);letter-spacing:.02em}',
     '.aw-s{margin:0;max-width:520px;font-size:clamp(14px,3.8vw,17px);font-weight:400;line-height:1.7;color:rgba(255,255,255,.62)}',
     '.aw-c{font-weight:600;color:#fff;font-variant-numeric:tabular-nums}',
     '.aw-st{display:flex;flex-wrap:wrap;justify-content:center;margin:6px 0 0;padding:0;list-style:none;font-size:13px;color:rgba(255,255,255,.55)}',
@@ -131,6 +132,9 @@
     return '<div class="aw-fig"><h3>숨은 1:1</h3><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="누가 누구에게 답하는지"><defs>' + mk('d', '#5B8CFF') + mk('h', 'rgba(91,140,255,.7)') + mk('n', 'rgba(255,255,255,.3)') + '</defs>' + body + dots + '</svg>' + list + '</div>';
   }
 
+  /* 상마다 한 줄 평 (Hans 12-23). 이름 뒤에는 조사가 필요 없는 말로 */
+  function line(list, key) { var h = 0; for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0; return list[h % list.length]; }
+  function aq(t) { return '<p class="aw-q">' + esc(t) + '</p>'; }
   function panels(A, T, P) {
     var out = [], n = 0, total = ['duo', 'host', 'ghost'].filter(function (k) { return A[k]; }).length;
     var head = function (t) { n++; return '<p class="aw-k">2026 Awards · 0' + n + ' / 0' + total + '</p><h2 class="aw-t">' + t + '</h2>'; };
@@ -140,6 +144,7 @@
       out.push({ k: 'duo', title: '올해의 듀오', who: a + ' × ' + b, html: head('올해의 듀오') +
         '<p class="aw-n">' + esc(a) + '<em>×</em>' + esc(b) + '</p>' +
         '<p class="aw-s">서로 주고받은 답장 ' + cnt(d.n) + '번' + (d.lift >= 1.5 ? ' · 다른 사람과보다 ' + d.lift + '배 잘 이어짐' : '') + '</p>' +
+        aq(line(['둘만 있어도 이 방은 돌아갑니다.', '한 명이 말하면 한 명이 받는, 올해의 핑퐁 콤비.', '둘이 조용하면 방 전체가 조용해져요.', '서로의 메시지 알림은 꺼 둘 수 없는 사이.'], a + b)) +
         network(d, P) +
         st([d.days ? ['둘만 떠든 날', d.days + '일'] : null, T.duo && T.duo.rally ? ['최장 핑퐁', T.duo.rally + '번'] : null]) });
     }
@@ -150,7 +155,7 @@
         '<svg class="host-crown" viewBox="0 0 120 84" aria-hidden="true"><path d="M10 70 L16 24 L38 46 L60 10 L82 46 L104 24 L110 70 Z M10 70 H110"/></svg>' +
         (q ? '<div class="host-op">' + [0, 1, 2].map(function (i) { return '<p style="animation-delay:' + (1.4 + i * .35) + 's">‘' + esc(q.q) + '’</p>'; }).join('') + '</div>' : '') + '</div>' +
         '<p class="aw-n">' + esc(nm) + '</p><span class="aw-rule"></span>' +
-        '<p class="aw-s">조용한 방에 먼저 말을 건 ' + cnt(h.starts) + '번 · 그중 ' + Math.round(100 * h.ok / Math.max(1, h.starts)) + '%는 30분 안에 답이 옴</p>' +
+        '<p class="aw-s">조용한 방에 먼저 말을 건 ' + cnt(h.starts) + '번 · 그중 ' + Math.round(100 * h.ok / Math.max(1, h.starts)) + '%는 30분 안에 답이 옴</p>' + aq(line(['조용한 방에 불을 켜는 사람.', '이 사람이 말을 걸어야 방이 깨어나요.', '대화의 시작 버튼, 올해도 이 사람.', '아무도 말 안 할 때 먼저 말하는 용기.'], nm)) +
         st([q ? ['‘' + esc(q.q) + '’로 연 대화', q.k + '번'] : null, h.called >= 5 ? ['이름 불린 횟수', num(h.called) + '번'] : null]) });
     }
     if (A.ghost) {
@@ -163,8 +168,8 @@
         '<span class="son-miss" style="left:74%;top:70%"></span></div><span class="son-tag">NO SIGNAL</span></div>' +
         '<p class="aw-n">' + esc(gn) + '</p><span class="aw-rule"></span>' +
         (g.mode === 'quiet'
-          ? '<p class="aw-s">' + cnt(g.days) + '일째 소식 없음 · 그사이 메시지 ' + num(g.after) + '개</p>' + st([T.ghost && T.ghost.q ? ['마지막 말', '‘' + esc(T.ghost.q) + '’'] : null, g.called >= 2 ? ['그사이 이름 불린 횟수', g.called + '번'] : null])
-          : '<p class="aw-s">올해 이 방에 나타난 날 ' + cnt(g.present) + '일 · 나머지 ' + num(g.roomDays - g.present) + '일은 생사 불명</p>' + st([['메시지', num(g.msgs) + '개']])) });
+          ? '<p class="aw-s">' + cnt(g.days) + '일째 소식 없음 · 그사이 메시지 ' + num(g.after) + '개</p>' + aq(line(['읽고만 있는 걸로 믿겠습니다.', '살아 있다면 ㅋ 하나만 보내 주세요.', '다들 걱정하고 있어요. 조금은요.'], gn)) + st([T.ghost && T.ghost.q ? ['마지막 말', '‘' + esc(T.ghost.q) + '’'] : null, g.called >= 2 ? ['그사이 이름 불린 횟수', g.called + '번'] : null])
+          : '<p class="aw-s">올해 이 방에 나타난 날 ' + cnt(g.present) + '일 · 나머지 ' + num(g.roomDays - g.present) + '일은 생사 불명</p>' + aq(line(['1년에 몇 번 안 나타나는 희귀종.', '나타날 때마다 작은 이벤트예요.', '이 방의 전설로 남을 사람.'], gn)) + st([['메시지', num(g.msgs) + '개']])) });
     }
     return out;
   }
