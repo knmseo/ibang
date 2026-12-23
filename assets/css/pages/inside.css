@@ -102,3 +102,11 @@ ol.how b{color:#fff}
 .d-gap{font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-size:11px;color:#B7AC9E;border-left:2px dashed #555;padding:2px 0 2px 10px;align-self:flex-start;margin-left:18px}
 .d-score{width:100%;display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;color:#FFEEDB;font-weight:700;font-size:12px}.d-score b{display:block;height:10px;border-radius:5px;background:#2A2A2A;overflow:hidden}.d-score i{display:block;height:100%;background:#FFE45C;border-radius:5px}
 @media(max-width:1000px){.lay{grid-template-columns:1fr!important}.dia{max-width:360px;width:100%;box-sizing:border-box}}
+/* 파이프라인 간격 (Hans 12-24): 제목이 두 줄인 칸 때문에 화살표 높이 · 아래 글 시작이 어긋나던 것. 화살표 칸 높이를 모두 같게, 글은 같은 선에서 시작 */
+@media(min-width:1001px){
+  .pipe{align-items:start}
+  .pipe li .hd2{height:100px;min-height:0;box-sizing:border-box;justify-content:center}
+  .pipe li .hd2 h3{line-height:1.25;word-break:keep-all}
+  .pipe li .bd{padding:16px 16px 0 34px}.pipe li:first-child .bd{padding-left:20px} /* 글은 위 칸 제목과 같은 왼쪽 선 */
+  .pipe li .bd p{line-height:1.7}
+}
