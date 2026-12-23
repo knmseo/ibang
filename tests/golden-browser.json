@@ -40,27 +40,27 @@
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "stats-group@1280": {
-  "text": "35bce26411d8a3e5",
-  "svg": "4a1f837e8f1eaf46",
+  "text": "4b4a65b86e8244c5",
+  "svg": "c83851792c0c7a99",
   "counts": "{\"card\":23,\"box\":0,\"canvas\":0}"
  },
  "stats-duo@1280": {
-  "text": "285f116b013cffd0",
-  "svg": "46df607e59333372",
+  "text": "c83c1b0b2db29f8d",
+  "svg": "c3149ce5da679683",
   "counts": "{\"card\":20,\"box\":0,\"canvas\":0}"
  },
  "certs-group@1280": {
-  "text": "90d2ee7e105a89ba",
+  "text": "4880e473b1ef724e",
   "svg": "32892d2841f61cd5",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-group-me@1280": {
-  "text": "90d2ee7e105a89ba",
+  "text": "4880e473b1ef724e",
   "svg": "32892d2841f61cd5",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-duo@1280": {
-  "text": "ea09f0c0b3fc0c22",
+  "text": "dc7b30894345c386",
   "svg": "78b9a64cbe57893c",
   "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
  },
@@ -115,27 +115,27 @@
   "counts": "{\"card\":0,\"box\":0,\"canvas\":0}"
  },
  "stats-group@390": {
-  "text": "f976966d21e3f3e4",
-  "svg": "4a1f837e8f1eaf46",
+  "text": "b9a3e452813a9191",
+  "svg": "c83851792c0c7a99",
   "counts": "{\"card\":23,\"box\":0,\"canvas\":0}"
  },
  "stats-duo@390": {
-  "text": "673b8a319f9a205a",
-  "svg": "46df607e59333372",
+  "text": "5e81ff1e05a572c5",
+  "svg": "c3149ce5da679683",
   "counts": "{\"card\":20,\"box\":0,\"canvas\":0}"
  },
  "certs-group@390": {
-  "text": "90d2ee7e105a89ba",
+  "text": "4880e473b1ef724e",
   "svg": "32892d2841f61cd5",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-group-me@390": {
-  "text": "90d2ee7e105a89ba",
+  "text": "4880e473b1ef724e",
   "svg": "32892d2841f61cd5",
   "counts": "{\"card\":0,\"box\":6,\"canvas\":0}"
  },
  "certs-duo@390": {
-  "text": "72716708223be8f8",
+  "text": "3775a571385cbc9c",
   "svg": "78b9a64cbe57893c",
   "counts": "{\"card\":0,\"box\":2,\"canvas\":0}"
  },

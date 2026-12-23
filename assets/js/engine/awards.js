@@ -191,9 +191,10 @@
         const called = after.filter(m => isText(m) && calls(m.text, p.ns)).length;
         return { p, silence: endT - p.last, after: after.length, called };
       });
-      const quiet = cand.filter(x => x.silence >= 14 * DAY && x.after >= 30).sort((a, b) => b.silence - a.silence)[0];
+      /* 더 많은 방에서 나오게 (Hans 12-23): 7일 넘게 · 그사이 메시지 20개 이상이면 '소식 없음', 아니면 나온 날이 방 사람 보통의 40% 이하인 '희귀' */
+      const quiet = cand.filter(x => x.silence >= 7 * DAY && x.after >= 20).sort((a, b) => b.silence - a.silence)[0];
       const roomDays = new Set(msgs.map(m => Math.floor(m.t / DAY))).size, md = median(cand.map(x => x.p.days.size)) || 0;
-      const rare = !quiet && cand.filter(x => x.p.days.size <= Math.max(3, md * .25)).sort((a, b) => a.p.days.size - b.p.days.size || a.p.msgs - b.p.msgs)[0];
+      const rare = !quiet && cand.filter(x => x.p.days.size <= Math.max(5, md * .4)).sort((a, b) => a.p.days.size - b.p.days.size || a.p.msgs - b.p.msgs)[0];
       const g = quiet || rare;
       if (g) {
         awards.ghost = { i: g.p.i, mode: quiet ? 'quiet' : 'rare', days: Math.round(g.silence / DAY), after: g.after, called: g.called, present: g.p.days.size, roomDays, msgs: g.p.msgs };

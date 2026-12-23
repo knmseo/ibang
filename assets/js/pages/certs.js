@@ -61,7 +61,7 @@
   function renderPerson() {
     for (const id of ['awards', 'diagnoses', 'personalExtras']) { document.getElementById(id).replaceChildren(); document.getElementById(id).closest('section').hidden = true; }
     /* 1. 시상식: 카드가 아니라 한 장씩 전체 화면(award-show.js). 처음 한 번 자동으로, 아래에서 다시 보기 */
-    const show = IB.awardShow({ awards: R.awards || {}, text: privateQuotes && privateQuotes._awards, people: R.chat.people });
+    const show = IB.awardShow({ awards: R.awards || {}, text: privateQuotes && privateQuotes._awards, people: R.chat.people, lastLabel: '세부 수치 보기' });
     const awEl = document.getElementById('awards');
     awEl.className = 'aw-replay';
     awEl.innerHTML = show.list.map((p, k) => '<button type="button" class="aw-chip" data-aw="' + k + '">' + esc(p.title) + '<small>' + esc(p.who) + '</small></button>').join('');
@@ -80,13 +80,14 @@
     const list = personal.slice().sort((a, b) => (R.people[b.i].msgs || 0) - (R.people[a.i].msgs || 0));
     /* 사람마다 덮개를 눌러 한 장씩 열기 (Hans 12-22). 카드 앞면은 칭호와 이름만 */
     document.getElementById('mine').innerHTML = list.map((x, k) =>
-      '<div class="rv" style="--k:' + k + '"><button type="button" class="rv-cover" aria-label="' + esc(x.name) + '의 칭호 열기">' +
-      '<span class="rv-k">2026 칭호</span><b class="rv-n">' + esc(x.name) + '</b><span class="rv-hint">눌러서 열기</span></button>' +
+      '<div class="rv" style="--k:' + k + '"><span class="rv-cover" aria-hidden="true">' +
+      '<span class="rv-k">2026 칭호</span><b class="rv-n">' + esc(x.name) + '</b></span>' +
       '<div class="rv-card" inert>' + ticketFor(x.card, x.name, x.person, true) + '</div></div>').join('');
-    document.getElementById('revealAll').hidden = list.length < 2;
-    /* 이 탭에서 열어 둔 칭호는 새로 고치거나 약관을 보고 와도 열린 채로 (점검 S-06) */
-    const was = seenGet().open || [];
-    [...document.querySelectorAll('#mine .rv')].forEach((rv, k) => { if (was.includes(k)) reveal(rv, true); });
+    document.getElementById('revealAll').hidden = true;
+    /* 누르지 않아도 한 사람씩 차례로 열림 (Hans 12-23). 다 열리면 오른쪽 아래 '다음 · 시상식' */
+    const rvs = [...document.querySelectorAll('#mine .rv')], quick = matchMedia('(prefers-reduced-motion: reduce)').matches || seenGet().all;
+    rvs.forEach((rv, k) => quick ? reveal(rv, true) : setTimeout(() => reveal(rv), 500 + k * 450));
+    setTimeout(() => { seenSet({ all: 1 }); showNext(); }, quick ? 0 : 500 + rvs.length * 450 + 700);
   }
   /* 덮개를 열기 전에는 아래 카드가 Tab · 화면 읽기에 나오지 않음(inert, 점검 A-02). 열면 풀고 초점을 카드로 */
   function reveal(rv, quiet) {
@@ -102,7 +103,7 @@
       for (let j = 0; j < 18; j++) { const p = document.createElement('i'), a = j / 18 * Math.PI * 2 + Math.random() * .3, d = 90 + Math.random() * 90; p.style.cssText = '--x:' + Math.round(Math.cos(a) * d) + 'px;--y:' + Math.round(Math.sin(a) * d) + 'px;--h:' + (j * 47 % 360) + ';--r:' + Math.round(Math.random() * 360) + 'deg'; box.appendChild(p); }
       rv.appendChild(box); setTimeout(() => box.remove(), 1200);
     }
-    document.getElementById('revealAll').hidden = !document.querySelector('#mine .rv:not(.open)');
+    document.getElementById('revealAll').hidden = true; /* 저절로 열리므로 '모두 열기'는 없음 */
   }
   document.getElementById('mine').addEventListener('click', ev => { const c = ev.target.closest('.rv-cover'); if (c) reveal(c.closest('.rv')); });
   document.getElementById('revealAll').addEventListener('click', () => {
@@ -144,7 +145,17 @@
     document.querySelector('header h1').textContent = '인증서를 불러올 수 없어요';
     document.querySelector('main').hidden = true; document.getElementById('battle').hidden = true;
   }
-  function playAwards() { if (awardsPlayed || !awardShow || !awardShow.count) return; awardsPlayed = true; seenSet({ aw: 1 }); awardShow.open(); }
+  function playAwards() {} /* 시상식은 칭호를 다 본 뒤 버튼으로 (Hans 12-23) */
+  /* 흐름: 방 이름 → 칭호 → 시상식 → 세부 수치(stats.html?feed=1) */
+  const toStats = () => location.assign('stats.html?room=' + st.room + '&feed=1');
+  function showNext() {
+    let b = document.getElementById('flowGo');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'flowGo'; b.className = 'flow-go'; document.body.appendChild(b); }
+    const has = awardShow && awardShow.count;
+    b.textContent = has ? '다음 · 시상식 →' : '다음 · 세부 수치 →';
+    b.onclick = () => { if (has) { seenSet({ aw: 1 }); awardShow.open(toStats); } else toStats(); };
+    requestAnimationFrame(() => b.classList.add('on'));
+  }
   try { if (await exec()) { await issueAll(); renderAll(); playAwards(); } } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
   document.documentElement.classList.remove('aw-wait'); /* certs.html 머리의 가림막: 시상식이 열린 뒤(또는 없으면 바로) 풂 */
 })();
