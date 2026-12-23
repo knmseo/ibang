@@ -61,7 +61,7 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 .dw-bg{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .3s ease}
 .dw-p{position:absolute;top:0;right:0;bottom:0;width:min(560px,94vw);box-sizing:border-box;padding:22px 22px 28px;background:#1C1C1C;color:#F4F1EA;border-left:3px solid var(--vz,#4A86FF);box-shadow:-24px 0 48px rgba(0,0,0,.45);transform:translateX(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
 .dw.open .dw-bg{opacity:1}.dw.open .dw-p{transform:none}
-.dw-x{align-self:flex-end;width:40px;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:18px;cursor:pointer}
+.dw-x{align-self:flex-end;display:inline-flex;align-items:center;justify-content:center;padding:0;width:40px;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:18px;line-height:1;cursor:pointer} /* 가운데 정렬(Hans 12-24): 기본 버튼 여백 없앰, X는 그림 */
 .dw-x:hover{background:rgba(255,255,255,.16)}
 .dw-c{display:flex;flex-direction:column;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;margin-top:4px}.dw-c>*{min-width:0;max-width:100%}
 .dw-c .bk{font-family:'JetBrains Mono',monospace;font-size:11px;opacity:.7}

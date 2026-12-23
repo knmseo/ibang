@@ -450,7 +450,7 @@
     var fitStory = function () {
       document.documentElement.classList.toggle('st-on', mq.matches);
       var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]'));
-      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) { cf.style.zoom = ''; cf.style.transform = ''; cf.style.height = ''; cf.style.flex = ''; } [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.classList.remove('qh'); }); });
+      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) { cf.style.zoom = ''; cf.style.transform = ''; cf.style.height = ''; cf.style.flex = ''; [].forEach.call(cf.children, function (g) { if (g.style.transform) { g.style.transform = ''; g.style.width = ''; g.style.marginBottom = ''; g.style.transformOrigin = ''; } }); } [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.classList.remove('qh'); }); });
       [].forEach.call(track.querySelectorAll(':scope>.ch-sum .ch-g'), function (g) { g.style.zoom = ''; });
       if (!mq.matches) { track.style.removeProperty('--st-top'); return; }
       /* 장 요약(한눈에)도 칸 안에: 넘치면 바둑판을 작게 */
@@ -463,6 +463,15 @@
         cf.style.flex = 'none'; cf.style.height = 'auto';
         var h = cf.scrollHeight, avail = c.clientHeight;
         if (h <= avail + 1) { cf.style.flex = ''; cf.style.height = ''; return; }
+        /* 글은 그대로 두고 그림만 먼저 줄임 (Hans 12-24: 제목은 작게 하지 말 것). 그림이 여럿이면 높이에 비례해 나눠 줄임 */
+        var G = [].filter.call(cf.children, function (x) { return x.matches('.vz,.op-chat,.rec,.bat'); }), gh = 0;
+        G.forEach(function (g) { gh += g.offsetHeight; });
+        if (gh > 0) {
+          var sg = Math.max(.35, (gh - (h - avail)) / gh);
+          G.forEach(function (g) { var H = g.offsetHeight, mb = parseFloat(getComputedStyle(g).marginBottom) || 0; g.style.transformOrigin = '50% 0'; g.style.transform = 'scale(' + sg.toFixed(4) + ')'; g.style.marginBottom = (mb - (1 - sg) * H) + 'px'; }); /* 폭은 그대로 두고 가운데로 작게 (폭을 바꾸면 그림이 다시 커짐) */
+          h = cf.scrollHeight;
+          if (h <= avail + 1) { cf.style.flex = ''; cf.style.height = ''; return; }
+        }
         var z = avail / h; cf.style.height = h + 'px'; cf.style.transformOrigin = '50% 0'; cf.style.transform = 'scale(' + z.toFixed(4) + ')';
       });
     };
@@ -631,7 +640,7 @@
   }
   function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3>'+detailViz(item)+(d.method?methodSteps(d.method):'');} /* '숫자로 보기'는 뺌, 계산 방법은 맨 아래에 붙음 (Hans 12-23) */
   /* 상세보기 패널: 하나를 만들어 두고 카드마다 내용 · 강조 색만 바꿔 씀. Esc · 바탕 누르기 · ✕로 닫고, 연 버튼으로 초점을 돌려줌 */
-  var dw=document.createElement('div');dw.className='dw';dw.hidden=true;dw.innerHTML='<div class="dw-bg" data-close></div><aside class="dw-p" role="dialog" aria-modal="true" aria-label="상세보기"><button class="dw-x" type="button" data-close aria-label="닫기">✕</button><div class="dw-c dv"></div></aside>';document.body.appendChild(dw);
+  var dw=document.createElement('div');dw.className='dw';dw.hidden=true;dw.innerHTML='<div class="dw-bg" data-close></div><aside class="dw-p" role="dialog" aria-modal="true" aria-label="상세보기"><button class="dw-x" type="button" data-close aria-label="닫기"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="dw-c dv"></div></aside>';document.body.appendChild(dw);
   var dwFrom=null,dwT=0,dwL=null;
   function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];var dc=dw.querySelector('.dw-c');dc.classList.remove('in');dc.innerHTML=back(it);dc.scrollTop=0;dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#4A86FF');dw.hidden=false;document.documentElement.style.overflow='hidden';dwL=IB.layer(dw,closeDetail);if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');dc.scrollTop=0;dc.classList.add('in');if(IB.viz&&IB.viz.mount)IB.viz.mount(dc);});});dw.querySelector('.dw-x').focus({preventScroll:true});}
   function closeDetail(){if(dw.hidden)return;if(dwL){var l=dwL;dwL=null;l.close();}dw.classList.remove('open');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:380);}
