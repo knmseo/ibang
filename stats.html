@@ -21,11 +21,11 @@
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/common.css?v=3fc5307a">
+<link rel="stylesheet" href="assets/css/common.css?v=0a5c2399">
 <link rel="stylesheet" href="assets/css/pages/stats.css?v=159150b7">
 <script src="assets/js/core/i18n-content.js?v=8ac52ee6"></script>
-<script src="assets/js/core/i18n.js?v=35c2cc65"></script>
-<link rel="stylesheet" href="assets/css/pages/stats-feed.css?v=99d02325">
+<script src="assets/js/core/i18n.js?v=dc82845b"></script>
+<link rel="stylesheet" href="assets/css/pages/stats-feed.css?v=24621fe0">
 <style>
 /* 새 통계 (단골 단어 · 답장 속도 · 대화량 순위 · 웃긴 대화 · 히트맵) */
 .cf .est{margin:10px 0 0!important;font-size:11px!important;opacity:.6!important}
@@ -61,24 +61,27 @@
     <div class="prog"><i id="prog"></i></div>
   </div>
   <div id="nnBox"><div class="card nn" aria-hidden="true"></div></div>
+  <aside class="ad ad-slot ad-load" id="adLoad" aria-label="광고" hidden></aside>
   <section class="rs" id="roomScreen" aria-labelledby="rsName" hidden>
     <p class="rs-k">2026년 우리 방의 이름은</p>
     <h1 class="rs-name" id="rsName"></h1>
     <p class="rs-who" id="rsWho"></p>
     <div class="rs-tags" id="rsTags"></div>
     <button class="rs-go" id="roomGo" type="button">우리 방 통계 보기 →</button>
+    <aside class="ad ad-slot ad-room" id="adRoom" aria-label="광고" hidden></aside>
   </section>
   <div class="room" id="feedHead"><h1>우리 방 통계</h1><p><b id="roomName"></b> · <span id="count"></span></p></div>
   <div class="track" id="track" aria-label="통계 카드" aria-busy="true"><div class="card sk ib-sk" aria-hidden="true"></div><div class="card sk ib-sk" aria-hidden="true"></div></div>
   <button class="go" id="go" type="button" disabled>심사 중…</button>
   <aside class="ad ad-bottom" id="bottomAd" aria-label="페이지 하단 광고" hidden></aside>
+  <div class="ad-pop" id="adPop" role="dialog" aria-label="광고"><div class="ad-pop-in"><button type="button" class="ad-pop-x" id="adPopX" aria-label="광고 닫기">닫기 ✕</button><aside class="ad ad-slot" id="adPopSlot" aria-label="광고" hidden></aside></div></div>
 </div>
 
 <script src="assets/js/engine/data.js?v=0a2a6aa6"></script>
 <script src="assets/js/core/storage.js?v=e44fc4d6"></script>
 <script src="assets/js/core/util.js?v=98ae9871"></script>
 <script src="assets/js/core/config.js?v=48fa5002"></script>
-<script src="assets/js/core/common.js?v=75fac23f"></script>
+<script src="assets/js/core/common.js?v=1bfad7e6"></script>
 <link rel="stylesheet" href="assets/css/statviz.css?v=9fa945d6">
 <script src="assets/js/stats/statviz.js?v=2c5455c0"></script>
 <link rel="stylesheet" href="assets/css/ticket.css?v=a03288ef">
@@ -102,8 +105,8 @@
 <script src="assets/js/cards/capture.js?v=45cec593"></script>
 <script src="assets/js/cards/cert-links.js?v=8744808a"></script>
 <script src="assets/js/stats/stats-monetization.js?v=697355ed"></script>
-<script src="assets/js/stats/stat-cards.js?v=f9c8b91c"></script>
-<script src="assets/js/pages/stats.js?v=e8c4588d"></script>
+<script src="assets/js/stats/stat-cards.js?v=a9e7dcbb"></script>
+<script src="assets/js/pages/stats.js?v=739e2599"></script>
 <script src="assets/js/core/site.js?v=b61963e0"></script>
 </body>
 </html>

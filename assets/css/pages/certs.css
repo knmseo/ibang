@@ -98,3 +98,16 @@ main.wrap section#me{position:relative;margin:22px 0 0;padding:26px 18px 30px;bo
 .flow-bar.in-aw{padding-right:32px!important}
 #mine{display:block!important;max-width:760px}
 main.wrap section#me>h2{color:#F3EDE4;border-color:rgba(243,237,228,.16)}
+/* 칭호: 두 줄 갤러리, 칸마다 카드 그림을 옅게 (Hans 12-24) */
+.tt-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important}
+.tt-row{position:relative;overflow:hidden;display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px!important;min-height:170px;padding:16px!important;border-radius:20px!important;isolation:isolate}
+.tt-art{position:absolute;inset:0;z-index:-1;opacity:.22;display:flex;align-items:center;justify-content:center;overflow:hidden;filter:saturate(1.1)}
+.tt-art>*{width:120%!important;height:auto!important;max-width:none}
+.tt-art svg{width:120%;height:auto}
+.tt-row::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 20%,rgba(26,24,22,.85) 100%)}
+.tt-n{font-size:13px!important}.tt-t{font-size:17px!important}
+.tt-go{position:absolute;top:12px;right:14px}
+@media (max-width:560px){.tt-row{min-height:150px;padding:14px!important}.tt-t{font-size:15.5px!important}}
+#mine{max-width:900px}
+.certs-ad{display:block;margin:22px auto 0;max-width:728px;min-height:0}
+.certs-ad.ad-ph{display:flex;align-items:center;justify-content:center;min-height:100px;border:1.5px dashed rgba(0,0,0,.25);border-radius:16px;color:rgba(0,0,0,.45);font-size:13px}

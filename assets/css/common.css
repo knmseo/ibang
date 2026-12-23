@@ -68,3 +68,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .flow-bar li.on a{color:#fff}.flow-bar li.on a i{background:linear-gradient(90deg,#F86227 var(--p,100%),rgba(248,98,39,.28) 0)}
 .flow-bar a:hover{color:#fff}
 @media (max-width:899px){.flow-bar{padding:8px 16px 2px}.flow-bar a{font-size:12px;min-height:38px;gap:5px}}
+/* 페이지를 옮기는 동안 (Hans 12-24): 빈 화면 · 바닥글 대신 가운데 불러오기 표시 */
+html.leaving{background:#0E0E0E}
+html.leaving body{visibility:hidden}
+html.leaving::after,html.aw-wait::after{content:'';position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid rgba(255,255,255,.18);border-top-color:#F86227;border-radius:50%;animation:pgSpin .8s linear infinite;z-index:999;visibility:visible}
+.pg-ld{display:flex;justify-content:center;align-items:center;min-height:60svh}
+.pg-ld i{width:34px;height:34px;border:3px solid rgba(255,255,255,.18);border-top-color:#F86227;border-radius:50%;animation:pgSpin .8s linear infinite}
+@keyframes pgSpin{to{transform:rotate(360deg)}}
+body:has(.shell.feed-off) .ft,body:has(.shell.feed-off) footer.ft{display:none!important}

@@ -68,7 +68,7 @@ window.IB = Object.assign(window.IB || {}, {
       if (k === 0 && o.noRoom) return '';
       return '<li class="' + (k < cur ? 'done' : k === cur ? 'on' : '') + '"><a href="' + x[1] + '" data-step="' + k + '"' + (k === cur ? ' aria-current="step"' : '') + '><i></i><span>' + e(x[0]) + '</span></a></li>';
     }).join('') + '</ol>';
-    nav.addEventListener('click', function (ev) { var a = ev.target.closest('[data-step]'); if (!a || !o.go) return; if (o.go(+a.dataset.step) !== false) ev.preventDefault(); });
+    nav.addEventListener('click', function (ev) { var a = ev.target.closest('[data-step]'); if (!a) return; if (o.go && o.go(+a.dataset.step) !== false) { ev.preventDefault(); return; } document.documentElement.classList.add('leaving'); }); /* 다른 페이지로 갈 때는 불러오기 표시 */
     nav.set = function (k) { cur = k; [].forEach.call(nav.querySelectorAll('li'), function (li) { var s = +li.firstChild.dataset.step; li.className = s < k ? 'done' : s === k ? 'on' : ''; if (s === k) li.firstChild.setAttribute('aria-current', 'step'); else li.firstChild.removeAttribute('aria-current'); }); };
     nav.fill = function (k, f) { var a = nav.querySelector('[data-step="' + k + '"]'); if (a) a.parentNode.style.setProperty('--p', Math.round(Math.max(0, Math.min(1, f)) * 100) + '%'); };
     return nav;

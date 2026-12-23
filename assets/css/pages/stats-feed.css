@@ -325,3 +325,55 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 /* 방 이름 화면에서는 장 색 빛을 끔 (Hans 12-24: 위 양옆이 파랗게 보임) */
 html.st-on .shell.feed-off~.st-glow,html.st-on:has(.shell.feed-off) .st-glow{display:none!important}
 html.st-on:has(.shell.feed-off) .shell>.bar{display:block!important}
+/* PC 상세보기: 기본 스크롤 막대를 숨기고 오른쪽에 여백 (Hans 12-24: 글과 겹침) */
+.dw-c{scrollbar-width:none;padding-right:6px}.dw-c::-webkit-scrollbar{display:none}
+@media (min-width:900px){.dw-p{padding-right:30px!important}}
+/* 모바일 상세보기: 겹쳐 뜨는 창 대신 지금 화면을 위로 밀고 아래에서 올라오는 한 장 (Hans 12-24) */
+.dn-btn{display:none}
+@media (max-width:899px){
+  html.st-on .dw .dw-bg{display:none!important}
+  html.st-on .dw-p{top:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:calc(18px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom))!important;transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1)!important;background:#141414}
+  html.st-on .dw.open .dw-p{transform:none}
+  html.st-on .shell{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  html.st-on.dw-up .shell{transform:translateY(-100%)}
+  html.st-on .dw-x{width:46px!important;height:46px!important;margin:2px 0 14px;flex:none}
+  html.st-on .track.story .flip-btn{display:none!important}
+  html.st-on .track.story .dn-btn{display:flex;align-self:center;align-items:center;justify-content:center;width:46px;height:46px;margin:auto auto 10px;border:0;border-radius:999px;background:color-mix(in srgb,var(--vz) 20%,transparent);color:var(--vz);cursor:pointer;animation:dnBob 1.6s ease-in-out infinite}
+  html.st-on .track.story>.card .cf>.dn-btn+.qp{margin-top:0!important}
+  html.st-on .track.story>.card .cf>:has(+ .dn-btn){margin-bottom:0}
+}
+@keyframes dnBob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.dn-btn{animation:none!important}}
+/* ---- 광고 자리 (Hans 12-24): 분석 화면 아래 · 방 이름 아래 · 장 표지 위 · 마지막 장 아래 · 처음 한 번 닫을 수 있는 창 ---- */
+.ad-slot{display:block;width:min(100%,728px);margin:18px auto 0;min-height:90px;box-sizing:border-box}
+.ad-slot[hidden]{display:none!important}
+.shell.ads-preview .ad-slot.ad-ph{display:flex;align-items:center;justify-content:center;border:1.5px dashed rgba(255,255,255,.22);border-radius:16px;color:rgba(255,255,255,.45);font-size:13px}
+.ad-load{padding:0 16px}
+.rs .ad-room{margin-top:26px}
+/* 닫을 수 있는 광고 창 */
+.ad-pop{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.6);visibility:hidden;opacity:0;pointer-events:none;transition:opacity .25s}
+.ad-pop.on{visibility:visible;opacity:1;pointer-events:auto}
+.ad-pop-in{position:relative;width:min(380px,100%);padding:44px 14px 14px;border-radius:20px;background:#1C1C1C;border:1px solid rgba(255,255,255,.1)}
+.ad-pop-in .ad-slot{margin:0;min-height:250px}
+.ad-pop-x{position:absolute;top:8px;right:8px;min-height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#F4F1EA;font:700 13px 'Noto Sans KR',sans-serif;cursor:pointer}
+/* 마지막 장 */
+.ch-end{display:none}
+@media (min-width:900px){.track[data-pg="2"]>.ch-end{display:block;grid-column:1/-1;text-align:center;padding:40px 20px 10px}}
+.ch-end .end-in{display:flex;flex-direction:column;align-items:center;gap:12px}
+.end-k{margin:0;font:800 13px/1 'JetBrains Mono',monospace;letter-spacing:.12em;opacity:.55;color:#F4F1EA}
+.end-n{margin:0;font:900 clamp(34px,9vw,56px)/1.15 'Noto Sans KR',sans-serif;letter-spacing:-.03em;color:#4A86FF;word-break:keep-all;text-align:center}
+.end-s{margin:0;font-size:15px;color:rgba(244,241,234,.7)}
+.end-share{margin-top:14px;min-height:62px;padding:0 44px;border:0;border-radius:34px;background:#F86227;color:#1D1D1F;font:900 19px 'Noto Sans KR',sans-serif;box-shadow:0 8px 28px rgba(248,98,39,.45);cursor:pointer}
+@media (max-width:899px){
+  html.st-on .track.story>.ch-end{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:40px 22px calc(24px + env(safe-area-inset-bottom))!important;background:transparent}
+  html.st-on .track.story>.ch-end .end-in{margin:auto 0}
+  html.st-on .track.story>.ch-end .ad-slot{margin:0 auto;min-height:100px}
+  html.st-on.st-end .shell .go{opacity:0;pointer-events:none}
+  /* 장 표지: 광고는 작은 카드 위 */
+  html.st-on .track.story>.ch-in{flex-direction:column;gap:18px}
+  html.st-on .track.story>.ch-in .ad-slot{margin:0 auto;width:min(320px,86vw);min-height:100px}
+}
+@media (max-width:899px){#nnBox .card.nn{min-height:min(520px,calc(100svh - 280px))!important}.ad-load{margin-top:10px}}
+@media (max-width:899px){#nnBox .card.nn svg{max-height:30svh;width:auto;margin:0 auto}#nnBox{padding-top:12px!important;padding-bottom:0!important}}
+@media (max-width:899px){#nnBox .card.nn{height:calc(100svh - 250px)!important;min-height:360px!important;max-height:600px;overflow:hidden}#nnBox .card.nn>*{min-height:0}}
+@media (max-width:899px){.ad-load{position:fixed!important;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto!important;margin:0!important;z-index:5}#nnBox .card.nn{height:calc(100svh - 290px)!important}#nnBox{align-items:flex-start!important}}

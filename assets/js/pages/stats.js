@@ -33,9 +33,10 @@
     bottomAd.hidden=!(visible&&adPlacements.bottom);
     if(adAhead)adAhead();
   }
+  addEventListener('pageshow',function(){document.documentElement.classList.remove('leaving');});
   async function openCertificates(){
     if(shared){var ph=await shared.packHash;if(ph){location.href='certificate.html#'+ph;return;}throw Error('이 링크에는 시상식이 없어요');}
-    location.href='certs.html?room='+key;
+    document.documentElement.classList.add('leaving');location.href='certs.html?room='+key; /* 넘어가는 동안 불러오기 표시 */
   }
   /* 스냅숏(Engine.snapshot)은 원문이 든 칸(대화 · 단어 · 반복 문장)을 빼고 저장함. 이 기기 안 기록(local)에만 따로 두고,
      돌아와서 다시 열 때 붙임 (올해의 드립 · 메아리 · 단골 단어가 사라지던 문제, Hans 12-22) */
@@ -120,10 +121,10 @@
   /* 단계 막대 (Hans 12-24): 내 방에서만. 방 이름(0) · 통계(3) */
   var flowNav=null;
   /* 통계에서는 3(우리 방 전체) · 4(세부 수치)를 이 페이지 안에서: PC는 쪽 바꾸기, 모바일은 그 장으로 넘김 (Hans 12-24) */
-  var pgSet=null,toChapter=null,feedOn=false;
+  var pgSet=null,toChapter=null,feedOn=false,feedPop=null,shareStatsFn=null,adRoomShow=null;
   function flowAt(k){if(shared||!IB.flowBar)return;if(!flowNav){flowNav=IB.flowBar(k,key,{noRoom:!roomCard,go:function(s){if(s===0&&!feedOn)return true;if(feedOn&&s>=3){if(matchMedia('(max-width:899px)').matches){if(toChapter)toChapter(s-3);}else if(pgSet)pgSet(s-2,true);return true;}return false;}});var b=document.querySelector('.shell>.bar');b.parentNode.insertBefore(flowNav,b.nextSibling);}else flowNav.set(k);}
   function showFeed(){
-    feedOn=true;var mob=matchMedia('(max-width:899px)').matches,tr0=document.getElementById('track');flowAt(!mob&&tr0&&tr0.dataset.pg==='2'?4:3);
+    feedOn=true;setTimeout(function(){if(feedPop)feedPop();},900);var mob=matchMedia('(max-width:899px)').matches,tr0=document.getElementById('track');flowAt(!mob&&tr0&&tr0.dataset.pg==='2'?4:3);
     if(mob){if(pgWant===2&&toChapter)setTimeout(function(){toChapter(1);},250);setTimeout(function(){if(tr0)tr0.dispatchEvent(new Event('scroll'));},60);}
     document.getElementById('roomScreen').hidden=true;shell.classList.remove('feed-off');
     syncAds();
@@ -145,7 +146,7 @@
   /* 분석 화면은 적어도 2초 보여 줌 */
   var NN_MIN=4000;
   /* 이미 본 방(칭호에서 돌아옴 · 새로 고침): 분석 화면은 한 번만. 다시 계산하는 동안은 빈 화면으로 기다림 */
-  if(skipLoad){NN_MIN=0;nnPh2=true;nnPhc=true;document.documentElement.classList.add('quick');document.getElementById('nnBox').replaceChildren();shell.classList.add('feed-off');}
+  if(skipLoad){NN_MIN=0;nnPh2=true;nnPhc=true;document.documentElement.classList.add('quick');document.getElementById('nnBox').innerHTML='<div class="pg-ld" role="status" aria-label="불러오는 중"><i></i></div>';shell.classList.add('feed-off');} /* 다시 연 방: 빈 화면 대신 작은 불러오기 표시 (Hans 12-24) */
   /* 카드 글꼴을 분석 화면 동안 미리 받아 둠 (피드가 뜬 뒤 글꼴이 바뀌며 흔들리지 않게). 최대 3초 기다림 */
   var fontsDone=!document.fonts,sample='0123456789,.%+–개명자회번분시월일년층장배우리방의 시작말풍선원고웃음사진첩수다왕';
   if(document.fonts)Promise.race([Promise.all(["800 48px 'Noto Sans KR'","700 15px 'Noto Sans KR'","500 14px 'Noto Sans KR'"].map(f=>document.fonts.load(f,sample))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>{fontsDone=true;ready();});
@@ -166,7 +167,7 @@
     }
     btn.disabled=false;btn.textContent=shared?'다음 · 시상식 →':'칭호 다시 보기 →';
     if(!shown){
-      shown=true;markDone();document.getElementById('nnBox').replaceChildren();
+      shown=true;markDone();document.getElementById('nnBox').replaceChildren();if(adLoad)adLoad.hidden=true;
       if(roomCard&&!feedMode){
         var rs=document.getElementById('roomScreen');
         var k0=0;document.getElementById('rsName').innerHTML=roomCard.name.split(' ').map(w=>'<b class="rs-w">'+Array.from(w).map(ch=>'<span style="animation-delay:'+((k0++)*0.05).toFixed(2)+'s">'+esc(ch)+'</span>').join('')+'</b>').join(' ');
@@ -174,6 +175,7 @@
         document.getElementById('rsWho').textContent=(roomCard.members||[]).join(' · ');
         document.getElementById('rsTags').innerHTML=(roomCard.tags||[]).map(t=>'<span><small>'+esc(t.label)+'</small>'+esc(String(t.value).split(' · ')[0])+'</span>').join('');
         rs.hidden=false;flowAt(0);
+        if(adRoomShow)adRoomShow(); /* 방 이름 아래 광고는 이 화면에서 바로 */
         var rg=document.getElementById('roomGo');if(!shared&&!feedMode){rg.textContent='우리 방 칭호 보기 →';rg.onclick=function(){saveSeenLater();openCertificates();};}else rg.onclick=showFeed;
       }else if(!shared&&!feedMode){openCertificates();return;}else showFeed();
     }
@@ -181,7 +183,7 @@
     var mqM=matchMedia('(max-width:899px)'),label0=btn.textContent;
     var setLabel=function(){var on=!shared&&mqM.matches;btn.classList.toggle('go-share',on);btn.textContent=on?'공유하기':label0;};
     setLabel();if(mqM.addEventListener)mqM.addEventListener('change',setLabel);
-    var shareStats=function(){
+    var shareStats=shareStatsFn=function(){
       /* 기기 안에만 있는 한 줄(인용 든 줄)은 빼고 통계만 링크로 */
       var cs=data.map(function(c){var o=Object.assign({},c);if(o.quip&&o.quip.local)delete o.quip;return o;});
       btn.disabled=true;
@@ -227,6 +229,21 @@
   var pool=IB.issuancePool(key,ChatStorage.pool());
   var adConfig=window.IB_CONFIG;
   var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost);
+  /* 광고 칸 지켜보기 (운영 화면): 채워진 게 보일 때까지 기다림(data-ad-pending), 못 채우면 접음(data-ad-empty). onFill: 채워졌을 때 (닫을 수 있는 광고 창) */
+  var adFill={};
+  function adEmpty(el,empty){delete el.dataset.adPending;if(!empty&&el.id&&adFill[el.id])adFill[el.id]();if((el.dataset.adEmpty==='true')===empty)return;if(empty)el.dataset.adEmpty='true';else delete el.dataset.adEmpty;var tr=document.getElementById('track');if(tr)tr.dispatchEvent(new Event('scroll'));}
+  function adCheck(el){
+    if(el.dataset.adFailed==='true'){adEmpty(el,true);return;}
+    var ins=el.querySelector('ins');if(!ins)return;var st=ins.getAttribute('data-ad-status');
+    if(st==='unfilled')adEmpty(el,true);
+    else if(st==='filled'){if(el._adSeen)return;el._adSeen=true;setTimeout(function(){var f=ins.querySelector('iframe');adEmpty(el,!(f&&f.offsetHeight>0));},600);} /* 승인 전처럼 채웠다는데 틀이 빈 경우 */
+    else if(!el._adWait)el._adWait=setTimeout(function(){if(!ins.getAttribute('data-ad-status'))adEmpty(el,true);},5000);
+  }
+  var adWatch=typeof MutationObserver!=='undefined'?new MutationObserver(function(ms){var seen=[];ms.forEach(function(m){var el=m.target.closest&&m.target.closest('.ad');if(el&&seen.indexOf(el)<0){seen.push(el);adCheck(el);}});}):null;
+  function watchAds(list){if(adPreview||!adWatch)return;list.forEach(function(el){if(!el)return;el.dataset.adPending='true';adWatch.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['data-ad-status','data-ad-failed']});});}
+  /* 분석 화면 아래 광고 (Hans 12-24) */
+  var adLoad=document.getElementById('adLoad');
+  if(adLoad&&!shared){var plL=monetization.placements([adLoad],null);if(adPreview){adLoad.hidden=false;adLoad.classList.add('ad-ph');adLoad.innerHTML='<span>광고</span>';}else if(plL.cards[0]){adLoad.hidden=false;watchAds([adLoad]);}}
   var data,doneMsg=null;
   try{
     if(shared){
@@ -272,8 +289,8 @@
   /* 이야기 순서: 장으로 묶음 (Hans 12-22). 장 안에서는 원래 순서. 목록에 없는 카드는 마지막 장 */
   /* 순서: 방 전체 이야기 → 순간 → 사람 → 구체적인 숫자 (Hans 12-23) */
   var CH=[
-    {t:'우리 방 전체',d:'언제 시작했고, 누가 이끌고, 어떤 기분으로 만났고, 무슨 일이 있었나',k:['opening','initiative','mood','hours','meetups','roomRank','peakPeriod','continuous','burst','silence','drip','memes']},
-    {t:'세부 수치',d:'누가 제일 많이 말했고, 어떻게 대화했고, 1년 동안 무엇이 쌓였나',k:['talker','personRank','english','tagged','replySpeed','styleMatch','word','total','chars','laugh','milestone','photos','settlement']}
+    {t:'우리 방 전체',d:'언제 시작했고, 누가 이끌고, 어떤 기분으로 만났고, 무슨 일이 있었나',k:['opening','initiative','mood','hours','meetups','roomRank','peakPeriod','continuous','burst','silence','drip','word','memes']},
+    {t:'세부 수치',d:'누가 제일 많이 말했고, 어떻게 대화했고, 1년 동안 무엇이 쌓였나',k:['talker','personRank','english','tagged','replySpeed','styleMatch','total','chars','laugh','milestone','photos','settlement']}
   ]; /* 모바일도 PC와 같은 순서 (Hans 12-24): 방 전체 이야기 → 세부 수치. 종류별 장은 없앰 */
   var chapterOf=k=>{for(var i=0;i<CH.length;i++)if(CH[i].k.indexOf(k)>=0)return i;return CH.length-1;},posOf=k=>{var c=CH[chapterOf(k)];var j=c?c.k.indexOf(k):-1;return j<0?99:j;};
   if(data[0]&&data[0].kind==='opening'){var head=data[0];data=[head].concat(data.slice(1).map((c,i)=>[c,i]).sort((a,b)=>chapterOf(a[0].kind)-chapterOf(b[0].kind)||posOf(a[0].kind)-posOf(b[0].kind)||a[1]-b[1]).map(x=>x[0]));}
@@ -335,7 +352,7 @@
   for (var f = 1; Object.keys(mob).length < target && f <= target; f++) mob[Math.min(slots - 1, Math.round(f * slots / (target + 1)))] = 1;
   for (var z = 0; Object.keys(mob).length < target && z < slots; z++) mob[z] = 1;
   var pcEvery = slots <= AD_MIN ? 1 : Math.max(1, Math.min(6, Math.floor(slots / AD_MIN)));
-  track.innerHTML = cards.map(function (h, i) { var m = mob[i], pc = !((i + 1) % pcEvery); return i < n - 1 && (m || pc) ? h + '<aside class="ad' + (m ? ' ad-m' : '') + (pc ? ' ad-pc' : '') + '" data-placement="stat-card-' + (i + 1) + '" aria-label="통계 카드 ' + (i + 1) + ' 광고" hidden></aside>' : h; }).join('');
+  track.innerHTML = cards.join(''); /* 통계 카드 사이 광고는 없앰 (Hans 12-24): 광고는 분석 화면 · 방 이름 · 장 표지 위 · 마지막 장 · 처음 한 번 닫을 수 있는 창 */
   /* 조적식 배치(PC): 카드 · 광고의 실제 높이 + 세로 간격(34px)을 4px 줄로 나눠 그만큼 차지.
      빈틈 없애기 (Hans 12-22/23): 광고도 카드 한 칸이라 칸이 고르게 쌓이고, 카드 아래 남은 틈은 그 카드를 30%까지 늘려 메움(.fill: 한 줄 평이 아래로 붙음).
      글꼴 · 화면 폭 · 애니메이션으로 내용 높이가 바뀌면 처음부터 다시 */
@@ -406,7 +423,7 @@
       var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]')).filter(function (c) { return chapterOf(c.dataset.kind) === ci; });
       if (!cs.length) return;
       var intro = document.createElement('section'); intro.className = 'ch-in'; intro.dataset.ch = ci;
-      intro.innerHTML = '<div class="ch-card"><small>' + (ci + 1) + ' / ' + CH.length + '</small><h3>' + e(ch.t) + '</h3><p>' + e(ch.d) + '</p><span class="ch-n">' + cs.length + '장<button type="button" class="ch-next" data-step="1" aria-label="다음 카드">→</button></span></div>'; /* 장 표지는 화면 가운데 작은 카드 (Hans 12-24) */
+      intro.innerHTML = '<aside class="ad ad-slot ad-ch" aria-label="광고" hidden></aside><div class="ch-card"><small>' + (ci + 1) + ' / ' + CH.length + '</small><h3>' + e(ch.t) + '</h3><p>' + e(ch.d) + '</p><span class="ch-n">' + cs.length + '장<button type="button" class="ch-next" data-step="1" aria-label="다음 카드">→</button></span></div>'; /* 장 표지는 화면 가운데 작은 카드 (Hans 12-24) */
       track.insertBefore(intro, cs[0]);
       var sum = document.createElement('section'); sum.className = 'ch-sum'; sum.dataset.ch = ci;
       sum.innerHTML = '<h3>' + e(ch.t) + ' 한눈에</h3><div class="ch-g">' + cs.map(function (c) {
@@ -416,6 +433,26 @@
       var last = cs[cs.length - 1], after = last.nextElementSibling; while (after && after.classList.contains('ad')) after = after.nextElementSibling;
       track.insertBefore(sum, after);
     });
+    /* 마지막 장 (Hans 12-24): 위에 방 이름, 가운데 공유하기, 아래 광고 */
+    (function () {
+      var rn = roomCard && roomCard.name || (room && room.name) || '우리 방', end = document.createElement('section'); end.className = 'ch-end'; end.dataset.ch = CH.length - 1;
+      end.innerHTML = '<div class="end-in"><p class="end-k">2026 우리 방</p><h3 class="end-n">' + e(rn) + '</h3><p class="end-s">올해 우리 방 통계를 친구들과 나눠 보세요</p><button type="button" class="end-share">공유하기</button></div><aside class="ad ad-slot ad-end" aria-label="광고" hidden></aside>';
+      track.appendChild(end);
+      end.querySelector('.end-share').addEventListener('click', function () { if (shareStatsFn) shareStatsFn(); else { var g = document.getElementById('go'); if (g) g.click(); } });
+    })();
+    /* 모바일: '상세보기 →' 대신 한 줄 평 위에 위아래로 까딱이는 아래 화살표 (Hans 12-24). 누르거나 위로 쓸어 올리면 상세보기가 아래에서 밀고 올라옴 */
+    [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) {
+      var q = c.querySelector('.cf>.qp'), cf = c.querySelector('.cf'); if (!cf || cf.querySelector('.dn-btn')) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'dn-btn'; b.setAttribute('data-flip', ''); b.setAttribute('aria-label', '상세보기');
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      cf.insertBefore(b, q || null);
+    });
+    var sw0 = null;
+    track.addEventListener('touchstart', function (e) { if (!mq.matches || e.touches.length !== 1) return; sw0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }; }, { passive: true });
+    track.addEventListener('touchend', function (e) {
+      if (!sw0 || !mq.matches) return; var t = e.changedTouches[0], dx = t.clientX - sw0.x, dy = t.clientY - sw0.y, quick = Date.now() - sw0.t < 600; sw0 = null;
+      if (quick && dy < -70 && Math.abs(dx) < 45) { var c = e.target.closest('.card[data-kind]'), b = c && c.querySelector('[data-flip]'); if (b) b.click(); }
+    }, { passive: true });
     /* 넘기기 버튼 (점검 S-05): 장 표지의 화살표는 진짜 버튼, 마우스 화면에서는 양옆에 이전 · 다음 */
     var step = function (d) {
       var kids = [].slice.call(track.children).filter(function (x) { return x.offsetParent; }), mid = track.scrollLeft + track.clientWidth / 2, at = 0;
@@ -443,6 +480,7 @@
       if (flowNav && cur >= 0) { flowNav.set(3 + cur); flowNav.fill(3 + cur, at / inCh); }
       /* 지금 장의 색을 화면 전체 배경으로 */
       var here = null; kids.forEach(function (x) { if (x.offsetLeft <= mid) here = x; });
+      document.documentElement.classList.toggle('st-end', !!(here && here.classList.contains('ch-end'))); /* 마지막 장에서는 떠 있는 공유하기를 숨김(가운데에 있으니) */
       var col = here && here.style.getPropertyValue('--vz'); document.documentElement.style.setProperty('--st-c', col && col.trim() ? col.trim() : '#4A86FF');
     };
     track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
@@ -489,7 +527,7 @@
   })();
   /* 세부 수치(PC 2쪽): 비슷한 통계끼리 묶음마다 제목 한 줄 + 한 줄에 큰 카드 하나(두 칸) · 작은 카드들 (Hans 12-24). 광고는 묶음 사이로 */
   (function () {
-    var G = [['누가 제일 많이 말했나', ['talker', 'personRank', 'english', 'tagged']], ['어떻게 대화하나', ['replySpeed', 'styleMatch', 'word']], ['1년 동안 쌓인 것', ['total', 'chars', 'laugh']], ['책 · 사진 · 돈', ['milestone', 'photos', 'settlement']]];
+    var G = [['누가 제일 많이 말했나', ['talker', 'personRank', 'english', 'tagged']], ['어떻게 대화하나', ['replySpeed', 'styleMatch']], ['1년 동안 쌓인 것', ['total', 'chars', 'laugh']], ['책 · 사진 · 돈', ['milestone', 'photos', 'settlement']]];
     var ads = [], heads = [];
     G.forEach(function (g) {
       var cs = g[1].map(function (k) { return track.querySelector(':scope>.card[data-kind="' + k + '"]'); }).filter(Boolean); if (!cs.length) return;
@@ -642,8 +680,8 @@
   /* 상세보기 패널: 하나를 만들어 두고 카드마다 내용 · 강조 색만 바꿔 씀. Esc · 바탕 누르기 · ✕로 닫고, 연 버튼으로 초점을 돌려줌 */
   var dw=document.createElement('div');dw.className='dw';dw.hidden=true;dw.innerHTML='<div class="dw-bg" data-close></div><aside class="dw-p" role="dialog" aria-modal="true" aria-label="상세보기"><button class="dw-x" type="button" data-close aria-label="닫기"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="dw-c dv"></div></aside>';document.body.appendChild(dw);
   var dwFrom=null,dwT=0,dwL=null;
-  function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];var dc=dw.querySelector('.dw-c');dc.classList.remove('in');dc.innerHTML=back(it);dc.scrollTop=0;dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#4A86FF');dw.hidden=false;document.documentElement.style.overflow='hidden';dwL=IB.layer(dw,closeDetail);if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');dc.scrollTop=0;dc.classList.add('in');if(IB.viz&&IB.viz.mount)IB.viz.mount(dc);});});dw.querySelector('.dw-x').focus({preventScroll:true});}
-  function closeDetail(){if(dw.hidden)return;if(dwL){var l=dwL;dwL=null;l.close();}dw.classList.remove('open');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:380);}
+  function openDetail(card,btn){clearTimeout(dwT);dwFrom=btn;var it=data[+card.dataset.i];var dc=dw.querySelector('.dw-c');dc.classList.remove('in');dc.innerHTML=back(it);dc.scrollTop=0;dw.querySelector('.dw-p').style.setProperty('--vz',card.style.getPropertyValue('--vz')||'#4A86FF');dw.hidden=false;document.documentElement.style.overflow='hidden';dwL=IB.layer(dw,closeDetail);if(btn)btn.setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dw.classList.add('open');document.documentElement.classList.add('dw-up');dc.scrollTop=0;dc.classList.add('in');if(IB.viz&&IB.viz.mount)IB.viz.mount(dc);});});dw.querySelector('.dw-x').focus({preventScroll:true});}
+  function closeDetail(){if(dw.hidden)return;if(dwL){var l=dwL;dwL=null;l.close();}dw.classList.remove('open');document.documentElement.classList.remove('dw-up');document.documentElement.style.overflow='';if(dwFrom){dwFrom.setAttribute('aria-expanded','false');dwFrom.focus({preventScroll:true});}dwT=setTimeout(function(){dw.hidden=true;},matchMedia('(prefers-reduced-motion: reduce)').matches?0:380);}
   dw.addEventListener('click',function(e){if(e.target.closest('[data-close]'))closeDetail();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!dw.hidden)closeDetail();
     /* 상세보기 안에서만 Tab이 돎 (점검 A-01) */
@@ -656,33 +694,28 @@
     sv.disabled=true;var t0=sv.textContent;sv.textContent='저장 중…';
     IB.snap(card,{width:340,pad:30,bg:'#141414',filename:'ibangmwoya-stat-'+(+card.dataset.i+1),title:'이방뭐야 통계'}).then(function(r){if(r==='saved')IB.toast('사진을 저장했어요');}).catch(function(){IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.');}).then(function(){sv.disabled=false;sv.textContent=t0;});
   });
-  adSlots=[].slice.call(track.querySelectorAll('.ad'));
+  var adRoom=document.getElementById('adRoom'),adPopSlot=document.getElementById('adPopSlot'),adPop=document.getElementById('adPop');
+  adSlots=(shared?[]:[adRoom]).concat([].slice.call(track.querySelectorAll('.ad'))).concat(shared?[]:[adPopSlot]).filter(Boolean);
   adPlacements=monetization.placements(adSlots,bottomAd);
+  adRoomShow=function(){var i=adSlots.indexOf(adRoom);if(i>=0&&adPlacements.cards[i])adRoom.hidden=false;};
+  /* 우리 방 전체로 들어갈 때 한 번, 닫을 수 있는 광고 창 (Hans 12-24). 운영 화면에서는 광고가 실제로 채워졌을 때만 뜸 */
+  var popKey='ibang-adpop:'+key+':'+(session||''),popOpen=function(){if(!adPop||adPop.classList.contains('on'))return;try{if(sessionStorage.getItem(popKey))return;sessionStorage.setItem(popKey,'1');}catch(e){}adPop.classList.add('on');var x=document.getElementById('adPopX');if(x)x.focus({preventScroll:true});};
+  adFill.adPopSlot=function(){if(feedOn)popOpen();else adPop._want=true;};
+  if(adPop){document.getElementById('adPopX').addEventListener('click',function(){adPop.classList.remove('on');});adPop.addEventListener('click',function(e){if(e.target===adPop)adPop.classList.remove('on');});}
+  feedPop=function(){if(!adPop||shared)return;if(adPreview){if(/[?&]ads=preview(&|$)/.test(location.search))popOpen();return;} /* 자리 확인(?ads=preview)에서만 미리 띄움 */else{if(adPop._want)popOpen();if(monetization.request&&adPopSlot&&!adPopSlot.hidden)monetization.request(adPopSlot);}};
   if(adPreview){
     /* 자리 확인용 화면: 광고가 안 붙는 칸도 자리만 보여 줌 */
     adSlots.forEach((el,i)=>{if(!adPlacements.cards[i]){el.classList.add('ad-ph');el.innerHTML='<span>광고</span>';adPlacements.cards[i]=true;}});
     if(!adPlacements.bottom){bottomAd.classList.add('ad-ph');bottomAd.innerHTML='<span>광고</span>';adPlacements.bottom=true;}
-  }else if(typeof MutationObserver!=='undefined'){
-    /* 운영 화면: 채워지지 않은 칸은 접음(data-ad-empty → CSS). 접히면 PC 격자는 칸 크기 변화로, 모바일 진행 막대는 scroll로 다시 맞춤 */
-    var adAll=adSlots.concat(bottomAd);
-    /* 광고 칸은 실제로 채워진 게 보일 때까지 화면 밖에서 기다림 (Hans 12-24: 빈 자리가 떴다가 사라지지 않게). 폭은 있어야 광고가 크기를 고름 */
-    adAll.forEach(function(el){el.dataset.adPending='true';});
-    var adEmpty=function(el,empty){delete el.dataset.adPending;if((el.dataset.adEmpty==='true')===empty)return;if(empty)el.dataset.adEmpty='true';else delete el.dataset.adEmpty;track.dispatchEvent(new Event('scroll'));};
-    var adCheck=function(el){
-      if(el.dataset.adFailed==='true'){adEmpty(el,true);return;}
-      var ins=el.querySelector('ins');if(!ins)return;var st=ins.getAttribute('data-ad-status');
-      if(st==='unfilled')adEmpty(el,true);
-      else if(st==='filled'){if(el._adSeen)return;el._adSeen=true;setTimeout(function(){var f=ins.querySelector('iframe');adEmpty(el,!(f&&f.offsetHeight>0));},600);} /* 승인 전처럼 채웠다는데 틀이 빈 경우 */
-      else if(!el._adWait)el._adWait=setTimeout(function(){if(!ins.getAttribute('data-ad-status'))adEmpty(el,true);},5000);
-    };
-    var adWatch=new MutationObserver(function(ms){var seen=[];ms.forEach(function(m){var el=m.target.closest&&m.target.closest('.ad');if(el&&seen.indexOf(el)<0){seen.push(el);adCheck(el);}});});
-    adAll.forEach(function(el){adWatch.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['data-ad-status','data-ad-failed']});});
-    /* 모바일(한 장씩 넘기는 통계): 다음 광고 장은 두 장 앞에서 미리 요청. 못 채운 장이 눈앞에서 떴다 사라지지 않고, 보기 전에 접힘 */
-    adAhead=function(){if(!track.classList.contains('story')||!monetization.request)return;var edge=track.scrollLeft+track.clientWidth*3;adSlots.forEach(function(el){if(!el.hidden&&el.offsetParent&&el.offsetLeft<edge)monetization.request(el);});};
+  }else if(adWatch){
+    watchAds(adSlots.concat(bottomAd));
+    /* 모바일(한 장씩 넘기는 통계): 다음 광고 장은 두 장 앞에서 미리 요청 */
+    adAhead=function(){if(!track.classList.contains('story')||!monetization.request)return;var edge=track.scrollLeft+track.clientWidth*3;[].forEach.call(track.querySelectorAll('.ad'),function(el){if(!el.hidden&&el.closest('section')&&el.closest('section').offsetLeft<edge)monetization.request(el);});};
     track.addEventListener('scroll',adAhead,{passive:true});adAhead();
     /* 광고 스크립트가 막히면(차단 프로그램 등) 어느 칸도 채워지지 않음: 한꺼번에 접음 */
-    document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/adsbygoogle/.test(t.src||''))adAll.forEach(function(el){adEmpty(el,true);});},true);
+    document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/adsbygoogle/.test(t.src||''))adSlots.concat(bottomAd,adLoad).forEach(function(el){if(el)adEmpty(el,true);});},true);
   }
+  if(!document.getElementById('roomScreen').hidden)adRoomShow();
   /* 등장 애니메이션: 화면에 들어온 카드에 .in, 큰 숫자는 0부터 올라감 */
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function countUp(el){
