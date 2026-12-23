@@ -418,8 +418,8 @@
     var y = o.year || 2026, start = new Date(Date.UTC(y, 0, 1)).getUTCDay(), mx = Math.max.apply(null, daily) || 1, cells = '', M = '';
     for (var k = 0; k < start; k++) cells += '<i class="e"></i>';
     daily.forEach(function (v, i) { var a = v ? .15 + .85 * Math.sqrt(v / mx) : 0, dt = new Date(Date.UTC(y, 0, 1 + i)); cells += '<i style="--a:' + a.toFixed(2) + '"' + (v === mx ? ' class="pk"' : '') + ' title="' + (dt.getUTCMonth() + 1) + '/' + dt.getUTCDate() + ' · ' + fmt(v) + (o.unit || '') + '"></i>'; });
-    for (var m = 0; m < 12; m++) { var doy = Math.round((Date.UTC(y, m, 1) - Date.UTC(y, 0, 1)) / 864e5); M += '<span style="grid-column:' + (Math.floor((doy + start) / 7) + 1) + '">' + (m + 1) + '</span>'; }
-    return box('vz-yh', '<div class="vz-yh-g">' + cells + '</div><div class="vz-yh-m">' + M + '</div>' + cap(o.a || '', o.b || '적음 ░ ▓ 많음'), o.label);
+    for (var m = 0; m < 12; m++) { var doy = Math.round((Date.UTC(y, m, 1) - Date.UTC(y, 0, 1)) / 864e5); var wk = Math.floor((doy + start) / 7) + 1; M += '<span style="grid-column:' + wk + ';--w:' + wk + '">' + (m + 1) + '<b>월</b></span>'; }
+    return box('vz-yh', '<div class="vz-yh-d">' + ['일', '월', '화', '수', '목', '금', '토'].map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div><div class="vz-yh-g">' + cells + '</div><div class="vz-yh-m">' + M + '</div>' + cap(o.a || '', o.b || '적음 ░ ▓ 많음'), o.label);
   }
   /* 와플: 100칸을 사람마다 몫만큼 칠함 */
   function waffle(rows, o) {

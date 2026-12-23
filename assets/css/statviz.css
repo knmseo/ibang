@@ -392,3 +392,7 @@
 .vz-tm-c.xs b,.vz-tm-c.xs em{display:none}
 .vz-tm-c.fit-s{padding:4px 5px}.vz-tm-c.fit-s b{font-size:11px}.vz-tm-c.fit-s em{font-size:10px}.vz-tm-c.fit-x b,.vz-tm-c.fit-x em{display:none}
 .vz-cols-d .vz-col:first-child small{align-self:flex-start}.vz-cols-d .vz-col:last-child small{align-self:flex-end} /* 맨 끝 날짜 글자가 밖으로 안 잘리게 */
+
+/* 1년 히트맵: 요일 머리줄은 세로로 돌린 상세보기(모바일)에서만. 가로판에서는 달 이름이 숫자만 보이게 */
+.vz-yh-d{display:none}
+.vz-yh-m span b{display:none}

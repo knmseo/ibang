@@ -111,3 +111,13 @@ main.wrap section#me>h2{color:#F3EDE4;border-color:rgba(243,237,228,.16)}
 #mine{max-width:900px}
 .certs-ad{display:block;margin:22px auto 0;max-width:728px;min-height:0}
 .certs-ad.ad-ph{display:flex;align-items:center;justify-content:center;min-height:100px;border:1.5px dashed rgba(0,0,0,.25);border-radius:16px;color:rgba(0,0,0,.45);font-size:13px}
+
+/* 칭호 갤러리: 칸 비율을 카드 그림(316:270)과 같게, 그림은 칸을 꽉 채움. PC는 칸을 일정 크기로 두고 묶음째 가운데 (Hans 12-24) */
+.tt-row{aspect-ratio:316/270;min-height:0!important;height:auto}
+.tt-art>*,.tt-art svg{width:100%!important;height:100%!important}
+@media (min-width:561px){.tt-list{grid-template-columns:repeat(2,minmax(0,250px))!important;justify-content:center!important;width:100%}}
+@media (min-width:900px){.tt-list{grid-template-columns:repeat(3,minmax(0,250px))!important}}
+.me-tap{display:flex;width:max-content;margin-left:auto;margin-right:auto}
+.certs-ad{width:100%;box-sizing:border-box}
+@media (max-width:560px){.tt-row{min-height:0!important}}
+#me #mine{margin-left:auto!important;margin-right:auto!important}
