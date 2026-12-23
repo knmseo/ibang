@@ -1,0 +1,14 @@
+/* 개발진 (디자인 담당) */
+.dvs h1{margin-bottom:40px}
+.dv-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px}
+.dv{background:#1C1C1C;border-radius:24px;outline:4.5px solid var(--oc);outline-offset:5px;padding:26px 24px 24px;margin:10px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;gap:22px}
+.dv-n{font-size:clamp(30px,3.6vw,40px);font-weight:900;letter-spacing:-.04em;color:var(--oc);line-height:1.1}
+.dv-r{display:flex;flex-wrap:wrap;gap:6px}
+.dv-r i{font-style:normal;font-size:13px;font-weight:700;color:#F4F1EA;background:#2C2C2C;border-radius:999px;padding:4px 11px}
+.dv-ct{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px}
+.dv-mail{display:inline-flex;align-items:center;min-height:52px;padding:0 20px;background:#FFE45C;color:#272727!important;border:2px solid #272727;font-size:16px;font-weight:800;text-decoration:none;box-shadow:3px 3px 0 #111}
+.dv-links,.dv-more{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;color:#D9CDBD;font-size:15px}
+.dv-links li::before{content:'·';margin-right:8px;color:#FFE45C}
+.dvs a:not(.dv-mail){color:#FFE45C}
+.dv-more a{display:inline-block;padding:12px 18px;border:2px solid #333;border-radius:14px;text-decoration:none;font-weight:800}
+.dv-more a:hover{border-color:#FFE45C}

@@ -86,7 +86,7 @@
     '대화 내보내는 방법': ['How to export a chat', 'トークの書き出し方'],
     '가이드': ['Guides', 'ガイド'],
     '본문 바로가기': ['Skip to content', '本文へ移動'], '이용약관': ['Terms', '利用規約'], '개인정보처리방침': ['Privacy', 'プライバシー'],
-    '쿠키': ['Cookies', 'Cookie'], '문의': ['Contact', 'お問い合わせ'], '약관과 정책': ['Terms and policies', '規約とポリシー'],
+    '쿠키': ['Cookies', 'Cookie'], '문의': ['Contact', 'お問い合わせ'], '개발진': ['Team', '開発チーム'], '더 보기': ['More', 'もっと見る'], '이방뭐야 소개': ['About Ibangmwoya', 'イバンムォヤについて'], '약관과 정책': ['Terms and policies', '規約とポリシー'],
     '이 문서는 한국어로 제공됩니다.': ['This document is available in Korean only.', 'この文書は韓国語のみで提供しています。'],
     '이름으로 찾기': ['Search by name', '名前で検索'], '검색 결과 없음': ['No matches', '見つかりません'],
     '올해 대화 없음': ['None this year', '今年の会話なし'], '올해 한 사람만 말함': ['One-sided', '今年は1人だけ'],
