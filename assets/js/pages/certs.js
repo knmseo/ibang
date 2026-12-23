@@ -85,7 +85,7 @@
       '<div class="rv-card" inert>' + ticketFor(x.card, x.name, x.person, true) + '</div></div>').join('');
     document.getElementById('revealAll').hidden = true;
     /* 누르지 않아도 한 사람씩 차례로 열림 (Hans 12-23). 다 열리면 오른쪽 아래 '다음 · 시상식' */
-    const rvs = [...document.querySelectorAll('#mine .rv')], quick = matchMedia('(prefers-reduced-motion: reduce)').matches || seenGet().all;
+    const rvs = [...document.querySelectorAll('#mine .rv')], quick = matchMedia('(prefers-reduced-motion: reduce)').matches; /* 다시 열어도 차례로 공개 (흐름 그대로) */
     rvs.forEach((rv, k) => quick ? reveal(rv, true) : setTimeout(() => reveal(rv), 500 + k * 450));
     setTimeout(() => { seenSet({ all: 1 }); showNext(); }, quick ? 0 : 500 + rvs.length * 450 + 700);
   }

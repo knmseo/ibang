@@ -43,7 +43,7 @@
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   /* 분석 중: 왼쪽 대화 말풍선이 위로 흘러 신경망(층 4 · 6 · 6 · 4)을 지나 오른쪽 두 판정(말이 되나 · 웃긴가)으로. 실제 계산이 아니라 그림 */
   function showNN(){
-    if(seen){shell.classList.add('feed-off');return;}
+    if(skipLoad){shell.classList.add('feed-off');return;}
     if(document.getElementById('nnStop'))return; /* 파일 정리부터 이미 떠 있으면 그대로 */
     var W=340,H=300,L=[[120,4],[170,6],[220,6],[270,4]],out=[[316,110],[316,190]],s='',e='',p='',nodes=[];
     L.forEach(function(l,li){var n=l[1];for(var k=0;k<n;k++)nodes.push({x:l[0],y:150+(k-(n-1)/2)*38,li:li});});
@@ -108,6 +108,12 @@
   var seen=null;try{seen=JSON.parse(sessionStorage.getItem(seenKey())||'null');}catch(e){}
   /* 흐름 (Hans 12-23): 방 이름 → 칭호 · 시상식(certs.html) → 세부 수치(여기, ?feed=1). 공유받은 화면은 예전처럼 방 이름 → 통계 → 팩 */
   var feedMode=/[?&]feed=1(&|$)/.test(location.search);if(feedMode&&!seen)seen={x:0,y:0};
+  /* 다시 연 방 (Hans 12-24): 이미 분석한 방은 분석 화면만 건너뛰고 흐름은 그대로 (방 이름 → 칭호 → 시상식 → 세부 수치).
+     스크롤 · 쪽 되살리기는 흐름 안에서 돌아온 세부 수치(?feed=1)에서만 */
+  if(!feedMode)seen=null;
+  var doneKey='ibang-done:'+key+':'+(session||'')+':'+(shared?location.hash.slice(0,48):''),skipLoad=!!seen;
+  try{if(localStorage.getItem(doneKey))skipLoad=true;}catch(e){}
+  function markDone(){try{localStorage.setItem(doneKey,'1');}catch(e){}}
   /* 방 이름 화면에서 칭호로 넘어갈 때: 돌아오면(feed=1) 분석 화면 · 방 이름 화면을 건너뜀 */
   function saveSeenLater(){try{sessionStorage.setItem(seenKey(),JSON.stringify({x:0,y:0}));}catch(e){}}
   function saveSeen(){try{var t=document.getElementById('track');sessionStorage.setItem(seenKey(),JSON.stringify({x:t&&t.classList.contains('story')?t.scrollLeft:0,y:scrollY,pg:t&&+t.dataset.pg||1}));}catch(e){}}
@@ -132,7 +138,7 @@
   /* 분석 화면은 적어도 2초 보여 줌 */
   var NN_MIN=4000;
   /* 이미 본 방(칭호에서 돌아옴 · 새로 고침): 분석 화면은 한 번만. 다시 계산하는 동안은 빈 화면으로 기다림 */
-  if(seen){NN_MIN=0;nnPh2=true;nnPhc=true;document.documentElement.classList.add('quick');document.getElementById('nnBox').replaceChildren();shell.classList.add('feed-off');}
+  if(skipLoad){NN_MIN=0;nnPh2=true;nnPhc=true;document.documentElement.classList.add('quick');document.getElementById('nnBox').replaceChildren();shell.classList.add('feed-off');}
   /* 카드 글꼴을 분석 화면 동안 미리 받아 둠 (피드가 뜬 뒤 글꼴이 바뀌며 흔들리지 않게). 최대 3초 기다림 */
   var fontsDone=!document.fonts,sample='0123456789,.%+–개명자회번분시월일년층장배우리방의 시작말풍선원고웃음사진첩수다왕';
   if(document.fonts)Promise.race([Promise.all(["800 48px 'Noto Sans KR'","700 15px 'Noto Sans KR'","500 14px 'Noto Sans KR'"].map(f=>document.fonts.load(f,sample))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>{fontsDone=true;ready();});
@@ -153,8 +159,8 @@
     }
     btn.disabled=false;btn.textContent=shared?'다음 · 시상식 →':'칭호 다시 보기 →';
     if(!shown){
-      shown=true;document.getElementById('nnBox').replaceChildren();
-      if(roomCard&&!seen){
+      shown=true;markDone();document.getElementById('nnBox').replaceChildren();
+      if(roomCard&&!feedMode){
         var rs=document.getElementById('roomScreen');
         var k0=0;document.getElementById('rsName').innerHTML=roomCard.name.split(' ').map(w=>'<b class="rs-w">'+Array.from(w).map(ch=>'<span style="animation-delay:'+((k0++)*0.05).toFixed(2)+'s">'+esc(ch)+'</span>').join('')+'</b>').join(' ');
         document.getElementById('rsName').setAttribute('aria-label',roomCard.name);
@@ -415,14 +421,34 @@
       [].forEach.call(prog.children, function (sp, k) { sp.firstChild.style.transform = 'scaleX(' + (k < cur ? 1 : k > cur ? 0 : at / inCh) + ')'; });
     };
     track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
-    var lay = function () { track.classList.toggle('story', mq.matches); prog.hidden = !mq.matches; nav.hidden = !mq.matches; if (mq.matches) sync(); SC.fitBig(track); };
+    /* 모바일은 세로로 넘치지 않게 (Hans 12-24): 카드 칸은 화면 높이에 맞추고, 넘치는 카드는 대화 인용을 뒤에서부터 줄이고(3줄까지) 그래도 넘치면 조금 작게 */
+    var fitStory = function () {
+      document.documentElement.classList.toggle('st-on', mq.matches);
+      var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]'));
+      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) cf.style.zoom = ''; [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.hidden = false; }); });
+      if (!mq.matches) { track.style.removeProperty('--st-top'); return; }
+      track.style.setProperty('--st-top', Math.round(track.getBoundingClientRect().top + scrollY) + 'px');
+      cs.forEach(function (c) {
+        var cf = c.querySelector('.cf'); if (!cf) return;
+        var room = c.clientHeight - (parseFloat(getComputedStyle(c).paddingTop) || 0) - (parseFloat(getComputedStyle(c).paddingBottom) || 0), over = function () { return cf.scrollHeight > room + 1; }; /* 줌 전(1배) 기준 */
+        var rows = [].slice.call(c.querySelectorAll('.op-chat .ibc>*'));
+        if (c.dataset.kind === 'opening') while (rows.length > 4) rows.pop().hidden = true; /* 방의 시작 인용은 모바일에서 4줄까지 (Hans 12-24) */
+        if (!over()) return;
+        while (over() && rows.length > 3) rows.pop().hidden = true;
+        /* 줄이면 폭이 넓어져 그림이 다시 커지므로 몇 번 되풀이해 맞춤 */
+        for (var z = 1, n = 0; n < 6 && cf.scrollHeight * z > room + 1 && z > .62; n++) { z = Math.max(.62, z * room / (cf.scrollHeight * z) * .98); cf.style.zoom = z.toFixed(3); }
+      });
+    };
+    var lay = function () { track.classList.toggle('story', mq.matches); prog.hidden = !mq.matches; nav.hidden = !mq.matches; if (mq.matches) sync(); SC.fitBig(track); fitStory(); };
     if (mq.addEventListener) mq.addEventListener('change', lay);
     var w0 = -1; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (track.clientWidth && track.clientWidth !== w0) { w0 = track.clientWidth; lay(); } }).observe(track); else lay();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SC.fitBig(track); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SC.fitBig(track); fitStory(); });
+    /* 그림이 늦게 그려져 높이가 바뀌는 카드도 다시 맞춤 */
+    setTimeout(fitStory, 700); setTimeout(fitStory, 2000); addEventListener('load', function () { setTimeout(fitStory, 100); });
   })();
   /* PC: 두 쪽으로 나눔 (Hans 12-23). 1쪽 '우리 방 전체'(앞의 두 장) → 2쪽 '세부 수치'(뒤의 두 장). 모바일은 그대로 */
   (function () {
-    var PG1 = 2, kids = [].slice.call(track.children), last = 1;
+    var mqPc = matchMedia('(min-width:900px)'), PG1 = 2, kids = [].slice.call(track.children), last = 1;
     kids.forEach(function (x) {
       var c = x.dataset.ch != null ? +x.dataset.ch : x.dataset.kind ? chapterOf(x.dataset.kind) : null;
       if (c != null) last = c < PG1 ? 1 : 2;
@@ -438,7 +464,7 @@
     var set = function (n, top) {
       track.dataset.pg = n; shell.dataset.pg = n;
       [].forEach.call(tabs.children, function (b) { b.setAttribute('aria-current', b.dataset.pg == n ? 'page' : 'false'); });
-      if (h1) h1.textContent = n == 1 ? '우리 방 전체' : '세부 수치';
+      if (h1) h1.textContent = mqPc.matches ? (n == 1 ? '우리 방 전체' : '세부 수치') : t0; /* 모바일은 쪽이 없으므로 제목 그대로 */
       try { var v = JSON.parse(sessionStorage.getItem(seenKey()) || '{}'); v.pg = n; sessionStorage.setItem(seenKey(), JSON.stringify(v)); } catch (e) {}
       if (top) scrollTo({ top: 0, behavior: 'auto' });
       requestAnimationFrame(function () { SC.fitBig(track); });
