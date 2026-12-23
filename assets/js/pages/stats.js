@@ -441,36 +441,37 @@
       [].forEach.call(prog.children, function (sp, k) { sp.firstChild.style.transform = 'scaleX(' + (k < cur ? 1 : k > cur ? 0 : at / inCh) + ')'; });
       /* 진행은 위 단계 막대 하나로 (Hans 12-24: 막대 두 개를 합침) */
       if (flowNav && cur >= 0) { flowNav.set(3 + cur); flowNav.fill(3 + cur, at / inCh); }
+      /* 지금 장의 색을 화면 전체 배경으로 */
+      var here = null; kids.forEach(function (x) { if (x.offsetLeft <= mid) here = x; });
+      var col = here && here.style.getPropertyValue('--vz'); document.documentElement.style.setProperty('--st-c', col && col.trim() ? col.trim() : '#4A86FF');
     };
     track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
     /* 모바일은 세로로 넘치지 않게 (Hans 12-24): 카드 칸은 화면 높이에 맞추고, 넘치는 카드는 대화 인용을 뒤에서부터 줄이고(3줄까지) 그래도 넘치면 조금 작게 */
     var fitStory = function () {
       document.documentElement.classList.toggle('st-on', mq.matches);
       var cs = [].slice.call(track.querySelectorAll(':scope>.card[data-kind]'));
-      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) cf.style.zoom = ''; [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.classList.remove('qh'); }); });
+      cs.forEach(function (c) { var cf = c.querySelector('.cf'); if (cf) { cf.style.zoom = ''; cf.style.transform = ''; cf.style.height = ''; cf.style.flex = ''; } [].forEach.call(c.querySelectorAll('.op-chat .ibc>*'), function (x) { x.classList.remove('qh'); }); });
       [].forEach.call(track.querySelectorAll(':scope>.ch-sum .ch-g'), function (g) { g.style.zoom = ''; });
       if (!mq.matches) { track.style.removeProperty('--st-top'); return; }
       /* 장 요약(한눈에)도 칸 안에: 넘치면 바둑판을 작게 */
       [].forEach.call(track.querySelectorAll(':scope>.ch-sum'), function (sm) { var g = sm.querySelector('.ch-g'); if (!g) return; for (var z = 1, n = 0; n < 6 && sm.scrollHeight > sm.clientHeight + 1 && z > .55; n++) { z = Math.max(.55, z * sm.clientHeight / sm.scrollHeight * .98); g.style.zoom = z.toFixed(3); } });
       track.style.setProperty('--st-top', Math.round(track.getBoundingClientRect().top + scrollY) + 'px');
+      /* 넘치는 장은 통째로 작게(자르지 않음, Hans 12-24: 글이 잘림). 줄인 만큼 폭은 그대로 두고 가운데에 — 폭이 바뀌면 그림이 다시 커지므로 */
       cs.forEach(function (c) {
         var cf = c.querySelector('.cf'); if (!cf) return;
-        /* 화면에 보이는 자리로 잼: 마지막 줄(한 줄 평)의 아래가 아래 버튼 자리(100px) 위에서 끝나야 함 */
-        var lastEl = function () { return cf.querySelector(':scope>.qp') || cf.lastElementChild; }, limit = function () { return c.getBoundingClientRect().bottom - 100; }, bot = function () { var l = lastEl(); return l ? l.getBoundingClientRect().bottom : 0; }, over = function () { return bot() > limit() + 1; };
-        var rows = [].slice.call(c.querySelectorAll('.op-chat .ibc>*'));
-        /* 방의 시작 인용은 카드 칸에 꽉 차게, 넘치는 만큼만 뒤에서 뺌 (Hans 12-24: 스크롤만 안 생기게) */
-        /* 인용 상자 안에서 잘리는 말풍선은 뺌 (반쯤 보이는 줄 없이, Hans 12-24) */
-        var oc = c.querySelector('.op-chat'); if (oc) while (oc.scrollHeight > oc.clientHeight + 1 && rows.length > 1) rows.pop().classList.add('qh');
-        if (!over()) return;
-        while (over() && rows.length > (c.dataset.kind === 'opening' ? 1 : 3)) rows.pop().classList.add('qh');
-        /* 줄이면 폭이 넓어져 그림이 다시 커지므로 몇 번 되풀이해 맞춤 */
-        for (var z = 1, n = 0; n < 8 && over() && z > .55; n++) { var top = cf.getBoundingClientRect().top; z = Math.max(.55, z * (limit() - top) / Math.max(1, bot() - top) * .99); cf.style.zoom = z.toFixed(3); }
+        var rows = [].slice.call(c.querySelectorAll('.op-chat .ibc>*')); while (rows.length > 5) rows.pop().classList.add('qh'); /* 대화 인용은 다섯 줄까지 */
+        cf.style.flex = 'none'; cf.style.height = 'auto';
+        var h = cf.scrollHeight, avail = c.clientHeight;
+        if (h <= avail + 1) { cf.style.flex = ''; cf.style.height = ''; return; }
+        var z = avail / h; cf.style.height = h + 'px'; cf.style.transformOrigin = '50% 0'; cf.style.transform = 'scale(' + z.toFixed(4) + ')';
       });
     };
     /* 카드 그림이 화면에 들어오며(.in) 커지기도 하므로, 넘기기가 멈추면 다시 맞춤 (한 번에 계산해 깜빡임 없음) */
-    var fitT = 0; track.addEventListener('scroll', function () { clearTimeout(fitT); fitT = setTimeout(function () { if (mq.matches) fitStory(); }, 160); }, { passive: true });
+    var fitT = 0; track.addEventListener('scroll', function () { clearTimeout(fitT); fitT = setTimeout(function () { if (mq.matches) { SC.fitBig(track); fitStory(); } }, 160); }, { passive: true });
     toChapter = function (c) { var t = track.querySelector(':scope>.ch-in[data-ch="' + c + '"]'); if (t) track.scrollTo({ left: t.offsetLeft - (track.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' }); };
-    var lay = function () { track.classList.toggle('story', mq.matches); prog.hidden = true; nav.hidden = !mq.matches; if (mq.matches) sync(); SC.fitBig(track); fitStory(); };
+    if (!document.querySelector('.st-glow')) { var gl = document.createElement('i'); gl.className = 'st-glow'; gl.setAttribute('aria-hidden', 'true'); document.body.insertBefore(gl, document.body.firstChild); }
+    /* st-on(화면 가득 글자 크기)을 먼저 켠 뒤 큰 숫자를 맞춤 (Hans 12-24: 4,503,000원이 오른쪽에서 잘림) */
+    var lay = function () { track.classList.toggle('story', mq.matches); document.documentElement.classList.toggle('st-on', mq.matches); prog.hidden = true; nav.hidden = !mq.matches; if (mq.matches) sync(); SC.fitBig(track); fitStory(); };
     if (mq.addEventListener) mq.addEventListener('change', lay);
     var w0 = -1; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (track.clientWidth && track.clientWidth !== w0) { w0 = track.clientWidth; lay(); } }).observe(track); else lay();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SC.fitBig(track); fitStory(); });
@@ -680,7 +681,8 @@
     while(walk.nextNode()){if(/\d/.test(walk.currentNode.nodeValue)){node=walk.currentNode;break;}}
     if(!node)return;
     var full=node.nodeValue,m=/(\d[\d,]*)(\.\d+)?/.exec(full);if(!m)return;
-    var target=parseFloat((m[1]+(m[2]||'')).replace(/,/g,'')),dec=m[2]?m[2].length-1:0,comma=m[1].indexOf(',')>=0||target>=1000,t0=null,D=1100;
+    if(el.classList.contains('big-date')||/\d{4}\.\s*\d/.test(full))return; /* 날짜는 세지 않음 (2,014. 3. 1. 처럼 보이지 않게) */
+    var target=parseFloat((m[1]+(m[2]||'')).replace(/,/g,'')),dec=m[2]?m[2].length-1:0,comma=m[1].indexOf(',')>=0,t0=null,D=1100;
     if(!(target>0))return;
     var show=function(v){var s=dec?v.toFixed(dec):String(Math.round(v));if(comma){var p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');s=p.join('.');}node.nodeValue=full.slice(0,m.index)+s+full.slice(m.index+m[0].length);};
     var step=function(t){if(t0==null)t0=t;var k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);show(target*e);if(k<1)requestAnimationFrame(step);else node.nodeValue=full;};

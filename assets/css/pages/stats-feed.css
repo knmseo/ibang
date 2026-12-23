@@ -279,11 +279,27 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 }
 @media (max-width:899px){
   /* 화면 가득 장: 카드 칸 높이 안에서 그림이 줄어듦(넘치는 그림은 잘림), 글은 그대로 */
-  html.st-on .track.story>.card>.cf{min-height:0!important;overflow:hidden}
-  html.st-on .track.story>.card .cf>.vz,html.st-on .track.story>.card .cf>.op-chat{flex:0 1 auto;min-height:0;overflow:hidden}
+  html.st-on .track.story>.card>.cf{min-height:0!important}
 }
 @media (max-width:899px){
   /* 공유하기: 시상식 '세부 수치 보기'처럼 빛나는 둥근 버튼 (Hans 12-24) */
   .shell .go.go-share{border:0!important;border-radius:34px!important;min-height:64px;padding:0 40px;background:#F86227!important;color:#1D1D1F!important;font:900 19px 'Noto Sans KR',sans-serif;box-shadow:0 8px 28px rgba(248,98,39,.45),0 0 0 1px rgba(255,255,255,.06)!important}
   .shell .go.go-share:active{transform:translateY(2px);box-shadow:0 4px 18px rgba(248,98,39,.4)!important}
+}
+/* 장 색이 화면 전체(위 막대 · 아래 버튼 뒤까지)로 번짐 (Hans 12-24): 지금 장의 색을 --st-c로 */
+@media (max-width:899px){
+  html.st-on body{background:#0E0E0E}
+  html.st-on .st-glow{position:fixed;inset:0;z-index:1;pointer-events:none;background:var(--st-c,#4A86FF);opacity:.32;transition:background-color .45s ease;-webkit-mask:linear-gradient(180deg,#000 0%,rgba(0,0,0,.55) 35%,transparent 72%);mask:linear-gradient(180deg,#000 0%,rgba(0,0,0,.55) 35%,transparent 72%)}
+  html.st-on .shell{position:relative;z-index:2;background:transparent!important}
+  html.st-on .shell .bar{background:transparent!important}
+  html.st-on .track.story>.card{background:transparent!important}
+}
+.st-glow{display:none}@media (max-width:899px){html.st-on .st-glow{display:block}}
+/* 모바일 이야기 화면을 더 넓게 (Hans 12-24: 화면이 짧음): 로고 줄을 빼고 단계 막대만 맨 위에, 아래 버튼도 조금 작게 */
+@media (max-width:899px){
+  html.st-on .shell>.bar{display:none!important}
+  html.st-on .shell>.flow-bar{padding:calc(8px + env(safe-area-inset-top)) 14px 2px}
+  html.st-on .track.story>.card .cf{padding:22px 22px 96px!important}
+  html.st-on .shell .go.go-share{min-height:54px;font-size:17px;padding:0 34px;bottom:max(12px,env(safe-area-inset-bottom))}
+  html.st-on .track.story>.card .cf .big{max-width:100%}
 }
