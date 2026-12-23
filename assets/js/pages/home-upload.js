@@ -91,8 +91,8 @@
     caps:Object.assign({share:false,instaZip:false},window.IBUpload&&IBUpload.caps||{}),
     refresh(){refresh();},
     paths(){return paths;},
-    setFiles(files){
-      const dt=new DataTransfer();Array.from(files).forEach(f=>dt.items.add(f));input.files=dt.files;paths=[];folderName='';
+    setFiles(files,p){
+      const dt=new DataTransfer();Array.from(files).forEach(f=>dt.items.add(f));input.files=dt.files;paths=Array.from(p||[]);folderName='';
       if(!dlg.open)dlg.showModal();
       $('uploadForm').hidden=false;refresh();
     },

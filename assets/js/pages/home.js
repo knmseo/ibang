@@ -39,11 +39,20 @@ document.getElementById('clearAnalysis').addEventListener('click',async()=>{
   try{await IB.clearSession();status.textContent='이 탭의 대화 및 분석 결과를 삭제했어요.';}catch(e){status.textContent='삭제하지 못했습니다. 브라우저 사이트 데이터 설정을 확인해 주세요.';}
 });
 document.getElementById('uploadOpen').addEventListener('click',()=>{document.getElementById('uploadForm').hidden=false;});
-document.getElementById('uploadGo').addEventListener('click',()=>{
+/* 파일을 고르면(64MB까지) 바로 분석 화면(stats.html)으로: 파일은 이 브라우저 저장소에 그대로 넣고, 정리는 분석 화면에서 함 (큰 파일도 여기서 멈춰 있지 않게, Hans 12-23).
+   방이 여러 개 든 ZIP · 폴더면 분석 화면이 ?pick=1로 돌려보냄 → 여기서 예전처럼 정리하고 방을 고름 */
+let pickMode=false;
+document.getElementById('uploadGo').addEventListener('click',async()=>{
   const files=Array.from(document.getElementById('uploadFiles').files),status=document.getElementById('uploadStatus'),btn=document.getElementById('uploadGo');
   if(window.ibTrack)ibTrack('upload_start',{files:files.length,app:'auto',device:matchMedia('(pointer: coarse)').matches?'mobile':'pc'});
   if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
   btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;
+  /* 64MB 넘는 묶음(인스타그램 전체 ZIP 등)은 브라우저 저장소에 통째로 넣기 어려워서 예전처럼 여기서 정리 */
+  const straight=!pickMode&&files.reduce((n,f)=>n+f.size,0)<=64*1024*1024;
+  if(straight){
+    try{await ChatStorage.storeFiles(files,IBUpload.paths(),IB.issuancePool('upload','live'));location.href='stats.html?room=upload&v=20261216-local1';return;}
+    catch(e){/* 저장소에 못 넣으면 예전처럼 여기서 정리 */}
+  }
   status.textContent='대화 정리 중…';
   let worker,threads=null;
   /* 인스타그램 ZIP: 방을 고르고, 고른 방이 실패하면 ZIP을 다시 올리지 않고 목록으로 돌아감 */
@@ -66,4 +75,10 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,paths:IBUpload.paths(),chooseInstagram:true,format:'auto',order:'auto'});
   }catch(e){fail('이 브라우저에서는 파일 분석을 시작할 수 없습니다.');}
+});
+
+addEventListener('load',async()=>{
+  if(!new URLSearchParams(location.search).has('pick'))return;
+  history.replaceState(null,'',location.pathname);
+  try{const row=await IB.readSession();if(!row.files||!row.files.length)return;pickMode=true;IBUpload.setFiles(row.files,row.paths);document.getElementById('uploadGo').click();}catch(e){}
 });

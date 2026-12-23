@@ -56,6 +56,8 @@
     return session;
   }
   const storeChat=(chat,pool)=>storeRecord({raw:chat,pool:pool==='live'?'live':'test'});
+  /* 올린 파일 그대로(정리 전). 분석 화면에서 정리한 뒤 storeChat으로 바꿔 넣음 (같은 24시간 만료) */
+  const storeFiles=(files,paths,pool)=>storeRecord({files:Array.from(files),paths:Array.from(paths||[]),pool:pool==='live'?'live':'test'});
   const storeSnapshot=snapshot=>storeRecord({snapshot,pool:'test'});
   function complete(session,snapshot,local){
     return tx('readwrite',(s,done)=>{
@@ -72,5 +74,5 @@
     const session=id();if(session)await remove(session);
     root.sessionStorage.removeItem(KEY);root.sessionStorage.removeItem(POOL_KEY);root.sessionStorage.removeItem('ibang-upload');root.sessionStorage.removeItem('ibang-certificate');
   }
-  root.ChatStorage={id,pool,read,storeChat,storeSnapshot,complete,prune,clear};
+  root.ChatStorage={id,pool,read,storeChat,storeFiles,storeSnapshot,complete,prune,clear};
 })(typeof self!=='undefined'?self:this);
