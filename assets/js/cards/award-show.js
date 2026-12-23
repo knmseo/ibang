@@ -22,11 +22,11 @@
     '.aw-b{--ac:#5B8CFF;position:relative;display:flex;flex-direction:column;gap:14px;padding:24px 22px 20px;border-radius:22px;background:var(--bg,#0D111C);border:1px solid rgba(255,255,255,.1);opacity:0;transform:translateY(14px);animation:aw-up .8s cubic-bezier(.2,.7,.2,1) both}',
     '.aw-b:nth-child(2){animation-delay:.15s}.aw-b:nth-child(3){animation-delay:.3s}',
     '@keyframes aw-up{to{opacity:1;transform:none}}',
-    '.aw-k{margin:0;font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--ac)}',
-    '.aw-n{margin:0;font-size:clamp(22px,2.4vw,28px);font-weight:800;letter-spacing:-.02em;line-height:1.2}.aw-n em{font-style:normal;color:var(--ac);margin:0 .3em;font-weight:300}',
-    '.aw-q{margin:0;font-size:clamp(19px,2vw,23px);font-weight:800;line-height:1.45;color:#fff}.aw-q::before{content:"“";color:var(--ac);margin-right:2px}.aw-q::after{content:"”";color:var(--ac);margin-left:2px}',
-    '.aw-row{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}',
-    '.aw-fig{width:96px;height:96px;position:relative}',
+    '.aw-k{margin:0;font-size:14px;font-weight:800;letter-spacing:.02em;color:#fff}',
+    '.aw-n{margin:-4px 0 0;font-size:clamp(32px,3.4vw,46px);font-weight:900;letter-spacing:-.03em;line-height:1.1;color:var(--ac)}.aw-n em{font-style:normal;color:rgba(255,255,255,.6);margin:0 .25em;font-weight:300}',
+    '.aw-q{margin:-2px 0 0;font-size:clamp(17px,1.7vw,20px);font-weight:800;line-height:1.45;color:#fff}.aw-q::before{content:"“";color:var(--ac);margin-right:2px}.aw-q::after{content:"”";color:var(--ac);margin-left:2px}',
+    '.aw-row{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}',
+    '.aw-fig{width:120px;height:120px;position:relative;margin:0 0 6px}',
     '.aw-fig svg{display:block;width:100%;height:100%;overflow:visible}',
     '.aw-st{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;color:rgba(255,255,255,.6);line-height:1.4}',
     '.aw-st b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}',
@@ -54,7 +54,7 @@
     '@keyframes aw-spin{to{transform:rotate(360deg)}}',
     '.son-dot{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--ac);opacity:.7}',
     '.son-miss{position:absolute;left:72%;top:68%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:1px dashed rgba(255,255,255,.6)}',
-    '@media(max-width:899px){.aw-grid{grid-template-columns:minmax(0,440px)}.aw-wrap{justify-content:flex-start;gap:18px;padding-top:56px}.aw-b{padding:18px 18px 16px;gap:10px}.aw-row{grid-template-columns:72px 1fr}.aw-fig{width:72px;height:72px}.aw-next{width:100%;max-width:440px}}',
+    '@media(max-width:899px){.aw-grid{grid-template-columns:minmax(0,440px)}.aw-wrap{justify-content:flex-start;gap:18px;padding-top:56px}.aw-b{padding:18px 18px 16px;gap:10px}.aw-fig{width:84px;height:84px}.aw-next{width:100%;max-width:440px}}',
     '@media(prefers-reduced-motion:reduce){.aw-ov *{animation:none!important;transition:none!important}.aw-b{opacity:1;transform:none}.host-crown path{stroke-dashoffset:0}}',
     /* 페이지 안: 다시 보기 */
     '.aw-replay{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}',
@@ -137,8 +137,9 @@
     var paint = function () {
       ov.innerHTML = '<div class="aw-wrap"><h2 class="aw-h"><small>2026 Awards</small><b>이 방 시상식</b></h2>' +
         '<div class="aw-grid" style="--n:' + Math.max(1, list.length) + '">' + list.map(function (p) {
-          return '<section class="aw-b aw-' + p.k + '" data-k="' + p.k + '" aria-label="' + esc(p.title) + '"><p class="aw-k">' + esc(p.title) + '</p><p class="aw-n">' + p.name + '</p><p class="aw-q">' + esc(p.quip) + '</p>' +
-            '<div class="aw-row"><div class="aw-fig">' + p.fig + '</div>' + p.stats + '</div></section>';
+          /* 그림이 맨 위, 상 이름(흰색) → 받는 사람(가장 크게) → 한 줄 평 → 숫자 (Hans 12-24) */
+          return '<section class="aw-b aw-' + p.k + '" data-k="' + p.k + '" aria-label="' + esc(p.title) + '"><div class="aw-fig">' + p.fig + '</div><p class="aw-k">' + esc(p.title) + '</p><p class="aw-n">' + p.name + '</p><p class="aw-q">' + esc(p.quip) + '</p>' +
+            '<div class="aw-row">' + p.stats + '</div></section>';
         }).join('') + '</div>' +
         '<div class="aw-bar"><button type="button" class="aw-next" id="awNext">' + esc(o.lastLabel || '인증서 보러 가기') + ' →</button></div></div>' +
         '<button type="button" class="aw-skip" id="awSkip">건너뛰기</button>';

@@ -36,7 +36,7 @@
     switch(c.kind){
       case 'opening':if(c.messages)c.messages=c.messages.filter((m,k,A)=>!k||!(m.who===A[k-1].who&&m.at===A[k-1].at&&m.text===A[k-1].text&&m.media===A[k-1].media)); /* 예전에 저장한 첫 메시지의 중복도 거름 */
         return title('우리 방, 언제부터?')+big('D+'+fmt(c.dplus))+p('최초 확인 기록 '+c.day+' · '+c.asOf+' 기준')+
-        (c.messages&&c.messages.length&&IB.chat?'<div class="op-chat">'+IB.chat(c.messages.slice(0,14),{compact:true,noDays:true})+'</div>':p('첫 메시지 · '+(c.firstName||'')+(c.firstType==='text'?'':' · '+(c.firstType==='photo'?'미디어':'이모티콘'))));
+        (c.firstName?p('첫 메시지 · '+c.firstName):''); /* 인용은 상세보기에서만 (Hans 12-24) */
       case 'peakPeriod':return c.period==='month'?title('제일 시끄러웠던 달')+big(c.label)+p(fmt(c.chars)+'자 · 전체 글자 수의 '+pct(c.share)):title('제일 시끄러웠던 날')+'<div class="big big-date">'+esc(c.label)+'</div>'+p((c.weekday?c.weekday+'요일 · ':'')+fmt(c.chars)+'자 · 전체 글자 수의 '+pct(c.share))+(c.monthLabel?p('가장 활발한 달은 '+c.monthLabel+' ('+fmt(c.monthChars)+'자)'):'');
       case 'total':return title('1년 동안 보낸 메시지')+big(fmt(c.total)+'개')+meta('한 줄씩 위로 쌓으면 약 '+m2(c.total*0.0091))+p(c.people+'명이 보낸 2026년 메시지 전체');
       case 'roomName':return title('우리 방의 이름')+'<div class="big rn-name">'+esc(c.name)+'</div>'+p(c.people+'명이 만든 2026년의 방')+((c.traits||[]).filter(t=>t.times>=1&&t.name!==c.name.split(' ')[0]&&c.name.indexOf(t.name)<0).slice(0,3).map(t=>'<p class="rn-alt">'+esc(t.name)+' <b>×'+t.times+'</b></p>').join(''))+(c.tags.length?'<div class="rn-tags">'+c.tags.map(t=>'<span><small>'+esc(t.label)+'</small>'+esc(t.value)+'</span>').join('<i aria-hidden="true"></i>')+'</div>':'');
@@ -96,7 +96,10 @@
     const pk=(list,key)=>{let h=0;key=String(key||'');for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;return list[h%list.length];};
     const by0=x=>x&&x[0]&&x[0].name;
     switch(c.kind){
-      case 'opening':return c.firstName?pk([jo(c.firstName,'이','가')+' 말을 꺼낸 그날, 아무도 이렇게 될 줄 몰랐어요.','시작은 '+c.firstName+'. 그 뒤로는 다들 아는 대로예요.'],c.firstName):'그동안 나간 사람은 없었어요. 그게 이 방이에요.';
+      case 'opening':{const f=c.firstTalk&&c.firstTalk.k,n=c.firstName;const L={greet:'어색한 인사로 시작한 방, 지금은 이렇게 됐어요.',plan:'약속 하나 잡으려고 만든 방이 여기까지 왔어요.',study:'과제 때문에 모였는데, 과제보다 오래 남았어요.',work:'일 얘기로 시작했는데, 지금은 일 얘기만 빼고 다 해요.',
+        food:'첫 대화부터 먹는 얘기. 이 방은 처음부터 이랬어요.',game:'게임 한 판 하려고 모인 방이었어요.',travel:'여행 계획으로 시작한 방. 여행은 갔나요?',money:'시작부터 정산 얘기. 처음부터 투명한 방.',alcohol:'한잔하자는 말로 시작된 방.',
+        link:'링크 하나로 시작된 방.',photo:'말보다 사진이 먼저였던 방.',laugh:'첫날부터 ㅋㅋ로 시작한 방.'};
+        return L[f]||(n?pk([jo(n,'이','가')+' 말을 꺼낸 그날, 아무도 이렇게 될 줄 몰랐어요.','시작은 '+n+'. 그 뒤로는 다들 아는 대로예요.'],n):'그동안 나간 사람은 없었어요. 그게 이 방이에요.');}
       case 'peakPeriod':return pk(['그날 무슨 일 있었는지 다들 기억하죠?','그날만큼은 다들 할 일을 미뤘어요.','그날 단톡 안 본 사람은 다음 날 한참 올려 봤어요.'],c.label);
       case 'burst':{const w=by0(c.by);return w?pk(['그 10분, 불을 지핀 건 '+w+'.',w+'만 멈췄어도 조용히 끝났을 거예요.'],w):'그 10분은 다들 폰만 봤어요.';}
       case 'continuous':{const m=c.members&&c.members[0];return m?pk(['그날 제일 신났던 건 '+m+'.',jo(m,'이','가')+' 자러 갔으면 진작 끝났을 대화.'],m):'그날은 아무도 먼저 자러 가지 않았어요.';}
@@ -125,7 +128,7 @@
     }
   }
   /* 엔진 한 줄이 방 전체 얘기라 이 카드와 따로 노는 카드는 카드에 맞춘 한 줄을 먼저 (Hans 12-24) */
-  var OWN={drip:1,personRank:1,talker:1,replySpeed:1,styleMatch:1};
+  var OWN={opening:1,drip:1,personRank:1,talker:1,replySpeed:1,styleMatch:1};
   function qOf(c){if(c.quip&&c.quip.line&&!OWN[c.kind])return c.quip;var f;try{f=fallbackQuip(c);}catch(e){f='';}if(!f&&c.quip&&c.quip.line)return c.quip;return !f?null:typeof f==='string'?{line:f}:f;}
   function quip(q){if(!q||!q.line)return '';return '<p class="lead qp"'+(q.local?' data-snap-hide':'')+'>'+esc(q.line)+'</p>';} /* 근거 숫자(q.ev)는 안 보임 (Hans 12-22) */
   // Explain every card from its measured, locally stored aggregate data.
