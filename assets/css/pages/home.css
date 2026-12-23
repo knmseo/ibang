@@ -13,15 +13,6 @@ body{background:#004BFA;color:#fff;overflow-x:clip}
 .hg .hd .brand{gap:10px;font-weight:800;letter-spacing:-.03em}
 .hg .hd .brand svg{width:36px;height:36px}.hg .hd .brand span{font-size:24px}
 .hg-top{display:flex;flex-direction:column;align-items:center;width:100%;max-width:1288px;box-sizing:border-box;padding:0 24px;text-align:center}
-/* 모서리 블록 계단(왼쪽 위 · 오른쪽 아래, 같은 그림을 뒤집어 씀). 내용 뒤에 깔림. 왼쪽 위는 로고와 안 겹치게 1860px 이상에서만 맨 위(그 아래는 머리줄 밑), 1180px 아래에선 오른쪽 아래만, 휴대폰(640px 이하)에선 없음 */
-.hg{isolation:isolate}
-.hg-bl{position:absolute;z-index:-1;width:clamp(150px,18.9vw,272px);height:auto;pointer-events:none;user-select:none}
-.hg-bl-br{right:16px;bottom:16px}
-@media(max-width:1700px){.hg-bl{width:clamp(150px,12.5vw,272px)}}
-.hg-bl-tl{left:16px;top:96px;transform:rotate(180deg)}
-@media(min-width:1860px){.hg-bl-tl{top:16px}}
-@media(max-width:1180px){.hg-bl-tl{display:none}.hg-bl-br{width:max(96px,14vw)}.hg{padding-bottom:calc(max(96px,14vw)*.794 + 40px)}}
-@media(max-width:640px){.hg-bl{display:none}.hg{padding-bottom:32px}}
 :lang(ja) .hg-top,:lang(ja) .hg-foot{word-break:normal;line-break:strict}
 @media(max-width:430px){.hg .hd{padding:28px 16px 0}.hg-top{padding:0 18px}}
 .hg h1{margin:52px 0 0;font-weight:900;font-size:clamp(40px,11vw,112px);line-height:1.16;letter-spacing:-.055em}
