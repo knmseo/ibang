@@ -107,7 +107,7 @@
   var seenKey=function(){return 'ibang-seen:'+key+':'+(session||'')+':'+(shared?location.hash.slice(0,48):'');};
   var seen=null;try{seen=JSON.parse(sessionStorage.getItem(seenKey())||'null');}catch(e){}
   /* 흐름 (Hans 12-23): 방 이름 → 칭호 · 시상식(certs.html) → 세부 수치(여기, ?feed=1). 공유받은 화면은 예전처럼 방 이름 → 통계 → 팩 */
-  var feedMode=/[?&]feed=1(&|$)/.test(location.search);if(feedMode&&!seen)seen={x:0,y:0};
+  var feedMode=/[?&]feed=1(&|$)/.test(location.search),pgWant=/[?&]pg=2(&|$)/.test(location.search)?2:1;if(feedMode&&!seen)seen={x:0,y:0};
   /* 다시 연 방 (Hans 12-24): 이미 분석한 방은 분석 화면만 건너뛰고 흐름은 그대로 (방 이름 → 칭호 → 시상식 → 세부 수치).
      스크롤 · 쪽 되살리기는 흐름 안에서 돌아온 세부 수치(?feed=1)에서만 */
   if(!feedMode)seen=null;
@@ -119,9 +119,12 @@
   function saveSeen(){try{var t=document.getElementById('track');sessionStorage.setItem(seenKey(),JSON.stringify({x:t&&t.classList.contains('story')?t.scrollLeft:0,y:scrollY,pg:t&&+t.dataset.pg||1}));}catch(e){}}
   /* 단계 막대 (Hans 12-24): 내 방에서만. 방 이름(0) · 통계(3) */
   var flowNav=null;
-  function flowAt(k){if(shared||!IB.flowBar)return;if(!flowNav){flowNav=IB.flowBar(k,key,{noRoom:!roomCard,go:function(s){if(s===0&&k===0)return true;return false;}});var b=document.querySelector('.shell>.bar');b.parentNode.insertBefore(flowNav,b.nextSibling);}else flowNav.set(k);}
+  /* 통계에서는 3(우리 방 전체) · 4(세부 수치)를 이 페이지 안에서: PC는 쪽 바꾸기, 모바일은 그 장으로 넘김 (Hans 12-24) */
+  var pgSet=null,toChapter=null,feedOn=false;
+  function flowAt(k){if(shared||!IB.flowBar)return;if(!flowNav){flowNav=IB.flowBar(k,key,{noRoom:!roomCard,go:function(s){if(s===0&&!feedOn)return true;if(feedOn&&s>=3){if(matchMedia('(max-width:899px)').matches){if(toChapter)toChapter(s-3);}else if(pgSet)pgSet(s-2,true);return true;}return false;}});var b=document.querySelector('.shell>.bar');b.parentNode.insertBefore(flowNav,b.nextSibling);}else flowNav.set(k);}
   function showFeed(){
-    flowAt(3);
+    feedOn=true;var mob=matchMedia('(max-width:899px)').matches,tr0=document.getElementById('track');flowAt(!mob&&tr0&&tr0.dataset.pg==='2'?4:3);
+    if(mob){if(pgWant===2&&toChapter)setTimeout(function(){toChapter(1);},250);setTimeout(function(){if(tr0)tr0.dispatchEvent(new Event('scroll'));},60);}
     document.getElementById('roomScreen').hidden=true;shell.classList.remove('feed-off');
     syncAds();
     var t=document.getElementById('track'),at=seen;
@@ -436,6 +439,8 @@
       var mine = kids.filter(function (x) { var c = x.dataset.ch != null ? +x.dataset.ch : x.dataset.kind ? chapterOf(x.dataset.kind) : null; return c === cur; });
       mine.forEach(function (x, k) { if (x.offsetLeft <= mid) at = k + 1; }); inCh = mine.length || 1;
       [].forEach.call(prog.children, function (sp, k) { sp.firstChild.style.transform = 'scaleX(' + (k < cur ? 1 : k > cur ? 0 : at / inCh) + ')'; });
+      /* 진행은 위 단계 막대 하나로 (Hans 12-24: 막대 두 개를 합침) */
+      if (flowNav && cur >= 0) { flowNav.set(3 + cur); flowNav.fill(3 + cur, at / inCh); }
     };
     track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
     /* 모바일은 세로로 넘치지 않게 (Hans 12-24): 카드 칸은 화면 높이에 맞추고, 넘치는 카드는 대화 인용을 뒤에서부터 줄이고(3줄까지) 그래도 넘치면 조금 작게 */
@@ -450,7 +455,8 @@
       track.style.setProperty('--st-top', Math.round(track.getBoundingClientRect().top + scrollY) + 'px');
       cs.forEach(function (c) {
         var cf = c.querySelector('.cf'); if (!cf) return;
-        var room = c.clientHeight - (parseFloat(getComputedStyle(c).paddingTop) || 0) - (parseFloat(getComputedStyle(c).paddingBottom) || 0), over = function () { return cf.scrollHeight > room + 1; }; /* 줌 전(1배) 기준 */
+        /* 화면에 보이는 자리로 잼: 마지막 줄(한 줄 평)의 아래가 아래 버튼 자리(100px) 위에서 끝나야 함 */
+        var lastEl = function () { return cf.querySelector(':scope>.qp') || cf.lastElementChild; }, limit = function () { return c.getBoundingClientRect().bottom - 100; }, bot = function () { var l = lastEl(); return l ? l.getBoundingClientRect().bottom : 0; }, over = function () { return bot() > limit() + 1; };
         var rows = [].slice.call(c.querySelectorAll('.op-chat .ibc>*'));
         /* 방의 시작 인용은 카드 칸에 꽉 차게, 넘치는 만큼만 뒤에서 뺌 (Hans 12-24: 스크롤만 안 생기게) */
         /* 인용 상자 안에서 잘리는 말풍선은 뺌 (반쯤 보이는 줄 없이, Hans 12-24) */
@@ -458,10 +464,13 @@
         if (!over()) return;
         while (over() && rows.length > (c.dataset.kind === 'opening' ? 1 : 3)) rows.pop().classList.add('qh');
         /* 줄이면 폭이 넓어져 그림이 다시 커지므로 몇 번 되풀이해 맞춤 */
-        for (var z = 1, n = 0; n < 6 && cf.scrollHeight * z > room + 1 && z > .62; n++) { z = Math.max(.62, z * room / (cf.scrollHeight * z) * .98); cf.style.zoom = z.toFixed(3); }
+        for (var z = 1, n = 0; n < 8 && over() && z > .55; n++) { var top = cf.getBoundingClientRect().top; z = Math.max(.55, z * (limit() - top) / Math.max(1, bot() - top) * .99); cf.style.zoom = z.toFixed(3); }
       });
     };
-    var lay = function () { track.classList.toggle('story', mq.matches); prog.hidden = !mq.matches; nav.hidden = !mq.matches; if (mq.matches) sync(); SC.fitBig(track); fitStory(); };
+    /* 카드 그림이 화면에 들어오며(.in) 커지기도 하므로, 넘기기가 멈추면 다시 맞춤 (한 번에 계산해 깜빡임 없음) */
+    var fitT = 0; track.addEventListener('scroll', function () { clearTimeout(fitT); fitT = setTimeout(function () { if (mq.matches) fitStory(); }, 160); }, { passive: true });
+    toChapter = function (c) { var t = track.querySelector(':scope>.ch-in[data-ch="' + c + '"]'); if (t) track.scrollTo({ left: t.offsetLeft - (track.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' }); };
+    var lay = function () { track.classList.toggle('story', mq.matches); prog.hidden = true; nav.hidden = !mq.matches; if (mq.matches) sync(); SC.fitBig(track); fitStory(); };
     if (mq.addEventListener) mq.addEventListener('change', lay);
     var w0 = -1; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (track.clientWidth && track.clientWidth !== w0) { w0 = track.clientWidth; lay(); } }).observe(track); else lay();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SC.fitBig(track); fitStory(); });
@@ -505,11 +514,13 @@
       if (h1) h1.textContent = mqPc.matches ? (n == 1 ? '우리 방 전체' : '세부 수치') : t0; /* 모바일은 쪽이 없으므로 제목 그대로 */
       try { var v = JSON.parse(sessionStorage.getItem(seenKey()) || '{}'); v.pg = n; sessionStorage.setItem(seenKey(), JSON.stringify(v)); } catch (e) {}
       if (top) scrollTo({ top: 0, behavior: 'auto' });
+      if (flowNav && mqPc.matches) { flowNav.set(n + 2); flowNav.fill(n + 2, 1); }
       requestAnimationFrame(function () { SC.fitBig(track); });
     };
     tabs.addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b && b.dataset.pg != track.dataset.pg) set(+b.dataset.pg, true); });
     nx.addEventListener('click', function () { set(2, true); });
-    set(seen && seen.pg == 2 ? 2 : 1, false);
+    pgSet = set;
+    set(pgWant === 2 || (seen && seen.pg == 2) ? 2 : 1, false);
   })();
   /* PC: 중요한 통계일수록 크게 (Hans 12-23). 점수 대신 정해 둔 무게: xl 두 칸 · 세로로 길게 · 숫자 아주 크게 / l 두 칸 / m 한 칸 / s 숫자만.
      모바일은 건드리지 않음 (클래스는 PC 화면 규칙에서만 쓰임) */

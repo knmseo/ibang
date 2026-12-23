@@ -57,11 +57,12 @@ window.IB = Object.assign(window.IB || {}, {
     });
     return '<div class="ibc' + (opt.compact ? ' ibc-compact' : '') + '">' + out + '</div>';
   },
-  /* 흐름 단계 막대 (Hans 12-24): 방 이름 > 칭호 > 시상식 > 통계. 누르면 그 단계로. cur = 0–3, o.noRoom = 방 이름 단계 없음
+  /* 흐름 단계 막대 (Hans 12-24): 방 이름 > 칭호 > 시상식 > 우리 방 전체 > 세부 수치. 누르면 그 단계로. cur = 0–4, o.noRoom = 방 이름 단계 없음.
+     통계의 두 쪽도 이 막대가 진행 막대 노릇(nav.fill(k, 0–1): 지금 단계가 얼마나 찼는지)
      o.go(k) 를 주면 그 페이지 안에서 처리(예: 칭호 페이지의 시상식), 아니면 주소로 이동 */
   flowBar: function (cur, room, o) {
     o = o || {}; var e = IB.esc, r = encodeURIComponent(room || 'group');
-    var S = [['방 이름', 'stats.html?room=' + r], ['칭호', 'certs.html?room=' + r], ['시상식', 'certs.html?room=' + r + '&aw=1'], ['통계', 'stats.html?room=' + r + '&feed=1']];
+    var S = [['방 이름', 'stats.html?room=' + r], ['칭호', 'certs.html?room=' + r], ['시상식', 'certs.html?room=' + r + '&aw=1'], ['우리 방 전체', 'stats.html?room=' + r + '&feed=1'], ['세부 수치', 'stats.html?room=' + r + '&feed=1&pg=2']];
     var nav = document.createElement('nav'); nav.className = 'flow-bar'; nav.setAttribute('aria-label', '진행 단계');
     nav.innerHTML = '<ol>' + S.map(function (x, k) {
       if (k === 0 && o.noRoom) return '';
@@ -69,6 +70,7 @@ window.IB = Object.assign(window.IB || {}, {
     }).join('') + '</ol>';
     nav.addEventListener('click', function (ev) { var a = ev.target.closest('[data-step]'); if (!a || !o.go) return; if (o.go(+a.dataset.step) !== false) ev.preventDefault(); });
     nav.set = function (k) { cur = k; [].forEach.call(nav.querySelectorAll('li'), function (li) { var s = +li.firstChild.dataset.step; li.className = s < k ? 'done' : s === k ? 'on' : ''; if (s === k) li.firstChild.setAttribute('aria-current', 'step'); else li.firstChild.removeAttribute('aria-current'); }); };
+    nav.fill = function (k, f) { var a = nav.querySelector('[data-step="' + k + '"]'); if (a) a.parentNode.style.setProperty('--p', Math.round(Math.max(0, Math.min(1, f)) * 100) + '%'); };
     return nav;
   },
   room: function () {
