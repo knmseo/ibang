@@ -194,7 +194,7 @@ html.scrolling .track>.card{pointer-events:none} /* 스크롤하는 동안엔 �
 /* PC 두 쪽 (Hans 12-23): 1쪽 우리 방 전체 → 2쪽 세부 수치. 모바일(≤899px)은 쪽 없이 그대로 */
 .pg-tabs,.pg-next{display:none}
 @media (min-width:900px){
-  .pg-tabs{display:flex;gap:8px;margin:0 0 18px}
+  .pg-tabs{display:flex;gap:8px;max-width:1680px;margin:10px auto 0;padding:0 32px;box-sizing:border-box} /* 제목 · 카드 격자와 같은 왼쪽 선 */
   .pg-tabs button{min-height:44px;padding:0 18px;border:2px solid rgba(255,255,255,.28);border-radius:999px;background:transparent;color:rgba(255,255,255,.72);font:800 15px 'Noto Sans KR',sans-serif;cursor:pointer}
   .pg-tabs button:hover{color:#fff;border-color:rgba(255,255,255,.6)}
   .pg-tabs button[aria-current=page]{background:#fff;border-color:#fff;color:#1D1D1F}
