@@ -9,7 +9,7 @@
   async function exec() {
     if (st.room === 'upload') {
       const row = await IB.readSession();
-      if (!row.snapshot) { showRecovery('아직 인증서 심사가 완료되지 않았습니다.', 'stats.html?room=upload', '통계에서 심사 다시 시작'); return false; }
+      if (!row.snapshot) { showRecovery('아직 분석이 끝나지 않았어요.', 'stats.html?room=upload', '통계에서 분석 다시 시작'); return false; }
       if (row.snapshot.version !== E.SNAPSHOT_VERSION || !row.snapshot.result) { showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.'); return false; }
       pool = IB.issuancePool(st.room, row.pool);
       R = row.snapshot.result; statsCards = row.snapshot.cards || []; roomCard = statsCards.find(c => c.kind === 'roomName') || null;
@@ -66,7 +66,7 @@
     /* 1. 시상식: 카드가 아니라 한 장씩 전체 화면(award-show.js). 처음 한 번 자동으로, 아래에서 다시 보기 */
     const show = IB.awardShow({ awards: R.awards || {}, text: privateQuotes && privateQuotes._awards, people: R.chat.people, lastLabel: '통계자료 보기' }); /* 아래 '2026 이 방 시상식' 다시 보기 칸은 없앰 (Hans 12-24): 단계 막대의 '시상식'으로 */
     awardShow = show;
-    document.querySelector('header h1').textContent = roomCert || awardCards.length ? '인증서 발급 완료' : '인증서를 준비하고 있어요.';
+    document.querySelector('header h1').textContent = roomCert || awardCards.length ? '우리 방 칭호' : '칭호를 준비하고 있어요.';
     window.IB_PACK_NAME = roomCert ? roomCert.title : (R.chat.room && R.chat.room.name || '');
     document.getElementById('me').hidden = !personal.length;
     document.querySelector('header h1').textContent = '우리 방 칭호';
@@ -133,7 +133,7 @@
     R = null; toast(msg);
     const t = document.getElementById('toast'), link = document.createElement('a');
     link.href = url; link.textContent = label; link.style.color = 'inherit'; link.style.display = 'block'; t.appendChild(link);
-    document.querySelector('header h1').textContent = '인증서를 불러올 수 없어요';
+    document.querySelector('header h1').textContent = '칭호를 불러올 수 없어요';
     document.querySelector('main').hidden = true; document.getElementById('battle').hidden = true;
   }
   function playAwards() {} /* 시상식은 칭호를 다 본 뒤 버튼으로 (Hans 12-23) */

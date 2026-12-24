@@ -290,7 +290,7 @@ async function verify(browser,base,width,archive){
   await page.waitForURL(/certificate\.html#[zy]/);
   await page.locator('#packMine .tk3d').first().waitFor(); /* 최고의 순간 없음(12-23): 팩은 칭호만 */
   assert.equal(await page.locator('#packGrid .tk3d').count(),0);
-  assert.match(await page.locator('#kicker').textContent(),/인증서 팩 · \d+장/);
+  assert.match(await page.locator('#kicker').textContent(),/칭호 · \d+장/);
   /* 링크를 받은 사람도 이름 고르기 없이 모든 사람의 칭호를 봄 */
   assert.doesNotMatch(await page.locator('#packGrid').textContent(),/칭호 심의위원회/);
   await page.locator('#packMine .tk3d').first().waitFor();

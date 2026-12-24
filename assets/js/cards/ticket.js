@@ -161,8 +161,8 @@
     var thr = num(d.thr), mePos = 0; R.forEach(function (x, k) { if (x.me) mePos = k + 1; });
     return '<section><div class="tk-mono tk-k tk-row"><span>방 안에서의 위치</span><span>' + R.length + '명 중 ' + mePos + '위</span></div><div class="tk-ranks">' +
       R.slice(0, 8).map(function (x) { return '<div class="' + (x.me ? 'me' : '') + '"><span>' + esc(x.name) + '</span><i><em style="width:' + Math.max(2, num(x.v) / max * 100).toFixed(1) + '%"></em></i><b>' + esc(x.label || show(x.v, d.unit)) + '</b></div>'; }).join('') +
-      (thr != null && thr <= max ? '<s style="left:calc(64px + (100% - 124px) * ' + (thr / max).toFixed(3) + ')" title="발급 기준"></s>' : '') + '</div>' +
-      (thr != null ? '<div class="tk-row tk-ends"><span>' + (d.lower ? '짧을수록 유리' : '많을수록 유리') + '</span><span>┆ 발급 기준 ' + show(thr, d.unit) + '</span></div>' : '') + '</section>';
+      (thr != null && thr <= max ? '<s style="left:calc(64px + (100% - 124px) * ' + (thr / max).toFixed(3) + ')" title="기준선"></s>' : '') + '</div>' +
+      (thr != null ? '<div class="tk-row tk-ends"><span>' + (d.lower ? '짧을수록 유리' : '많을수록 유리') + '</span><span>┆ 기준선 ' + show(thr, d.unit) + '</span></div>' : '') + '</section>';
   }
   /* 판정 강도 구성: 압도도 · 희귀도 · 재미 (가중치를 곱한 몫) */
   function compose(d, sc, has) {
@@ -390,7 +390,7 @@
       (recap ? '<div class="ti-cols">' + [sceneCard ? '' : recap(o.rid, stats, d) + (d.scene && !d.sceneType ? '' : statRows), srcWrap(d, quoteSection(d.quotes, d.sceneType, o.name, d.viz && d.viz.t === 'days' && !/모음/.test(d.sceneType || '') ? d.viz.v.length - (d.quotes || []).length : 0)) + fact].filter(Boolean).map(function (x) { return '<div class="ti-col">' + x + '</div>'; }).join('') + '</div>' : (VIZ[type] || bigNum)(o)) +
       (d.scene && !d.sceneType && !sceneCard ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') : recap ? '' : statRows) +
       (!recap && d.quotes && d.quotes.length ? quoteSection(d.quotes, d.sceneType, o.name) : '') + /* 칭호 상세보기: 근거가 된 본인 말 (Hans 12-24) */
-      (d.crit && !sceneCard ? '<div class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</div>' : '') +
+      (d.crit && !sceneCard ? '<div class="ti-crit"><span>' + T('판단 기준') + '</span>' + esc(d.crit) + '</div>' : '') +
       (recap ? '' : '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>') +
       (d.est && !sceneCard ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
       (dc.notice && !sceneCard ? '<p class="ti-est">' + dc.notice + '</p>' : '') +
@@ -491,7 +491,7 @@
     el.classList.add('tk-tap');
     if (el.hasAttribute('tabindex')) return;
     var o = IB._t && IB._t[el.dataset.tid];
-    el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', (o ? displayedTitle(o) : '인증서') + ' 크게 보기');
+    el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', (o ? displayedTitle(o) : '칭호 카드') + ' 크게 보기');
   }
 
   /* ---------- 모바일 3D 보기: 목록의 작은 티켓을 누르면 크게 ---------- */
