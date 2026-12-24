@@ -131,7 +131,7 @@ async function verify(browser,base,width,archive){
   {const cp=await browser.newPage({viewport:{width,height:850},locale:'ko-KR'});
    await cp.goto(base+'couple.html');await cp.locator('[data-open]').click();await cp.locator('dialog#pick[open]').waitFor();
    await cp.goto(base+'couple.html?room=sample');await cp.locator('#cpStory:not([hidden])').waitFor();
-   const n=await cp.locator('.sl').count();assert.ok(n>=10);
+   const n=await cp.locator('.sl').count();assert.ok(n>=20);assert.ok(await cp.locator('.sl-stat').count()>=12,'기존 통계 카드가 커플 화면에');assert.equal(await cp.locator('.sl-stat .flip-btn,.sl-stat .qp').count(),0);
    for(let i=0;i<n;i++){assert.equal(await cp.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth&&[...document.querySelector('.sl.on').children].every(c=>{const r=c.getBoundingClientRect();return !r.height||r.bottom<=innerHeight})),true,'couple slide '+i);await cp.keyboard.press('ArrowRight');}
    assert.equal(await cp.locator('.sl.on #cpShare').count(),1);await cp.close();}
   const versionNumber=page.locator('#siteVersionNumber'),checkVersion=page.locator('#siteVersionCheck');

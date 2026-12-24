@@ -15,20 +15,66 @@
   var unpack = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(s)))); };
 
   /* ── 장면 만들기 ── */
-  function build(R, mode) {
-    var A = R.names[0], B = R.names[1], S = [];
+  /* 기존 통계 카드를 커플 말투로 (Hans 12-24): 제목 · 한 줄을 바꾸고, '단톡방 · 우리 방' 같은 말을 고침. 그림은 statviz 그대로 */
+  var ST_T = { opening: '우리 대화, 언제부터?', initiative: '대화를 먼저 여는 사람', mood: '달마다 우리 기분', hours: '우리가 떠드는 요일 · 시간', meetups: '우리가 만난 횟수', roomRank: '다른 대화방과 비교하면', continuous: '쉬지 않고 제일 길게 떠든 날', burst: '메시지가 쏟아진 10분', silence: '가장 오래 조용했던 시간', drip: '올해 제일 웃겼던 한마디', word: '우리 입에 붙은 말', memes: '둘만 아는 유행어', talker: '말이 더 많은 사람', personRank: '다른 사람들과 비교하면', english: '영어를 더 쓰는 사람', tagged: '더 많이 불린 사람', replySpeed: '답장 속도', styleMatch: '닮아 가는 말투', total: '올해 주고받은 메시지', chars: '올해 쓴 글자', laugh: '올해 친 ㅋ', photos: '주고받은 사진', settlement: '서로 정산한 돈' };
+  function stQuip(c) {
+    try { switch (c.kind) {
+      case 'opening': return '그날의 첫마디가 여기까지 왔어요.';
+      case 'initiative': { var x = IB.initiativeIndex(c.people)[0]; return x ? x.name + '의 한마디로 대화가 시작돼요.' : ''; }
+      case 'mood': return c.best ? c.best + '월의 우리, 유난히 다정했어요.' : '';
+      case 'hours': return '이 시간엔 약속이라도 한 듯 서로를 찾아요.';
+      case 'meetups': return '만나고 돌아와서도 할 말이 남는 사이.';
+      case 'roomRank': return '둘이서 이만큼, 단톡방 부럽지 않아요.';
+      case 'peakPeriod': return '그날, 할 말이 참 많았나 봐요.';
+      case 'continuous': return '끊을 타이밍을 서로 놓친 날.';
+      case 'burst': return '그 10분, 둘 다 폰만 보고 있었죠.';
+      case 'silence': return c.name ? '먼저 말을 건 사람은 ' + c.name + '.' : '그래도 다시 이어졌어요.';
+      case 'drip': return c.name ? c.name + '의 이 한마디, 아직도 웃겨요.' : '';
+      case 'word': return c.word ? '“' + c.word + '”, 이제 둘만의 말이에요.' : '';
+      case 'memes': return '밖에서는 아무도 못 알아듣는 말.';
+      case 'talker': return c.top && c.top[0] ? c.top[0].name + ', 이 연애의 이야기보따리.' : '';
+      case 'personRank': return '이 정도면 어디서도 수다로 안 밀려요.';
+      case 'english': return c.name ? c.name + '의 영어, 이제 익숙하죠.' : '';
+      case 'replySpeed': { var ps = c.people.slice().sort(function (a, b) { return (a.mean != null ? a.mean : a.median) - (b.mean != null ? b.mean : b.median); }); return ps[0] ? ps[0].name + '의 답장은 기다릴 틈이 없어요.' : ''; }
+      case 'styleMatch': { var pr = c.pairs && c.pairs[0], v = pr && pr.last != null ? pr.last : 0; return v >= 50 ? '붙어 지내더니 말투까지 닮았어요.' : pr && pr.first != null && pr.last > pr.first ? '조금씩 서로를 닮아 가는 중이에요.' : '말투는 달라도 마음은 통하는 사이.'; }
+      case 'total': return '하루도 조용할 틈이 없었던 한 해.';
+      case 'chars': return '엄지손가락이 제일 고생했어요.';
+      case 'laugh': return '같이 있으면 웃을 일이 많은 사이.';
+      case 'milestone': return '이대로면 둘이서 책 한 권 쓰겠어요.';
+      case 'photos': return '사진첩의 절반은 서로일 거예요.';
+      case 'settlement': return '계산은 정확하게, 마음은 넉넉하게.';
+    } } catch (x) {} return '';
+  }
+  var WORDS = [[/다른 단톡방 사람들/g, '다른 사람들'], [/단톡방/g, '대화방'], [/단톡/g, '대화'], [/우리 방의/g, '우리'], [/우리 방/g, '우리 대화'], [/이 방/g, '우리'], [/2명이 보낸/g, '둘이 보낸'], [/시끄러웠던/g, '뜨거웠던']];
+  var stN = 0;
+  function statSlide(c) {
+    try {
+      var d = document.createElement('div'); d.innerHTML = IB.statCards.html(c, 0, 2); var cf = d.querySelector('.cf'); if (!cf) return '';
+      [].forEach.call(cf.querySelectorAll('.flip-btn,.dn-btn,.qp,.save'), function (n) { n.remove(); });
+      var w = document.createTreeWalker(cf, NodeFilter.SHOW_TEXT), t; while ((t = w.nextNode())) { var v = t.nodeValue; WORDS.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== t.nodeValue) t.nodeValue = v; }
+      var k = cf.querySelector('.k'); if (k && ST_T[c.kind]) k.textContent = ST_T[c.kind];
+      var q = stQuip(c), th = ['plum', 'rose', 'pink'][stN++ % 3];
+      return '<section class="sl t-' + th + ' sl-stat" data-kind="' + e(c.kind) + '"><div class="card dk st-card">' + cf.innerHTML + '</div>' + (q ? '<p class="sl-q">' + e(q) + '</p>' : '') + '</section>';
+    } catch (x) { return ''; }
+  }
+  function build(R, mode, cards) {
+    var A = R.names[0], B = R.names[1], S = [], C = {};
+    (cards || []).forEach(function (c) { if (c && c.kind) C[c.kind] = c; });
+    if (C.chars && !C.roomRank && IB.roomRankFrom) C.roomRank = IB.roomRankFrom(C.chars.total);
+    var has = !!(cards && cards.length), st = function () { for (var k = 0; k < arguments.length; k++) { var c = C[arguments[k]]; if (c) { var h = statSlide(c); if (h) S.push(h); } } };
     var sl = function (theme, k, big, sub, viz, quip, cls) {
       S.push('<section class="sl t-' + theme + (cls ? ' ' + cls : '') + '"><p class="sl-k">' + k + '</p><div class="sl-big">' + big + '</div>' + (sub ? '<p class="sl-sub">' + sub + '</p>' : '') + (viz ? '<div class="sl-viz">' + viz + '</div>' : '') + (quip ? '<p class="sl-q">' + quip + '</p>' : '') + '</section>');
     };
     /* 표지 */
     S.push('<section class="sl t-pink sl-cover"><p class="sl-k">2026 우리 연애 결산</p><div class="cv-n"><b>' + e(A) + '</b>' + heart + '<b>' + e(B) + '</b></div><div class="sl-big">' + (R.dday ? 'D+' + num(R.dday) : '함께 떠든 ' + num(R.days) + '일') + '</div><p class="sl-q">' + e(R.line) + '</p></section>');
-    /* 주고받은 말 */
-    var pa = Math.round(R.per[0] / R.total * 100);
-    sl('cream', '올해 주고받은 말', num(R.total) + '<small>개</small>', '하루 평균 ' + num(R.perDay) + '개 · 대화한 날 ' + num(R.days) + '일',
-      '<div class="sp"><div class="sp-b"><i style="width:' + pa + '%"></i></div><div class="sp-l"><span><b>' + e(A) + '</b> ' + pa + '%</span><span>' + (100 - pa) + '% <b>' + e(B) + '</b></span></div></div>',
-      Math.abs(pa - 50) <= 5 ? '주거니 받거니, 딱 반반.' : e(pa > 50 ? A : B) + ', 이야기보따리 담당.');
     /* 칭호 */
     R.titles.forEach(function (t, i) { sl(i ? 'plum' : 'rose', e(R.names[i]) + '의 칭호', '<span class="ttl">' + e(t.title) + '</span>', '', '<div class="why">' + heart + e(t.why) + '</div>', '', 'sl-title'); });
+    st('opening', 'total', 'talker');
+    /* 주고받은 말 (통계 카드가 없을 때만: 공유받은 화면) */
+    var pa = Math.round(R.per[0] / R.total * 100);
+    if (!has) sl('cream', '올해 주고받은 말', num(R.total) + '<small>개</small>', '하루 평균 ' + num(R.perDay) + '개 · 대화한 날 ' + num(R.days) + '일',
+      '<div class="sp"><div class="sp-b"><i style="width:' + pa + '%"></i></div><div class="sp-l"><span><b>' + e(A) + '</b> ' + pa + '%</span><span>' + (100 - pa) + '% <b>' + e(B) + '</b></span></div></div>',
+      Math.abs(pa - 50) <= 5 ? '주거니 받거니, 딱 반반.' : e(pa > 50 ? A : B) + ', 이야기보따리 담당.');
     /* 누가 더 */
     var vs = function (key, q, unit, min, line, lessWins, fmt) {
       var v = R[key]; if (!v || v[0] == null || v[1] == null) return;
@@ -40,26 +86,30 @@
     };
     var vsN = 0;
     vs('starts', '먼저 연락하는 사람', '번', 10, '{w}의 “뭐 해?”가 하루를 엽니다.');
+    st('initiative');
     vs('love', '사랑한다고 더 말한 사람', '번', 6, '{w}, 사랑은 아끼지 않는 편.');
     vs('miss', '더 보고 싶어 한 사람', '번', 6, '{w}의 보고 싶다는 진심이에요.');
-    vs('reply', '답장이 더 빠른 사람', '', 0, '{w}의 답장은 기다릴 틈이 없어요.', true, function (m) { return CoupleStats.mins(m); });
     vs('hearts', '하트를 더 보낸 사람', '개', 20, '{w}의 하트는 무한 리필.');
-    vs('late', '새벽까지 안 자는 사람', '개', 20, '{w}, 잠보다 대화가 좋은 사람.');
-    if (vsN < 6) vs('sorry', '먼저 미안하다고 한 사람', '번', 8, '{w}, 먼저 손 내미는 사람.');
-    if (vsN < 6) vs('laugh', '더 잘 웃는 사람', '번', 30, '{w}, 이 연애의 웃음 담당.');
     /* 부르는 말 */
     if (R.pet && (R.pet[0] || R.pet[1])) {
       var pc = function (i) { var p = R.pet[i]; return '<div class="pt' + (p ? '' : ' none') + '"><span>' + e(R.names[i]) + '의 말버릇</span><b>' + (p ? '“' + e(p[0]) + '”' : '이름 그대로') + '</b>' + (p ? '<small>' + num(p[1]) + '번</small>' : '') + '</div>'; };
       sl('cream', '서로를 부르는 말', '', '', '<div class="pts">' + pc(0) + pc(1) + '</div>', '부르는 말에 마음이 묻어 있어요.', 'sl-pet');
     }
-    /* 기록 */
+    if (has && C.replySpeed) st('replySpeed'); else vs('reply', '답장이 더 빠른 사람', '', 0, '{w}의 답장은 기다릴 틈이 없어요.', true, function (m) { return CoupleStats.mins(m); });
+    st('styleMatch', 'mood', 'hours', 'meetups', 'peakPeriod', 'continuous', 'burst');
+    vs('late', '새벽까지 안 자는 사람', '개', 20, '{w}, 잠보다 대화가 좋은 사람.');
     if (R.streak >= 3) sl('pink', '하루도 안 빠지고', num(R.streak) + '<small>일</small>', '올해 가장 길게 이어진 대화', '<div class="dots">' + Array(Math.min(R.streak, 60) + 1).join('<i></i>') + '</div>', R.streak >= 30 ? '매일이 서로의 일과였어요.' : '끊길 듯 안 끊기는 사이.');
-    var bd = R.busy.date;
-    sl('plum', '가장 많이 떠든 날', bd[1] + '월 ' + bd[2] + '일', '일월화수목금토'[bd[3]] + '요일 · 하루에 ' + num(R.busy.n) + '개', '', '그날, 할 말이 참 많았나 봐요.');
-    var h = R.peakHour, mx = Math.max.apply(null, R.hours || [1]) || 1;
-    sl('rose', '우리의 시간', (h < 5 ? '새벽 ' : h < 12 ? '오전 ' : h === 12 ? '낮 ' : h < 18 ? '오후 ' : '밤 ') + (h % 12 || 12) + '시', '이 시간에 가장 많이 떠들어요',
-      '<div class="hrs">' + (R.hours || []).map(function (v, i) { return '<i' + (i === h ? ' class="on"' : '') + ' style="height:' + Math.max(4, Math.round(v / mx * 100)) + '%"></i>'; }).join('') + '</div><div class="hrs-l"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>',
-      h >= 22 || h < 5 ? '하루의 끝은 늘 서로예요.' : h < 10 ? '눈 뜨자마자 생각나는 사람.' : '틈만 나면 서로를 찾아요.');
+    st('silence');
+    vs('sorry', '먼저 미안하다고 한 사람', '번', 8, '{w}, 먼저 손 내미는 사람.');
+    st('drip', 'word', 'memes', 'laugh', 'chars', 'milestone', 'photos', 'english', 'roomRank', 'personRank', 'settlement', 'tagged');
+    if (!has) {
+      var bd = R.busy.date;
+      sl('plum', '가장 많이 떠든 날', bd[1] + '월 ' + bd[2] + '일', '일월화수목금토'[bd[3]] + '요일 · 하루에 ' + num(R.busy.n) + '개', '', '그날, 할 말이 참 많았나 봐요.');
+      var h = R.peakHour, mx = Math.max.apply(null, R.hours || [1]) || 1;
+      sl('rose', '우리의 시간', (h < 5 ? '새벽 ' : h < 12 ? '오전 ' : h === 12 ? '낮 ' : h < 18 ? '오후 ' : '밤 ') + (h % 12 || 12) + '시', '이 시간에 가장 많이 떠들어요',
+        '<div class="hrs">' + (R.hours || []).map(function (v, i) { return '<i' + (i === h ? ' class="on"' : '') + ' style="height:' + Math.max(4, Math.round(v / mx * 100)) + '%"></i>'; }).join('') + '</div><div class="hrs-l"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>',
+        h >= 22 || h < 5 ? '하루의 끝은 늘 서로예요.' : h < 10 ? '눈 뜨자마자 생각나는 사람.' : '틈만 나면 서로를 찾아요.');
+    }
     /* 끝 */
     S.push('<section class="sl t-pink sl-end"><a class="end-logo" href="./" aria-label="이방뭐야 홈">' + IB.mark(30) + '<span>이방뭐야</span></a><div class="cv-n"><b>' + e(A) + '</b>' + heart + '<b>' + e(B) + '</b></div>' +
       (mode === 'shared' ? '<a class="cp-btn go" href="couple.html">우리도 해 보기 →</a>' : '<button type="button" class="cp-btn go" id="cpShare">결과 공유하기</button><p class="end-note">링크에는 숫자와 이름만 담겨요. 대화 내용은 들어가지 않아요.</p>') +
@@ -69,13 +119,29 @@
   }
 
   /* ── 이야기 넘기기 ── */
-  function play(R, mode) {
-    var S = build(R, mode), stage = $('cpStage'), prog = $('cpProg'), i = 0, ms = 0, last = 0, hold = false, n = S.length, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function play(R, mode, cards) {
+    var S = build(R, mode, cards), stage = $('cpStage'), prog = $('cpProg'), i = 0, ms = 0, last = 0, hold = false, n = S.length, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     stage.innerHTML = S.join(''); prog.innerHTML = Array(n + 1).join('<span><i></i></span>');
     var els = [].slice.call(stage.children), bars = [].slice.call(prog.children);
+    /* 통계 장: 화면을 넘치면 그림만 줄이고(글은 그대로), 그래도 넘치면 통째로 조금 줄임 — 스크롤 없음 */
+    var fit = function () {
+      if (IB.statCards && IB.statCards.fitBig) try { IB.statCards.fitBig(stage); } catch (x) {}
+      els.forEach(function (sl) {
+        var card = sl.querySelector('.st-card'); if (!card) return;
+        var G = [].filter.call(card.children, function (x) { return x.matches('.vz,.rec,.bat,.op-chat'); });
+        card.style.transform = ''; card.style.marginBottom = ''; G.forEach(function (g) { g.style.transform = ''; g.style.marginBottom = ''; });
+        var cs = getComputedStyle(sl), q = sl.querySelector('.sl-q'), avail = sl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (q ? q.offsetHeight + 24 : 0);
+        var over = card.scrollHeight - avail; if (over <= 0) return;
+        var gh = 0; G.forEach(function (g) { gh += g.offsetHeight; });
+        if (gh > 0) { var s = Math.max(.45, (gh - over) / gh); G.forEach(function (g) { var H = g.offsetHeight; g.style.transformOrigin = '50% 0'; g.style.transform = 'scale(' + s.toFixed(3) + ')'; g.style.marginBottom = (-(1 - s) * H) + 'px'; }); }
+        var h2 = card.scrollHeight; if (h2 > avail) { var z = avail / h2; card.style.transformOrigin = '50% 0'; card.style.transform = 'scale(' + z.toFixed(3) + ')'; card.style.marginBottom = (-(1 - z) * h2) + 'px'; }
+      });
+    };
+    story.hidden = false; fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); addEventListener('resize', fit);
     var show = function (k) {
       i = Math.max(0, Math.min(n - 1, k)); ms = 0;
       els.forEach(function (x, j) { x.classList.toggle('on', j === i); x.inert = j !== i; });
+      els.forEach(function (x, j) { var c = x.querySelector('.st-card'); if (c) c.classList.toggle('in', j === i); });
       bars.forEach(function (b, j) { b.firstChild.style.transform = 'scaleX(' + (j < i ? 1 : 0) + ')'; });
       document.documentElement.dataset.cp = els[i].className.match(/t-(\w+)/)[1];
       $('cpPrev').disabled = i === 0; $('cpNext').disabled = i === n - 1;
@@ -112,19 +178,32 @@
     load.innerHTML = '<p class="ld-t">' + e(msg) + '</p>' + (link ? '<a class="cp-btn go" href="' + link + '">' + e(label) + '</a>' : '') + '<a class="cp-link" href="couple.html">커플 모드 처음으로</a>';
   }
   var WHY = { many: ['커플 모드는 둘만의 대화용이에요. 이 대화는 단톡방으로 볼 수 있어요.', 'stats.html?room=upload', '단톡방 결산으로 보기'], few: ['한 사람의 메시지만 있어요. 둘이 나눈 대화를 올려 주세요.'], short: ['대화가 너무 짧아요. 메시지가 30개는 넘어야 해요.'] };
-  function run(chat, mode) {
-    var since = null; try { since = mode === 'upload' ? sessionStorage.getItem(SINCE) : null; } catch (x) {}
-    var R = CoupleStats.compute(chat, { since: mode === 'sample' ? '2026-01-05' : since });
-    if (R.error) { var w = WHY[R.error] || WHY.short; fail(w[0], w[1], w[2]); return; }
-    setTimeout(function () { play(R, mode); }, 1300);
+  /* 계산은 일꾼(couple-worker.js)에서: 커플 숫자 + 기존 통계 카드. 일꾼을 못 쓰면 커플 숫자만 이 화면에서 */
+  function run(mode) {
+    var since = null, t0 = Date.now(), R = null, shown = false; try { since = mode === 'upload' ? sessionStorage.getItem(SINCE) : null; } catch (x) {}
+    if (mode === 'sample') since = '2026-01-05';
+    var go = function (cards) { if (shown || !R) return; shown = true; setTimeout(function () { play(R, mode, cards || []); }, Math.max(0, 1300 - (Date.now() - t0))); };
+    var noRaw = function () { fail('대화를 다시 올려 주세요. 올린 대화는 이 브라우저에 하루만 남아요.'); };
+    var local = function () { (mode === 'sample' ? Promise.resolve({ raw: CoupleStats.sample() }) : IB.readSession()).then(function (row) { if (!row || !row.raw) throw 0; R = CoupleStats.compute(row.raw, { since: since }); if (R.error) { var w = WHY[R.error] || WHY.short; fail(w[0], w[1], w[2]); } else go([]); }).catch(noRaw); };
+    try {
+      var wk = new Worker('assets/js/couple/couple-worker.js?v=76a1a1bb'), tm = setTimeout(function () { go([]); }, 12000);
+      wk.onerror = function () { clearTimeout(tm); wk.terminate(); if (R) go([]); else local(); };
+      wk.onmessage = function (m) {
+        var d = m.data;
+        if (d.error) { clearTimeout(tm); wk.terminate(); if (d.error === 'noraw') noRaw(); else if (R) go([]); else local(); return; }
+        if (d.couple) { if (d.couple.error) { clearTimeout(tm); wk.terminate(); var w = WHY[d.couple.error] || WHY.short; fail(w[0], w[1], w[2]); return; } R = d.couple; }
+        if (d.done) { clearTimeout(tm); wk.terminate(); go(d.cards); }
+      };
+      wk.postMessage({ key: mode, session: mode === 'upload' ? IB.sessionId() : null, since: since, now: Date.now() });
+    } catch (x) { local(); }
   }
 
   /* ── 어느 화면으로 시작할지 ── */
   if (hash) { try { var shared = unpack(hash[1]); if (!shared || !shared.names || !shared.titles) throw 0; play(shared, 'shared'); } catch (x) { fail('링크가 올바르지 않아요.'); } return; }
-  if (room === 'sample') { home.hidden = true; load.hidden = false; run(CoupleStats.sample(), 'sample'); return; }
+  if (room === 'sample') { home.hidden = true; load.hidden = false; run('sample'); return; }
   if (room === 'upload') {
     home.hidden = true; load.hidden = false;
-    IB.readSession().then(function (row) { if (!row || !row.raw) throw 0; run(row.raw, 'upload'); }).catch(function () { fail('대화를 다시 올려 주세요. 올린 대화는 이 브라우저에 하루만 남아요.'); });
+    run('upload');
     return;
   }
 
