@@ -391,7 +391,7 @@
       regions(function (ks) {
         if (!ks.length) return; var used = {}; ks.forEach(function (k) { colsOf(R[k]).forEach(function (c) { used[c] = 1; }); });
         var empty = cols.length - Object.keys(used).length; if (empty <= 0) return;
-        var k = ks[ks.length - 1], el = its[k]; el.style.gridColumn = 'span ' + Math.min(cols.length, colsOf(R[k]).length + empty); el.classList.add('widen'); widened = true;
+        var k = ks[ks.length - 1], el = its[k]; if (el.classList.contains('sq')) return; el.style.gridColumn = 'span ' + Math.min(cols.length, colsOf(R[k]).length + empty); el.classList.add('widen'); widened = true;
       });
       if (widened) its.forEach(function (el, k) { nat[k] = natural(el); if (nat[k]) el.style.gridRowEnd = 'span ' + rows(nat[k]); });
       /* 2) 카드 바로 아래 빈틈(같은 칸의 다음 카드 · 맨 아래 선까지)을 그 카드를 늘려 메움 (Hans 12-23).
@@ -399,7 +399,7 @@
       regions(function () {});
       var bottomAll = Math.max.apply(null, R.map(function (r) { return r.bottom; })), CC = its.map(function (el, k) { return colsOf(R[k]); });
       its.forEach(function (el, k) {
-        if (el.matches('.ad')) return; var r = R[k], below = Infinity;
+        if (el.matches('.ad') || el.classList.contains('sq')) return; var r = R[k], below = Infinity;
         its.forEach(function (o, m) { if (m === k || R[m].top < r.bottom - 2) return; if (CC[m].some(function (c) { return CC[k].indexOf(c) >= 0; })) below = Math.min(below, R[m].top - GAP); });
         if (below === Infinity) below = bottomAll;
         /* 여러 칸 카드는 그 칸들 중 가장 가까운 아래까지만 */
@@ -609,12 +609,12 @@
       peakPeriod: 'm', continuous: 'm', burst: 'm', styleMatch: 'm', chars: 'm', milestone: 'm', memes: 'm', tagged: 'm',
       silence: 's', drip: 'm', english: 's', word: 's', photos: 's', settlement: 's'
     };
-    [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) { c.classList.add('wt-' + (WT[c.dataset.kind] || 'm')); if (WT[c.dataset.kind] === 's') c.classList.add('lite'); });
+    [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) { c.classList.add('wt-' + (WT[c.dataset.kind] || 'm')); if (WT[c.dataset.kind] === 's') c.classList.add('lite'); if (c.dataset.kind === 'styleMatch') c.classList.add('sq'); }); /* 말투 유사도는 늘 큰 정사각형 (Hans 12-24) */
     /* 두 칸 카드는 그림을 제목 오른쪽에, 한 줄 평은 아래 (Hans 12-24: 카드가 덜 길게). 넓게 그려야 읽히는 그림(시간표 · 선 · 쌓기 · 날짜 막대)은 그대로 */
     var SIDE = /^vz-(pie|tm|bars|bell|cols-u|ruler|track|books|tiles|stack)$/;
     [].forEach.call(track.querySelectorAll(':scope>.card[data-kind]'), function (c) {
       var wide = c.dataset.pg === '2' ? c.classList.contains('grp-lead') : /wt-(xl|l)\b/.test(c.className), /* 2쪽은 묶음의 큰 카드만 두 칸 */ vz = [].filter.call(c.querySelector('.cf').children, function (x) { return x.classList.contains('vz') || x.classList.contains('op-chat'); });
-      if (wide && vz.length === 1 && vz[0].classList.contains('vz') && [].some.call(vz[0].classList, function (k) { return SIDE.test(k); })) c.classList.add('side');
+      if (!c.classList.contains('sq') && wide && vz.length === 1 && vz[0].classList.contains('vz') && [].some.call(vz[0].classList, function (k) { return SIDE.test(k); })) c.classList.add('side');
     });
     SC.fitBig(track);
   })();

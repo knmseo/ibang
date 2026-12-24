@@ -173,7 +173,7 @@ body{min-height:100svh;background:#080808;color:#FFEEDB;overflow-x:clip}
 .sh-note{margin:8px 0 0;font-size:14px;font-weight:700;color:#FFEEDB}
 .sh-note a{color:#FFE45C}
 @media (max-width:420px){#stage:has(+.sh-try){display:none}}
-html.quick #nnBox{display:none}
+html.quick #nnBox:not(:has(.pg-ld)){display:none}
 .shell:has(.flow-bar) .bar .prog{display:none} /* 단계 막대가 있으면 분석 진행선은 숨김 (선이 겹치지 않게) */
 /* 채워지기 전 광고 칸 (Hans 12-24: 빈 자리가 떴다가 사라지지 않게): 제자리에서 높이 0 · 안 보임. 폭은 그대로라 광고가 크기를 고르고, 화면 근처 감지도 그대로.
    모바일 이야기 화면에서는 1px 칸(옆 간격 상쇄)으로 줄이고 광고 틀만 화면 폭으로 */

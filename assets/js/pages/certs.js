@@ -119,7 +119,9 @@
   });
   /* 통계 화면의 '공유하기'도 같은 링크(방 이름 → 칭호 → 세부 수치)를 쓰게 이 탭에 저장해 둠 (Hans 12-24) */
   function cacheShare() { setTimeout(() => { Promise.resolve(IB.packLinkFor()).then(u => { try { if (u) sessionStorage.setItem('ibang-sharelink:' + st.room, u); } catch (e) {} }).catch(() => {}); }, 400); }
+  const dropLd = () => { const l = document.getElementById('pgLd'); if (l) l.remove(); };
   function renderAll() {
+    dropLd();
     history.replaceState(null, '', '?room=' + st.room);
     renderTop(); renderPerson(); flow();
     if (st.aw && awardShow && awardShow.count) openAwards();
@@ -127,6 +129,7 @@
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
   function showRecovery(msg, url = 'index.html', label = '대화 다시 올리기') {
+    dropLd();
     R = null; toast(msg);
     const t = document.getElementById('toast'), link = document.createElement('a');
     link.href = url; link.textContent = label; link.style.color = 'inherit'; link.style.display = 'block'; t.appendChild(link);
