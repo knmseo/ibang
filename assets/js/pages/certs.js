@@ -56,6 +56,7 @@
     /* 칭호가 있는 사람만 고를 수 있음 (메시지 1개 이상) */
     /* 칭호 상세보기 인용: 칭호의 근거가 된 본인 말 (기기 안 인용, Hans 12-24) */
     const tq = privateQuotes && privateQuotes._awards && privateQuotes._awards.titles;
+    if (IB.learn && privateQuotes && privateQuotes._awards && privateQuotes._awards.ja) IB.learn(privateQuotes._awards.ja);
     if (tq) for (const [i, t] of Object.entries(tq)) if (t && t.quotes && t.quotes.length) privateQuotes['TT/' + i] = t.quotes;
     personal = R.people.map((p, i) => titleCards[i] ? { i, name: p.name, card: titleCards[i], person: personFor(i) } : null).filter(Boolean);
   }

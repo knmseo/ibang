@@ -1,4 +1,4 @@
-self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=48fa5002','../core/storage.js?v=e44fc4d6','data.js?v=0a2a6aa6','quote-model.js?v=a64d3561','quote-pick.js?v=521e50dc','phrases.js?v=a10735d6','awards.js?v=ca90729e','engine-sample.js?v=4c8a54de','engine-stats.js?v=e1f9176b','engine-battle.js?v=2af5dca1','engine.js?v=5bef95c0','../stats/stat-quips.js?v=b0ed591a');
+self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=48fa5002','../core/storage.js?v=e44fc4d6','data.js?v=0a2a6aa6','quote-model.js?v=a64d3561','quote-pick.js?v=521e50dc','phrases.js?v=a10735d6','awards.js?v=7c5c0c04','engine-sample.js?v=4c8a54de','engine-stats.js?v=e1f9176b','engine-battle.js?v=2af5dca1','engine.js?v=5bef95c0','../stats/stat-quips.js?v=b0ed591a');
 
 self.onmessage=async({data})=>{
   try{

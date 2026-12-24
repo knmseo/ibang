@@ -553,12 +553,38 @@
     '장': ['', '枚'],
     '명': ['people', '人'],
     '자': ['chars', '字'],
-    '분': ['min', '分']
+    '분': ['min', '分'],
+    '글자 수 비율': ['Share of characters', '文字数の割合'],
+    '누가 가장 많이 불렸나': ['Who got tagged most', '誰がいちばん呼ばれた？'],
+    '제일 많이 불린 사람': ['Most tagged', 'いちばん呼ばれた人'],
+    '@이후 이름이 참여자명과 정확히 일치하는 멘션만 집계합니다.': ['Only @mentions that exactly match a member name count.', '@のあとの名前がメンバー名と完全に一致するメンションだけを数えます。'],
+    '새벽 메시지': ['Late-night messages', '深夜のメッセージ'],
+    '새벽 5~6시 메시지': ['5–6 a.m. messages', '朝5〜6時のメッセージ'],
+    '저녁 메시지': ['Evening messages', '夜のメッセージ'],
+    '말풍선당 ㅋ': ['Laughs per message', '1件あたりの笑い'],
+    '느낌표 말풍선': ['Exclamation messages', '！つきのメッセージ'],
+    '물음표 말풍선': ['Question messages', '？つきのメッセージ'],
+    '초성만 쓴 말풍선': ['Initials-only messages', '略語だけのメッセージ'],
+    '물결(~) 말풍선': ['Tilde messages', '〜つきのメッセージ'],
+    '200자 넘는 말풍선': ['Messages over 200 chars', '200字を超えるメッセージ'],
+    '답장 중앙값': ['Median reply', '返信の中央値'],
+    '말줄임표 말풍선': ['Ellipsis messages', '…つきのメッセージ'],
+    '한두 글자 답장': ['1–2 char replies', '1〜2文字の返信'],
+    '태그 횟수': ['Times tagged', '呼ばれた回数'],
+    '참여자': ['Member', 'メンバー'],
+    '시작 시각': ['Start', '開始時刻'],
+    '종료 시각': ['End', '終了時刻'],
+    '실제 경과 시간': ['Elapsed', '実際の経過時間']
   };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var en = 1, ja = 2;
   /* 숫자가 섞인 글: [정규식, English, 日本語] ($1…, 또는 함수) */
   var PAT = [
+    [/^60분 이상 이어지고 메시지가 20개 이상인 대화 중 가장 긴 것을 고릅니다 \(이 대화는 맥락으로 (\d+)번 이어 붙임\)\. 배터리는 화면을 켜 둔 채 1시간에 15%p로 가정합니다\.$/, 'Picks the longest chat of 60+ min and 20+ messages (joined $1 times by context). Battery assumes 15 pts/hour.', '60分以上続き、メッセージが20件以上の会話からいちばん長いものを選びます（この会話は話のつながりで$1回つなげています）。バッテリーは画面をつけたまま1時間15%pで計算します。'],
+    [/^방에서 자주 나온 글자 2개 묶음 (\d+)가지를 사람 · 달마다 세어 z점수로 바꾸고, 두 사람의 평균 차이를 거리로 씁니다\(버로스 델타\)\.$/, 'Counts $1 common 2-character pairs per person and month (Burrows\' Delta).', 'トークでよく出る2文字の組み合わせ$1種をメンバー · 月ごとに数えてz得点にし、ふたりの平均の差を距離とします（バロウズのデルタ）。'],
+    [/^날짜는 최근 90일 속도\(하루 ([\d,]+)자\)를 그대로 이어 간 예상$/, 'Dates assume the last-90-day pace ($1 chars/day) continues', '日付は直近90日のペース（1日$1字）が続いた場合の予想'],
+    [/^(.+) 얘기$/, function (m) { return tr(m[1]) + ' talk'; }, function (m) { return tr(m[1]) + 'の話'; }],
+    [/^약 ([\d,]+)%p$/, 'About $1 pts', '約$1%p'],
     [/^(.+) 님은 위 기록에 따라 올해 이 방에서 이렇게 불립니다\.$/, '$1 is hereby known in this room as follows.', '$1さんは上の記録により、今年このトークでこう呼ばれます。'],
     [/^([\d.]+)배 잘 이어짐$/, '$1× more connected', '$1倍よくつながる'],
     [/^‘(.+)’로 연 대화$/, 'Chats opened with "$1"', '「$1」で始めた会話'],
