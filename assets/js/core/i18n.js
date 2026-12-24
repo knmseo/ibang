@@ -12,6 +12,10 @@
   var nav = (navigator.language || 'ko').toLowerCase();
   var lang = q ? q[1] : LANGS.indexOf(saved) >= 0 ? saved : nav.indexOf('ko') === 0 ? 'ko' : nav.indexOf('ja') === 0 ? 'ja' : 'en';
   if (q) { try { localStorage.setItem('ibang-lang', lang); } catch (e) {} }
+  /* 주소의 ?lang= 은 한 번 저장하고 지움 (Hans 12-24: 뒤로 가기 · 옛 주소가 고른 언어를 되돌려 놓던 문제) */
+  if (q) { try { var u0 = new URL(location.href); u0.searchParams.delete('lang'); history.replaceState(history.state, '', u0.pathname + u0.search + u0.hash); } catch (e) {} }
+  /* 뒤로 가기로 캐시된 화면이 다른 언어로 그려져 있으면 다시 그림 */
+  addEventListener('pageshow', function (e) { var s; try { s = localStorage.getItem('ibang-lang'); } catch (x) {} if (e.persisted && s && s !== lang && LANGS.indexOf(s) >= 0) location.reload(); });
   IB.lang = lang;
   document.documentElement.lang = lang;
 
@@ -776,7 +780,7 @@
   /* ---------- 언어 바꾸기 ---------- */
   IB.setLang = function (l) {
     try { localStorage.setItem('ibang-lang', l); } catch (e) {}
-    var u = new URL(location.href); u.searchParams.set('lang', l); location.href = u.toString();
+    location.reload();
   };
   /* 언어 선택은 홈(자리 [data-lang-slot]가 있는 화면)에서만. 다른 화면은 고른 언어를 그대로 따름 */
   function switcher() {

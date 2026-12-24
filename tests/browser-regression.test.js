@@ -145,7 +145,7 @@ async function verify(browser,base,width,archive){
    page.waitForURL(url=>url.searchParams.get('v')===manifest.version),
    openNewVersion.click()
   ]);
-  assert.equal(new URL(page.url()).searchParams.get('lang'),'ko');
+  assert.equal(new URL(page.url()).searchParams.has('lang'),false); /* ?lang= 은 저장 후 주소에서 지움 */
   await versionStatusText.getByText('새 버전 '+manifest.version).waitFor();
   manifest={version:'invalid'};
   await checkVersion.click();
