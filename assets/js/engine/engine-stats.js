@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
   function part({ BASE_DAY, CHO_ONLY, EMOJI_RE, EMOTE_WORDS, EVERYDAY, KW, ONE_SYL, TYPOS, dayInfo, hasAny, maskLine, median }) {
+  /* 일본어 방: 웃음 · 울음 · 낱말 자르기는 phrases.js가 방 언어에 맞춰 줌 (Hans 12-24) */
+  const Ph = typeof module !== 'undefined' && module.exports ? require('./phrases.js') : root.Phrases;
+  const useLang = chat => { const l = Ph.chatLang(chat); Ph.setLang(l); return l; };
   // ---------- 수치 계산 ----------
   const SESSION_GAP = 360;
   // Fixed expression sample, not a general Korean spelling checker.
@@ -91,6 +94,7 @@
   }
   const longestRun=runs=>runs.reduce((max,r)=>Math.max(max,r[1]),0);
   function compute(chat) {
+    const LANG = useLang(chat);
     const ppl = chat.people, msgs = chat.msgs, N = ppl.length;
     const M = ppl.map(() => ({ msgs: 0, text: 0, days: new Set(), kk: 0, kkRun: 0, kkDays: new Set(), kkMulti: 0, kkMonth: {}, q: 0, ex: 0, mix: 0, tilde: 0, ell: 0, gg: 0, cho: 0, punct: 0, emoMsgs: 0, emoSet: new Set(), emoticon: 0, photos: 0, long200: 0, maxLen: 0, sess: 0, dawn: 0, dawnDays: new Set(), h2Days: new Set(), early: 0, earlyDays: new Set(), eve: 0, amFirst: 0, wkFirst: 0, perDay: {}, kw: {}, kwDays: {}, kwSess: {}, settleStart: 0, typo: 0, checked: 0, spacingChecked:0, spacingCorrect:0, replies: [], wkReplies: 0, oneSylR: 0, kSingleR: 0, first: null, last: null, maxGap: 0, lastDay: null, weekSet: new Set(), dawnLongSess: 0 }));
     let sessions = []; let prev = null; let cur = null;
@@ -105,7 +109,7 @@
       if (m.type === 'text') {
         const t = m.text; p.text++;
         const spacing=spacingCounts(t);p.spacingChecked+=spacing.checked;p.spacingCorrect+=spacing.correct;
-        const runs = t.match(/ㅋ+/g) || []; const kc = runs.reduce((a, s) => a + s.length, 0);
+        const runs = LANG === 'ja' ? (t.match(/笑+|草+|[wｗ]{2,}|😂+|🤣+/gu) || []) : (t.match(/ㅋ+/g) || []); const kc = Ph.laughN(t);
         if (kc) { p.kk += kc; p.kkDays.add(d); const key = di.y + '-' + di.mo; p.kkMonth[key] = (p.kkMonth[key] || 0) + 1; }
         runs.forEach((s) => { if (s.length > p.kkRun) p.kkRun = s.length; }); if (runs.length >= 2) p.kkMulti++;
         p.q += (t.match(/\?/g) || []).length; p.ex += (t.match(/!/g) || []).length;
@@ -121,7 +125,7 @@
       // 직접 응답: 1:1에서만 귀속
       if (N === 2 && prev && prev.a !== m.a && m.t - prev.t < SESSION_GAP) {
         const dl = m.t - prev.t; p.replies.push(dl); if (di.wd === 0 || di.wd === 6) p.wkReplies++;
-        if (m.type === 'text') { if (ONE_SYL.indexOf(m.text) >= 0) p.oneSylR++; if (m.text === 'ㅋ') p.kSingleR++; }
+        if (m.type === 'text') { if (ONE_SYL.indexOf(m.text) >= 0) p.oneSylR++; if (m.text === 'ㅋ' || (LANG === 'ja' && /^[wｗ笑草]$/u.test(m.text))) p.kSingleR++; }
       }
       prev = m;
     });
@@ -159,7 +163,7 @@
     let pair = null;
     if (N === 2) {
       const d0 = M[0].days, d1 = M[1].days; let both = 0; d0.forEach((d) => { if (d1.has(d)) both++; }); const union = new Set([...d0, ...d1]).size;
-      let relay = 0, best = 0, lastA = -1; msgs.forEach((m) => { const lo = m.type === 'text' && /^ㅋ+$/.test(m.text); if (lo && m.a !== lastA) { relay++; lastA = m.a; } else if (lo) { relay = 1; lastA = m.a; } else { relay = 0; lastA = -1; } if (relay > best) best = relay; });
+      let relay = 0, best = 0, lastA = -1; msgs.forEach((m) => { const lo = m.type === 'text' && Ph.onlyLaugh(m.text); if (lo && m.a !== lastA) { relay++; lastA = m.a; } else if (lo) { relay = 1; lastA = m.a; } else { relay = 0; lastA = -1; } if (relay > best) best = relay; });
       let restarts = 0; for (let i = 1; i < msgs.length; i++) if (msgs[i].t - msgs[i - 1].t >= 30 * 1440) restarts++;
       const activityMonths=M.map(p=>new Set([...p.days].map(d=>dayInfo(d).mo)));
       const sharedMonths=[...activityMonths[0]].filter(m=>activityMonths[1].has(m)).length;
@@ -182,11 +186,13 @@
       word:true,milestone:true,initiative:true,styleMatch:true,mood:true,meetups:true,memes:true,personRank:true,replySpeed:true,longest:true,silence:true,settlement:true,tagged:true,english:true}
   };
   /* ---------- 복잡한 통계 (개편안 1–7). 모두 기기 안에서, 규칙과 셈으로 ---------- */
-  const BOOKS=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */
+  /* 일본어 방: 문고본 한 권 ≈ 10만 자(흔히 쓰는 어림)로 셈 (Hans 12-24) */
+  const BOOKS_JA=[{name:'문고본 1권',chars:100000},{name:'문고본 3권',chars:300000},{name:'문고본 10권',chars:1000000},{name:'문고본 30권',chars:3000000},{name:'문고본 100권',chars:10000000}];
+  const BOOKS_KO=[ /* 추정 분량(공백 뺀 글자): 쪽수 × 쪽당 글자 수로 어림. 값은 여기서만 고침 */
     {name:'어린 왕자',chars:50000},{name:'데미안',chars:120000},{name:'해리 포터와 마법사의 돌',chars:230000},
     {name:'삼국지 10권',chars:2400000},{name:'토지 20권',chars:6200000}];
-  const MEET_WORDS=/보자|만나|언제\s?와|언제\s?(?:와|올|도착)|만나자|만날래|만날까|만나서|몇\s?시에|어디서\s?볼까|어디서\s?봐|이따\s?봐|(?:내일|이따|그때|거기서|주말에?|[월화수목금토일]요일에?)\s?보자|어디야|어디쯤|도착|다\s?왔어|다\s?옴|거의\s?다|몇\s?번\s?출구|앞이야|앞인데|출발|가는\s?중|가고\s?있어|곧\s?가|지금\s?감|늦을\s?듯|늦을\s?것\s?같|기다려|나와/u;
-  const MOOD={laugh:/ㅋㅋ|ㅎㅎ/u,sad:/[ㅠㅜ]/u,complain:/짜증|힘들|피곤|미치겠|망했|우울|스트레스|빡치|지친/u,deadline:/시험|마감|야근|과제|중간고사|기말|발표|출근/u,happy:/좋다|좋아|행복|최고|맛있|신난|재밌/u};
+  const MEET_WORDS=/보자|만나|언제\s?와|언제\s?(?:와|올|도착)|만나자|만날래|만날까|만나서|몇\s?시에|어디서\s?볼까|어디서\s?봐|이따\s?봐|(?:내일|이따|그때|거기서|주말에?|[월화수목금토일]요일에?)\s?보자|어디야|어디쯤|도착|다\s?왔어|다\s?옴|거의\s?다|몇\s?번\s?출구|앞이야|앞인데|출발|가는\s?중|가고\s?있어|곧\s?가|지금\s?감|늦을\s?듯|늦을\s?것\s?같|기다려|나와|会おう|会お|会える|会いたい|集合|待ち合わせ|着いた|もう着く|今どこ|どこにいる|向かってる|向かう|遅れる|遅刻|何時に|何時集合|改札|出口|飲み行こ|飲みいこ|行こう|行こ/u;
+  const MOOD={laugh:{test:s=>Ph.hasLaugh(s)},sad:{test:s=>Ph.hasSad(s)},complain:/짜증|힘들|피곤|미치겠|망했|우울|스트레스|빡치|지친|疲れ|しんどい|だるい|ダルい|無理|最悪|ストレス|むかつく|ムカつく|きつい|キツい/u,deadline:/시험|마감|야근|과제|중간고사|기말|발표|출근|試験|テスト|締め切り|締切|〆切|残業|課題|レポート|発表|出勤|バイト/u,happy:/좋다|좋아|행복|최고|맛있|신난|재밌|嬉しい|うれしい|幸せ|最高|美味しい|おいしい|うまい|楽しい|たのしい|面白い|おもろ/u};
   function complexStats(chat,stop){
     const msgs=chat.msgs,P=chat.people,N=P.length,n=msgs.length,out=[];
     if(n<2)return out;
@@ -210,6 +216,7 @@
       let total=0,recent=0;const last=msgs[n-1].t;
       for(const m of msgs)if(isText(m)){const L=Array.from(m.text.replace(/\s/gu,'')).length;total+=L;if(last-m.t<=90*1440)recent+=L;}
       const spanDays=Math.min(90,Math.max(1,day(last)-day(msgs[0].t)+1)),pace=recent/spanDays;
+      const BOOKS=Ph.lang()==='ja'?BOOKS_JA:BOOKS_KO;
       const done=BOOKS.filter(b=>b.chars<=total),next=BOOKS.find(b=>b.chars>total)||null;
       const etaDays=next&&pace>0?Math.ceil((next.chars-total)/pace):null;
       let eta=null;if(etaDays!=null&&etaDays<36500){const d=dayInfo(day(last)+etaDays);eta={y:d.y,mo:d.mo,days:etaDays};}
@@ -428,6 +435,7 @@
     return Math.max(.1,Math.min(99.9,Math.round((1-cdf)*1000)/10));
   }
   function statCandidates(chat, c=compute(chat), options={}) {
+    const LANG=useLang(chat);
     const msgs=chat.msgs,P=chat.people,N=P.length, n=msgs.length;
     const names=P.map((name,i)=>({name,i}));
     const chars=Array(N).fill(0),kkBy=Array(N).fill(0),kkMonth=Array(12).fill(0),longBy=Array(N).fill(0),settleMonth=Array(12).fill(0),lenHist=[0,0,0,0,0],eng=Array(N).fill(0),tags=Array(N).fill(0),photoMonth=Array(12).fill(0),photoBy=Array(N).fill(0),photoHours=new Map(); /* 사진 달마다 · 사람마다 · 날마다 시간대 (카드 그림용, 숫자만) */
@@ -454,7 +462,8 @@
     const firstDay=Math.floor(first.t/1440);
     /* 단골 단어에서 더 뺄 말: 대명사 · 물음말 · 부사 · 맞장구 · 주소 조각 */
     const STOP2=new Set('누가 뭐가 뭐야 뭐임 뭐지 뭐해 뭐함 어디 언제 어떻게 이렇게 그렇게 저렇게 이제 그럼 그니까 그러면 그래도 그래 그건 이건 저건 그게 이게 저게 다들 우리 너희 니가 너는 나도 너도 걔는 얘는 너무 완전 약간 많이 조금 혹시 일단 계속 다시 먼저 이따 아직 벌써 정말 진짜로 그런 이런 저런 무슨 어떤 아니야 아니고 맞아 맞지 그치 응응 웅웅 네네 넹넹 알겠어 오키 있음 없음 있는 없는 하고 해서 해야 했어 했는데 하는데 거야 거지 건데 그거야 요이 http https www com net org html kr co the and you for that this with are was have not but what all can just like get'.split(' '));
-    const stop=new Set(['그냥','근데','그리고','그래서','진짜','아니','나는','내가','너가','제가','이거','저거','그거','하는','있어','없어','것도','같아','오늘','내일','어제','ㅋㅋ','ㅎㅎ','the','and','you','for','that','this','with','are','was','have']);
+    /* 일본어 방은 phrases.js의 흔한 말(조사 · 맞장구)도 뺌 */
+    const stop=new Set([...(LANG==='ja'?Ph.jaStop:[]),'그냥','근데','그리고','그래서','진짜','아니','나는','내가','너가','제가','이거','저거','그거','하는','있어','없어','것도','같아','오늘','내일','어제','ㅋㅋ','ㅎㅎ','the','and','you','for','that','this','with','are','was','have']);
     /* 단골 단어는 '우리 방다운' 말만: 누구나 매일 쓰는 말은 뺌 */
     for(const w of EVERYDAY)stop.add(w);
     for(const name of P)for(const w of String(name).normalize('NFC').toLowerCase().match(/[\p{L}]{2,}/gu)||[])stop.add(w);
@@ -463,7 +472,7 @@
     /* 맥락: 끊기기 전 메시지 15개와 다시 시작한 뒤 10개의 낱말(2글자 이상, 누구나 쓰는 말 · 이름 · 웃음 빼고)이 2개 이상 겹치거나,
        다시 시작한 첫 메시지가 앞말을 받는 말(응 · 맞아 · 그거 · 아까 · 그래서 …)로 시작하면 같은 이야기 */
     const CTX_GAP=30,CUE=/^(응|ㅇㅇ|어 |맞아|그거|그건|그럼|아까|그래서|그니까|ㄹㅇ|인정|헐|아 그|오 그|그러면)/u,tokCache=new Map();
-    const toks=j=>{if(tokCache.has(j))return tokCache.get(j);const m=msgs[j],t=new Set();if(m&&m.type==='text')for(const w of String(m.text).normalize('NFC').toLowerCase().match(/[\p{L}]{2,}/gu)||[])if(!stop.has(w)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(w))t.add(w);tokCache.set(j,t);return t;};
+    const toks=j=>{if(tokCache.has(j))return tokCache.get(j);const m=msgs[j],t=new Set();if(m&&m.type==='text')for(const w of Ph.words(String(m.text).normalize('NFC').toLowerCase()))if(!stop.has(w)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(w))t.add(w);tokCache.set(j,t);return t;};
     function sameContext(i){
       if(msgs[i].type==='text'&&CUE.test(String(msgs[i].text).trim()))return true;
       const before=new Set();for(let j=Math.max(0,i-15);j<i;j++)for(const w of toks(j))before.add(w);
@@ -504,10 +513,23 @@
       if(m.type!=='text'){closeDrip();continue;}
       const s=m.text,L=len(s);
       chars[m.a]+=L;lengths.push(L);add(months,di.mo,L);add(days,d,L);
-      {const q=(s.match(/ㅋ/g)||[]).length;kk+=q;kkBy[m.a]+=q;kkMonth[di.mo-1]+=q;}
+      {const q=Ph.laughN(s);kk+=q;kkBy[m.a]+=q;kkMonth[di.mo-1]+=q;}
       lenHist[L<=5?0:L<=20?1:L<=60?2:L<=200?3:4]++;if(L>longBy[m.a])longBy[m.a]=L;
       /* 정산: 정산 단어와 금액이 함께 있는 메시지. 인당 금액은 방 인원수로 환산, 같은 사람·같은 날·같은 금액은 한 번 */
-      if(/정산|[nN엔]빵|인당|1인|각자|원씩|총액|송금/u.test(s)){
+      if(LANG==='ja'&&/割り勘|割勘|精算|清算|立て替え|立替|送金|PayPay|ペイペイ|一人|ひとり|1人|ずつ|合計/u.test(s)){
+        /* 일본어 방 정산: 3,000円 · 3000円 · 3千円 · 1万円 · 1万2千円 (Hans 12-24) */
+        let best=0;
+        for(const a of s.matchAll(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(万\s*(\d)\s*千|万|千)?\s*円/gu)){
+          let v=parseFloat(a[1].replace(/,/g,''));if(a[2]){if(a[3])v=v*10000+(+a[3])*1000;else if(a[2][0]==='万')v*=10000;else v*=1000;}
+          if(v>best)best=v;
+        }
+        if(best>=100&&best<=300000){
+          if(/一人|ひとり|1人|ずつ/u.test(s)&&!/合計/u.test(s))best*=N;
+          const key=m.a+'|'+d+'|'+best;
+          if(!settleSeen.has(key)){settleSeen.add(key);settleSum+=best;settleCount++;settleMonth[di.mo-1]+=best;}
+        }
+      }
+      else if(LANG!=='ja'&&/정산|[nN엔]빵|인당|1인|각자|원씩|총액|송금/u.test(s)){
         let best=0;
         for(const a of s.matchAll(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(만\s*(\d)\s*천|만|천)?\s*원/gu)){
           let v=parseFloat(a[1].replace(/,/g,''));if(a[2]){if(a[3])v=v*10000+(+a[3])*1000;else if(a[2]==='만')v*=10000;else v*=1000;}
@@ -523,19 +545,19 @@
       if(L<=5)short++;else if(L>=60)long++;
       if(!longest||L>longest.v)longest={v:L,name:P[m.a],t:m.t};
       const plain=s.replace(/https?:\/\/[^\s]+|www\.[^\s]+/giu,'');
-      eng[m.a]+=(plain.match(/[A-Za-z]/g)||[]).length;
+      eng[m.a]+=((LANG==='ja'?plain.replace(/(?<![A-Za-z])[wW]+(?![A-Za-z])/g,''):plain).match(/[A-Za-z]/g)||[]).length; /* 일본어 방의 www는 웃음이라 뺌 */
       const lower=plain.normalize('NFC').toLowerCase();
       for(const match of lower.matchAll(/@([\p{L}\p{N}_][\p{L}\p{N}_.-]*)/gu)){
         const target=tagNames.get(match[1]);if(target!==undefined&&target!==null&&target!==m.a)tags[target]++;
       }
       /* 이모티콘은 단골 단어에서 뺌: 카톡 글자 이모티콘 '(하트)' · '(굿)', 스티커 · 이모티콘 표시 */
-      for(const token of lower.replace(/\([^()\s]{1,8}\)/gu,' ').match(/[\p{L}]{2,}/gu)||[]){
+      for(const token of Ph.words(lower.replace(/\([^()\s]{1,8}\)/gu,' '))){
         if(token.length<=24&&!stop.has(token)&&!STOP2.has(token)&&!EMOTE_WORDS.has(token)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(token)&&!/^[ㄱ-ㅎㅏ-ㅣ]+$/.test(token)&&!(/^[a-z]+$/.test(token)&&token.length<3)){add(words,token);add(wordsBy[m.a],token);} /* 영어 두 글자(an · of) · 자모만 · 흔한 말은 뺌 (Hans 12-24: 이상한 낱말) */
       }
       // Consecutive laughter replies within 2 min / 10 messages; no reply metadata => heuristic.
       if(anchor&&(m.t-anchor.t>2||i-anchor.i>10))closeDrip();
-      if(/ㅋ{2,}/u.test(s)&&anchor&&m.a!==anchor.a){reactors.add(m.a);}
-      else if(!/^\s*[ㅋㅎ!?.,~\s]+\s*$/u.test(s)){closeDrip();anchor={i,a:m.a,name:P[m.a],t:m.t};}
+      if((LANG==='ja'?Ph.hasLaugh(s):/ㅋ{2,}/u.test(s))&&anchor&&m.a!==anchor.a){reactors.add(m.a);}
+      else if(!Ph.onlyLaugh(s)){closeDrip();anchor={i,a:m.a,name:P[m.a],t:m.t};}
     }
     closeDrip();closeContinuous(n-1);
     /* 최다 활동일은 늘 '날', 달은 곁들임 (Hans 결정) */
@@ -578,8 +600,8 @@
     /* 올해 드립: 드립 한 줄 + 2분 안의 반응을 상자에 (사진 · 링크 저장 때는 빠짐) */
     const dripMsgs=drip?openingMessages(chat,msgs[drip.i],m=>m.t>=msgs[drip.i].t&&m.t-msgs[drip.i].t<=10,false,15).map(x=>({...x,text:x.text&&maskLine(x.text)})):[];
     /* 따라온 ㅋ: 메시지마다 뒤 2분 · 10개 안에서 다른 사람이 친 ㅋ 글자 수. 분포는 웃음만 있는 메시지를 뺀 글 메시지 전체 (Hans 12-23) */
-    const KB=[1,3,6,11,21],kkDist=Array(6).fill(0),kkOf=i=>{let q=0;for(let j=i+1;j<n&&j<=i+10&&msgs[j].t-msgs[i].t<=2;j++)if(msgs[j].a!==msgs[i].a&&msgs[j].type==='text')q+=(String(msgs[j].text).match(/ㅋ/g)||[]).length;return q;};
-    for(let i=0;i<n;i++){const m=msgs[i];if(m.type!=='text'||/^\s*[ㅋㅎ!?.,~\s]+\s*$/u.test(m.text))continue;const q=kkOf(i);let k=KB.findIndex(b=>q<b);if(k<0)k=5;kkDist[k]++;}
+    const KB=[1,3,6,11,21],kkDist=Array(6).fill(0),kkOf=i=>{let q=0;for(let j=i+1;j<n&&j<=i+10&&msgs[j].t-msgs[i].t<=2;j++)if(msgs[j].a!==msgs[i].a&&msgs[j].type==='text')q+=Ph.laughN(msgs[j].text);return q;};
+    for(let i=0;i<n;i++){const m=msgs[i];if(m.type!=='text'||Ph.onlyLaugh(m.text))continue;const q=kkOf(i);let k=KB.findIndex(b=>q<b);if(k<0)k=5;kkDist[k]++;}
     if(drip){drip.kk=kkOf(drip.i);drip.kkDist=kkDist;}
     candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),{...(drip||{}),label:drip?when(drip.t):'',messages:dripMsgs},!!drip);
     candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos),hours:photoDay?photoHours.get(photoDay[0]):null},!!photoDay);
@@ -598,7 +620,9 @@
     candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),{...gap,label:gap?when(gap.t):'',startLabel:gap?when(gap.t-gap.minutes):'',endLabel:gap?when(gap.t):'',top:gaps.slice(0,5).map(([m,t])=>({minutes:m,label:dateFull(t-m)}))},!!gap);
     candidate('english','people',40+15*Math.log10(Math.max(1,engRank[0].v)),{name:engRank[0].name,letters:engRank[0].v,share:pct(engRank[0].v,sum(eng)),people:engRank.filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v,share:pct(x.v,sum(eng))}))},engRank[0].v>0);
     /* 정산은 카카오톡만 (다른 앱은 송금 문화가 달라 금액이 엉뚱해짐) */
-    if(!chat.room.app||chat.room.app==='kakao')candidate('settlement','money',50+10*Math.log10(Math.max(1,settleSum/10000)),{amount:settleSum,count:settleCount,unitPrice:26000,units:Math.floor(settleSum/26000),byMonth:settleMonth},settleSum>0);
+    /* 일본어 방은 엔으로 (단가: 라멘 한 그릇 1,000円). 한국어 방은 카카오톡만 (치킨 26,000원) */
+    if(LANG==='ja')candidate('settlement','money',50+10*Math.log10(Math.max(1,settleSum/1000)),{amount:settleSum,count:settleCount,cur:'円',unitPrice:1000,units:Math.floor(settleSum/1000),byMonth:settleMonth},settleSum>0);
+    else if(!chat.room.app||chat.room.app==='kakao')candidate('settlement','money',50+10*Math.log10(Math.max(1,settleSum/10000)),{amount:settleSum,count:settleCount,unitPrice:26000,units:Math.floor(settleSum/26000),byMonth:settleMonth},settleSum>0);
     candidate('tagged','people',45+15*Math.log10(Math.max(1,tagRank[0].v)),{name:tagRank[0].name,count:tagRank[0].v,people:tagRank.filter(x=>x.v>0).slice(0,6).map(x=>({name:x.name,v:x.v}))},tagRank[0].v>0);
     for(const [kind,category,score,data,has] of complexStats(chat,stop))candidate(kind,category,score,data,has);
     return {fixed,pool};
@@ -617,11 +641,11 @@
     if(!firstMessage)return null;
     const msgs=chat.msgs;let i=msgs.indexOf(firstMessage);if(i<0)i=msgs.findIndex(m=>m.t>=firstMessage.t);if(i<0)return null;
     const rows=[];for(let k=i;k<msgs.length&&rows.length<60;k++){const m=msgs[k];if(m.type==='system')continue;if(rows.length>=20&&m.t-firstMessage.t>1440)break;rows.push(m);}
-    const B={greet:/(안녕|ㅎㅇ|하이|반가|초대|들어왔|환영|잘 ?부탁)/,plan:/(언제|몇 ?시|어디서|만나|보자|약속|모이|모임|일정)/,study:/(시험|과제|공부|팀플|조별|발표|수업|레포트|강의)/,
-      work:/(회사|출근|퇴근|회의|업무|야근|보고서)/,food:/(배고|야식|치킨|배달|떡볶이|라면|피자|맛집|먹자|먹을래|밥)/,game:/(게임|롤|랭겜|피시방|PC방|배그|발로|듀오)/,
-      travel:/(여행|숙소|비행기|항공권|공항|펜션|에어비앤비)/,money:/(정산|입금|송금|계좌|[nN엔]빵|인당)/,alcohol:/(소주|맥주|한잔|술|해장)/,link:/https?:\/\//};
+    const B={greet:/(안녕|ㅎㅇ|하이|반가|초대|들어왔|환영|잘 ?부탁|はじめまして|よろしく|招待|参加|ようこそ|こんにちは)/,plan:/(언제|몇 ?시|어디서|만나|보자|약속|모이|모임|일정|いつ|何時|どこで|会おう|集合|予定|待ち合わせ|空いてる)/,study:/(시험|과제|공부|팀플|조별|발표|수업|레포트|강의|試験|テスト|課題|勉強|レポート|ゼミ)/,
+      work:/(회사|출근|퇴근|회의|업무|야근|보고서|会社|出勤|退勤|会議|仕事|残業|バイト)/,food:/(배고|야식|치킨|배달|떡볶이|라면|피자|맛집|먹자|먹을래|밥|お腹すいた|腹減|ラーメン|ご飯|飯|食べよ|焼肉|ピザ|ランチ)/,game:/(게임|롤|랭겜|피시방|PC방|배그|발로|듀오|ゲーム|スプラ|ポケモン|ガチャ|ランク)/,
+      travel:/(여행|숙소|비행기|항공권|공항|펜션|에어비앤비|旅行|ホテル|飛行機|空港|新幹線|宿)/,money:/(정산|입금|송금|계좌|[nN엔]빵|인당|割り勘|精算|送金|PayPay|振込)/,alcohol:/(소주|맥주|한잔|술|해장|飲み会|ビール|酒|乾杯|居酒屋|ハイボール)/,link:/https?:\/\//};
     const c={};let photo=0,kk=0,text=0;
-    for(const m of rows){if(m.type!=='text'){if(m.type==='photo'||m.type==='video'||m.type==='media')photo++;continue;}const t=String(m.text||'');text++;if(/[ㅋㅎ]{3}/.test(t))kk++;for(const k in B)if(B[k].test(t))c[k]=(c[k]||0)+1;}
+    for(const m of rows){if(m.type!=='text'){if(m.type==='photo'||m.type==='video'||m.type==='media')photo++;continue;}const t=String(m.text||'');text++;if(Ph.lang()==='ja'?Ph.laughN(t)>=2:/[ㅋㅎ]{3}/.test(t))kk++;for(const k in B)if(B[k].test(t))c[k]=(c[k]||0)+1;}
     if(photo>=Math.max(4,rows.length*.35))c.photo=photo;
     if(text&&kk>=Math.max(4,text*.35))c.laugh=kk*.8;
     let best=null;for(const k in c)if(c[k]>=2&&(!best||c[k]>c[best]))best=k;

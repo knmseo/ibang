@@ -50,10 +50,16 @@
   }
   const BLOCK = /섹스|섹시|야동|자위|보지|자지|꼴려|자살|죽고\s?싶|뒤지고\s?싶|자해|손목|장애|애자|느금|니\s?애미|애미|애비|한남|김치녀|틀딱|급식충|게이|레즈|흑형/u;
   const SWEAR = /씨발|시발|ㅅㅂ|병신|ㅂㅅ|좆|ㅈ같|개새|새끼|ㅅㄲ|미친년|미친놈|련\b/u;
-  const fine = t => { t = String(t || ''); return (t.match(/[가-힣]/gu) || []).length >= 2 && !BLOCK.test(t); };
+  /* 일본어 줄 (Hans 12-24): 모델은 한국어로만 배워서 점수가 의미 없음 → 모델을 건너뛰고 규칙만(막는 말 · 길이 · 자주 쓴 정도) */
+  const BLOCK_JA = /セックス|エロ|ちんこ|ちんぽ|まんこ|おっぱい|オナ|死にたい|しにたい|自殺|リスカ|殺す|ころす|ガイジ|障害者|ホモ|レズ|チョン|ゴキブリ/u;
+  const SWEAR_JA = /クソ|くそ|死ね|しね|ゴミ|カス|ブス|バカ|ばか|アホ|あほ/u;
+  const isJa = t => (t.match(/[\u3041-\u3096\u30a1-\u30fa]/gu) || []).length >= 2 && (t.match(/[가-힣]/gu) || []).length < 2;
+  const fine = t => { t = String(t || ''); if (isJa(t)) { const n = Array.from(t).length; return n >= 3 && n <= 60 && !BLOCK_JA.test(t) && !BLOCK.test(t); } return (t.match(/[가-힣]/gu) || []).length >= 2 && !BLOCK.test(t); };
+  const scoreOf = (t, names) => isJa(String(t || '')) ? { funny: .5, sense: 1 } : score(t, names);
+  const swore = t => SWEAR.test(t) || SWEAR_JA.test(t);
   function pick(cands, { text = c => c, weight = () => 1, names = [] } = {}) {
     if (!cands || !cands.length) return null;
-    const s = cands.filter(c => fine(text(c))).map(c => ({ c, r: score(text(c), names), w: weight(c) * (SWEAR.test(text(c)) ? .5 : 1) }));
+    const s = cands.filter(c => fine(text(c))).map(c => ({ c, r: scoreOf(text(c), names), w: weight(c) * (swore(text(c)) ? .5 : 1) }));
     if (!s.length) return null;
     const ok = s.filter(x => x.r.sense >= .5), pool = ok.length ? ok : s;
     const v = x => x.w * (.5 + .5 * x.r.funny);
