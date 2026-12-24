@@ -7,13 +7,58 @@
   if (!btn) return;
   var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var T = function (s) { return window.IB && IB.t ? IB.t(s) : s; };
+  var LG = (window.IB && IB.lang) || 'ko';
+  /* 안내 창 전용 번역 (Hans 12-24: 일본어 · 영어 화면에서도 단계 글과 폰 화면이 그 말로). [영어, 일본어] */
+  var TR = {
+    '우리 방': ['Our chat', 'うちらのトーク'], '오늘 저녁 뭐 먹지': ['What’s for dinner', '今日の夜なに食べる？'], '치킨 ㄱ': ['Chicken?', 'ラーメン行こ'], 'ㅋㅋㅋ 또?': ['lol again?', 'www またー？'], '또 ㅇㅇ': ['yep again', 'またｗ'], '콜': ['deal', 'りょ'],
+    '채팅방 오른쪽 위 메뉴(≡)': ['Menu (≡) at the top right of the chat', 'トークルーム右上のメニュー（≡）'],
+    '아래쪽 톱니바퀴(설정)': ['Gear (Settings) at the bottom', '下の歯車（設定）'],
+    '대화 내용 내보내기': ['Export Chats', 'トーク内容をエクスポート'],
+    '채팅방 설정': ['Chatroom Settings', 'トークルーム設定'], '채팅방 이름': ['Chatroom Name', 'トークルーム名'], '현재 채팅방 배경화면': ['Wallpaper', '背景画面'], '알림음': ['Notification Sound', '通知音'], '채팅방 나가기': ['Leave Chatroom', 'トークルームを退出'],
+    '모든 메시지 도큐멘트로 저장하기': ['Save All Messages as Document', 'すべてのメッセージをドキュメントとして保存'],
+    '텍스트 메시지만 보내기': ['Send Text Messages Only', 'テキストメッセージのみ送信'],
+    '모든 메시지 내부저장소에 저장': ['Save All Messages to Internal Storage', 'すべてのメッセージを内部ストレージに保存'],
+    '텍스트만 보내기': ['Send Text Only', 'テキストのみ送信'],
+    '이방뭐야로 와서 파일 칸 누르기': ['Come back here and tap the file box', 'このサイトに戻ってファイル欄をタップ'],
+    '파일 창 아래 ‘최근 항목’ 맨 위의 .zip': ['The top .zip under “Recents”', '「最近使った項目」のいちばん上の .zip'],
+    '파일 창 아래 ‘최근 항목’ 맨 위의 .txt': ['The top .txt under “Recents”', '「最近使った項目」のいちばん上の .txt'],
+    '‘최근’ 맨 위의 .txt': ['The top .txt under “Recent”', '「最近」のいちばん上の .txt'],
+    '최근 항목': ['Recents', '最近使った項目'], '최근': ['Recent', '最近'], '둘러보기': ['Browse', 'ブラウズ'], '방금 전': ['Just now', 'たった今'], '어제': ['Yesterday', '昨日'], '3일 전': ['3 days ago', '3日前'],
+    '사진_1203.jpg': ['photo_1203.jpg', '写真_1203.jpg'], '과제_최종.pdf': ['essay_final.pdf', 'レポート_最終.pdf'],
+    '분석 시작': ['Start', '分析スタート'], '분석 시작 →': ['Start →', '分析スタート →'], '내 대화 올리기': ['Upload your chat', 'トークをアップ'], '눌러서 고르기': ['Tap to choose', 'タップして選ぶ'],
+    '채팅방 서랍': ['Chatroom drawer', 'トークルームの引き出し'], '사진 · 동영상': ['Photos · Videos', '写真・動画'], '파일': ['Files', 'ファイル'], '링크': ['Links', 'リンク'],
+    '우리 방의 이름': ['Our chat’s name', 'このトークの名前'], '치킨 또 시키는 방': ['The Chicken Again Chat', 'またラーメン行く部屋'], '칭호': ['Titles', '称号'], '시상식': ['Awards', '授賞式'], '통계': ['Stats', '統計'],
+    '프로필 → 오른쪽 위 메뉴 → 계정 센터': ['Profile → menu at top right → Accounts Center', 'プロフィール → 右上のメニュー → アカウントセンター'],
+    '설정': ['Settings', '設定'], '계정 센터': ['Accounts Center', 'アカウントセンター'], '알림': ['Notifications', '通知'], '개인정보 보호': ['Privacy', 'プライバシー'], '저장됨': ['Saved', '保存済み'],
+    '내 정보 및 권한 → 내 정보 다운로드': ['Your information and permissions → Download your information', 'あなたの情報とアクセス許可 → 情報をダウンロード'],
+    '내 정보 및 권한': ['Your information and permissions', 'あなたの情報とアクセス許可'], '내 정보 내보내기': ['Export your information', '情報をエクスポート'], '내 정보 다운로드': ['Download your information', '情報をダウンロード'], '활동 기록': ['Your activity', 'アクティビティ'],
+    '정보 일부 다운로드 → 메시지만 체크': ['Some of your information → check Messages only', '一部の情報をダウンロード → メッセージだけチェック'],
+    '정보 일부 다운로드': ['Some of your information', '一部の情報をダウンロード'], '메시지': ['Messages', 'メッセージ'], '게시물': ['Posts', '投稿'], '댓글': ['Comments', 'コメント'], '좋아요': ['Likes', 'いいね'],
+    '형식 JSON · 기간 전체로 요청': ['Format JSON · Date range All time', '形式 JSON・期間 すべてでリクエスト'],
+    '파일 옵션': ['File options', 'ファイルオプション'], '형식': ['Format', '形式'], '기간': ['Date range', '期間'], '전체': ['All time', 'すべて'], '미디어 화질': ['Media quality', 'メディア画質'], '낮음': ['Low', '低'], '파일 만들기': ['Create files', 'ファイルを作成'],
+    '준비되면 알림 → .zip 내려받기': ['When it’s ready → download the .zip', '準備できたら通知 → .zip をダウンロード'],
+    '다운로드': ['Downloads', 'ダウンロード'], '준비 완료': ['Ready', '準備完了'],
+    '이방뭐야에 .zip 그대로 → 방 고르기': ['Upload the .zip as is → pick a chat', '.zip をそのままアップ → トークを選ぶ'],
+    '대화방 오른쪽 위 메뉴(≡)': ['Menu (≡) at the top right of the chat', 'トーク右上のメニュー（≡）'],
+    '설정 → 대화 내용 내보내기': ['Settings → Export chat history', '設定 → トーク履歴を送信'],
+    '대화방 이름': ['Chat name', 'トーク名'], '대화 내용 삭제': ['Delete chat history', 'トーク履歴を削除'],
+    '공유 창에서 ‘파일에 저장’': ['Save to Files in the share sheet', '共有画面で「“ファイル”に保存」'],
+    '공유 목록에서 ‘내 파일에 저장’': ['Save to My Files from the share list', '共有リストで「ファイルに保存」'],
+    '메일': ['Mail', 'メール'], '파일에 저장': ['Save to Files', '“ファイル”に保存'], '드라이브': ['Drive', 'ドライブ'], '내 파일에 저장': ['Save to My Files', 'ファイルに保存'], '이방뭐야': ['thisbang', 'イバンムォヤ'],
+    '처음이세요? 1분이면 돼요': ['New here? It takes a minute', 'はじめてですか？1分でできます'], '닫기': ['Close', '閉じる'], '앱': ['App', 'アプリ'], '휴대폰': ['Phone', 'スマホ'],
+    '카카오톡': ['KakaoTalk', 'カカオトーク'], '인스타그램': ['Instagram', 'Instagram'], '라인': ['LINE', 'LINE'], '아이폰': ['iPhone', 'iPhone'], '안드로이드': ['Android', 'Android'], '취소': ['Cancel', 'キャンセル'],
+    '예시 방으로 결과 보기 →': ['See the sample result →', 'サンプルの結果を見る →'], '내 대화로 바로 하기': ['Try my own chat', '自分のトークでやってみる'], '끝! 이런 결과가 나와요': ['Done! You get results like this', '完了！こんな結果が出ます']
+  };
+  var T = function (s) { var r = LG !== 'ko' && TR[s]; return r ? r[LG === 'ja' ? 1 : 0] : (window.IB && IB.t ? IB.t(s) : s); };
+  /* 파일 이름도 그 나라 앱이 만드는 모양으로 */
+  var FN = { 'KakaoTalk_우리방.zip': ['KakaoTalk_OurChat.zip', 'KakaoTalk_うちら.zip'], 'KakaoTalk_Chat_우리방.txt': ['KakaoTalk_Chat_OurChat.txt', 'KakaoTalk_Chat_うちら.txt'], 'instagram-우리.zip': ['instagram-us.zip', 'instagram-us.zip'], '[LINE] 우리 방.txt': ['[LINE] Chat with Our chat.txt', '[LINE] うちらのトーク.txt'], '나의 iPhone › 카카오톡': ['On My iPhone › KakaoTalk', 'このiPhone内 › KakaoTalk'], '내 파일 › KakaoTalk › Chats': ['My Files › KakaoTalk › Chats', 'マイファイル › KakaoTalk › Chats'] };
+  var F = function (s) { var r = LG !== 'ko' && FN[s]; return r ? r[LG === 'ja' ? 1 : 0] : s; };
 
   /* 화면 조각 */
   var bar = function (title, kind, right) { return '<div class="ph-bar ph-' + kind + '"><span class="ph-back">‹</span><b>' + esc(T(title)) + '</b><span class="ph-r">' + (right || '') + '</span></div>'; };
   var menu = '<span class="ph-menu"><i></i><i></i><i></i></span>';
   var chat = function (kind) {
-    return bar('우리 방', kind, menu) + '<div class="ph-chat ph-c-' + kind + '"><p class="l">오늘 저녁 뭐 먹지</p><p class="r">치킨 ㄱ</p><p class="l">ㅋㅋㅋ 또?</p><p class="r">또 ㅇㅇ</p><p class="l">콜</p></div><div class="ph-input"></div>';
+    return bar('우리 방', kind, menu) + '<div class="ph-chat ph-c-' + kind + '">'+['오늘 저녁 뭐 먹지','치킨 ㄱ','ㅋㅋㅋ 또?','또 ㅇㅇ','콜'].map(function (t, k) { return '<p class="' + (k % 2 ? 'r' : 'l') + '">' + esc(T(t)) + '</p>'; }).join('')+'</div><div class="ph-input"></div>';
   };
   var list = function (title, kind, rows, hl) {
     return bar(title, kind) + '<ul class="ph-list">' + rows.map(function (r, i) { return '<li' + (i === hl ? ' class="hl"' : '') + '>' + esc(T(r)) + '</li>'; }).join('') + '</ul>';
@@ -22,13 +67,13 @@
     return under + '<div class="ph-dim"></div><div class="ph-sheet">' + opts.map(function (o, i) { return '<p' + (i === hl ? ' class="hl"' : '') + '>' + esc(T(o)) + '</p>'; }).join('') + '<p class="cx">' + esc(T('취소')) + '</p></div>';
   };
   var files = function (title, path, name, meta, tabs) {
-    return '<div class="ph-files"><div class="ph-fh"><b>' + esc(T(title)) + '</b>' + (path ? '<small>' + esc(path) + '</small>' : '') + '</div>'
+    return '<div class="ph-files"><div class="ph-fh"><b>' + esc(T(title)) + '</b>' + (path ? '<small>' + esc(F(path)) + '</small>' : '') + '</div>'
       + '<ul><li class="hl"><span class="fi">' + (/\.zip$/.test(name) ? 'ZIP' : /\.json$/.test(name) ? 'JSON' : 'TXT') + '</span><span><b>' + esc(name) + '</b><small>' + esc(T(meta)) + '</small></span></li>'
       + '<li><span class="fi o"></span><span><b>' + esc(T('사진_1203.jpg')) + '</b><small>' + esc(T('어제')) + '</small></span></li><li><span class="fi o"></span><span><b>' + esc(T('과제_최종.pdf')) + '</b><small>' + esc(T('3일 전')) + '</small></span></li></ul>'
       + (tabs ? '<div class="ph-ft"><span class="on">' + esc(T(tabs[0])) + '</span><span>' + esc(T(tabs[1])) + '</span></div>' : '') + '</div>';
   };
   var ib = function (picked) {
-    return '<div class="ph-ib"><div class="ph-ibh"><b>' + esc(T('내 대화 올리기')) + '</b></div><div class="ph-drop' + (picked ? ' got' : '') + '"><span class="ar">↑</span><b>' + esc(T(picked ? picked : '눌러서 고르기')) + '</b></div><div class="ph-go' + (picked ? ' on' : '') + '">' + esc(T('분석 시작 →')) + '</div></div>';
+    return '<div class="ph-ib"><div class="ph-ibh"><b>' + esc(T('내 대화 올리기')) + '</b></div><div class="ph-drop' + (picked ? ' got' : '') + '"><span class="ar">↑</span><b>' + esc(picked ? F(picked) : T('눌러서 고르기')) + '</b></div><div class="ph-go' + (picked ? ' on' : '') + '">' + esc(T('분석 시작 →')) + '</div></div>';
   };
   var drawer = function (kind) {
     return chat(kind) + '<div class="ph-dim"></div><div class="ph-drawer"><b>' + esc(T('채팅방 서랍')) + '</b><p>' + esc(T('사진 · 동영상')) + '</p><p>' + esc(T('파일')) + '</p><p>' + esc(T('링크')) + '</p><span class="ph-gear">⚙</span></div>';
