@@ -88,10 +88,10 @@ header.top .tnav{margin-bottom:4px}
 @keyframes ttIn{to{opacity:1;transform:none}}
 .tt-row{width:100%;display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 18px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.04);color:#F4F1EA;text-align:left;font:inherit;cursor:pointer}
 .tt-row:hover{background:rgba(255,255,255,.08)}
-.tt-n{font-size:15px;font-weight:700;color:rgba(244,241,234,.7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-n{font-size:22px;font-weight:900;line-height:1.25;color:#F4F1EA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tt-t{font-size:18px;font-weight:900;line-height:1.35;word-break:keep-all}
 .tt-go{font-size:18px;color:rgba(244,241,234,.5)}
-@media (max-width:560px){.tt-row{grid-template-columns:1fr auto;gap:4px 12px;padding:14px 16px}.tt-n{grid-column:1;font-size:13px}.tt-t{grid-column:1;font-size:17px}.tt-go{grid-column:2;grid-row:1/span 2}}
+@media (max-width:560px){.tt-row{grid-template-columns:1fr auto;gap:4px 12px;padding:14px 16px}.tt-n{grid-column:1;font-size:20px}.tt-t{grid-column:1;font-size:17px}.tt-go{grid-column:2;grid-row:1/span 2}}
 @media (prefers-reduced-motion:reduce){.tt-list li{animation:none;opacity:1;transform:none}}
 /* 목록이 된 칭호 칸도 예전 카드 칸처럼 어두운 판 위에 */
 main.wrap section#me{position:relative;margin:22px 0 0;padding:26px 18px 30px;border-radius:24px;background:#1A1816;color:#F3EDE4}
@@ -105,7 +105,7 @@ main.wrap section#me>h2{color:#F3EDE4;border-color:rgba(243,237,228,.16)}
 .tt-art>*{width:120%!important;height:auto!important;max-width:none}
 .tt-art svg{width:120%;height:auto}
 .tt-row::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 20%,rgba(26,24,22,.85) 100%)}
-.tt-n{font-size:13px!important}.tt-t{font-size:17px!important}
+.tt-n{font-size:20px!important}.tt-t{font-size:17px!important}
 .tt-go{position:absolute;top:12px;right:14px}
 @media (max-width:560px){.tt-row{min-height:150px;padding:14px!important}.tt-t{font-size:15.5px!important}}
 #mine{max-width:900px}
