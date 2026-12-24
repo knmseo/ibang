@@ -436,3 +436,12 @@ html.st-on:has(.shell.feed-off) .shell>.bar{display:block!important}
 body:has(.shell.feed-off) .st-home,html.dw-up .st-home,body:has(.dw:not([hidden])) .st-home{display:none}
 html.st-end .st-home{display:none}
 @media (max-width:899px){.st-home{left:14px;bottom:calc(22px + env(safe-area-inset-bottom));padding:8px}.st-home span{display:none}}
+
+/* 말투 유사도: PC에서 늘 두 칸 폭 정사각형 (Hans 12-24). 모바일은 카드마다 한 화면이라 그대로 */
+@media (min-width:900px){
+  .track>.card.sq{grid-column:span 2}
+  .track[data-pg="2"]>.card.sq{grid-column:span 2!important}
+  .track>.card.sq .cf{aspect-ratio:1/1;display:flex;flex-direction:column}
+  .track>.card.sq .cf>.vz{margin:auto 0;max-height:none!important}
+  .track>.card.sq .cf .big{font-size:clamp(52px,5vw,84px)}
+}
