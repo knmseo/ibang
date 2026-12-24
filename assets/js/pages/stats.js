@@ -170,8 +170,9 @@
       shown=true;markDone();document.getElementById('nnBox').replaceChildren();if(adLoad)adLoad.hidden=true;
       if(roomCard&&!feedMode){
         var rs=document.getElementById('roomScreen');
-        var k0=0;document.getElementById('rsName').innerHTML=roomCard.name.split(' ').map(w=>'<b class="rs-w">'+Array.from(w).map(ch=>'<span style="animation-delay:'+((k0++)*0.05).toFixed(2)+'s">'+esc(ch)+'</span>').join('')+'</b>').join(' ');
-        document.getElementById('rsName').setAttribute('aria-label',roomCard.name);
+        if(IB.learnRoom)IB.learnRoom(roomCard);var rsN=IB.lang==='ja'&&roomCard.name_ja||roomCard.name;document.getElementById('rsName').setAttribute('data-no-i18n','');
+        var k0=0;document.getElementById('rsName').innerHTML=rsN.split(' ').map(w=>'<b class="rs-w">'+Array.from(w).map(ch=>'<span style="animation-delay:'+((k0++)*0.05).toFixed(2)+'s">'+esc(ch)+'</span>').join('')+'</b>').join(' ');
+        document.getElementById('rsName').setAttribute('aria-label',rsN);
         document.getElementById('rsWho').textContent=(roomCard.members||[]).join(' · ');
         document.getElementById('rsTags').innerHTML=(roomCard.tags||[]).map(t=>'<span><small>'+esc(t.label)+'</small>'+esc(String(t.value).split(' · ')[0])+'</span>').join('');
         rs.hidden=false;flowAt(0);
@@ -257,7 +258,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=40a22282');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=d46171c5');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -336,7 +337,7 @@
       case 'longest':{const sec=Math.round(c.v/5);heading='우리 방의 가장 긴 말풍선';item('발신자',c.name);item('시각',c.label);item('낭독 시간','약 '+(sec>=60?Math.floor(sec/60)+'분 ':'')+(sec%60)+'초');item('길이',fmt(c.v)+'자');method='공백 제외 150자 이상인 텍스트 메시지 중 가장 긴 기록입니다. 낭독은 1초에 5자로 계산합니다.';break;}
       case 'silence':heading='아무도 말 안 한 가장 긴 시간';item('침묵 기간',dur(c.minutes));if(c.startLabel)item('시작',c.startLabel);item('끝',c.endLabel||c.label);item('대화 재개',c.name);item('어벤져스: 엔드게임','약 '+one(c.minutes/181)+'회');method='시간순으로 인접한 두 메시지 사이의 최장 간격입니다.';break;
       case 'roomRank':heading='다른 단톡방과 비교하면';item('1년 글자 수',fmt(c.total)+'자');item('상위',pct(c.topPercent));method='우리 방의 1년 글자 수를 만든 분포(단톡방 1년 글자 수가 평균 8만 자 · 표준편차 3.5만 자인 정규분포)에 놓고, 우리 방보다 글자가 많은 방의 비율을 계산합니다. 실제 단톡방 표본이 아니라 재미로 정한 분포입니다.';break;
-      case 'settlement':heading='1년 동안 정산한 돈';item('정산 추정액',fmt(c.amount)+'원');item('집계한 정산 안내',fmt(c.count)+'건');item('뿌링클 순살',fmt(c.units)+'개');method='정산 단어와 금액이 함께 적힌 메시지를 합산합니다. 인당 금액은 방 인원수를 곱하고, 같은 사람이 하루 안에 반복한 같은 금액은 한 번 셉니다. 치킨은 1마리 '+fmt(c.unitPrice)+'원 기준이며 실제 송금액·매장 가격과 다를 수 있습니다.';break;
+      case 'settlement':if(c.cur==='円'){heading='1년 동안 정산한 돈';item('정산 추정액',fmt(c.amount)+'円');item('집계한 정산 안내',fmt(c.count)+'건');item('라멘',fmt(c.units)+'그릇');method='정산 단어와 엔 금액이 함께 적힌 메시지를 합산합니다. 인당 금액은 방 인원수를 곱하고, 같은 사람이 하루 안에 반복한 같은 금액은 한 번 셉니다. 라멘은 한 그릇 1,000円 기준입니다.';break;}heading='1년 동안 정산한 돈';item('정산 추정액',fmt(c.amount)+'원');item('집계한 정산 안내',fmt(c.count)+'건');item('뿌링클 순살',fmt(c.units)+'개');method='정산 단어와 금액이 함께 적힌 메시지를 합산합니다. 인당 금액은 방 인원수를 곱하고, 같은 사람이 하루 안에 반복한 같은 금액은 한 번 셉니다. 치킨은 1마리 '+fmt(c.unitPrice)+'원 기준이며 실제 송금액·매장 가격과 다를 수 있습니다.';break;
       case 'english':heading='영어 제일 많이 쓴 사람';item('참여자',c.name);item('영문자',fmt(c.letters)+'개');item('전체 영문자 비중',pct(c.share));method='URL을 제외한 A–Z 영문자의 개수를 합산합니다. 영어 단어 수는 아닙니다.';break;
       case 'tagged':heading='제일 많이 불린 사람';item('참여자',c.name);item('태그 횟수',fmt(c.count)+'회');method='@이후 이름이 참여자명과 정확히 일치하는 멘션만 집계합니다.';break;
       default:heading='통계';method='집계 가능한 기록입니다.';
@@ -697,11 +698,13 @@
           case 'longest':{const L=c.lenHist;more=sec('사람마다 가장 긴 말풍선',who(c.by,'자'))+(L?sec('말풍선 길이 분포',V.cols(['5자 이하','6–20','21–60','61–200','201자+'].map((l,k)=>({label:l,v:L[k],on:k===(c.v<=5?0:c.v<=20?1:c.v<=60?2:c.v<=200?3:4),title:l+' · '+fmt(L[k])+'개'})),{h:90}),'칠한 칸에 이 말풍선이 들어가요'):'');break;}
           case 'silence':{const tp=c.top||[];card='';more=sec('그림으로 보기',(function(){var mv=(c.minutes||0)/181,u=V.unitFor(mv,12);return V.tiles(mv/u,{glyph:'film',big:true,a:'1칸 = 영화 '+u+'편',b:'어벤져스: 엔드게임 약 '+one(mv)+'편'});})());if(tp.length>1)more+=sec('긴 침묵 순위',V.bars(tp.map((x,i)=>({name:x.label,label:dur(x.minutes),share:x.minutes/tp[0].minutes*100,on:i===0}))));break;}
           case 'settlement':{ /* 달마다 정산 막대 + 정산액이 차오르는 수영장, 벽에 비싼 물건 눈금 (Hans 12-23). 가격은 어림값 */
-            const PR=[['에어팟 프로 3',369000],['닌텐도 스위치 2',648000],['PS5 프로',1098000],['아이폰 18 프로',1550000],['맥북 프로 14',2390000],['제주 3박 4일 넷이서',2800000],['LG 올레드 TV 65',3900000],['유럽 왕복 항공권 둘이서',5000000],['경차 한 대',14000000],['롤렉스 서브마리너',15000000]];
+            const YEN=c.cur==='円',PRY=[['AirPods Pro 3',39800],['Nintendo Switch 2',49980],['PS5 Pro',119980],['iPhone Pro',180000],['MacBook Pro 14',250000],['오키나와 2박 3일 넷이서',320000],['유럽 왕복 항공권 둘이서',400000],['경차 한 대',1500000]];
+            const PR0=[['에어팟 프로 3',369000],['닌텐도 스위치 2',648000],['PS5 프로',1098000],['아이폰 18 프로',1550000],['맥북 프로 14',2390000],['제주 3박 4일 넷이서',2800000],['LG 올레드 TV 65',3900000],['유럽 왕복 항공권 둘이서',5000000],['경차 한 대',14000000],['롤렉스 서브마리너',15000000]];
             /* 정산액 바로 위 물건 하나 + 아래로 서로 떨어진 물건 몇 개 */
+            const PR=YEN?PRY:PR0,mon=v=>YEN?Math.round(v/1e4).toLocaleString('ko-KR')+'만 円':Math.round(v/1e4).toLocaleString('ko-KR')+'만 원';
             const up=PR.find(p=>p[1]>c.amount)||PR[PR.length-1],cap=Math.max(c.amount,up[1]),pick=[up];PR.filter(p=>p[1]<=c.amount).reverse().forEach(p=>{if(pick.length<5&&pick[pick.length-1][1]-p[1]>=cap*.14)pick.push(p);});
-            const mk=pick.reverse().map(p=>({label:p[0],v:p[1],text:Math.round(p[1]/1e4).toLocaleString('ko-KR')+'만 원'}));
-            more=sec('달마다 정산',month(c.byMonth,'원'))+sec('정산 수영장',V.pool(c.amount,mk,{h:230,value:Math.round(c.amount/1e4).toLocaleString('ko-KR')+'만 원',a:'물 = 1년 정산액',b:'눈금 = 물건 값(어림)'}));break;}
+            const mk=pick.reverse().map(p=>({label:p[0],v:p[1],text:mon(p[1])}));
+            more=sec('달마다 정산',month(c.byMonth,YEN?'円':'원'))+sec('정산 수영장',V.pool(c.amount,mk,{h:230,value:mon(c.amount),a:'물 = 1년 정산액',b:'눈금 = 물건 값(어림)'}));break;}
           case 'tagged':more=sec('누가 가장 많이 불렸나',who(c.people,'번'));break;
           case 'english':more=sec('영문자 비율',V.pie((c.people||[]).map(x=>({label:x.name,v:x.v}))))+sec('사람마다 영문자',who(c.people,'개'));break;
         }

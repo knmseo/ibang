@@ -64,6 +64,36 @@
   const ROOM_LABEL={alcohol:'술 이야기',animal:'동물 이야기',music:'음악 이야기',settle:'정산 이야기',battery:'배터리 이야기',cheer:'응원',hello:'안부',thanks:'고맙다는 말',
     game:'게임 이야기',food:'야식 · 배달 이야기',gym:'운동 이야기',study:'시험 · 과제 이야기',love:'연애 이야기',travel:'여행 이야기',stock:'주식 · 코인 이야기',sports:'스포츠 이야기',
     work:'알바 · 출근 이야기',idol:'덕질 이야기',coffee:'카페 이야기',movie:'영화 · 드라마 이야기',shop:'택배 · 쇼핑 이야기',army:'군대 이야기'};
+
+  /* 일본어 방 이름 · 칭호 (Hans 12-24): 한국어 후보와 같은 자리(같은 번호)에 일본어 후보. 고르는 번호는 한국어와 같음 */
+  const ROOM_ADJ_JA={dawn:['深夜テンションの','夜中の3時も起きてる','消灯してから始まる','夜行性の'],early:['日の出とともに起きる','朝型の','アラームより早起きの'],
+    eve:['退勤後に出勤する','毎晩集まる','日が暮れるとうるさい'],kk:['爆笑が止まらない','笑いで息をする','笑いのツボが浅い','wwwを量産する'],ex:['声がでかい','！が多い','テンション高めの'],
+    q:['気になることだらけの','？が手放せない','質問の多い'],cho:['略語でしゃべる','「うん」で返す','記号だけ残った'],tilde:['語尾が〜な','〜に乗る','語尾がのびる'],
+    emoticon:['スタンプで返す','スタンプ持ちの','言葉のかわりにスタンプの'],long:['長文を書く','論文級に書く','スクロールを長くする'],
+    photo:['とりあえず撮る','カメラロールごと上げる','写真で語る'],reply:['即レスの','0.3秒で返す','返信の早い'],slow:['翌日に返す','のんびりした','返信を熟成させる'],
+    ell:['…が多い','余韻を残す','語尾をにごす'],oneSyl:['ひとことで終わる','短文派の','短くて濃い']};
+  const ROOM_NOUN_JA={alcohol:['酒好きの会','乾杯同好会','二日酔い研究会','つまみ評論家たち','ハイボール製造団'],animal:['動物好きの会','飼い主協会','わんにゃんファンクラブ'],
+    music:['音楽同好会','プレイリスト共有団','カラオケ遠征隊'],settle:['割り勘の妖精たち','割り勘委員会','会計係協会'],battery:['バッテリー貧困層','充電器難民'],cheer:['応援団','がんばれ工場'],
+    hello:['安否確認係','「ご飯食べた？」協会'],thanks:['ありがとう持ち回り団','お礼工場'],game:['ゲームギルド','ランクマ遠征隊','ゲーセン同窓会','デュオ結成団'],
+    food:['夜食遠征隊','出前VIP','唐揚げ研究会','グルメ探検隊'],gym:['筋トレ同好会','トレ後報告団','脚の日を先延ばしする会'],study:['一夜漬け連合','テスト期間サバイバー','図書館の出席簿'],
+    love:['恋愛相談所','合コン審査員団','脈あり分析班'],travel:['旅行計画団','航空券検索同好会','荷造りの会'],stock:['個人投資家クラブ','爆上げ祈願団','ガチホ同好会'],
+    sports:['現地観戦遠征隊','解説委員会','実況席の人たち'],work:['バイト組合','出勤拒否団','給料日を待つ会'],idol:['推し活連合','グッズ交換所','推し守護隊'],
+    coffee:['カフェイン中毒者たち','アイスコーヒー同好会','カフェ巡礼団'],movie:['ネトフリ視聴団','一気見クラブ','映画評論家たち'],shop:['宅配を待つ会','カートに入れる同好会'],
+    army:['除隊カウントダウンクラブ','休暇を待つ会']};
+  const TITLE_ADJ_JA={dawn:[['夜中の3時も起きてる','夜を守る','消灯後に動き出す'],['23時には消灯する','早寝の','0時前に退勤する']],
+    early:[['日の出前に起きる','朝型の','アラームより早い'],null],reply:[['0.3秒で返す','即レスの','通知が来た瞬間に返す'],['翌日に返す','返信を熟成させる','のんびり返す']],
+    kk:[['笑いで息をする','笑いのツボが浅い','wwwを装填した'],['笑いを出し惜しむ','真顔の','表情を崩さない']],long:[['論文級に書く','長文を書く','スクロールを長くする'],null],
+    short:[['ひとことで終わらせる','短文派の','短くて濃い'],null],photo:[['カメラロールごと上げる','とりあえず撮る','写真で語る'],null],
+    burst:[['ひとりで10連投する','まとめて送る','連続発射する'],null],gap:[['ひと月単位で潜る','忘れたころに現れる','たまに出没する'],null],
+    weekend:[['週末だけ出没する','週末に生き返る'],['平日だけ働く','週末は休む']],q:[['？が手放せない','気になることだらけの','質問の多い'],null],
+    ex:[['！を連発する','テンション高めの','声がでかい'],null],cho:[['略語で会話する','記号だけで話す'],null],tilde:[['語尾が〜な','〜に乗る'],null],
+    emoticon:[['スタンプで返す','スタンプ持ちの'],null],vol:[['休まずしゃべる','おしゃべりな','止まらない'],['読むだけの','静かに見守る','口数の少ない']]};
+  const TITLE_NOUN_JA={top:['筆頭株主','最大株主','シェア1位'],lurk:['ROM専','静かな観察者','潜伏工作員'],start:['話題の供給元','会話の点火役','ネタ袋'],
+    revive:['復活担当','沈黙クラッシャー','心肺蘇生担当'],close:['クローザー','終電担当','消灯係'],morning:['朝のアラーム','モーニングコール係'],long:['解説委員','論説委員','長文作家'],
+    react:['リアクション部長','笑い担当','観客代表'],photo:['記録係','専属カメラマン','撮影係'],settle:['会計係','割り勘大臣','割り勘委員長'],ask:['質問担当','疑問の供給元']};
+  const ROOM_LABEL_JA={alcohol:'お酒の話',animal:'動物の話',music:'音楽の話',settle:'割り勘の話',battery:'バッテリーの話',cheer:'応援',hello:'安否確認',thanks:'ありがとう',
+    game:'ゲームの話',food:'夜食 · 出前の話',gym:'運動の話',study:'テスト · 課題の話',love:'恋愛の話',travel:'旅行の話',stock:'株 · 仮想通貨の話',sports:'スポーツの話',
+    work:'バイト · 仕事の話',idol:'推し活の話',coffee:'カフェの話',movie:'映画 · ドラマの話',shop:'宅配 · 買い物の話',army:'軍隊の話'};
   function roomTraits(chat,c){
     const M=c.M,T=Math.max(1,M.reduce((a,p)=>a+p.msgs,0)),TX=Math.max(1,M.reduce((a,p)=>a+p.text,0)),S=k=>M.reduce((a,p)=>a+(p[k]||0),0);
     const kw=k=>M.reduce((a,p)=>a+(p.kw[k]||0),0)+(k==='settle'?M.reduce((a,p)=>a+(p.kw.account||0)+(p.kw.amount||0),0):0),kwd=k=>{const d=new Set();M.forEach(p=>{if(p.kwDays[k])p.kwDays[k].forEach(x=>d.add(x));});return d.size;};
@@ -120,9 +150,12 @@
       let best=null;if(act[i])for(const a in TITLE_ADJ){const v=V[i][a],m=MED[a];if(v==null||(!m&&!v))continue;const z=Math.log((v+m*.1+1e-6)/(m*1.1+1e-6)),dir=z>0?0:1;
         if(!TITLE_ADJ[a][dir]||Math.abs(z)<Math.log(1.5))continue;if(!best||Math.abs(z)>best.z)best={a,dir,z:Math.abs(z)};}
       const AL=best?TITLE_ADJ[best.a][best.dir]:(act[i]?['꾸준한','성실한','자리를 지키는','늘 그 자리에 있는']:['조용히 지켜보는','눈으로만 읽는','가끔 들르는','읽고 지나가는','숨어 있는']);
-      const NL=k==='lurk'?TITLE_NOUN.lurk.concat(['유령 회원','방청객']):TITLE_NOUN[k];let title='';
-      for(let t=0;t<AL.length*NL.length;t++){const a0=AL[(h('a')+t)%AL.length],n0=NL[(h('n')+Math.floor(t/AL.length))%NL.length];title=a0+' '+n0;const tok=w=>new Set(w.match(/[가-힣]{2}/gu)||[]),ta=tok(a0);if(!usedT.has(title)&&![...tok(n0)].some(x=>ta.has(x)))break;}
-      usedT.add(title);out.push({i,name:chat.people[i],title,habit:best?best.a:null,above:best?best.dir===0:null,role:k});});
+      const NL=k==='lurk'?TITLE_NOUN.lurk.concat(['유령 회원','방청객']):TITLE_NOUN[k];let title='',ia=0,in0=0;
+      for(let t=0;t<AL.length*NL.length;t++){ia=(h('a')+t)%AL.length;in0=(h('n')+Math.floor(t/AL.length))%NL.length;const a0=AL[ia],n0=NL[in0];title=a0+' '+n0;const tok=w=>new Set(w.match(/[가-힣]{2}/gu)||[]),ta=tok(a0);if(!usedT.has(title)&&![...tok(n0)].some(x=>ta.has(x)))break;}
+      const ALJ=best?TITLE_ADJ_JA[best.a][best.dir]:(act[i]?['安定の','まじめな','いつもいる','いつもその場にいる']:['静かに見守る','読むだけの','たまに寄る','読んで通りすぎる','隠れている']);
+      const NLJ=k==='lurk'?TITLE_NOUN_JA.lurk.concat(['幽霊部員','観客']):TITLE_NOUN_JA[k];
+      const title_ja=(ALJ[ia%ALJ.length]||'')+(NLJ[in0%NLJ.length]||'');
+      usedT.add(title);out.push({i,name:chat.people[i],title,title_ja,habit:best?best.a:null,above:best?best.dir===0:null,role:k});});
     return out;
   }
   function roomName(chat,c){
@@ -132,8 +165,10 @@
     const a=A[0]&&A[0].score>=1?A[0]:null,n=Nn[0]&&Nn[0].score>=1?Nn[0]:null;
     const adjName=a?pick(ROOM_ADJ[a.k],a.k):pick(['수다스러운','오늘도 떠드는','꾸준히 모이는'],'a0');
     const nounName=n?pick(ROOM_NOUN[n.k],n.k):pick(N===2?['단짝','콤비','짝꿍','듀오']:(a&&a.k==='photo'?['사진 동호회','찍사 모임']:['수다 동호회','단톡 공동체','수다 연합','이야기 클럽']),'n0');
+    const adjJa=a?pick(ROOM_ADJ_JA[a.k],a.k):pick(['おしゃべりな','今日もしゃべる','いつも集まる'],'a0');
+    const nounJa=n?pick(ROOM_NOUN_JA[n.k],n.k):pick(N===2?['相棒','コンビ','名コンビ','デュオ']:(a&&a.k==='photo'?['写真同好会','撮影係の会']:['おしゃべり同好会','グループトーク共同体','おしゃべり連合','トーククラブ']),'n0');
     const used=[a,n].filter(Boolean),nm=x=>(ROOM_ADJ[x.k]||ROOM_NOUN[x.k])[0];
-    return {kind:'roomName',name:adjName+' '+nounName,titles:personTitles(chat,c),tags:used.map(x=>({label:x.label,value:x.value})),
+    return {kind:'roomName',name:adjName+' '+nounName,name_ja:adjJa+nounJa,titles:personTitles(chat,c),tags:used.map(x=>({label:x.label,value:x.value,label_ja:ROOM_LABEL_JA[x.k]})),
       traits:A.slice(0,6).concat(Nn.filter(x=>x.score>0).slice(0,4)).map(x=>({name:nm(x),label:x.label,value:x.value,times:Math.round(x.score*10)/10})),people:N,members:chat.people.slice()};
   }
   function statsCards(chat,c=compute(chat),options={}){

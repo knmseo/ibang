@@ -340,20 +340,29 @@
     d => '한 명이 말하면 다른 한 명이 받는다. 올해 ' + d.n + '번 그랬습니다.',
     d => '이 방에서 가장 빨리 이어지는 두 사람. 서로 받은 답장 ' + d.n + '번.'
   ];
+  /* 일본어 화면용 문장 (Hans 12-24): 화면에서 한국어 문장을 이 문장으로 바꿈(IB.learn) */
+  const DUO_JA = [
+    d => 'お互いに送った返信' + d.n + '回。ほかの人とのやりとりより' + d.lift + '倍よくつながりました。',
+    d => 'ひとりが話せば、もうひとりが拾う。今年' + d.n + '回そうでした。',
+    d => 'このトークでいちばん早くつながるふたり。お互いの返信' + d.n + '回。'
+  ];
   function issue(result, text, look) {
-    const A = result.awards || {}, T = text || {}, people = result.chat.people, out = [], titles = {};
+    const A = result.awards || {}, T = text || {}, people = result.chat.people, out = [], titles = {}, ja = {};
     const fp = result.fp || '', h = s => fnv(fp + '|' + s);
     const mk = (rid, type, title, issuer, name, copy, stats, sub) => ({ kind: 'award', rid, type, title, issuer, name, copy, stats, sub: sub || '', reason: issuer, look: look(name, { s: { id: rid, type } }) });
     if (A.duo) {
       const d = A.duo, a = people[d.a], b = people[d.b], name = a + ' × ' + b, L = T.duo && T.duo.lines;
-      let copy = pick(d.lift >= 1.5 ? DUO_COPY : DUO_COPY.slice(1), h('duo'))(d);
-      if (d.days >= 3) copy = '둘만 떠든 날 ' + d.days + '일. 나머지 사람들은 읽기만 했습니다. ' + copy;
-      if (L) copy += ' 최장 핑퐁 ' + T.duo.rally + '번: ' + L.slice(0, 3).map(l => people[l.who] + ' ‘' + l.text + '’').join(' → ');
+      const di = (d.lift >= 1.5 ? 0 : 1) + h('duo') % (d.lift >= 1.5 ? 3 : 2);
+      let copy = pick(d.lift >= 1.5 ? DUO_COPY : DUO_COPY.slice(1), h('duo'))(d), copyJa = DUO_JA[Math.min(2, di)](d);
+      if (d.days >= 3) { copy = '둘만 떠든 날 ' + d.days + '일. 나머지 사람들은 읽기만 했습니다. ' + copy; copyJa = 'ふたりだけで話した日' + d.days + '日。ほかのみんなは読むだけでした。' + copyJa; }
+      if (L) { const rl = L.slice(0, 3).map(l => people[l.who] + ' ‘' + l.text + '’').join(' → '); copy += ' 최장 핑퐁 ' + T.duo.rally + '번: ' + rl; copyJa += ' 最長ラリー' + T.duo.rally + '回: ' + rl; }
+      ja[copy] = copyJa;
       out.push(mk('AW1', '표창장', '올해의 듀오', '단톡 커플매니저 협회', name, copy, [['주고받은 답장', d.n.toLocaleString('ko-KR') + '번'], ...(d.lift >= 1.5 ? [['예상보다', d.lift + '배']] : []), ...(d.days ? [['둘만 떠든 날', d.days + '일']] : [])], L ? '‘' + L[0].text + '’ → ‘' + L[1].text + '’' : '서로 받은 답장 ' + d.n.toLocaleString('ko-KR') + '번'));
     }
     if (A.host) {
       const x = A.host, name = people[x.i], q = T.host;
       const copy = (q ? '‘' + q.q + '’ 한마디로 연 대화만 ' + q.k + '번. ' : '') + '조용한 방에 먼저 말을 건 ' + x.starts + '번 중 ' + x.ok + '번은 30분 안에 답이 왔습니다.' + (x.called >= 10 ? ' 이름도 ' + x.called + '번 불렸습니다.' : '');
+      ja[copy] = (q ? '「' + q.q + '」のひとことで始めた会話だけで' + q.k + '回。' : '') + '静かなトークに先に話しかけた' + x.starts + '回のうち、' + x.ok + '回は30分以内に返事が来ました。' + (x.called >= 10 ? '名前も' + x.called + '回呼ばれました。' : '');
       out.push(mk('AW2', '임명장', '이방의 방장', '단톡방 인사처', name, copy, [['대화 시동', x.starts + '번'], ['답 받은 시동', pct(x.ok, x.starts) + '%'], ['이름 불린 횟수', x.called + '번']], q ? '‘' + q.q + '’로 연 대화 ' + q.k + '번' : '먼저 말 건 대화 ' + x.starts + '번'));
     }
     if (A.ghost) {
@@ -361,13 +370,16 @@
       const copy = g.mode === 'quiet'
         ? (g.called >= 2 ? g.days + '일째 소식 없음. 그사이 이름이 ' + g.called + '번 불렸지만 대답이 없었습니다.' : '마지막 생존 신고는 ' + g.days + '일 전. 그 뒤로 메시지 ' + g.after.toLocaleString('ko-KR') + '개가 쌓였습니다.') + (q ? ' 마지막 한마디: ‘' + q + '’' : '') + ' 생존 여부를 확인해 주세요.'
         : '올해 이 방에 나타난 날 ' + g.present + '일. 나머지 ' + (g.roomDays - g.present) + '일은 생사 불명입니다.' + (q ? ' 마지막 한마디: ‘' + q + '’' : '');
+      ja[copy] = g.mode === 'quiet'
+        ? (g.called >= 2 ? g.days + '日間音沙汰なし。そのあいだに名前が' + g.called + '回呼ばれましたが、返事はありませんでした。' : '最後の生存報告は' + g.days + '日前。そのあとメッセージが' + g.after.toLocaleString('ja-JP') + '件たまりました。') + (q ? '最後のひとこと:「' + q + '」' : '') + '生存確認をお願いします。'
+        : '今年このトークに現れた日は' + g.present + '日。残りの' + (g.roomDays - g.present) + '日は生死不明です。' + (q ? '最後のひとこと:「' + q + '」' : '');
       out.push(mk('AW3', '통지서', '생사확인필요', '단톡 실종자 수색대', name, copy, g.mode === 'quiet' ? [['마지막 메시지', g.days + '일 전'], ['그사이 쌓인 메시지', g.after.toLocaleString('ko-KR') + '개'], ['올해 출석', g.present + '일']] : [['올해 출석', g.present + '일'], ['방 활동일', g.roomDays + '일'], ['메시지', g.msgs + '개']], g.mode === 'quiet' ? g.days + '일째 소식 없음' + (q ? ' · 마지막 말 ‘' + q + '’' : '') : '올해 출석 ' + g.present + '일'));
     }
     for (const [i, t] of Object.entries(T.titles || {})) {
       const name = people[i]; if (name == null) continue;
       titles[i] = mk('TT', '칭호', t.title, '단톡 칭호 심의위원회', name, name + ' 님은 위 기록에 따라 올해 이 방에서 이렇게 불립니다.', t.stats, t.stats.slice(0, 2).map(r => r[0] + ' ' + r[1]).join(' · '));
     }
-    return { awards: out, titles };
+    return { awards: out, titles, ja };
   }
 
   const api = { compute, issue};
