@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://thisbang.com'
 CLIENT = 'ca-pub-4991202420947732'
 # 검색에 내보낼 루트 페이지 (앱 화면 stats · certs · certificate는 대화가 있어야 보이므로 뺌)
-PUBLIC = ['index.html', 'how.html', 'inside.html', 'devs.html', 'privacy.html', 'terms.html']
+PUBLIC = ['index.html', 'couple.html', 'how.html', 'inside.html', 'devs.html', 'privacy.html', 'terms.html']
 
 HEAD = '''<!DOCTYPE html>
 <html lang="ko">
