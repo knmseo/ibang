@@ -77,7 +77,7 @@
       case 'longest':return title('우리 방의 가장 긴 말풍선')+big(fmt(c.v)+'자')+p(c.name+' · '+c.label);
       /* 맨 위는 '어벤져스: 엔드게임 몇 편', 정확한 시간은 작게 (Hans 12-22) */
       case 'silence':{const mv=Math.round((c.minutes||0)/181*10)/10;return title('아무도 말 안 한 가장 긴 시간')+'<div class="big big-duration">'+esc(dur(c.minutes))+'</div>'+meta('어벤져스: 엔드게임 약 '+mv.toLocaleString('ko-KR')+'편')+'<p class="est">'+esc((c.startLabel||'')+' ~ '+(c.endLabel||c.label))+'</p>';}
-      case 'settlement':return title('1년 동안 정산한 돈')+big(fmt(c.amount)+'원')+meta('뿌링클 순살 '+fmt(c.units)+'개');
+      case 'settlement':return c.cur==='円'?title('1년 동안 정산한 돈')+big(fmt(c.amount)+'円')+meta('라멘 '+fmt(c.units)+'그릇'):title('1년 동안 정산한 돈')+big(fmt(c.amount)+'원')+meta('뿌링클 순살 '+fmt(c.units)+'개');
       case 'english':return title('영어 제일 많이 쓴 사람')+big(c.name)+p(fmt(c.letters)+'개 영문자 · '+pct(c.share))+V.pie((c.people&&c.people.length?c.people:[{name:c.name,v:c.letters}]).map(x=>({label:x.name,v:x.v})),{label:'사람마다 영문자 비율'});
       case 'roomRank':return title('다른 단톡방과 비교하면')+big('상위 '+c.topPercent+'%')+p('1년 글자 수 '+fmt(c.total)+'자 · 단톡방 100곳 중 '+Math.max(1,Math.round(c.topPercent))+'등쯤')+V.bell(c.topPercent,{h:118});
       case 'tagged':return title('제일 많이 불린 사람')+big(c.name)+p(fmt(c.count)+'회');
@@ -88,9 +88,46 @@
   /* 한 줄 평이 없는 카드에도 한 줄 (Hans 12-23: 모든 카드에 한 줄). 이 카드가 가진 숫자만 써서. 인용 낱말이 든 줄은 local(사진 저장에서 빠짐) */
   /* 한 줄 평이 없는 카드의 한 줄 (Hans 12-24): 숫자를 다시 읽지 말고 '아 이거 우리 방 얘기네' 싶게.
      이름 · 관계 · 버릇을 짚는 말로. 같은 카드라도 방마다 다른 문장(이름으로 고름). 인용 낱말이 든 줄은 local(사진 저장에서 빠짐) */
+  /* 일본어 화면의 한 줄 (Hans 12-24): 직역 말고 일본어로 새로 씀. 고르는 방식(pk)은 한국어와 같음 */
+  function fallbackJA(c){
+    const W='日月火水木金土',pk=(list,key)=>{let h=0;key=String(key||'');for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;return list[h%list.length];};
+    const by0=x=>x&&x[0]&&x[0].name,avg=p=>p.mean!=null?p.mean:p.median;
+    switch(c.kind){
+      case 'opening':{const f=c.firstTalk&&c.firstTalk.k,n=c.firstName;const L={greet:'ぎこちないあいさつから始まったトークが、今ではこのとおり。',plan:'予定をひとつ決めるために作ったトークが、ここまで来ました。',study:'課題のために集まったのに、課題より長続きしてます。',work:'仕事の話で始まったのに、今は仕事以外の話ばかり。',
+        food:'最初の会話から食べ物の話。このトークは最初からこうでした。',game:'ゲームを一戦やるために集まったトークでした。',travel:'旅行の計画から始まったトーク。で、旅行は行けた？',money:'いきなり割り勘の話から。最初からクリーンなトーク。',alcohol:'「飲もう」のひとことで始まったトーク。',
+        link:'リンクひとつから始まったトーク。',photo:'言葉より写真が先だったトーク。',laugh:'初日から笑いっぱなしのトーク。'};
+        return L[f]||(n?pk([n+'が口を開いたあの日、まさかこうなるとは誰も思わなかった。','始まりは'+n+'。そこから先は、みんなご存じのとおり。'],n):'今まで誰も抜けなかった。それがこのトークです。');}
+      case 'peakPeriod':return pk(['あの日なにがあったか、みんな覚えてるよね？','あの日だけは、みんなやることを後回しにしてた。','あの日トークを見逃した人は、次の日ずっとさかのぼってた。'],c.label);
+      case 'burst':{const w=by0(c.by);return w?pk(['あの10分、火をつけたのは'+w+'。',w+'さえ止まっていれば、静かに終わってたはず。'],w):'あの10分、みんなスマホしか見てなかった。';}
+      case 'continuous':{const m=c.members&&c.members[0];return m?pk(['あの日いちばんノッてたのは'+m+'。',m+'が寝ていたら、とっくに終わってた会話。'],m):'あの日は誰も先に寝なかった。';}
+      case 'meetups':return pk(['会って帰ってきても、トークは止まらない。','顔を合わせたあとも、またしゃべる仲。','会う日は、まずトークが騒がしくなる。'],String(c.count));
+      case 'silence':return c.name?pk(['その沈黙を破ったのは'+c.name+'。',c.name+'がいなかったら、もっと長引いてたはず。'],c.name):'みんなどこに行ってたのか、誰も聞かなかった。';
+      case 'total':return pk(['このトークに静かな日はなかった。','通知をオフにしてる人、絶対いるはず。'],String(c.total));
+      case 'chars':return pk(['誰がいちばん書いたかは、あえて言わないでおきます。','親指がいちばん働いた1年。'],String(c.total));
+      case 'milestone':return pk(['このままいけば、このトークで本が1冊出せそう。','たくさん書いたのに、残ったのは「笑」ばかり。'],String(c.total));
+      case 'laugh':{const w=by0(c.by);return w?pk(['笑い担当は断然'+w+'。',w+'が笑えば、とりあえずみんなも笑う。'],w):'このトークでは、たいていのことが笑いになる。';}
+      case 'photos':return pk(['アルバムの整理は、たぶん誰もしてない。','写真を上げる人は、いつも決まってる。'],String(c.total));
+      case 'settlement':return pk(['お金の話になると、急にみんな静かになる。','割り勘はいつも、同じ人の担当だった。'],String(c.amount));
+      case 'talker':{const a=c.top&&c.top[0]&&c.top[0].name,b=c.top&&c.top[1]&&c.top[1].name;return a?(b?pk([b+'もかなりしゃべったけど、'+a+'には届かない。',a+'がいないと、このトークは半分静かになる。'],a):a+'がいないと、このトークは静かになる。'):'';}
+      case 'personRank':{const a=c.people&&c.people[0]&&c.people[0].name;return a?pk(['トーク慣れした人でも、'+a+'にはかなわない。',a+'に追いつくのは、来年に期待するしかない。'],a):'';}
+      case 'roomRank':return pk(['ほかのトークの人が見たらびっくりするはず。','ここまで来たら、静かなトークとはもう言えない。'],String(c.topPercent));
+      case 'replySpeed':{const ps=c.people.slice().sort((a,b)=>avg(a)-avg(b)),f=ps[0]&&ps[0].name,z=ps.length>1&&ps[ps.length-1].name;return f?(z?pk(['急ぎの用は'+f+'に、'+z+'には心の余裕を。',f+'が既読スルーしたら、本当に忙しいということ。'],f):f+'の返信は、いつも早い。'):'';}
+      case 'initiative':{const x=IB.initiativeIndex(c.people)[0];return x?pk([x.name+'が静かだと、トークも静か。','会話のスタートボタンは、いつも'+x.name+'。'],x.name):'';}
+      case 'styleMatch':{const x=c.pairs[0];return x?pk([x.a+'と'+x.b+'、一緒にいすぎて話し方まで似てきた。','名前を隠したら、'+x.a+'か'+x.b+'か分からない。'],x.a+x.b):'';}
+      case 'english':return c.name?pk([c.name+'の英語、みんなもう慣れっこ。','このトークの英語担当は'+c.name+'。'],c.name):'';
+      case 'tagged':return c.name?pk(['このトークでいちばん忙しい名前、'+c.name+'。','なにかあると、みんなまず'+c.name+'を呼ぶ。'],c.name):'';
+      case 'drip':return c.name?pk([c.name+'のこのひとこと、今でも思い出す。','このひとことには、みんな耐えられなかった。'],c.name):'';
+      case 'hours':return c.peak?pk([W[c.peak.weekday]+'曜の夜になると、みんなヒマになるらしい。','この時間になると、みんな示し合わせたように集まる。'],String(c.peak.hour)):'';
+      case 'mood':return pk([c.best+'月、みんななにかいいことあった？',c.best+'月のわたしたち、今より幸せそうだった。'],String(c.best));
+      case 'word':return c.word?{line:pk(['もう「'+c.word+'」を聞くと、このトークを思い出す。','「'+c.word+'」がないと会話が成り立たない。'],c.word),local:true}:'';
+      case 'memes':return c.memes&&c.memes[0]?{line:'「'+c.memes[0].word+'」、外で使っても誰にも通じない。',local:true}:'';
+      default:return '';
+    }
+  }
   function fallbackQuip(c){
+    if(IB.lang==='ja')return fallbackJA(c);
     const W=['일','월','화','수','목','금','토'],nm=x=>x||'누군가';
-    const jo=(w,a,b)=>{const ch=String(w||'').slice(-1).charCodeAt(0);if(ch<0xAC00||ch>0xD7A3)return w+a+'('+b+')';return w+((ch-0xAC00)%28?a:b);};
+    const jo=(w,a,b)=>{const t=String(w||''),ch=t.slice(-1).charCodeAt(0);if(ch<0xAC00||ch>0xD7A3)return w+(/[んンmnlrkpt]$/i.test(t)?a:/[\u3040-\u30ff]$|[aeiouy]$/i.test(t)?b:a+'('+b+')');return w+((ch-0xAC00)%28?a:b);};
     const pk=(list,key)=>{let h=0;key=String(key||'');for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;return list[h%list.length];};
     const by0=x=>x&&x[0]&&x[0].name;
     switch(c.kind){
@@ -127,7 +164,8 @@
   }
   /* 엔진 한 줄이 방 전체 얘기라 이 카드와 따로 노는 카드는 카드에 맞춘 한 줄을 먼저 (Hans 12-24) */
   var OWN={opening:1,drip:1,personRank:1,talker:1,replySpeed:1,styleMatch:1};
-  function qOf(c){if(c.quip&&c.quip.line&&!OWN[c.kind])return c.quip;var f;try{f=fallbackQuip(c);}catch(e){f='';}if(!f&&c.quip&&c.quip.line)return c.quip;return !f?null:typeof f==='string'?{line:f}:f;}
+  function qOf(c){if(IB.lang==='ja'){var jq=c.quip&&c.quip.ja&&c.quip.ja.line?{line:c.quip.ja.line,local:c.quip.local}:null;if(jq&&!OWN[c.kind])return jq;var jf;try{jf=fallbackJA(c);}catch(e){jf='';}if(!jf&&jq)return jq;return !jf?null:typeof jf==='string'?{line:jf}:jf;}
+    if(c.quip&&c.quip.line&&!OWN[c.kind])return c.quip;var f;try{f=fallbackQuip(c);}catch(e){f='';}if(!f&&c.quip&&c.quip.line)return c.quip;return !f?null:typeof f==='string'?{line:f}:f;}
   function quip(q){if(!q||!q.line)return '';return '<p class="lead qp"'+(q.local?' data-snap-hide':'')+'>'+esc(q.line)+'</p>';} /* 근거 숫자(q.ev)는 안 보임 (Hans 12-22) */
   // Explain every card from its measured, locally stored aggregate data.
   const withViz=(c,html)=>{const v=IB.statViz?IB.statViz(c,{people:N,chat:!!(c.messages&&c.messages.length)}):'';if(!v)return html;const k=html.lastIndexOf('<p class="lead"');return k<0?html+v:html.slice(0,k)+v+html.slice(k);};

@@ -12,7 +12,7 @@
       if (!row.snapshot) { showRecovery('아직 분석이 끝나지 않았어요.', 'stats.html?room=upload', '통계에서 분석 다시 시작'); return false; }
       if (row.snapshot.version !== E.SNAPSHOT_VERSION || !row.snapshot.result) { showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.'); return false; }
       pool = IB.issuancePool(st.room, row.pool);
-      R = row.snapshot.result; statsCards = row.snapshot.cards || []; roomCard = statsCards.find(c => c.kind === 'roomName') || null;
+      R = row.snapshot.result; statsCards = row.snapshot.cards || []; roomCard = statsCards.find(c => c.kind === 'roomName') || null; if (IB.learnRoom) IB.learnRoom(roomCard);
       // 인용은 이 기기의 분석 세션에만 있음 (24시간 뒤 함께 지워짐)
       privateQuotes = row.local?.quotes || null;
       privateCitations = row.local?.citations || null;
@@ -22,7 +22,7 @@
       await IB.withIssuanceDB(pool, ledger => {
         const computed = E.compute(chat);
         R = E.runRecap(chat, TD, ledger, { computed, deadline: performance.now() + 9000, withQuotes: true });
-        statsCards = E.statsCards(chat, computed); roomCard = statsCards.find(c => c.kind === 'roomName') || null;
+        statsCards = E.statsCards(chat, computed); roomCard = statsCards.find(c => c.kind === 'roomName') || null; if (IB.learnRoom) IB.learnRoom(roomCard);
         privateQuotes = R.quotes; privateCitations = R.citations;
         if (!IB.saveDB(ledger, pool)) throw Error('발급 기록을 저장할 수 없습니다.');
       });
@@ -52,7 +52,7 @@
     });
     if (!out || result !== R) return;
     issuedAll = out.m.people; roomCert = out.room;
-    awardCards = out.aw.awards; titleCards = out.aw.titles;
+    awardCards = out.aw.awards; titleCards = out.aw.titles; if (IB.learn && out.aw.ja) IB.learn(out.aw.ja);
     /* 칭호가 있는 사람만 고를 수 있음 (메시지 1개 이상) */
     /* 칭호 상세보기 인용: 칭호의 근거가 된 본인 말 (기기 안 인용, Hans 12-24) */
     const tq = privateQuotes && privateQuotes._awards && privateQuotes._awards.titles;

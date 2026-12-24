@@ -154,6 +154,7 @@
     film: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/>',
     bubble: '<path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-8l-4.5 3.5V16H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/>',
     floor: '<path d="M6 21V4h12v17M10 8h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1"/>',
+    bowl: '<path d="M3 11h18c0 4.4-3.6 8-8 8h-2c-4.4 0-8-3.6-8-8Z"/><path d="M8 4c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4M16 4c-1 1.5 1 2.5 0 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
     chicken: '<path d="M14.5 3.5c3.4 0 6 2.6 6 6 0 3.8-3.4 6.4-7.2 5.6l-3 3a2.1 2.1 0 1 1-2.9 2.5 2.1 2.1 0 1 1-2-2.9l3-3C7.6 10.9 10.6 3.5 14.5 3.5Z"/>'
   };
   var TEXT = { laugh: 'ㅋ', at: '@', echo: '\u201C' };
@@ -517,7 +518,7 @@
       }
       case 'longest': { var sec = Math.round((c.v || 0) / 5), full = Math.max(60, Math.ceil(sec / 60) * 60), ts = function (s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }; return meter(sec / full * 100, { head: ['소리 내어 읽으면', ts(sec)], a: '0:00', b: ts(full), label: '소리 내어 읽으면 약 ' + ts(sec) }); }
       case 'silence': { var mv = (c.minutes || 0) / 181; return tileCount(mv, 'film', '영화 {n}편', ''); } /* 몇 편인지는 카드 맨 위 큰 글자 */
-      case 'settlement': return tileCount(c.units || 0, 'chicken', '{n}마리', '뿌링클 순살 ' + fmt(c.units) + '마리');
+      case 'settlement': return c.cur === '円' ? tileCount(c.units || 0, 'bowl', '{n}그릇', '라멘 ' + fmt(c.units) + '그릇') : tileCount(c.units || 0, 'chicken', '{n}마리', '뿌링클 순살 ' + fmt(c.units) + '마리'); /* 일본어 방은 엔 · 라멘 한 그릇 1,000円 */
       case 'tagged': return tileCount(c.count || 0, 'at', '{n}번', '불린 횟수 ' + fmt(c.count) + '번');
       case 'english': return ''; /* 원그래프는 카드에서 (Hans 12-23) */
       case 'englishOld': { /* 사람마다 영어 지분 */
