@@ -119,6 +119,14 @@ async function verify(browser,base,width,archive){
  try{
   await page.goto(base+'index.html?lang=ko');
   assert.equal(await fullWidth(),true);
+  /* 처음 온 사람 안내: 앱마다 단계가 나오고, 마지막에 예시 방 결과로 감 */
+  await page.locator('[data-tour]').click();
+  await page.locator('dialog#tour[open]').waitFor();
+  assert.ok(await page.locator('.tr-steps li').count()>=6);
+  for(const a of ['insta','line','kakao']){await page.locator(`[data-app=${a}]`).click();assert.ok(await page.locator('.tr-steps li').count()>=6);}
+  assert.equal(await page.locator('.tr-go').getAttribute('href'),'stats.html?room=group');
+  assert.equal(await page.evaluate(()=>document.querySelector('dialog#tour').scrollWidth<=innerWidth),true);
+  await page.locator('.tr-x').click();
   const versionNumber=page.locator('#siteVersionNumber'),checkVersion=page.locator('#siteVersionCheck');
   const versionStatusText=page.locator('#siteVersionStatus'),openNewVersion=page.locator('#siteVersionUpdate');
   assert.equal(await versionNumber.textContent(),version);
