@@ -506,7 +506,28 @@
       var here = null; kids.forEach(function (x) { if (x.offsetLeft <= mid) here = x; });
       document.documentElement.classList.toggle('st-end', !!(here && here.classList.contains('ch-end'))); /* 마지막 장에서는 떠 있는 공유하기를 숨김(가운데에 있으니) */
       var col = here && here.style.getPropertyValue('--vz'); document.documentElement.style.setProperty('--st-c', col && col.trim() ? col.trim() : '#4A86FF');
+      /* 지금 장 표시(들어오는 움직임용) · 저절로 넘기기 기준 */
+      kids.forEach(function (x) { x.classList.toggle('st-cur', x === here); });
+      apAt = { cur: cur, at: at, n: inCh }; if (here !== ap.el) { ap.el = here; ap.ms = 0; }
     };
+    /* 모바일 저절로 넘기기 (Hans 12-24): 카드 6.5초 · 장 표지 3초 · 한눈에 6.5초, 마지막 장에서 멈춤.
+       위 단계 막대가 시간만큼 차오름. 누르고 있는 동안 · 상세보기 · 닫을 수 있는 광고 · 다른 탭일 땐 멈춤. 손으로 넘기면 그 장부터 다시 셈 */
+    var ap = { el: null, ms: 0, last: 0, hold: false }, apAt = { cur: -1, at: 1, n: 1 };
+    var apDur = function (el) { if (!el || el.classList.contains('ch-end')) return 0; return el.classList.contains('ch-in') ? 3000 : 6500; };
+    var apLoop = function (now) {
+      requestAnimationFrame(apLoop);
+      var dt = ap.last ? Math.min(100, now - ap.last) : 0; ap.last = now;
+      if (!mq.matches || !feedOn || !ap.el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var r = document.documentElement, pop = document.getElementById('adPop');
+      if (ap.hold || document.hidden || r.classList.contains('dw-up') || (pop && pop.classList.contains('on')) || shell.classList.contains('feed-off')) return;
+      var d = apDur(ap.el); if (!d) return;
+      ap.ms += dt; var f = Math.min(1, ap.ms / d);
+      if (flowNav && apAt.cur >= 0) flowNav.fill(3 + apAt.cur, Math.max(0, apAt.at - 1 + f) / apAt.n);
+      if (f >= 1) { ap.ms = 0; step(1); }
+    };
+    requestAnimationFrame(apLoop);
+    track.addEventListener('touchstart', function () { ap.hold = true; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(function (t) { track.addEventListener(t, function () { ap.hold = false; }, { passive: true }); });
     track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
     /* 모바일은 세로로 넘치지 않게 (Hans 12-24): 카드 칸은 화면 높이에 맞추고, 넘치는 카드는 대화 인용을 뒤에서부터 줄이고(3줄까지) 그래도 넘치면 조금 작게 */
     /* 줄인 그림 안의 글자를 되돌려 키움: 글을 직접 품은 가장 바깥 요소에만 zoom, SVG 글자는 font-size로 */
