@@ -9,7 +9,7 @@
     const m = x.main, rid = m ? m.s.id : x.rid || '';
     const doc = m ? { title: m.s.name, type: m.s.type, issuer: x.issuer, stats: m.stats, copy: m.s.copy } : { title: x.title, type: x.type, issuer: x.issuer, stats: x.stats, copy: x.copy };
     // 상세보기: 판단 기준 · 통계 · 기기 안에서만 보이는 인용과 수여 사유
-    const criterion = m ? (m.s.crit || '발급 기준') : (x.reason || '기본 발급');
+    const criterion = m ? (m.s.crit || '판단 기준') : (x.reason || '기본 기준');
     const detail = { crit: m?.s.category ? m.s.category + ' · ' + criterion : criterion, score: m && Number.isFinite(m.score) ? m.score : null, stats: doc.stats.map(([k, v]) => [k, fmt(v)]), est: m?.it?.est || '' };
     const quoteKey = rid + '/' + (m?.target ?? ctx.person?.i);
     if (rid === 'C00') detail.privateTitle = name + '의 대화 참여 인증서';
