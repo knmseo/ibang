@@ -7,11 +7,11 @@
   /* 팩 링크: 방 전체 인증서를 한 화면에 */
   if (IB.isPackHash(hash)) {
     var pk = await IB.readPackLink(hash);
-    if (!pk || !(pk.cards.length || (pk.personal && pk.personal.length))) { main.innerHTML = '<div class="empty">인증서 링크가 올바르지 않아요.<br><br><a href="./">이방뭐야에서 내 인증서 받기 →</a></div>'; return; }
+    if (!pk || !(pk.cards.length || (pk.personal && pk.personal.length))) { main.innerHTML = '<div class="empty">링크가 올바르지 않아요.<br><br><a href="./">이방뭐야에서 내 대화 분석하기 →</a></div>'; return; }
     document.body.classList.add('is-pack');
-    document.title = (pk.title || IB.t('인증서 팩')) + ' · ' + IB.t('이방뭐야');
-    document.getElementById('kicker').textContent = IB.t('인증서 팩 · {n}장', { n: pk.cards.length + (pk.personal ? pk.personal.length : 0) });
-    document.getElementById('headline').textContent = pk.title || IB.t('우리 방 인증서');
+    document.title = (pk.title || IB.t('칭호 모음')) + ' · ' + IB.t('이방뭐야');
+    document.getElementById('kicker').textContent = IB.t('칭호 · {n}장', { n: pk.cards.length + (pk.personal ? pk.personal.length : 0) });
+    document.getElementById('headline').textContent = pk.title || IB.t('우리 방 칭호');
     document.querySelector('.cert-grid').outerHTML = '<div class="pack-grid" id="packGrid"' + (pk.cards.length ? '' : ' hidden') + '>' /* 예전 링크의 최고의 순간 카드만 여기에 */ + pk.cards.map(function (c) {
       return '<div class="it" data-ib-box>' + IB.ticket(c) + '<div class="acts acts-s"><button type="button" data-ib-photo>사진 저장</button></div></div>';
     }).join('') + '</div>';
@@ -22,7 +22,7 @@
       document.getElementById('packGrid').after(me);
     }
     var acts = document.getElementById('acts'); acts.querySelector('[data-ib-photo]').remove(); acts.classList.add('acts-pack');
-    acts.querySelector('[data-ib-link]').textContent = IB.t('팩 링크 공유');
+    acts.querySelector('[data-ib-link]').textContent = IB.t('링크 공유');
     document.getElementById('packGrid').after(acts);
     IB.packLinkFor = function () { return location.href; };
     /* 공유받은 방: 방 이름 → 칭호 다음은 세부 수치 (Hans 12-24) */
@@ -32,7 +32,7 @@
   }
   var o = IB.readCertLink(hash);
   if (!o) {
-    main.innerHTML = '<div class="empty">인증서 링크가 올바르지 않아요.<br><br><a href="./">이방뭐야에서 내 인증서 받기 →</a></div>';
+    main.innerHTML = '<div class="empty">링크가 올바르지 않아요.<br><br><a href="./">이방뭐야에서 내 대화 분석하기 →</a></div>';
     return;
   }
   document.title = IB.tc(o.title) + ' · ' + o.name + ' · ' + IB.t('이방뭐야');

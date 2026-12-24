@@ -41,7 +41,7 @@
   /* 스냅숏(Engine.snapshot)은 원문이 든 칸(대화 · 단어 · 반복 문장)을 빼고 저장함. 이 기기 안 기록(local)에만 따로 두고,
      돌아와서 다시 열 때 붙임 (올해의 드립 · 메아리 · 단골 단어가 사라지던 문제, Hans 12-22) */
   function privateText(cs){var o={};(cs||[]).forEach(function(c){var t={},any=false;['excerpt','word','words','lines','messages'].forEach(function(k){if(c&&c[k]!=null){t[k]=c[k];any=true;}});if(any)o[c.kind]=t;});return o;}
-  var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
+  var steps=['대화 정리','숫자 세기','방 이름 짓기','칭호 · 시상식 고르기','통계 준비'];
   /* 분석 중: 왼쪽 대화 말풍선이 위로 흘러 신경망(층 4 · 6 · 6 · 4)을 지나 오른쪽 두 판정(말이 되나 · 웃긴가)으로. 실제 계산이 아니라 그림 */
   function showNN(){
     if(skipLoad){shell.classList.add('feed-off');return;}
@@ -257,7 +257,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=43ac0969');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=6a505cbe');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -313,7 +313,7 @@
       case 'opening':heading='우리 방, 언제부터?';item('최초 확인일',c.day);item('집계 기준일',c.asOf);item('경과 일수','D+'+fmt(c.dplus));item('첫 메시지 발신자',c.firstName||'기록 없음');item('첫 메시지 유형',({text:'텍스트',photo:'사진',emoticon:'이모티콘'})[c.firstType]||'미디어');method='최초 확인 날짜부터 기준일까지의 달력 날짜 차이입니다. 방 개설일은 확인할 수 없으며 초대 안내는 첫 실제 메시지에서 제외합니다.';break;
       case 'peakPeriod':heading=c.period==='month'?'제일 시끄러웠던 달':'제일 시끄러웠던 날';item('최고 기록',c.label+(c.weekday?' ('+c.weekday+')':''));item('글자 수',fmt(c.chars)+'자');item('전체 글자 수',fmt(c.totalChars)+'자');item('점유율',pct(c.share));if(c.monthLabel)item('가장 활발한 달',c.monthLabel+' · '+fmt(c.monthChars)+'자');method='공백을 제외한 텍스트의 글자 수를 날짜별로 합산해 가장 많은 날을 고릅니다. 달별 합계는 함께 보여 줍니다.';break;
       case 'total':heading='1년 동안 보낸 메시지';item('메시지 수',fmt(c.total)+'개');item('참여자',fmt(c.people)+'명');item('쌓은 높이',(c.total*0.0091).toFixed(2)+'m');item('아파트 높이',fmt(Math.max(1,Math.round(c.total*0.0091/3)))+'층');method='말풍선 한 개를 한 줄(35px, 약 0.91cm)로 가정합니다. 아파트 층당 3m 기준입니다. 2026년 실제 발신 메시지(텍스트, 사진 등 미디어, 이모티콘)를 포함하고 시스템 메시지는 제외합니다.';break;
-      case 'roomName':heading='우리 방의 이름';item('이름',c.name);c.traits.forEach(t=>item(t.name,t.value+' · ×'+t.times));method='예전 인증서 기준을 방 전체로 모아, 기준의 몇 배(×)인지가 가장 큰 말투 하나와 주제 하나를 이어 붙였습니다.';break;
+      case 'roomName':heading='우리 방의 이름';item('이름',c.name);c.traits.forEach(t=>item(t.name,t.value+' · ×'+t.times));method='사람마다 칭호를 짓는 기준을 방 전체로 모아, 기준의 몇 배(×)인지가 가장 큰 말투 하나와 주제 하나를 이어 붙였습니다.';break;
       case 'chars':{const m=c.total*0.01;heading='1년 동안 쓴 글자';item('글자 수',fmt(c.total)+'자');item('한 줄 길이',m2(m));item('400m 트랙',one(m/400)+'바퀴');method='공백을 제외한 글자를 한 줄로 이은 길이입니다(한 글자 10mm). 운동장 한 바퀴는 400m 기준입니다.';break;}
       case 'laugh':heading='1년 동안 친 ㅋ';item('ㅋ 개수',fmt(c.total));method='모든 메시지의 ㅋ 글자를 세어 한 줄로 이은 길이로 바꿉니다. 기준점은 버스(12m) · 수영장(50m) · 63빌딩(249m)입니다. 실제 길이를 잰 값은 아닙니다.';break;
       case 'photos':heading='올린 사진';item('확인된 사진',fmt(c.total)+'장');method='내보내기 파일에서 사진 수를 확인할 수 있는 기록만 집계합니다. 일반 파일·동영상·종류 미확인 미디어는 제외합니다.';break;

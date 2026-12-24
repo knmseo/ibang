@@ -27,5 +27,5 @@ self.onmessage=async({data})=>{
     /* 결과(스냅숏)와 인용(시상식 · 칭호)은 샘플 방도 보냄 */
     self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,snapshot:Engine.snapshot(result,cards),quips:quips.all,localQuips:quips.local,
       ...(result.quotes?{quotes:result.quotes,citations:result.citations}:{})});
-  }catch(e){self.postMessage({error:e.message||'심사 오류'});}
+  }catch(e){self.postMessage({error:e.message||'분석 오류'});}
 };

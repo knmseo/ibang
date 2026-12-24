@@ -143,7 +143,7 @@
           return '<section class="aw-b aw-' + p.k + '" data-k="' + p.k + '" aria-label="' + esc(p.title) + '"><div class="aw-top"><div class="aw-tt"><p class="aw-k">' + esc(p.title) + '</p><p class="aw-n">' + p.name + '</p></div><div class="aw-fig">' + p.fig + '</div></div><p class="aw-q">' + esc(p.quip) + '</p>' +
             '<div class="aw-row">' + p.stats + '</div></section>';
         }).join('') + '</div>' +
-        '<div class="aw-bar"><button type="button" class="aw-next" id="awNext">' + esc(o.lastLabel || '인증서 보러 가기') + ' →</button></div></div>' +
+        '<div class="aw-bar"><button type="button" class="aw-next" id="awNext">' + esc(o.lastLabel || '통계자료 보기') + ' →</button></div></div>' +
         ''; /* 건너뛰기는 없앰 (Hans 12-24: 위 단계 막대와 겹침). 닫기는 아래 버튼 · Esc · 뒤로 */
       ov.querySelector('#awNext').addEventListener('click', function (e) { e.stopPropagation(); close(); });
     };

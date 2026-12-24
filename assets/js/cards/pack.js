@@ -26,7 +26,7 @@
   /* ---------- 무대 ---------- */
   var stage = document.createElement('section');
   stage.id = 'pack'; stage.className = 'pk'; stage.hidden = true;
-  stage.setAttribute('aria-label', '인증서 팩'); stage.setAttribute('data-ib-static', '');
+  stage.setAttribute('aria-label', '칭호 모음'); stage.setAttribute('data-ib-static', '');
   stage.innerHTML =
     '<div class="pk-people"></div>' +
     '<div class="pk-scene">' +
