@@ -453,3 +453,23 @@ html.st-end .st-home{display:none}
   .track[data-pg="2"]>.card.nat-h>.cf>.qp{margin-top:16px}
   .track[data-pg="2"]>.card>.cf>.vz{align-self:stretch}
 }
+
+/* 모바일 장이 들어올 때 (Hans 12-24): 제목(작은 제목 · 큰 숫자)은 위에서 내려오고, 나머지는 아래에서 올라오고, 한 줄 평은 0.8배에서 커지며 나타남.
+   지금 장이 아닌 카드는 내용을 잠깐 숨겨 두어 넘길 때마다 다시 움직임. translate · scale 낱개 속성이라 줄인 그림(transform)과 겹치지 않음 */
+@media (max-width:899px) and (prefers-reduced-motion:no-preference){
+  html.st-on .track.story>.card[data-kind] .cf>:not(.dn-btn):not(.flip-btn){transition:opacity .22s ease}
+  html.st-on .track.story>.card[data-kind]:not(.st-cur) .cf>:not(.dn-btn):not(.flip-btn){opacity:0}
+  html.st-on .track.story>.card.st-cur .cf>.k{animation:stDown .6s cubic-bezier(.2,.8,.2,1) both}
+  html.st-on .track.story>.card.st-cur .cf>.big{animation:stDown .65s cubic-bezier(.2,.8,.2,1) .07s both}
+  html.st-on .track.story>.card.st-cur .cf>:not(.k):not(.big):not(.qp):not(.dn-btn):not(.flip-btn){animation:stUp .65s cubic-bezier(.2,.8,.2,1) .2s both}
+  html.st-on .track.story>.card.st-cur .cf>.vz{animation-delay:.28s}
+  html.st-on .track.story>.card.st-cur .cf>.qp{transform-origin:50% 60%;animation:stPop .6s cubic-bezier(.3,1.35,.5,1) .5s both}
+  html.st-on .track.story>.ch-in .ch-card,html.st-on .track.story>.ch-end .end-in>*{transition:opacity .22s ease}
+  html.st-on .track.story>.ch-in:not(.st-cur) .ch-card,html.st-on .track.story>.ch-end:not(.st-cur) .end-in>*{opacity:0}
+  html.st-on .track.story>.ch-in.st-cur .ch-card{animation:stPop .55s cubic-bezier(.3,1.35,.5,1) .12s both}
+  html.st-on .track.story>.ch-end.st-cur .end-in>*{animation:stUp .6s cubic-bezier(.2,.8,.2,1) both}
+  html.st-on .track.story>.ch-end.st-cur .end-in>:nth-child(2){animation-delay:.08s}html.st-on .track.story>.ch-end.st-cur .end-in>:nth-child(3){animation-delay:.16s}html.st-on .track.story>.ch-end.st-cur .end-in>:nth-child(4){animation-delay:.24s}html.st-on .track.story>.ch-end.st-cur .end-in>:nth-child(n+5){animation-delay:.32s}
+}
+@keyframes stDown{from{opacity:0;translate:0 -22px}to{opacity:1;translate:0 0}}
+@keyframes stUp{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+@keyframes stPop{from{opacity:0;scale:.8}to{opacity:1;scale:1}}
