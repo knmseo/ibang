@@ -39,7 +39,7 @@
     '.aw-skip{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;z-index:4;background:none;border:0;color:rgba(255,255,255,.55);font-size:13px;min-height:36px;padding:0 6px;cursor:pointer}',
     /* 듀오: 깔끔한 원형 관계도 (Hans 12-24: 겹치던 굽은 화살표 대신). 곧은 선 하나 = 두 사람 사이 답장, 굵기 = 횟수. 듀오 선만 밝게 */
     '.aw-duo{--bg:#0A0F1F;--ac:#5B8CFF}',
-    '.aw-duo .aw-n{font-size:clamp(24px,2.4vw,34px)}', /* 두 사람 이름이 한 줄에 */
+    '.aw-duo .aw-n{font-size:clamp(24px,2.4vw,34px)}', '.aw-nm{white-space:nowrap}.aw-n em:first-child{margin-left:0}.aw-host .aw-n,.aw-ghost .aw-n{white-space:nowrap}', /* 두 사람 이름이 한 줄에 */
     '.net-e{stroke:rgba(255,255,255,.16);stroke-linecap:round}.net-e.duo{stroke:var(--ac)}',
     '.net-n{fill:#2A3550}.net-n.duo{fill:var(--ac);stroke:#fff;stroke-width:1.5}',
     '.aw-ov .net-l{font:700 11px "Noto Sans KR",sans-serif;fill:#fff}',
@@ -64,7 +64,8 @@
     '.aw-chip small{font-weight:400;opacity:.7;margin-left:6px}'
   ].join('\n');
 
-  var short = function (s) { s = Array.from(String(s || '').replace(/\s*[(\[].*$/, '')); return s.length > 4 ? s.slice(0, 3).join('') + '…' : s.join(''); };
+  /* 관계도 이름표: 괄호 · 띄어쓴 뒷말은 떼고 네 글자까지 (Hans 12-24: '김…'으로 잘림) */
+  var short = function (s) { s = String(s || '').replace(/\s*[(\[].*$/, '').trim(); var w = s.split(/\s+/)[0]; s = Array.from(w || s); return s.length > 4 ? s.slice(0, 4).join('') + '…' : s.join(''); };
 
   /* 듀오 관계도: 원 위에 같은 크기 점, 두 사람 사이 곧은 선 하나(굵기 = 주고받은 답장). 약한 선은 뺌.
      이름은 듀오 두 사람만 → 작은 그림에서도 겹치지 않음 */
@@ -85,7 +86,7 @@
       return '<line class="net-e' + (duo ? ' duo' : '') + '" x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke-width="' + (duo ? 3.4 : (.6 + 2 * e[2] / mx)).toFixed(2) + '"/>'; }).join('');
     var dots = nodes.map(function (i) { var p = pos[i], duo = i === d.a || i === d.b;
       return '<circle class="net-n' + (duo ? ' duo' : '') + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (duo ? 5 : 3.2) + '"/>' +
-        (duo ? '<text class="net-l" x="' + p[0].toFixed(1) + '" y="' + (p[1] - 9).toFixed(1) + '" text-anchor="middle">' + esc(short(P[i])) + '</text>' : ''); }).join('');
+        (duo ? '<text class="net-l" x="' + (p[0] < c - 2 ? p[0] - 6 : p[0] > c + 2 ? p[0] + 6 : p[0]).toFixed(1) + '" y="' + (p[1] - 9).toFixed(1) + '" text-anchor="' + (p[0] < c - 2 ? 'start' : p[0] > c + 2 ? 'end' : 'middle') + '">' + esc(short(P[i])) + '</text>' : ''); }).join('');
     return '<svg viewBox="0 0 ' + S + ' ' + S + '" role="img" aria-label="누가 누구와 답장을 주고받는지">' + lines + dots + '</svg>';
   }
 
@@ -97,7 +98,7 @@
     if (A.duo) {
       var d = A.duo, a = P[d.a], b = P[d.b];
       out.push({ k: 'duo', title: '올해의 듀오', who: a + ' × ' + b,
-        name: esc(a) + '<em>×</em>' + esc(b),
+        name: '<span class="aw-nm">' + esc(a) + '</span> <span class="aw-nm"><em>×</em>' + esc(b) + '</span>', /* 이름 가운데서 줄이 바뀌지 않게, 바뀌면 × 앞에서 */
         quip: line(['둘만 있어도 이 방은 돌아갑니다.', '한 명이 말하면 한 명이 받는, 올해의 핑퐁 콤비.', '둘이 조용하면 방 전체가 조용해져요.', '서로의 메시지 알림은 꺼 둘 수 없는 사이.'], a + b),
         fig: network(d, P),
         stats: st([['주고받은 답장', cnt(d.n) + '번'], d.lift >= 1.5 ? ['다른 사람보다', d.lift + '배 잘 이어짐'] : null, d.days ? ['둘만 떠든 날', d.days + '일'] : null, T.duo && T.duo.rally ? ['최장 핑퐁', T.duo.rally + '번'] : null]) });
@@ -158,6 +159,9 @@
         if (!list.length) { if (onDone) onDone(); return; }
         done = onDone || null; paint(); ov.hidden = false; ov.scrollTop = 0; document.documentElement.style.overflow = 'hidden';
         countUp(ov);
+        /* 이름이 칸보다 길면 넘치지 않을 때까지 글자를 줄임(18px까지) — 이름 가운데서 줄바꿈 · 잘림 없음 (Hans 12-24) */
+        var fitN = function () { [].forEach.call(ov.querySelectorAll('.aw-n'), function (n) { n.style.fontSize = ''; var f = parseFloat(getComputedStyle(n).fontSize); for (var k = 0; k < 24 && n.scrollWidth > n.clientWidth + 1 && f > 18; k++) { f -= 1.5; n.style.fontSize = f + 'px'; } }); };
+        fitN(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitN);
         /* 뒤 화면은 inert, 뒤로 = 닫기 (점검 A-01 · N-01) */
         if (!layer && IB.layer) layer = IB.layer(ov, function () { layer = null; close(); });
         ov.querySelector('#awNext').focus({ preventScroll: true });
