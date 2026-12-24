@@ -209,7 +209,7 @@
   /* 올린 파일이 아직 정리 전이면(첫 화면에서 바로 넘어옴) 여기서 정리: 분석 화면을 띄운 채로 */
   function parseUpload(row){
     return new Promise((resolve,reject)=>{
-      worker=new Worker('assets/js/parse/parse-worker.js?v=78e6566f');
+      worker=new Worker('assets/js/parse/parse-worker.js?v=c1351c17');
       worker.onerror=()=>reject(Error('파일 분석 중 오류가 발생했습니다. 대화를 다시 올려 주세요.'));
       worker.onmessage=({data:d})=>{
         worker.terminate();
@@ -257,7 +257,7 @@
     }else data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
         showNN();
-        worker=new Worker('assets/js/engine/analysis-worker.js?v=6a505cbe');
+        worker=new Worker('assets/js/engine/analysis-worker.js?v=40a22282');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{

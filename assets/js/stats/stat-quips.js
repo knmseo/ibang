@@ -12,21 +12,23 @@
   const STOP = new Set(('사람 시간 생각 이제 그때 이번 다음 하나 정도 누가 뭔가 거의 계속 그래도 그래 아니고 다시 먼저 이따 얘들아 너무 약간 같이 저도 갑자기 아하 질문 ' +
     '그냥 근데 그리고 그래서 진짜 아니 나는 내가 너가 제가 이거 저거 그거 하는 있어 없어 것도 같아 오늘 내일 어제 나도 너도 그럼 그니까 그러면 지금 일단 혹시 아니면 우리 너는 니가 ' +
     '해서 하고 해야 그게 이게 저게 많이 완전 존나 무슨 어떻게 이렇게 그렇게 다들 그건 이건 아직 그런 이런 저런 근데요 네네 아니야 맞아 뭐야 뭐임 the and you for that this with are was have').split(' '));
-  const MEET = /(보자|만나자|모이자|볼까|만날래|언제 ?봐|한번 ?봐|밥 ?먹자|놀자)/u, ARRIVE = /(도착|다 ?왔|어디야|어디임|어디얌|입구|출구|앞이야|앞임|가는 ?중|출발함|출발했)/u;
-  const SETTLE = /(정산|입금|송금|계좌|[nN엔]빵|인당|원씩|보내줘)/u, EXAM = /(시험|과제|마감|수행|중간고사|기말)/u;
+  const MEET = /(보자|만나자|모이자|볼까|만날래|언제 ?봐|한번 ?봐|밥 ?먹자|놀자|会おう|会お|集まろ|遊ぼ|飲み行こ|ご飯行こ|いつ空いてる)/u, ARRIVE = /(도착|다 ?왔|어디야|어디임|어디얌|입구|출구|앞이야|앞임|가는 ?중|출발함|출발했|着いた|もう着く|今どこ|どこいる|改札|出口|向かってる|遅れる)/u;
+  const SETTLE = /(정산|입금|송금|계좌|[nN엔]빵|인당|원씩|보내줘|割り勘|精算|送金|振込|PayPay|一人|円ずつ)/u, EXAM = /(시험|과제|마감|수행|중간고사|기말|試験|テスト|課題|締め切り|締切|レポート)/u;
   const EMO = /^(시발|씨발|개꿀|잘자|히히|에바|레전드|미쳤다|미쳤네|배고파|피곤해?|졸려|힘들어?|미치겠다|짜증|귀찮아?|싫어|좋아|대박|헐|개웃기네|살려줘|집가고싶다|자고싶다|시험|과제)$/u;
   const FILL = new Set('진짜로 정말로 그래서 근데 아닌가 저기 그니까 아니 그럼 그리고 그래 근데요 아 어 음 엥 와 오 올 왜 뭐 걍 일단 혹시 우리 나 너 그거 이거 저거 그게 이게 야'.split(' '));
   const REACT = new Set('ㅇㅇ ㅇㅋ 응 어 헐 ㄹㅇ 오 그래 굿 넹 넵 네 아하 ㅇㅎ 웅 엉 ㄱㄱ ㄴㄴ 오키 ㅇㅈ 와 ㅎㅇ 음 흠 엥 왜 ? ?? ㅋ ㅋㅋ ㅋㅋㅋ ㅋㅋㅋㅋ ㅋㅋㅋㅋㅋ 아 ㄷㄷ'.split(' '));
   const QPick = () => (typeof module !== 'undefined' && module.exports ? require('../engine/quote-pick.js') : (typeof self !== 'undefined' ? self : globalThis).QuotePick);
+  /* 일본어 방 (Hans 12-24): 웃음 · 울음 · 낱말은 phrases.js가 방 언어로 */
+  const Ph = () => (typeof module !== 'undefined' && module.exports ? require('../engine/phrases.js') : (typeof self !== 'undefined' ? self : globalThis).Phrases);
   const len = s => Array.from(String(s || '').replace(/\s/gu, '')).length;
-  const hang = s => (String(s).match(/[가-힣]/gu) || []).length;
+  const hang = s => (String(s).match(/[가-힣\u3041-\u3096\u30a1-\u30fa\u4e00-\u9fff]/gu) || []).length;
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const median = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   const most = map => { let k = null, v = -1; for (const [a, b] of map) if (b > v) { k = a; v = b; } return [k, v]; };
   const inc = (map, k, v = 1) => map.set(k, (map.get(k) || 0) + v);
   const info = d => { const x = new Date(BASE + d * 86400000); return { mo: x.getUTCMonth() + 1, wd: (x.getUTCDay() + 6) % 7 }; }; /* wd: 월=0 */
 
-  function okq(s, mx = 12) { return !!s && len(s) >= 1 && Array.from(s).length <= mx && !/^[ㅋㅎ?!.~ㅠㅜ\s@]+$/u.test(s) && !/@|http/u.test(s); }
+  function okq(s, mx = 12) { return !!s && len(s) >= 1 && Array.from(s).length <= mx && !/^[ㅋㅎ?!.~ㅠㅜ\s@]+$/u.test(s) && !Ph().onlyLaugh(s) && !/@|http/u.test(s); }
   function meaningful(s, f, mx = 10) {
     if (!okq(s, mx) || FILL.has(s) || /\d{1,2}[:시]/u.test(s) || /(그래서|근데|는데|인데|하고|해서|니까|아닌가|거든)$/u.test(s)) return false;
     if (f.names.some(p => p.length >= 2 && s.includes(p.slice(-2)))) return false; /* 이름 부르기는 인용하지 않음 */
@@ -39,6 +41,7 @@
   const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
 
   function feats(chat, opts = {}) {
+    Ph().setLang(Ph().chatLang(chat));
     const P = chat.people, N = P.length, M = chat.msgs, n = M.length;
     if (n < 200 || N < 2) return null;
     const pm = Array(N).fill(0), pcs = Array(N).fill(0), kk = Array(N).fill(0), eng = Array(N).fill(0), joker = Array(N).fill(0), starts = Array(N).fill(0), responder = Array(N).fill(0);
@@ -61,14 +64,14 @@
       if (m.type === 'text') {
         text++; pcs[a] += L; totalChars += L; inc(dchars, d, L);
         if (L <= 2) short++; else if (L >= 60) long++;
-        const k = (s.match(/ㅋ/gu) || []).length, isl = k >= 2; kk[a] += k;
+        const k = Ph().laughN(s), isl = Ph().lang() === 'ja' ? k >= 1 : k >= 2; kk[a] += k;
         if (isl) { laughMsg++; inc(weekLaugh, wk); if (h < 5) laughNight++; else if (h >= 9 && h < 18) laughDay++; }
-        if (/ㅠ|ㅜㅜ/u.test(s)) cry++;
-        eng[a] += (s.replace(/https?:\/\/\S+/gu, '').match(/[A-Za-z]/g) || []).length;
+        if (Ph().hasSad(s)) cry++;
+        eng[a] += (s.replace(/https?:\/\/\S+/gu, '').replace(Ph().lang() === 'ja' ? /(?<![A-Za-z])[wW]+(?![A-Za-z])/g : /$^/, '').match(/[A-Za-z]/g) || []).length;
         if (EXAM.test(s)) inc(examWeeks, wk);
         if (L <= 10) inc(txtc, s.trim());
-        for (const w of s.toLowerCase().match(/[가-힣A-Za-z]{2,}/gu) || []) {
-          if (STOP.has(w) || names.some(p => p.includes(w) || (p.length >= 2 && w.startsWith(p.slice(-2))))) continue;
+        for (const w of Ph().lang() === 'ja' ? Ph().words(s.toLowerCase()) : s.toLowerCase().match(/[가-힣A-Za-z]{2,}/gu) || []) {
+          if (STOP.has(w) || Ph().jaStop.has(w) || names.some(p => p.includes(w) || (p.length >= 2 && w.startsWith(p.slice(-2))))) continue;
           inc(words, w); if (!wordsBy.has(w)) wordsBy.set(w, new Map()); inc(wordsBy.get(w), a);
           if (!dwords.has(d)) dwords.set(d, new Map()); inc(dwords.get(d), w);
           if (h < 5) inc(nightWords, w); if (!firstUse.has(w)) firstUse.set(w, a);
@@ -87,7 +90,7 @@
           if (h < 5) repNight.push(gap); else if (h >= 9 && h < 18) repDay.push(gap);
           (di.wd >= 5 ? repWe : repWd).push(gap);
         }
-        if (p.a !== a && gap <= 2 && /ㅋ{2,}/u.test(s) && p.type === 'text' && !/^[ㅋㅎ\s]+$/u.test(p.text || 'x')) joker[p.a]++;
+        if (p.a !== a && gap <= 2 && (Ph().lang() === 'ja' ? Ph().hasLaugh(s) : /ㅋ{2,}/u.test(s)) && p.type === 'text' && !Ph().onlyLaugh(p.text || 'x') && !/^[ㅋㅎ\s]+$/u.test(p.text || 'x')) joker[p.a]++;
         if (s && p.type === 'text' && p.text === s && p.a !== a) echo++;
       }
       if (i === 0 || t - M[i - 1].t >= 180) {

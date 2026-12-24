@@ -39,7 +39,8 @@ function dateOrder(parts){
   return ['dmy','mdy','ymd'][fit[0]];
 }
 function time(s){
-  const x=clean(s).trim().match(/^(?:(오전|오후|AM|PM)\s*)?(\d{1,2}):(\d{2})(?::\d{2})?\s*(오전|오후|AM|PM)?$/i);
+  /* 일본어 LINE: 午前 · 午後 (Hans 12-24) */
+  const x=clean(s).trim().replace(/^午前/,'오전').replace(/^午後/,'오후').match(/^(?:(오전|오후|AM|PM)\s*)?(\d{1,2}):(\d{2})(?::\d{2})?\s*(오전|오후|AM|PM)?$/i);
   return x?[+x[2],+x[3],x[1]||x[4]||'']:null;
 }
 function combine(d,t){return d&&t?stamp(...d,...t):null;}
@@ -47,7 +48,8 @@ const isInvitation=s=>/^(?:초대(?:했습니다|하였습니다|되었습니다
 function classification(s){
   const a=clean(s).trim();
   if(/^(?:삭제된 메시지입니다\.?|메시지가 삭제되었습니다\.?|This message was deleted|You deleted this message|This message was unsent)$/i.test(a))return null;
-  if(/^(?:사진(?:\s*\d+장)?|photo|\d+\s+photos?|동영상|파일(?::.*)?|음성메시지|<Media omitted>|<attached:.*>|image omitted|video omitted|audio omitted|document omitted|画像|写真|動画)$/i.test(a))return 'photo';
+  if(/^(?:사진(?:\s*\d+장)?|photo|\d+\s+photos?|동영상|파일(?::.*)?|음성메시지|<Media omitted>|<attached:.*>|image omitted|video omitted|audio omitted|document omitted|画像|写真|動画)$/i.test(a)||/^\[(?:写真|画像|動画|ファイル|アルバム|ボイスメッセージ|Photo|Video|File|Album|Voice message)\]$/i.test(a))return 'photo';
+  if(/^(?:メッセージの送信を取り消しました|.{1,40}がメッセージの送信を取り消しました|Message unsent\.?)$/i.test(a))return null;
   if(/^(?:[\[<(（]\s*)?(?:이모티콘|스티커|emoticon|sticker(?: omitted)?|スタンプ)(?:\s*[\])>）])?$/iu.test(a))return 'emoticon';
   return 'text';
 }
@@ -92,7 +94,7 @@ function finalize(rows,name){
     if(!firstMessage)firstMessage=observed;
     if(r.t<0||r.t>=(END-BASE)/60000)continue;
     if(!map.has(n)){map.set(n,people.length);people.push(n);}
-    const photoMatch=clean(r.text).trim().match(/^사진(?:\s*(\d+)장)?$|^(?:(\d+)\s+photos?|photo|画像|写真|image omitted)$/i);
+    const photoMatch=clean(r.text).trim().match(/^사진(?:\s*(\d+)장)?$|^(?:(\d+)\s+photos?|photo|画像|写真|\[写真\]|\[画像\]|\[Photo\]|image omitted)$/i);
     const photoCount=type==='photo'?(Number.isInteger(r.photoCount)?r.photoCount:photoMatch?Number(photoMatch[1]||photoMatch[2]||1):0):undefined;
     const attachment=type==='photo'&&/^File:/i.test(r.text)?clean(r.text).slice(0,512):null;
     msgs.push({a:map.get(n),t:r.t,type,...(Number.isInteger(r.second)?{second:r.second}:{}),
@@ -180,7 +182,10 @@ function lines(s,format,order){
       x=l.match(/^(\d{4}[.\/-]\s*\d{1,2}[.\/-]\s*\d{1,2})(?:\s*[（(]?.*?[）)]?)?$/);
       if(x){day=date(x[1]);last=null;continue;}
       x=l.match(/^([^\t]+)\t([^\t]+)\t(.*)$/);
-      if(x&&day){push(combine(day,time(x[1])),x[2],x[3]);continue;}
+      if(x&&day){const qd=/^"/.test(x[3])&&!/^".*"$/.test(x[3]);push(combine(day,time(x[1])),x[2],qd?x[3].slice(1):x[3]);if(qd)last.q=1;continue;}
+      /* 보낸 사람 없는 안내 줄(참가 · 퇴장 · 취소 · 招待): 시간\t안내 → 메시지로 세지 않음 */
+      if(day&&/^(?:午前|午後)?\d{1,2}:\d{2}\t[^\t]*$/.test(l)){last=null;continue;}
+
     }else if(format==='whatsapp'){
       x=l.match(/^\[?(\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}),?\s+((?:\d{1,2}:\d{2}(?::\d{2})?)(?:\s*[AP]M)?)\]?\s*(?:-\s*)?(.*)$/i);
       if(x){const y=x[3].match(/^(.+?):\s(.*)$/);last=null;if(y)push(combine(date(x[1],order),time(x[2])),y[1],y[2]);continue;}
@@ -193,8 +198,11 @@ function lines(s,format,order){
     if(/(?:님이 (?:들어왔습니다|나갔습니다|초대했습니다)|메시지가 삭제되었습니다|end-to-end encrypted|joined using|left the group)/i.test(l)){last=null;continue;}
     /* 24시간제 모바일 내보내기의 안내 줄: '2026. 4. 4. 16:03: ○○님이 …' (보낸 사람 없음) */
     if(format==='kakao'&&/^\d{4}[.년]\s*\d{1,2}[.월]\s*\d{1,2}[.일]?\s+(?:오전|오후)?\s*\d{1,2}:\d{2}:\s/.test(l)){last=null;continue;}
+    /* LINE: 여러 줄 메시지는 "…"로 감싸 내보냄 → 끝 따옴표 뗌 */
+    if(last&&last.q&&/"$/.test(l)){last.text+='\n'+l.slice(0,-1);delete last.q;continue;}
     if(last)last.text+='\n'+l;
   }
+  for(const r of rows)delete r.q;
   return rows;
 }
 function decodeMeta(s){s=String(s??'');if(!/[\u0080-\u00ff]/.test(s)||/[\u0100-\uffff]/.test(s))return s;try{return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(s,c=>c.charCodeAt(0)));}catch(e){return s;}}
@@ -404,6 +412,9 @@ function parse(files,format='auto',order='auto'){
     else if(format==='line'||format==='whatsapp')rows=lines(s,format,order);
     else throw Error('지원하지 않는 형식입니다.');
   }
+  /* LINE 첫 줄의 방 이름: '[LINE] ○○のトーク履歴' · '[LINE] Chat history in ○○' · '[LINE] ○○ 대화' (Hans 12-24) */
+  if(format==='line'&&!name){const h=clean(first.text).split(/\r?\n/,1)[0].trim().match(/^\[LINE\]\s*(?:Chat history (?:in|with)\s+(.+)|(.+?)(?:のトーク履歴|とのトーク履歴|\s*대화)?)$/i);if(h)name=(h[1]||h[2]||'').trim();}
+  if(format==='line'&&!name)name=first.name.replace(/\.[^.]+$/,'').replace(/^\[LINE\]\s*/,'');
   const chat=finalize(rows,name||first.name.replace(/\.[^.]+$/,'').replace(/^message_\d+$/,'우리 방'));
   chat.room.app=format;
   return chat;

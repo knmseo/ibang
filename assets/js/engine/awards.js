@@ -8,8 +8,9 @@
   'use strict';
   const { fnv, median } = (typeof module !== 'undefined' && module.exports ? require('../core/util.js') : root.IBUtil);
   const DAY = 1440;
+  const Ph = typeof module !== 'undefined' && module.exports ? require('./phrases.js') : root.Phrases; /* 일본어 방 (Hans 12-24) */
   const QP = typeof module !== 'undefined' && module.exports ? require('./quote-pick.js') : root.QuotePick; /* 인용 고르기 모델, 없으면 규칙대로 */
-  const mask = t => String(t || '').replace(/https?:\/\/\S+|www\.\S+/gi, '(링크)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(이메일)').replace(/01[016789][- ]?\d{3,4}[- ]?\d{4}/g, '(전화번호)').replace(/\d[\d -]{8,}\d/g, '(번호)').replace(/([ㅋㅎㅠㅜ])\1{3,}/g, '$1$1$1').replace(/\s+/g, ' ').trim();
+  const mask = t => String(t || '').replace(/https?:\/\/\S+|www\.\S+/gi, '(링크)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(이메일)').replace(/01[016789][- ]?\d{3,4}[- ]?\d{4}|0[789]0[- ]?\d{4}[- ]?\d{4}/g, '(전화번호)').replace(/\d[\d -]{8,}\d/g, '(번호)').replace(/([ㅋㅎㅠㅜ])\1{3,}/g, '$1$1$1').replace(/\s+/g, ' ').trim();
   const cut = (t, n = 22) => { const a = Array.from(mask(t)); return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join(''); };
   const isText = m => m.type === 'text' && typeof m.text === 'string' && m.text.trim() && !/^(?:사진|이모티콘|동영상|파일|삭제된 메시지입니다\.?|메시지가 삭제되었습니다\.?)$/.test(m.text.trim());
   const pick = (list, h) => list[h % list.length];
@@ -34,7 +35,7 @@
   /* 말버릇 후보: 강조어는 따로 (ㅈㄴ 늦게 자는) */
   const INTENS = ['ㅈㄴ', '존나', '졸라', '존니', '겁나', '진짜', 'ㄹㅇ', '레알', '완전', '너무', '오지게', '개같이', '극도로'];
   const BORING = new Set(['나', '너', '난', '넌', '내가', '니가', '네가', '나는', '너는', '그', '이', '저', '그거', '이거', '저거', '그냥', '좀', '더', '다', '안', '못', '또', '왜', '뭐', '어', '아', '오', '음', '그래서', '그리고', '그럼', '이제', '지금', '오늘', '내일', '나도', '너도', '우리', '저도', '제가', '근데', '아니', '있어', '없어', '해', '하고', '거', '게', '것', '수', '때', '할', '한', '는', '도', '그래', '하는', '같은', '같아', '이런', '그런', '진짜로', '맞아', '사진', '이모티콘', '동영상']);
-  const tokens = t => (mask(t).match(/[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z?!]+/g) || []).map(w => w.replace(/[?!]+$/, '')).filter(w => w && !/^[ㅋㅎㅠㅜ]+$/.test(w) && !/^\(.*\)$/.test(w));
+  const tokens = t => Ph.lang() === 'ja' ? Ph.words(mask(t).toLowerCase()) : (mask(t).match(/[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z?!]+/g) || []).map(w => w.replace(/[?!]+$/, '')).filter(w => w && !/^[ㅋㅎㅠㅜ]+$/.test(w) && !/^\(.*\)$/.test(w));
 
   const TOPIC = {
     food: { w: ['배고', '야식', '치킨', '배달', '떡볶이', '마라', '라면', '피자', '맛집', '먹을래', '먹자'], n: ['야식', '먹방', '배달'] },
@@ -81,6 +82,7 @@
   };
 
   function compute(chat) {
+    Ph.setLang(Ph.chatLang(chat));
     const N = chat.people.length, msgs = chat.msgs || [], seed = fnv(chat.people.join('|') + '|' + msgs.length);
     const P = chat.people.map((name, i) => ({ i, name, ns: nicks(name), msgs: 0, text: 0, kkN: 0, longN: 0, shortN: 0, photoN: 0, askN: 0, emoN: 0, settle: 0, starts: 0, startsOk: 0, revive: 0, close: 0, burstN: 0, turns: 0, fed: 0, called: 0, last: -Infinity, lastText: '', days: new Set(), dayLast: {}, dayFirst: {}, dayCount: {}, int: {}, words: new Map(), opener: new Map(), replyLat: [], topic: {} }));
     if (!msgs.length) return null;
@@ -109,7 +111,7 @@
       if (gapAfter >= 360) p.close++;
       if (!isText(m)) continue;
       const t = m.text; p.text++; p.lastText = t;
-      if (/[ㅋㅎ]{2}/.test(t)) p.kkN++;
+      if (Ph.hasLaugh(t)) p.kkN++;
       if (Array.from(t).length >= 80) p.longN++;
       if (Array.from(t.trim()).length <= 2) p.shortN++;
       if (/\?/.test(t)) p.askN++;
@@ -316,7 +318,7 @@
       /* 칭호의 근거가 된 본인 말 (상세보기 인용, 기기 안에만): 변수마다 한 줄씩, 최대 4줄 */
       const mine = msgs.filter(m => m.a === p.i && isText(m)), ev = [], took = new Set(), tod = m => ((m.t % DAY) + DAY) % DAY;
       const add = (test, label, salt) => { const hit = mine.filter(m => !took.has(m) && test(m)); if (!hit.length) return; const m = hit[h('q' + salt) % hit.length]; took.add(m); ev.push({ who: p.name, h: label, text: cut(m.text, 40) }); };
-      const HT = { kk: m => /[ㅋㅎ]{2}/.test(m.text), long: m => Array.from(m.text).length >= 80, short: m => Array.from(m.text.trim()).length <= 2, ask: m => /\?/.test(m.text),
+      const HT = { kk: m => Ph.hasLaugh(m.text), long: m => Array.from(m.text).length >= 80, short: m => Array.from(m.text.trim()).length <= 2, ask: m => /\?/.test(m.text),
         emo: m => /\p{Extended_Pictographic}/u.test(m.text), late: m => tod(m) < 300, early: m => tod(m) >= 300 && tod(m) < 540 };
       for (const u of o.use) {
         if (u === 'W') add(m => m.text.includes(W.w), q(W.w) + ' ' + W.c + '번', 'w');

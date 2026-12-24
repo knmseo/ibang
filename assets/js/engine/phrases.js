@@ -12,6 +12,37 @@
   const phraseParts=toks=>toks.map((t,k)=>k<toks.length-1&&t.length>2&&PARTICLE.test(t)?t.replace(PARTICLE,''):t);
   const phraseKey=toks=>{const p=phraseParts(toks);return p.slice(0,-1).join('')+p[p.length-1].charAt(0);};
   const phraseAbbr=toks=>phraseParts(toks).map(t=>t.charAt(0)).join('');
-  const api={memeCommon:COMMON,phraseKey,phraseAbbr};
+  /* ---------- 일본어 방 (Hans 12-24) ----------
+     대화 언어는 가나(ひらがな · カタカナ)와 한글 글자를 세어 정함. 가나가 한글보다 많고 100자 이상이면 일본어 방.
+     분석은 한 번에 한 방씩이라 setLang으로 정해 두고, 웃음 · 울음 · 낱말 자르기를 그 언어로 씀 */
+  let LANG='ko';
+  function chatLang(chat){
+    if(chat&&chat._lang)return chat._lang;
+    let ko=0,ja=0;const msgs=(chat&&chat.msgs)||[],step=Math.max(1,Math.floor(msgs.length/5000));
+    for(let i=0;i<msgs.length;i+=step){const m=msgs[i];if(!m||m.type!=='text')continue;const t=String(m.text||'');ko+=(t.match(/[가-힣ㄱ-ㅎㅏ-ㅣ]/gu)||[]).length;ja+=(t.match(/[\u3041-\u3096\u30a1-\u30fa\u30fc]/gu)||[]).length;}
+    const lang=ja>=100&&ja>ko?'ja':'ko';
+    if(chat)try{Object.defineProperty(chat,'_lang',{value:lang,enumerable:false,configurable:true});}catch(e){}
+    return lang;
+  }
+  const setLang=l=>{LANG=l==='ja'?'ja':'ko';};
+  /* 웃음: 한국어는 ㅋ 한 글자 = 1. 일본어는 笑 · 草 · 😂 = 1, w 줄은 글자 수(ｗｗｗ = 3, ㅋㅋㅋ와 같게). 영어 낱말 속 w는 뺌 */
+  const JA_LAUGH=()=>/笑|草|😂|🤣|(?<![A-Za-zＡ-Ｚａ-ｖｘ-ｚ])[wｗ]+(?![A-Za-zＡ-Ｚａ-ｖｘ-ｚ])/gu;
+  const laughN=s=>{s=String(s||'');if(LANG!=='ja')return(s.match(/ㅋ/gu)||[]).length;let q=0;for(const m of s.matchAll(JA_LAUGH()))q+=/^[wｗ]+$/u.test(m[0])?m[0].length:1;return q;};
+  const hasLaugh=s=>LANG==='ja'?JA_LAUGH().test(String(s||'')):/[ㅋㅎ]{2}/u.test(String(s||''));
+  const onlyLaugh=s=>{s=String(s||'');return LANG==='ja'?s.replace(JA_LAUGH(),'').replace(/[\s!?！？。、.,~〜ー]+/gu,'')===''&&laughN(s)>0:/^\s*[ㅋㅎ!?.,~\s]+\s*$/u.test(s);};
+  const SAD_JA=/泣|😭|😢|ぴえん|つらい|辛い|悲しい|；；|;;|ｸﾞｽﾝ/u;
+  const hasSad=s=>LANG==='ja'?SAD_JA.test(String(s||'')):/[ㅠㅜ]/u.test(String(s||''));
+  /* 일본어는 띄어쓰기가 없어 낱말을 Intl.Segmenter로 자름. 조사 · 맞장구 같은 흔한 말은 뺌 */
+  const JA_STOP=new Set('これ それ あれ どれ ここ そこ あそこ この その あの どの こと もの ため よう そう こう ああ どう です ます でした ました ない なか なる なっ なり なく する して した しよ しょう しな され させ いる いた いく いっ いう いい よね よな だよ だね だな だっ だろ でも けど から まで など って とか じゃ じゃん やっ やつ あっ ある あり おれ おまえ わたし ぼく あなた きみ みんな うん ええ はい いや まあ ちょっと ほんと 本当 マジ まじ やば やばい すごい めっちゃ 今日 明日 昨日 今 時間 自分 なに 何 なん なんか ほう 感じ わかる 分かる わかった 了解 おけ おっけ オッケー ありがとう ありがと ごめん お疲れ おつかれ よろしく おはよう おやすみ'.split(' '));
+  let SEG=null;try{SEG=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;}catch(e){}
+  function words(lower){
+    lower=String(lower||'');
+    if(LANG!=='ja'||!SEG)return lower.match(/[\p{L}]{2,}/gu)||[];
+    const out=[];
+    for(const g of SEG.segment(lower)){if(!g.isWordLike)continue;const w=g.segment;if([...w].length<2||JA_STOP.has(w)||/^[\u3041-\u3096]{2}$/u.test(w)||/^[wｗ草笑]+$/u.test(w)||/^\d/.test(w))continue;out.push(w);}
+    return out;
+  }
+  ['笑','www','草','了解','おけ','オッケー','ありがとう','ありがと','ごめん','おやすみ','おはよう','お疲れ','おつかれ','それな','たしかに','まじで','マジで','やばい','すごい','うける','ウケる','かわいい','いいね','よろしく','なるほど','ほんとに','本当に','そうなん','わかる','えー','うん'].forEach(w=>COMMON.add(w));
+  const api={memeCommon:COMMON,phraseKey,phraseAbbr,chatLang,setLang,lang:()=>LANG,laughN,hasLaugh,onlyLaugh,hasSad,words,jaStop:JA_STOP};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Phrases=api;
 })(typeof self!=='undefined'?self:globalThis);

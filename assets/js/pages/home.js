@@ -65,7 +65,7 @@ document.getElementById('uploadGo').addEventListener('click',async()=>{
   const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
   const fail=msg=>{if(msg&&window.ibTrack)ibTrack('upload_error',{app:'auto'});if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('assets/js/parse/parse-worker.js?v=78e6566f');
+    worker=new Worker('assets/js/parse/parse-worker.js?v=c1351c17');
     worker.onmessage=async ({data})=>{
       if(data.error&&data.failedThread&&threads){
         const t=threads.find(x=>x.id===data.failedThread);if(t)Object.assign(t,{state:'failed',error:data.error});
