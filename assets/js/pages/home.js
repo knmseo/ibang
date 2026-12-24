@@ -1,3 +1,13 @@
+/* 첫 화면 그림 속 글자도 언어 따라 (Hans 12-24): books · bubbles · chicken · graph · talker 의 -ja / -en 판으로 바꿈.
+   글자는 tools/hero-i18n.py 로 Noto Sans CJK 를 패스로 바꿔 넣은 것 */
+(function () {
+  var lg = window.IB && IB.lang;
+  if (lg !== 'ja' && lg !== 'en') return;
+  document.querySelectorAll('.hg-art img').forEach(function (im) {
+    var m = /hero\/(books|bubbles|chicken|graph|talker)\.svg/.exec(im.getAttribute('src') || '');
+    if (m) im.src = im.getAttribute('src').replace(m[0], 'hero/' + m[1] + '-' + lg + '.svg');
+  });
+})();
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 /* 히어로 그림(시안 3 · 쌓인 통계)은 index.html의 정적 그림 + home.css 애니메이션: 여기서 그리는 것 없음 */
 /* 올리기 창을 연 채로 시작: #upload, 또는 인앱 브라우저에서 넘어올 때의 ?go=upload (inapp.js) */

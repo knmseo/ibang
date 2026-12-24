@@ -260,3 +260,5 @@ opening 카드의 `messages`(첫 메시지부터 다섯 개: `who`, `at`, `text`
 - 유행어 카드가 쓰던 말 목록 · 묶음 열쇠는 `engine/phrases.js`(전역 `Phrases`)로 옮김.
 - 신경망: `engine/quote-model.js`(예전 moment-model.js, 전역 `MomentModel` 그대로) + `engine/quote-pick.js`(전역 `QuotePick`). 쓰는 곳: awards.js 방장의 여는 말, stat-quips.js 부활 첫마디(30일 넘는 침묵이 여럿일 때)와 개점 종소리. 모델은 거친 말 · 성적인 말에 웃김 점수를 높게 주므로 `BLOCK`/`SWEAR`로 걸러 냄. 웃김 점수는 순서를 살짝 바꾸는 정도(가중치 × (0.5 + 0.5 × 웃김)).
 - 예전 공유 링크의 최고의 순간 카드는 팩 화면 `#packGrid`에만(새 링크는 칭호만).
+
+- 히어로 그림 글자를 바꾸면 `python3 tools/hero-i18n.py` 로 -ja / -en SVG 다시 생성 (CFG · EN 표에 패스 번호별 글자). 안내 창 번역은 home-tour.js 의 TR / FN 표.
