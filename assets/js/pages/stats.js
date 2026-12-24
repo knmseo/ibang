@@ -366,10 +366,22 @@
     var items = function () { return [].slice.call(track.children).filter(function (el) { return el.matches('.card,.ad') && el.offsetParent; }); };
     var natural = function (el) { var cf = el.querySelector('.cf'); return cf ? cf.offsetHeight : el.offsetHeight; };
     var rows = function (h) { return Math.max(1, Math.ceil((h + GAP) / ROW)); };
+    /* 빈칸 찾기 (Hans 12-24: 상자 안에 빈 곳이 많으면 안 됨): 한 줄에서 키 맞추느라 늘어난 카드가 제 내용보다 많이 크면 늘이지 않고 제 키로 둠 */
+    var trim = function () {
+      busy = true;
+      var cs = items().filter(function (el) { return el.matches('.card'); });
+      cs.forEach(function (el) { el.classList.remove('nat-h'); el.classList.add('nat-m'); });
+      var nat = cs.map(function (el) { return el.offsetHeight; });
+      cs.forEach(function (el) { el.classList.remove('nat-m'); });
+      var top = cs.map(function (el) { return Math.round(el.getBoundingClientRect().top); }), rowMax = {};
+      cs.forEach(function (el, k) { rowMax[top[k]] = Math.max(rowMax[top[k]] || 0, el.offsetHeight); });
+      cs.forEach(function (el, k) { var h = rowMax[top[k]]; if (h - nat[k] > Math.max(120, h * .22)) el.classList.add('nat-h'); });
+      requestAnimationFrame(function () { requestAnimationFrame(function () { busy = false; }); });
+    };
     var lay = function () {
       raf = 0; if (!mq.matches) return;
       /* 세부 수치 쪽은 묶음마다 한 줄씩 (조적식 안 씀, Hans 12-24) */
-      if (track.dataset.pg === '2') { items().forEach(function (el) { el.classList.remove('fill', 'widen'); el.style.minHeight = ''; el.style.gridRowEnd = ''; el.style.gridColumn = ''; }); return; }
+      if (track.dataset.pg === '2') { items().forEach(function (el) { el.classList.remove('fill', 'widen'); el.style.minHeight = ''; el.style.gridRowEnd = ''; el.style.gridColumn = ''; }); trim(); return; }
       busy = true;
       var its = items();
       its.forEach(function (el) { el.classList.remove('fill'); el.style.minHeight = ''; if (el.classList.contains('widen')) { el.classList.remove('widen'); el.style.gridColumn = ''; } });
@@ -404,7 +416,7 @@
         if (below === Infinity) below = bottomAll;
         /* 여러 칸 카드는 그 칸들 중 가장 가까운 아래까지만 */
         var gap = below - r.bottom; if (gap < 6) return;
-        var h = nat[k] + Math.min(gap, nat[k] * .3); el.style.minHeight = h + 'px'; el.style.gridRowEnd = 'span ' + rows(h); el.classList.add('fill');
+        var h = nat[k] + Math.min(gap, nat[k] * .3, 56); /* 속이 비지 않게 56px까지만 (Hans 12-24) */ el.style.minHeight = h + 'px'; el.style.gridRowEnd = 'span ' + rows(h); el.classList.add('fill');
       });
       requestAnimationFrame(function () { requestAnimationFrame(function () { busy = false; }); });
     };
