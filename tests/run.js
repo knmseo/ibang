@@ -6,7 +6,7 @@ const all=flags.has('--all'),sql=all||flags.has('--sql'),browser=all||flags.has(
 const checks=[
  ['syntax.test.js'],['test.js'],['parse.test.js'],['zip.test.js'],['folder.test.js'],['kakao-formats.test.js'],
  ['short-links.test.js',...(sql?['--sql']:[])],['issuance.test.js'],
- ['economics.test.js',...(sql?['--sql']:[])],['site-pages.test.js'],['names.test.js'],['worker-version.test.js'],['members.test.js'],['stat-quips.test.js'],['team-dashboard.test.js'],['golden.test.js']
+ ['economics.test.js',...(sql?['--sql']:[])],['site-pages.test.js'],['names.test.js'],['worker-version.test.js'],['members.test.js'],['stat-quips.test.js'],['couple.test.js'],['team-dashboard.test.js'],['golden.test.js']
 ];
 if(browser)checks.push(['android-share.test.js'],['browser-regression.test.js'],['golden-browser.test.js']);
 for(const check of checks){

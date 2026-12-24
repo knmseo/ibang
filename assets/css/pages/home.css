@@ -361,3 +361,7 @@ dialog.tour[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog.tour[open],.sc,.tap,.tr-go.pulse,.sc-done.on .ph-bars i{animation:none!important;transition:none!important}.sc.on .tap{opacity:1}}
 .tr-apps button,.tr-os button{white-space:nowrap}
 @media (max-width:700px){.tr-sw{flex-direction:column;align-items:stretch}.tr-os{align-self:center}.tr-os[hidden]{display:flex;visibility:hidden}}
+
+/* 커플 모드로 가는 길 (Hans 12-24) */
+.hg-couple{margin-top:18px;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:#FF5C93;color:#fff;font-size:15.5px;font-weight:700;text-decoration:none;border:2px solid #1D1D1F}
+.hg-couple b{font-weight:900}.hg-couple:hover{background:#FF79A7}.hg-couple:focus-visible{outline:3px solid #fff;outline-offset:3px}

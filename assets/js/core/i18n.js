@@ -125,6 +125,7 @@
     '내 대화로 바로 하기': ['Try my own chat now', '自分のトークですぐ試す'],
     '끝! 이런 결과가 나와요': ['Done! Here\'s what you get', '完了！こんな結果が出ます'],
     '아이폰': ['iPhone', 'iPhone'],
+    '커플 모드': ['Couple mode', 'カップルモード'],
     '칭호를 눌러보세요': ['Tap a title to open it', '称号をタップしてみて'],
     '통계자료 보기': ['See the stats', '統計を見る'],
     '세부 수치': ['The details', '詳しい数字'],

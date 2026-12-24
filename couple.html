@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script src="assets/js/core/analytics.js?v=ac97cee0"></script>
+<meta name="google-adsense-account" content="ca-pub-4991202420947732">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>커플 모드 · 숫자로 보는 우리 연애 · 이방뭐야</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="이방뭐야">
+<meta property="og:title" content="숫자로 보는 우리 연애 · 이방뭐야 커플 모드">
+<meta property="og:description" content="누가 먼저 연락하고, 누가 더 사랑한다고 말했을까요?">
+<meta property="og:image" content="https://thisbang.com/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="둘만의 카카오톡 · 인스타 DM · 라인 대화를 올리면 누가 먼저 연락하는지, 누가 더 사랑한다고 말했는지, 서로를 부르는 말까지 숫자로 보여 드려요. 대화는 이 브라우저 안에서만 분석합니다.">
+<link rel="canonical" href="https://thisbang.com/couple.html">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FF5C93">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/common.css?v=29f6b3f0">
+<link rel="stylesheet" href="assets/css/pages/couple.css?v=6bb2f493">
+<script src="assets/js/core/inapp.js?v=3d76303e"></script>
+</head>
+<body class="cp">
+<!-- 첫 화면 -->
+<main class="cp-home" id="cpHome">
+  <header class="cp-hd"><a class="cp-brand" href="./" aria-label="이방뭐야 홈"><span data-mark="30"></span><b>이방뭐야</b></a><span class="cp-tag">커플 모드</span></header>
+  <div class="cp-hero">
+    <h1>숫자로 보는<br>우리 연애</h1>
+    <a class="cp-safe" href="inside.html">대화는 이 브라우저 안에서만 분석합니다 →</a>
+    <div class="cp-cta">
+      <button class="cp-btn go" type="button" data-open>우리 대화 올리기</button>
+      <a class="cp-btn" href="couple.html?room=sample">예시 커플 먼저 보기</a>
+    </div>
+  </div>
+  <div class="cp-art" aria-hidden="true">
+    <span class="ch c1">사랑해 <b>163번</b></span><span class="ch c2">먼저 연락 <b>64%</b></span><span class="ch c3">D+<b>354</b></span>
+    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+  </div>
+  <nav class="cp-foot" aria-label="약관과 정책"><a href="./">단톡방 결산</a><a href="guide/">가이드</a><a href="terms.html">이용약관</a><a href="privacy.html">개인정보처리방침</a></nav>
+</main>
+
+<!-- 세는 중 · 오류 -->
+<div class="cp-load" id="cpLoad" role="status" hidden><svg class="ld-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><p class="ld-t">둘의 대화를 세는 중</p></div>
+
+<!-- 결과: 한 화면에 하나씩 -->
+<div class="cp-story" id="cpStory" hidden>
+  <div class="cs-top"><div class="cs-prog" id="cpProg" aria-hidden="true"></div>
+    <div class="cs-bar"><a class="cs-home" href="./" aria-label="이방뭐야 홈"><span data-mark="24"></span></a><a class="cs-x" href="couple.html" aria-label="닫기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a></div></div>
+  <button type="button" class="cs-arr cs-prev" id="cpPrev" aria-label="이전">←</button>
+  <div class="cs-stage" id="cpStage"></div>
+  <button type="button" class="cs-arr cs-next" id="cpNext" aria-label="다음">→</button>
+</div>
+
+<!-- 대화 올리기 -->
+<dialog id="pick" class="cp-pick" aria-labelledby="pickT">
+  <div class="pk">
+    <header><h2 id="pickT">우리 대화 올리기</h2><button type="button" class="pk-x" id="pickX" aria-label="닫기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></header>
+    <div id="cpForm">
+      <div class="up-recent" id="recent" hidden><h4>최근 올린 대화</h4><ul id="recentList"></ul></div>
+      <label class="drop" id="drop" for="uploadFiles"><span class="ar" aria-hidden="true">↑</span><b>둘만의 대화 파일 고르기</b><small id="fileList"></small></label>
+      <input id="uploadFiles" type="file" multiple accept=".txt,.csv,.json,.html,.htm,.zip" hidden>
+      <label class="pk-f" for="cpSince"><span>사귄 날 <em>선택</em></span><input id="cpSince" type="date" min="1990-01-01"></label>
+      <p class="pk-help">파일 꺼내는 법: <a href="guide/kakaotalk.html">카카오톡</a> · <a href="guide/instagram.html">인스타그램</a> · <a href="guide/line.html">라인</a></p>
+      <p class="pk-st" id="uploadStatus" role="status"></p>
+      <button class="cp-btn go" id="uploadGo" type="button" disabled>분석 시작 →</button>
+      <p class="pk-note">대화는 이 브라우저 안에서만 분석하고, 하루 뒤 자동으로 지워져요.</p>
+    </div>
+    <div class="pk-th" id="cpThreads" hidden></div>
+  </div>
+</dialog>
+<div class="cp-toast" id="cpToast" role="status"></div>
+<script src="assets/js/core/storage.js?v=e44fc4d6"></script>
+<script src="assets/js/core/util.js?v=98ae9871"></script>
+<script src="assets/js/core/config.js?v=48fa5002"></script>
+<script src="assets/js/core/common.js?v=1bfad7e6"></script>
+<script src="assets/js/couple/couple-stats.js?v=48e7c488"></script>
+<script src="assets/js/pages/home-recent.js?v=a1ea23c8"></script>
+<script src="assets/js/pages/couple.js?v=70c89143"></script>
+</body>
+</html>
