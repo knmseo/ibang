@@ -122,14 +122,23 @@
       vs('hearts', '하트를 더 보낸 사람', '개', 20, '{w}의 하트는 무한 리필.');
     }
     /* 3. 둘만 아는 말 */
-    if (R.pets && R.pets.length) {
-      /* 애칭 한 낱말에 카드 하나: 누가 먼저 불렀고 상대가 며칠 뒤 따라 불렀는지 */
-      var p0 = R.pets[0], pcard = function (x) {
-        var row = function (i) { var lead = x.lead === i, n = x.n[i]; return '<p' + (n ? '' : ' class="none"') + '><span>' + e(R.names[i]) + '</span><em>' + (!n ? '아직 안 씀' : lead ? '먼저 시작' : x.gap === 0 ? '같은 날 따라 함' : num(x.gap) + '일 뒤부터') + '</em><b>' + (n ? num(n) + '번' : '') + '</b></p>'; };
-        return '<div class="pt"><b class="pt-w">“' + e(x.w) + '”</b>' + row(x.lead) + row(1 - x.lead) + '</div>';
-      };
-      sl('cream', '서로를 부르는 말', '', '', '<div class="pts">' + R.pets.map(pcard).join('') + '</div>',
-        p0.gap == null ? e(R.names[p0.lead]) + '만 부르는 말, 곧 옮을지도 몰라요.' : p0.gap === 0 ? '“' + e(p0.w) + '”, 한 사람이 부르자 그날 바로 옮았어요.' : e(R.names[p0.lead]) + '의 “' + e(p0.w) + '”, ' + num(p0.gap) + '일 만에 ' + e(R.names[1 - p0.lead]) + '에게 옮았어요.', 'sl-pet');
+    /* 서로 닮아 가는 우리 (Hans 12-25): 애칭이 옮은 순서와 말투가 닮아 간 정도를 한 장의 시간표로.
+       처음(말투 N%) → 누가 애칭을 시작 → 상대가 따라 부름 → 지금(말투 M%) */
+    var smp = C.styleMatch && C.styleMatch.pairs && C.styleMatch.pairs[0], hasSm = smp && smp.first != null && smp.last != null;
+    if ((R.pets && R.pets.length && R.pets[0].d0) || hasSm) {
+      var ev = [], fd = R.first || [0, 0, 0];
+      (R.pets || []).forEach(function (x) { if (!x.d0) return;
+        ev.push({ t: x.t0, d: x.d0[0] + '월 ' + x.d0[1] + '일', who: x.lead, h: '<b>' + e(R.names[x.lead]) + '</b> · 처음 “' + e(x.w) + '”', s: num(x.n[x.lead]) + '번' });
+        if (x.d1) ev.push({ t: x.t1 + .5, d: x.d1[0] + '월 ' + x.d1[1] + '일', who: 1 - x.lead, h: '<b>' + e(R.names[1 - x.lead]) + '</b> · 따라서 “' + e(x.w) + '”', s: (x.gap === 0 ? '같은 날' : num(x.gap) + '일 뒤') + ' · ' + num(x.n[1 - x.lead]) + '번' });
+      });
+      ev.sort(function (a, b) { return a.t - b.t; }); ev = ev.slice(0, 4);
+      var node = function (d, h, sub, cls) { return '<li class="' + (cls || '') + '"><time>' + d + '</time><p>' + h + (sub ? '<small>' + sub + '</small>' : '') + '</p></li>'; };
+      var tl = (hasSm ? node('처음', '말투 닮은 정도', '<i class="tl-b"><u style="width:' + Math.max(4, smp.first) + '%"></u></i>' + smp.first + '%', 'end') : '') +
+        ev.map(function (x) { return node(x.d, x.h, x.s, 'p' + (x.who ? 'b' : 'a')); }).join('') +
+        (hasSm ? node('지금', '말투 닮은 정도', '<i class="tl-b"><u style="width:' + Math.max(4, smp.last) + '%"></u></i>' + smp.last + '%', 'end now') : '');
+      var p0 = ev.length ? R.pets[0] : null, up = hasSm && smp.last > smp.first;
+      sl('cream', '서로 닮아 가는 우리', hasSm ? smp.last + '<small>%</small>' : '“' + e(R.pets[0].w) + '”', hasSm ? '지금 두 사람 말투가 닮은 정도' : '서로를 부르는 말', '<ol class="tl">' + tl + '</ol>',
+        p0 && p0.gap != null ? e(R.names[p0.lead]) + '의 “' + e(p0.w) + '”, ' + (p0.gap === 0 ? '그날 바로' : num(p0.gap) + '일 만에') + ' ' + e(R.names[1 - p0.lead]) + '에게 옮았어요.' : up ? '붙어 지내더니 말투까지 닮아 가요.' : p0 ? e(R.names[p0.lead]) + '만 부르는 말, 곧 옮을지도 몰라요.' : '말투는 달라도 마음은 통하는 사이.', 'sl-pet sl-tl');
     } else if (R.pet && (R.pet[0] || R.pet[1])) {
       var pc = function (i) { var p = R.pet[i]; return '<div class="pt' + (p ? '' : ' none') + '"><span>' + e(R.names[i]) + '의 말버릇</span><b>' + (p ? '“' + e(p[0]) + '”' : '이름 그대로') + '</b>' + (p ? '<small>' + num(p[1]) + '번</small>' : '') + '</div>'; };
       sl('cream', '서로를 부르는 말', '', '', '<div class="pts">' + pc(0) + pc(1) + '</div>', '부르는 말에 마음이 묻어 있어요.', 'sl-pet');
@@ -344,7 +353,7 @@
     var noRaw = function () { fail('대화를 다시 올려 주세요. 올린 대화는 이 브라우저에 하루만 남아요.'); };
     var local = function () { (mode === 'sample' ? Promise.resolve({ raw: CoupleStats.sample() }) : IB.readSession()).then(function (row) { if (!row || !row.raw) throw 0; R = CoupleStats.compute(row.raw, { since: since }); if (R.error) { var w = WHY[R.error] || WHY.short; fail(w[0], w[1], w[2]); } else go([]); }).catch(noRaw); };
     try {
-      var wk = new Worker('assets/js/couple/couple-worker.js?v=448456d4'), tm = setTimeout(function () { go([]); }, 12000);
+      var wk = new Worker('assets/js/couple/couple-worker.js?v=6e6acffb'), tm = setTimeout(function () { go([]); }, 12000);
       wk.onerror = function () { clearTimeout(tm); wk.terminate(); if (R) go([]); else local(); };
       wk.onmessage = function (m) {
         var d = m.data;
