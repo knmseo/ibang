@@ -223,3 +223,32 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 .bf-h b{font-size:13px;font-weight:800;opacity:.7;text-align:center}
 .bf-r{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.16);font-weight:800}.bf-r span{font-size:15.5px}.bf-r b{text-align:center;font-size:19px;font-weight:900;opacity:.8}.bf-r b.on{opacity:1;color:var(--ac)}.bf-r i{font-style:normal;text-align:center;opacity:.6}
 .t-cream .bf-r{background:rgba(43,10,26,.07)}
+
+/* 1 대 1 (Hans 12-25): 사람마다 정해진 색 + 이름 VS 이름 + WIN */
+.sl{--pa:#FFE45C;--pat:#2B0A1A;--pb:#fff;--pbt:#2B0A1A}
+.sl.t-plum{--pb:#FF8FB8}.sl.t-cream{--pa:#E8316F;--pat:#fff;--pb:#2B0A1A;--pbt:#fff}
+.vs-h{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-bottom:10px}
+.vs-h b{font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs-h b.pa{color:var(--pa)}.vs-h b.pb{color:var(--pb);text-align:right}
+.vs-h i{font-style:normal;font-weight:900;font-size:13px;letter-spacing:.08em;padding:5px 10px;border-radius:999px;background:var(--ink);color:#fff}
+.t-plum .vs-h i{background:#fff;color:var(--ink)}
+.vs{height:min(30vh,230px)}
+.vs-c,.t-cream .vs-c{align-items:center;text-align:center;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.vs-c.pa,.t-cream .vs-c.pa,.vs-c.pa.win,.t-cream .vs-c.pa.win,.t-plum .vs-c.pa.win{background:var(--pa);color:var(--pat)}
+.vs-c.pb,.t-cream .vs-c.pb,.vs-c.pb.win,.t-cream .vs-c.pb.win,.t-plum .vs-c.pb.win{background:var(--pb);color:var(--pbt)}
+.vs-c.lose{opacity:.62;box-shadow:none}
+.vs-w{position:static;display:inline-flex;align-items:center;gap:4px;margin-bottom:auto;padding:4px 9px;border-radius:999px;background:var(--ink);color:#fff;font-size:12px;font-weight:900;letter-spacing:.06em}.vs-w .hrt{width:11px;height:11px;color:#FF8FB8}
+.sl-af .vs-h{margin-bottom:0}
+.af p{margin:0 0 6px;text-align:center;font-size:15px;font-weight:900;opacity:1}
+.af-row{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:8px}
+.af-row>b{font-size:23px;font-weight:900;letter-spacing:-.02em;opacity:.6}.af-row>b.pa{color:var(--pa)}.af-row>b.pb{color:var(--pb);text-align:right}.af-row>b.win{opacity:1;font-size:27px}
+.af-b,.t-cream .af-b{position:relative;height:26px;border-radius:13px;background:var(--pb);border:3px solid var(--ink);overflow:hidden}
+.af-b i{background:var(--pa);border-radius:0}.af-b u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}
+/* 최종 스코어 */
+.sl-score{gap:10px}.sl-score .vs-h{margin:0}
+.sc-n{display:flex;align-items:center;justify-content:center;gap:18px;font-weight:900;font-size:clamp(72px,24vw,112px);line-height:1;letter-spacing:-.04em}
+.sc-n b{opacity:.55}.sc-n b.pa{color:var(--pa)}.sc-n b.pb{color:var(--pb)}.sc-n b.win{opacity:1}.sc-n i{font-style:normal;font-size:.5em;opacity:.6}
+.sc-l{display:flex;flex-direction:column;gap:5px}
+.sc-l p{margin:0;display:grid;grid-template-columns:18px 1fr 18px;align-items:center;gap:10px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.1);font-size:14px;font-weight:800;text-align:center}
+.sc-l i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);box-sizing:border-box}.sc-l i.pa.on{background:var(--pa);border-color:var(--pa)}.sc-l i.pb.on{background:var(--pb);border-color:var(--pb)}
+@media (max-height:700px){.sc-l p{padding:4px 12px;font-size:13px}.sc-n{font-size:64px}}
+@media (max-height:700px){.sl-bf{gap:10px}.sl-bf .sl-big{font-size:44px}.bf{gap:5px}.bf-r{padding:8px 12px}.bf-r b{font-size:17px}.sl-bf .sl-q{margin-top:2px;padding:12px 16px;font-size:16px}}
