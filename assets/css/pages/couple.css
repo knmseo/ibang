@@ -160,3 +160,24 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 .st-card .rec li em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:900;font-size:17px;color:var(--ac)}
 .st-card .rec li .rb{position:absolute;left:0;bottom:0;height:5px;width:var(--v);border-radius:3px;background:var(--ac)}
 .st-card .rec li::after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:3px;background:rgba(255,255,255,.22);z-index:-1}
+
+/* 순서 · 구성 다듬기 (Hans 12-25): 애정 표현 한 장 · 칭호 발표 · 한 장 요약 */
+.sl-af .sl-big{font-size:clamp(30px,9vw,40px);line-height:1.2;color:inherit}
+.af-n{display:flex;justify-content:space-between;font-size:17px;font-weight:900;margin-bottom:2px}
+.af{margin-top:14px}.af p{margin:0 0 6px;text-align:center;font-size:15px;font-weight:800;opacity:.9}
+.af-b{height:22px;border-radius:11px;background:rgba(255,255,255,.3);overflow:hidden}.af-b i{display:block;height:100%;background:var(--ac);border-radius:11px;transform-origin:0 50%}
+.af-l{display:flex;justify-content:space-between;margin-top:6px;font-size:16px;font-weight:800}.af-l span{display:inline-flex;align-items:center;gap:5px;opacity:.85}.af-l .win{opacity:1;font-weight:900;color:var(--ac)}.af-l .hrt{width:14px;height:14px}
+.t-cream .af-b{background:rgba(43,10,26,.1)}
+.sl-drum{text-align:center;align-items:center}.sl-drum .sl-big{font-size:clamp(44px,13vw,64px);line-height:1.15;color:#fff}
+.drum{display:flex;gap:14px;color:var(--yl)}.drum .hrt{width:30px;height:30px;animation:cpBeat 1s ease-in-out infinite}.drum .hrt:nth-child(2){animation-delay:.18s}.drum .hrt:nth-child(3){animation-delay:.36s}
+.sl-sum{align-items:center}
+.sum{width:100%;max-width:360px;box-sizing:border-box;padding:24px 20px 16px;border-radius:28px;background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.sum-k{margin:0;font-size:13.5px;font-weight:800;color:var(--pk-d)}.sum .cv-n{font-size:clamp(22px,6.4vw,28px)}.sum .cv-n .hrt{color:var(--pk)}
+.sum-d{font-weight:900;font-size:clamp(44px,13vw,58px);line-height:1;letter-spacing:-.04em;color:var(--pk-d)}
+.sum-g{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.sum-g div{padding:11px 8px;border-radius:16px;background:#FFE9F1;display:flex;flex-direction:column;gap:2px}.sum-g span{font-size:12.5px;font-weight:800;opacity:.7}.sum-g b{font-size:clamp(19px,5.6vw,23px);font-weight:900;letter-spacing:-.02em}
+.sum-t{width:100%;display:flex;flex-direction:column;gap:6px}.sum-t p{margin:0;padding:10px 12px;border-radius:16px;background:var(--ink);color:#fff;display:flex;flex-direction:column;gap:1px}.sum-t span{font-size:12.5px;font-weight:800;color:#FF8FB8}.sum-t b{font-size:16.5px;font-weight:900;word-break:keep-all}
+.sum-f{margin:2px 0 0;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;opacity:.6}
+@media (max-height:700px){.sum{padding:16px 16px 12px;gap:7px}.sum-g div{padding:8px 6px}.sum-t p{padding:8px 10px}}
+@media (prefers-reduced-motion:no-preference){.sl.on .af-b i{animation:cpGrow .8s cubic-bezier(.2,.8,.2,1) .25s both}.sl.on .sum{animation:cpPop .6s cubic-bezier(.3,1.4,.5,1) both}}
+.pt{color:var(--ink)}
