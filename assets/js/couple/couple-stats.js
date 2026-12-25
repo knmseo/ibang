@@ -66,6 +66,27 @@
       var n = [pet[0][w] || 0, pet[1][w] || 0], f = [petF[0][w], petF[1][w]], both = f[0] != null && f[1] != null, lead = !both ? (f[0] != null ? 0 : 1) : f[0] <= f[1] ? 0 : 1;
       return { w: w, n: n, lead: lead, gap: both ? Math.floor(f[1 - lead] / 1440) - Math.floor(f[lead] / 1440) : null };
     }).filter(function (x) { var t = x.n[0] + x.n[1]; return x.gap != null ? t >= 3 : t >= 5; }) /* 한 사람만 쓴 말은 5번 이상일 때만(남 얘기일 수 있음) */.sort(function (a, b) { return (b.gap != null) - (a.gap != null) || (b.n[0] + b.n[1]) - (a.n[0] + a.n[1]); }).slice(0, 2);
+    /* 달라진 순간 (Hans 12-25): 사귄 날을 적었으면 그날 앞뒤, 안 적었으면 하루 메시지 수가 가장 크게 달라진 날 앞뒤를 견줌.
+       양쪽에 2주 이상 기록이 있고, 하루 메시지가 1.4배 넘게 달라졌을 때만 */
+    (function () {
+      var d0 = ds[0], d1 = ds[ds.length - 1], n = d1 - d0 + 1, MIN = 14, cut = null, known = false; if (n < MIN * 2) return;
+      if (opt.since && /^\d{4}-\d{2}-\d{2}$/.test(opt.since)) { var q = opt.since.split('-').map(Number), sd = Math.round((Date.UTC(q[0], q[1] - 1, q[2]) - Date.UTC(2026, 0, 1)) / 864e5); if (sd - d0 >= MIN && d1 - sd + 1 >= MIN) { cut = sd; known = true; } }
+      if (cut == null) {
+        var pre = [0], bestS = 0; for (var k = 0; k < n; k++) pre.push(pre[k] + (days[d0 + k] || 0));
+        for (var c = MIN; c <= n - MIN; c++) { var m1 = pre[c] / c, m2 = (pre[n] - pre[c]) / (n - c), sc = Math.abs(m2 - m1) * Math.sqrt(c * (n - c) / n); if (sc > bestS) { bestS = sc; cut = d0 + c; } }
+        if (cut == null) return;
+      }
+      var side = function (lo, hi) { /* [lo, hi) 날짜 구간 */
+        var cnt = 0, night = 0, sweet = 0, rp = [], pv = null;
+        msgs.forEach(function (m) { var dy = Math.floor(m.t / DAY); if (dy < lo || dy >= hi) return; cnt++; var h = Math.floor((m.t % DAY) / 60); if (h >= 22 || h < 5) night++;
+          var tx = m.type === 'text' ? String(m.text || '') : ''; if (tx && (RX.love.test(tx) || RX.miss.test(tx) || RX.heart.test(tx))) sweet++; RX.heart.lastIndex = 0;
+          if (pv && pv.a !== m.a && m.t - pv.t < 360) rp.push(m.t - pv.t); pv = m; });
+        return { perDay: Math.round(cnt / Math.max(1, hi - lo) * 10) / 10, reply: median(rp), night: cnt ? Math.round(night / cnt * 100) : 0, sweet: cnt ? Math.round(sweet / cnt * 1000) / 10 : 0 };
+      };
+      var B = side(d0, cut), A = side(cut, d1 + 1), ratio = B.perDay > 0 ? A.perDay / B.perDay : 0;
+      if (!known && !(ratio >= 1.4 || (ratio > 0 && ratio <= 1 / 1.4))) return;
+      R.shift = { known: known, date: dateOf(cut), before: B, after: A, ratio: Math.round(ratio * 10) / 10 };
+    })();
     /* 사귄 날(사용자가 적은 날짜)부터 며칠째 */
     if (opt.since && /^\d{4}-\d{2}-\d{2}$/.test(opt.since)) {
       var p = opt.since.split('-').map(Number), s = Date.UTC(p[0], p[1] - 1, p[2]), now = opt.now || Date.now(), today = new Date(now);
@@ -77,21 +98,21 @@
   }
 
   /* 칭호: 상대보다 가장 두드러진 것 하나씩(겹치지 않게). 근거 숫자와 함께 */
-  /* 우리 커플 MBTI (Hans 12-25): 진짜 MBTI가 아니라 대화 숫자 네 가지로 나눈 16가지 커플 유형.
-     시간 N(밤)/D(낮) · 표현 S(달달)/C(담백) · 속도 F(칼답)/L(느긋) · 수다 T(수다)/Q(조용) */
+  /* 우리 커플 MBTI (Hans 12-25): 따로 만든 글자 대신 원래 MBTI 네 글자(E/I · S/N · T/F · J/P)를 씀. 검사가 아니라 대화 숫자로 고른 재미용.
+     E 수다(하루 메시지 많음)/I 조용 · N 밤 감성(밤 대화 비중 높음)/S 일상 · F 달달(애정 표현 많음)/T 담백 · J 칼답(답장 빠름)/P 느긋 */
   function type(R) {
     var cl = function (v) { return Math.max(.04, Math.min(.96, v)); }, hs = R.hours || [], nt = 0; for (var h = 0; h < 24; h++) if (h >= 22 || h < 5) nt += hs[h] || 0;
     var night = R.total ? nt / R.total : 0, sweet = (R.love[0] + R.love[1] + R.miss[0] + R.miss[1] + R.hearts[0] + R.hearts[1]) / Math.max(1, R.total) * 1000;
     var rp = R.reply[0] != null && R.reply[1] != null ? (R.reply[0] + R.reply[1]) / 2 : 3;
     var ax = [
-      { k: '시간', a: ['N', '밤'], b: ['D', '낮'], v: cl(night / .6) },
-      { k: '표현', a: ['S', '달달'], b: ['C', '담백'], v: cl(sweet / 16) },
-      { k: '속도', a: ['F', '칼답'], b: ['L', '느긋'], v: cl(1 - rp / 4) },
-      { k: '수다', a: ['T', '수다'], b: ['Q', '조용'], v: cl(R.perDay / 100) }
+      { k: '에너지', a: ['E', '수다'], b: ['I', '조용'], v: cl(R.perDay / 100) },
+      { k: '시간', a: ['N', '밤 감성'], b: ['S', '일상'], v: cl(night / .6) },
+      { k: '표현', a: ['F', '달달'], b: ['T', '담백'], v: cl(sweet / 16) },
+      { k: '속도', a: ['J', '칼답'], b: ['P', '느긋'], v: cl(1 - rp / 4) }
     ], on = ax.map(function (x) { return x.v >= .5; }), code = ax.map(function (x, i) { return (on[i] ? x.a : x.b)[0]; }).join('');
-    var name = (on[0] ? (on[1] ? '새벽 꿀단지' : '심야 절친') : (on[1] ? '햇살 솜사탕' : '한낮 단짝')) + ' 커플';
-    var sub = on[2] ? (on[3] ? '보내자마자 답이 오는 수다 핑퐁형' : '짧고 빠르게 통하는 핑퐁형') : (on[3] ? '느긋하게 길게 떠드는 장거리형' : '말 안 해도 아는 이심전심형');
-    return { code: code, name: name, sub: sub, axes: ax.map(function (x, i) { return { k: x.k, a: x.a[1], b: x.b[1], v: Math.round(x.v * 100), on: on[i] ? 0 : 1 }; }) };
+    var name = (on[0] ? (on[2] ? '수다쟁이 사랑꾼' : '티키타카 절친') : (on[2] ? '조용한 사랑꾼' : '말 안 해도 통하는 단짝')) + ' 커플';
+    var sub = on[1] ? (on[3] ? '밤마다 꼬박꼬박 깊어지는 사이' : '새벽에 불쑥 깊어지는 사이') : (on[3] ? '일상을 빠짐없이 나누는 사이' : '생각날 때 툭 던져도 통하는 사이');
+    return { code: code, name: name, sub: sub, axes: ax.map(function (x, i) { return { k: x.k, a: x.a[0] + ' ' + x.a[1], b: x.b[1] + ' ' + x.b[0], v: Math.round(x.v * 100), on: on[i] ? 0 : 1 }; }) };
   }
   function titles(R) {
     var cand = function (i) {

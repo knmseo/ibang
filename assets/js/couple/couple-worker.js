@@ -1,6 +1,6 @@
 /* 커플 모드 계산 일꾼 (Hans 12-24): 커플 숫자(couple-stats.js) + 기존 통계 카드(Engine.statsCards)를 기기 안에서 계산.
    대화는 이 브라우저 저장소에서만 읽고, 지우거나 바꾸지 않음(24시간 뒤 자동 삭제는 그대로). 엔진 계산은 그대로 불러 씀 */
-self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=48fa5002','../core/storage.js?v=e44fc4d6','../engine/data.js?v=0a2a6aa6','../engine/quote-model.js?v=a64d3561','../engine/quote-pick.js?v=521e50dc','../engine/phrases.js?v=a10735d6','../engine/awards.js?v=7c5c0c04','../engine/engine-sample.js?v=4c8a54de','../engine/engine-stats.js?v=e1f9176b','../engine/engine-battle.js?v=2af5dca1','../engine/engine.js?v=5bef95c0','couple-stats.js?v=fd0942a9');
+self.window=self;importScripts('../core/util.js?v=98ae9871','../core/config.js?v=48fa5002','../core/storage.js?v=e44fc4d6','../engine/data.js?v=0a2a6aa6','../engine/quote-model.js?v=a64d3561','../engine/quote-pick.js?v=521e50dc','../engine/phrases.js?v=a10735d6','../engine/awards.js?v=7c5c0c04','../engine/engine-sample.js?v=4c8a54de','../engine/engine-stats.js?v=e1f9176b','../engine/engine-battle.js?v=2af5dca1','../engine/engine.js?v=5bef95c0','couple-stats.js?v=38f41fba');
 self.onmessage=async({data})=>{
   try{
     let chat;
