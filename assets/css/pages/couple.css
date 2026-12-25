@@ -191,3 +191,15 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 .st-card .vz-hg i.pk{outline:3px solid #fff;outline-offset:1px}
 @media (prefers-reduced-motion:no-preference){.sl.on .ty-b i{animation:cpPop .5s cubic-bezier(.3,1.5,.5,1) .35s both}}
 .t-cream .why{background:rgba(232,49,111,.12)}
+
+/* 공유 카드 (Hans 12-25): 그림 한 장 + 저장 · 공유 버튼 */
+.sl-sum{gap:18px;padding-top:calc(76px + env(safe-area-inset-top))}
+.sum-img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100% - 78px);aspect-ratio:4/5;border-radius:22px;border:3px solid #fff;box-shadow:0 14px 34px rgba(0,0,0,.35);background:var(--pk);object-fit:contain}
+.sl-sum .cp-btn{flex:none;min-width:220px}
+@media (prefers-reduced-motion:no-preference){.sl.on .sum-img{animation:cpPop .6s cubic-bezier(.3,1.4,.5,1) both}}
+/* 애칭 카드: 낱말 + 누가 먼저 · 며칠 뒤 따라 했는지 */
+.pt .pt-w{grid-column:1/-1;margin-bottom:6px}
+.pt p{grid-column:1/-1;margin:0;display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:8px;padding-top:8px;border-top:2px solid #FFE1EB;font-size:16px;font-weight:800}
+.pt p span{font-size:16px;opacity:1;font-weight:900}.pt p em{font-style:normal;font-size:14px;color:var(--pk-d)}.pt p b{font-size:18px;color:var(--ink)}.pt p.none{opacity:.5}
+@media (max-height:700px){.pt{padding:12px 16px}.pt b.pt-w{font-size:28px}}
+.pt p span{grid-column:auto}.pt p{grid-template-columns:auto 1fr auto}.pt p em{justify-self:start}

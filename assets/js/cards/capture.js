@@ -180,16 +180,36 @@
     }).catch(function () { return null; });
   };
   /* 공유는 짧은 주소로만 (점검 R-02): 서버가 답하지 않을 때 수천 자짜리 긴 주소를 말없이 대신 복사하지 않고, 실패(err.shortFail)로 알려 다시 누르게 함.
-     같은 주소는 한 번만 만들어 기억해 둠: 여러 번 눌러도 요청은 하나, 만든 뒤에는 바로 공유.
-     서버에 담기에 너무 큰 방만 예외로 긴 주소 그대로 (깨진 긴 주소는 받는 쪽에서 안내가 나옴, R-01) */
+     같은 주소는 한 번만 만들어 기억해 둠: 여러 번 눌러도 요청은 하나, 만든 뒤에는 바로 공유. */
   var shortMemo = {};
+  /* 너무 큰 방 (Hans 12-25): 긴 주소(수만 자)는 메신저에서 공유가 안 되므로 절대 내보내지 않음.
+     서버 한도를 넘으면 덜 중요한 것부터 덜어 내고 다시 줄임: ⓪ 통계의 다른 언어 이름 · 긴 소수 → ① 칭호 상세 수치 → ② 사람별 개인 칭호 → ③ 칭호 묶음 전체(통계만). 그래도 넘으면 실패로 알림 */
+  var slimSteps = [
+    function (pk) { var hit = 0; [pk[2], pk[3]].forEach(function (L) { if (Array.isArray(L)) L.forEach(function (c) { if (Array.isArray(c) && c[8]) { c[8] = 0; hit = 1; } }); }); return hit; },
+    function (pk) { if (pk.length > 3) { pk.length = 3; return 1; } return 0; }
+  ];
+  function slimmer(long) { /* 긴 주소 하나 → 점점 가벼운 주소들 (없으면 빈 배열) */
+    var m = /^(.*#)([sz])([A-Za-z0-9_-]{40,})$/.exec(long); if (!m || typeof DecompressionStream !== 'function') return Promise.resolve([]);
+    var enc = function (o) { return pipe(new TextEncoder().encode(JSON.stringify(o)), CompressionStream, 'deflate-raw').then(function (z) { return m[1] + m[2] + bytesB64(z); }); };
+    return pipe(b64Bytes(m[3]), DecompressionStream, 'deflate-raw').then(function (u8) {
+      var p = JSON.parse(new TextDecoder().decode(u8)), pk = m[2] === 's' ? p[3] : p, out = [], chain = Promise.resolve();
+      /* ⓪ 통계: 다른 언어 이름(_ja · _en)과 소수점 셋째 자리 아래를 덜어 냄 (보이는 숫자는 그대로) */
+      if (m[2] === 's' && Array.isArray(p[2])) chain = chain.then(function () { p[2] = JSON.parse(JSON.stringify(p[2], function (k, v) { return /_(ja|en)$/.test(k) ? undefined : typeof v === 'number' && v % 1 ? Math.round(v * 100) / 100 : v; })); return enc(p).then(function (u) { out.push(u); }); });
+      if (Array.isArray(pk)) slimSteps.forEach(function (f) { chain = chain.then(function () { if (f(pk)) return enc(p).then(function (u) { out.push(u); }); }); });
+      if (m[2] === 's' && Array.isArray(pk)) chain = chain.then(function () { p[3] = 0; return enc(p).then(function (u) { out.push(u); }); });
+      return chain.then(function () { return out; });
+    }).catch(function () { return []; });
+  }
   IB.shortFor = function (long) {
     if (!IB.shortenLink) return Promise.reject(Object.assign(new Error('no short link'), { shortFail: true }));
+    var big = function (e) { return e && /too large/i.test(e.message || ''); }, fail = function () { return Object.assign(new Error('short link unavailable'), { shortFail: true }); };
     if (!shortMemo[long]) shortMemo[long] = IB.shortenLink(long).catch(function (e) {
-      delete shortMemo[long];
-      if (e && /too large/i.test(e.message || '')) return long;
-      throw Object.assign(new Error('short link unavailable'), { shortFail: true });
-    });
+      if (!big(e)) throw e;
+      return slimmer(long).then(function (list) {
+        var k = 0, next = function () { if (k >= list.length) throw fail(); return IB.shortenLink(list[k++]).catch(function (e2) { if (big(e2)) return next(); throw e2; }); };
+        return next();
+      });
+    }).catch(function () { delete shortMemo[long]; throw fail(); });
     return shortMemo[long];
   };
   IB.shareFailText = function (e) { return e && e.shortFail ? '지금은 링크를 만들 수 없어요. 잠시 뒤 다시 눌러 주세요.' : '링크를 만들 수 없어요'; };
