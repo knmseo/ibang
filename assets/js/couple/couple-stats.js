@@ -64,7 +64,7 @@
     var pk = {}; [0, 1].forEach(function (i) { Object.keys(pet[i]).forEach(function (w) { pk[w] = 1; }); });
     R.pets = Object.keys(pk).map(function (w) {
       var n = [pet[0][w] || 0, pet[1][w] || 0], f = [petF[0][w], petF[1][w]], both = f[0] != null && f[1] != null, lead = !both ? (f[0] != null ? 0 : 1) : f[0] <= f[1] ? 0 : 1;
-      return { w: w, n: n, lead: lead, gap: both ? Math.floor(f[1 - lead] / 1440) - Math.floor(f[lead] / 1440) : null };
+      return { w: w, n: n, lead: lead, gap: both ? Math.floor(f[1 - lead] / 1440) - Math.floor(f[lead] / 1440) : null, d0: dateOf(Math.floor(f[lead] / 1440)).slice(1, 3), d1: both ? dateOf(Math.floor(f[1 - lead] / 1440)).slice(1, 3) : null, t0: Math.floor(f[lead] / 1440), t1: both ? Math.floor(f[1 - lead] / 1440) : null };
     }).filter(function (x) { var t = x.n[0] + x.n[1]; return x.gap != null ? t >= 3 : t >= 5; }) /* 한 사람만 쓴 말은 5번 이상일 때만(남 얘기일 수 있음) */.sort(function (a, b) { return (b.gap != null) - (a.gap != null) || (b.n[0] + b.n[1]) - (a.n[0] + a.n[1]); }).slice(0, 2);
     /* 달라진 순간 (Hans 12-25): 사귄 날을 적었으면 그날 앞뒤, 안 적었으면 하루 메시지 수가 가장 크게 달라진 날 앞뒤를 견줌.
        양쪽에 2주 이상 기록이 있고, 하루 메시지가 1.4배 넘게 달라졌을 때만 */
