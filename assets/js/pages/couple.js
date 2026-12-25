@@ -100,13 +100,11 @@
         '<div class="bf"><div class="bf-h"><span></span><b>전</b><i></i><b>후</b></div>' + rows + '</div>',
         x.known ? (up ? '사귀고 나서, 할 말이 훨씬 많아졌어요.' : '말수는 줄어도 마음은 더 가까워졌어요.') : (up ? '이날 무슨 일이 있었는지는 둘만 알아요.' : '말이 줄어도 편해진 사이일지도요.'), 'sl-bf');
     })();
-    st('opening');
     var pa = Math.round(R.per[0] / R.total * 100);
     if (has && C.total) st('total'); else sl('cream', '올해 주고받은 말', num(R.total) + '<small>개</small>', '하루 평균 ' + num(R.perDay) + '개 · 대화한 날 ' + num(R.days) + '일',
       '<div class="sp"><div class="sp-b"><i style="width:' + pa + '%"></i></div><div class="sp-l"><span><b>' + e(A) + '</b> ' + pa + '%</span><span>' + (100 - pa) + '% <b>' + e(B) + '</b></span></div></div>',
-      Math.abs(pa - 50) <= 5 ? '주거니 받거니, 딱 반반.' : e(pa > 50 ? A : B) + ', 이야기보따리 담당.');
+      Math.abs(pa - 50) <= 5 ? '주거니 받거니, 딱 반반.' : e(pa > 50 ? A : B) + ', 이야기보따리 담당.', 'sl-o-total');
     /* 2. 누가 더 좋아하나 */
-    vs('per', '말이 더 많은 사람', '개', 30, '{w}, 이야기보따리 담당.');
     vs('starts', '먼저 연락하는 사람', '번', 10, '{w}의 “뭐 해?”가 하루를 엽니다.');
     vs('reply', '답장이 더 빠른 사람', '', 0, '{w}의 답장은 기다릴 틈이 없어요.', true, function (m) { return CoupleStats.mins(m); });
     /* 애정 표현 한 장: 사랑해 · 보고 싶어 · 하트를 한 화면에서 (비슷한 맞대결 세 장이 이어지지 않게) */
@@ -137,19 +135,17 @@
       sl('cream', '서로를 부르는 말', '', '', '<div class="pts">' + pc(0) + pc(1) + '</div>', '부르는 말에 마음이 묻어 있어요.', 'sl-pet');
     }
     st('word', 'drip'); /* 유행어 카드는 둘만의 대화에선 흔한 말 · 오타가 잡혀서 뺌 */
-    var sm = C.styleMatch && C.styleMatch.pairs && C.styleMatch.pairs[0]; if (sm && sm.last >= 35) st('styleMatch'); /* 닮은 정도가 낮으면 굳이 보여 주지 않음 */
     /* 4. 우리의 시간 */
     if (has && C.hours) st('hours'); else {
       var h = R.peakHour, mx = Math.max.apply(null, R.hours || [1]) || 1;
       sl('rose', '우리의 시간', (h < 5 ? '새벽 ' : h < 12 ? '오전 ' : h === 12 ? '낮 ' : h < 18 ? '오후 ' : '밤 ') + (h % 12 || 12) + '시', '이 시간에 가장 많이 떠들어요',
         '<div class="hrs">' + (R.hours || []).map(function (v, i) { return '<i' + (i === h ? ' class="on"' : '') + ' style="height:' + Math.max(4, Math.round(v / mx * 100)) + '%"></i>'; }).join('') + '</div><div class="hrs-l"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>',
-        h >= 22 || h < 5 ? '하루의 끝은 늘 서로예요.' : h < 10 ? '눈 뜨자마자 생각나는 사람.' : '틈만 나면 서로를 찾아요.');
+        h >= 22 || h < 5 ? '하루의 끝은 늘 서로예요.' : h < 10 ? '눈 뜨자마자 생각나는 사람.' : '틈만 나면 서로를 찾아요.', 'sl-o-hours');
     }
     vs('late', '새벽까지 안 자는 사람', '개', 20, '{w}, 잠보다 대화가 좋은 사람.');
-    st('meetups');
-    if (R.streak >= 3) sl('pink', '하루도 안 빠지고', num(R.streak) + '<small>일</small>', '올해 가장 길게 이어진 대화', '<div class="dots">' + Array(Math.min(R.streak, 60) + 1).join('<i></i>') + '</div>', R.streak >= 30 ? '매일이 서로의 일과였어요.' : '끊길 듯 안 끊기는 사이.');
+    if (R.streak >= 3) sl('pink', '하루도 안 빠지고', num(R.streak) + '<small>일</small>', '올해 가장 길게 이어진 대화', '<div class="dots">' + Array(Math.min(R.streak, 60) + 1).join('<i></i>') + '</div>', R.streak >= 30 ? '매일이 서로의 일과였어요.' : '끊길 듯 안 끊기는 사이.', 'sl-o-streak');
     /* 5. 올해의 순간 */
-    if (has && C.peakPeriod) st('peakPeriod'); else { var bd = R.busy.date; sl('plum', '가장 많이 떠든 날', bd[1] + '월 ' + bd[2] + '일', '일월화수목금토'[bd[3]] + '요일 · 하루에 ' + num(R.busy.n) + '개', '', '그날, 할 말이 참 많았나 봐요.'); }
+    if (has && C.peakPeriod) st('peakPeriod'); else { var bd = R.busy.date; sl('plum', '가장 많이 떠든 날', bd[1] + '월 ' + bd[2] + '일', '일월화수목금토'[bd[3]] + '요일 · 하루에 ' + num(R.busy.n) + '개', '', '그날, 할 말이 참 많았나 봐요.', 'sl-o-peak'); }
     vs('photos', '사진을 더 보낸 사람', '장', 20, '{w}, 우리 사진첩 담당.');
     vs('sorry', '먼저 미안하다고 한 사람', '번', 8, '{w}, 먼저 손 내미는 사람.');
     /* 최종 스코어: 라운드마다 누가 이겼는지 한 장에 */
@@ -162,13 +158,20 @@
     }
     /* 6. 칭호 발표 */
     S.push('<section class="sl t-pink sl-drum"><p class="sl-k">마지막으로</p><div class="sl-big">올해의<br>칭호 발표</div><div class="drum">' + heart + heart + heart + '</div></section>');
-    R.titles.forEach(function (t, i) { sl(i ? 'plum' : 'rose', e(R.names[i]) + '의 칭호', '<span class="ttl">' + e(t.title) + '</span>', '', '<div class="why">' + heart + e(t.why) + '</div>', '', 'sl-title'); });
-    /* 7. 한 장 요약: 캡처해서 간직하기 좋은 한 화면 */
-    S.push('<section class="sl t-plum sl-sum"><img class="sum-img" id="cpCard" alt="' + e(A) + ' ♥ ' + e(B) + ' 우리 연애 결산 카드" width="1080" height="1350"><button type="button" class="cp-btn go" id="cpCardSave">카드 저장 · 공유</button></section>');
+    /* 두 사람 칭호를 한 장에 (Hans 12-25: 흐름을 더 촘촘하게) */
+    S.push('<section class="sl t-plum sl-titles"><p class="sl-k">올해의 칭호</p>' + R.titles.map(function (t, i) { return '<div class="tt p' + (i ? 'b' : 'a') + '"><span>' + e(R.names[i]) + '</span><b>' + e(t.title) + '</b><em>' + heart + e(t.why) + '</em></div>'; }).join('') + '</section>');
+    /* 순서 (Hans 12-25: 흐름이 느슨함 → 네 막으로 촘촘하게): ① 우리(표지 · MBTI · 달라진 날 · 메시지) ② 1 대 1(라운드 연달아 → 최종 스코어) ③ 둘만의 것(애칭 · 입버릇 · 시간 · 연속 · 뜨거웠던 날) ④ 피날레(칭호 → 인증서).
+       뺀 것: 대화 시작 카드(표지 D+와 겹침) · 만난 횟수(추정) · 닮아 가는 말투 · 말이 더 많은 사람 라운드(메시지 장과 겹침) · 한 장 요약(인증서로 대신) */
+    var rank = function (x) {
+      var hd = x.slice(0, 160), k = (/data-kind="(\w+)"/.exec(hd) || [])[1] || '';
+      return /sl-cover/.test(hd) ? 0 : /sl-type/.test(hd) ? 1 : /sl-bf/.test(hd) ? 2 : k === 'total' || /sl-o-total/.test(hd) ? 3 : /sl-vs/.test(hd) ? 4 : /sl-score/.test(hd) ? 5 : /sl-pet/.test(hd) ? 6 : k === 'word' ? 7 : k === 'drip' ? 8 :
+        k === 'hours' || /sl-o-hours/.test(hd) ? 9 : /sl-o-streak/.test(hd) ? 10 : k === 'peakPeriod' || /sl-o-peak/.test(hd) ? 11 : /sl-drum/.test(hd) ? 12 : /sl-titles/.test(hd) ? 13 : 11.5;
+    };
+    S = S.map(function (x, k) { return [rank(x), k, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
     /* 색: 같은 색이 이어지지 않게 차례로 (그림 카드는 흰 글씨라 크림 제외) */
     var prev = '', ti = 0, TH = ['pink', 'plum', 'rose', 'cream'];
     S = S.map(function (x, k) {
-      var stat = x.indexOf('sl-stat') > 0, fixed = /sl-cover|sl-sum|sl-drum|sl-type|sl-end|sl-score/.test(x.slice(0, 60)), t;
+      var stat = x.indexOf('sl-stat') > 0, fixed = /sl-cover|sl-drum|sl-type|sl-end|sl-score|sl-titles/.test(x.slice(0, 60)), t;
       if (fixed) t = /t-(\w+)/.exec(x)[1]; else { do { t = TH[ti++ % 4]; } while (t === prev || (stat && t === 'cream')); }
       prev = t; return x.replace(/t-\w+/, 't-' + t);
     });
@@ -190,67 +193,49 @@
   }
   function unzip(z) { var t = atob(z.replace(/-/g, '+').replace(/_/g, '/')), u8 = new Uint8Array(t.length); for (var k = 0; k < t.length; k++) u8[k] = t.charCodeAt(k); return pipeZ(u8, DecompressionStream).then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }); }
 
-  /* ── 공유 카드 (Hans 12-25): 한 장 요약을 1080×1350 그림으로 그려 화면에 보여 주고, 그대로 저장 · 공유 ── */
-  function card(R, mode) {
-    var img = $('cpCard'); if (!img) return;
-    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'), F = '"Noto Sans KR",system-ui,sans-serif';
-    var INK = '#2B0A1A', PK = '#FF5C93', PKD = '#E8316F', YL = '#FFE45C';
-    var rr = function (x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-    var box = function (x, y, w, h, r, fill, sh) { if (sh) { rr(x + sh, y + sh, w, h, r); g.fillStyle = INK; g.fill(); } rr(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (sh) { g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); } };
-    var hrt = function (cx, cy, s, col) { g.save(); g.translate(cx, cy); g.scale(s / 24, s / 24); g.translate(-12, -12); g.fillStyle = col; g.fill(new Path2D('M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z')); g.restore(); };
-    var txt = function (s, x, y, size, col, wt, maxW, align) { g.textAlign = align || 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; do { g.font = (wt || 900) + ' ' + size + 'px ' + F; size -= 2; } while (maxW && g.measureText(s).width > maxW && size > 18); g.fillText(s, x, y); return g.measureText(s).width; };
-    var draw = function () {
-      g.fillStyle = PK; g.fillRect(0, 0, W, H);
-      /* 바탕 하트 무늬 */
-      var sd = 7, rnd = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-      for (var k = 0; k < 26; k++) { g.save(); var hx = rnd() * W, hy = rnd() * H, hs = 40 + rnd() * 110; g.translate(hx, hy); g.rotate((rnd() - .5) * .8); hrt(0, 0, hs, 'rgba(232,49,111,' + (.28 + rnd() * .3).toFixed(2) + ')'); g.restore(); }
-      /* 머리: 꼬리표 · 이름 */
-      var tag = '2026 우리 연애 결산' + (R.dday ? '  ·  D+' + num(R.dday) : ''); g.font = '800 34px ' + F; var tw = g.measureText(tag).width + 64;
-      box((W - tw) / 2, 78, tw, 68, 34, INK); txt(tag, W / 2, 124, 34, YL, 800);
-      g.font = '900 76px ' + F; var a = R.names[0], b = R.names[1], fs = 76, wa, wb; do { g.font = '900 ' + fs + 'px ' + F; wa = g.measureText(a).width; wb = g.measureText(b).width; fs -= 3; } while (wa + wb + 130 > W - 140 && fs > 34);
-      var x0 = (W - (wa + wb + 130)) / 2; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(a, x0, 262); hrt(x0 + wa + 65, 238, 70, YL); g.fillText(b, x0 + wa + 130, 262);
-      /* 커플 MBTI: 큰 네 글자 */
-      var y = 300;
-      if (R.type && R.type.code) {
-        g.font = '900 230px ' + F; g.textAlign = 'center'; g.lineJoin = 'round';
-        g.fillStyle = INK; g.fillText(R.type.code, W / 2 + 9, y + 219); g.lineWidth = 14; g.strokeStyle = INK; g.strokeText(R.type.code, W / 2, y + 210); g.fillStyle = YL; g.fillText(R.type.code, W / 2, y + 210);
-        txt(R.type.name, W / 2, y + 290, 52, '#fff', 900, W - 160); y += 340;
-      } else { txt(R.dday ? 'D+' + num(R.dday) : num(R.days) + '일', W / 2, y + 200, 200, YL, 900, W - 160); y += 280; }
-      /* 숫자 네 칸 */
-      var lv = R.love ? R.love[0] + R.love[1] : 0, ph = R.photos ? R.photos[0] + R.photos[1] : 0;
-      var cells = [['주고받은 말', num(R.total) + '개'], lv >= 6 ? ['사랑해', num(lv) + '번'] : ['대화한 날', num(R.days) + '일'], R.streak >= 3 ? ['하루도 안 빠지고', num(R.streak) + '일'] : ['하루 평균', num(R.perDay) + '개'], ph >= 10 ? ['주고받은 사진', num(ph) + '장'] : ['가장 떠든 시간', R.peakHour + '시']];
-      var px = 70, pw = W - 140, phh = 330; box(px, y, pw, phh, 44, '#fff', 12);
-      g.fillStyle = '#FFD3E2'; g.fillRect(W / 2 - 2, y + 34, 4, phh - 68); g.fillRect(px + 40, y + phh / 2 - 2, pw - 80, 4);
-      cells.forEach(function (cl, k) { var cx = px + pw / 4 + (k % 2) * pw / 2, cy = y + (k < 2 ? 0 : phh / 2); txt(cl[0], cx, cy + 62, 30, '#8A5A6E', 800); txt(cl[1], cx, cy + 128, 62, INK, 900, pw / 2 - 50); });
-      y += phh + 44;
-      /* 칭호 두 장 */
-      var tw2 = (pw - 28) / 2; R.titles.forEach(function (t, k) { var tx = px + k * (tw2 + 28); box(tx, y, tw2, 190, 36, INK, 0); txt(R.names[k], tx + tw2 / 2, y + 64, 30, '#FF8FB8', 800, tw2 - 50); txt(t.title, tx + tw2 / 2, y + 132, 46, '#fff', 900, tw2 - 44); });
-      txt('이방뭐야  ·  thisbang.com/couple', W / 2, H - 52, 32, '#fff', 800);
-      try { c.toBlob(function (bl) { if (!bl) return; img._blob = bl; img.src = URL.createObjectURL(bl); }, 'image/png'); } catch (x) {}
-    };
-    var ready = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 60px "Noto Sans KR"', '가A1'), document.fonts.load('800 30px "Noto Sans KR"', '가A1')]).catch(function () {}) : Promise.resolve();
-    Promise.race([ready, new Promise(function (r) { setTimeout(r, 2500); })]).then(draw);
-    var name = '우리 연애 결산.png', save = $('cpCardSave');
-    if (save) save.onclick = function () {
-      var bl = img._blob; if (!bl) return; var file = null; try { file = new File([bl], name, { type: 'image/png' }); } catch (x) {}
-      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [file] }).then(function () { if (window.ibTrack) ibTrack('couple_card', { how: 'shared' }); }, function () {}); return; }
-      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('카드를 저장했어요'); if (window.ibTrack) ibTrack('couple_card', { how: 'saved' });
-    };
-  }
-
   /* ── 커플 인증서 (Hans 12-25): 칭호 카드와 같은 카드 시스템(IB.ticket: 종이 · 질감 그림 · 반사 · 기울임 · 발급 번호)을 가로로 긴 분홍 인증서로 ── */
-  function cert(R) {
-    if (!IB.ticket || !IB.labArtwork || !R.type) return '';
-    try {
-      var key = R.names.join('|') + '|' + R.type.code + '|' + R.total, hsh = IB.labArtwork.fnv(key);
-      var fill = 'linear-gradient(135deg,#C2185B 0%,#FF5C93 24%,#FFD3E2 42%,#E8316F 60%,#FF8FB8 80%,#B0124E 100%)';
-      var sh = { inner: '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>', tf: 'translate(14 -11) scale(12)', w: 316, h: 270, par: 'xMidYMid meet' };
-      var o = { type: '칭호', issuer: '단톡 칭호 심의위원회', rid: 'CP', title: R.type.code + ' ' + R.type.name, name: R.names[0] + ' ♥ ' + R.names[1], line: '',
-        sub: R.titles.map(function (t) { return t.title; }).join(' · '), detail: {}, look: { serial: 10000 + hsh % 89999, bg: fill, ink: '#fff', finish: '' },
-        art: IB.labArtwork.shape(sh, fill, false), artBg: 'transparent', paper: { bg: '#FFF1F5', ink: '#5A1230' }, edge: 0, titleFirst: true, foot2: true,
-        labFx: { kind: 'light', hue: 335, tex: window.CardFx ? CardFx.texFor('couple|' + key) : 'grain', lo: '#C2185B', hi: '#FFD3E2', mid: '#FF5C93' } };
-      return '<div class="cp-cert" data-ib-static>' + IB.ticket(o) + '</div>';
-    } catch (x) { return ''; }
+  /* 카드마다 다른 모습: 이름 · MBTI · 메시지 수로 씨앗을 만들어 색 · 종이 · 그림 모양 · 질감이 달라짐 (같은 커플은 늘 같은 카드) */
+  var CERT_LOOKS = [ /* [이름, 그림 색, 종이, 글자, 테두리, lo, mid, hi, hue] */
+    ['로즈', 'linear-gradient(135deg,#C2185B 0%,#FF5C93 24%,#FFD3E2 42%,#E8316F 60%,#FF8FB8 80%,#B0124E 100%)', '#FFF1F5', '#5A1230', '#E8316F', '#C2185B', '#FF5C93', '#FFD3E2', 335],
+    ['코랄', 'linear-gradient(135deg,#D9480F 0%,#FF8A65 26%,#FFE0B2 44%,#FF7043 62%,#FFAB91 82%,#BF360C 100%)', '#FFF6EC', '#5A2410', '#F4623A', '#D9480F', '#FF8A65', '#FFE0B2', 18],
+    ['플럼', 'linear-gradient(135deg,#FF5C93 0%,#FFD3E2 36%,#E8316F 62%,#FF8FB8 100%)', '#3A0B2A', '#FFE3EE', '#FF8FB8', '#E8316F', '#FF5C93', '#FFD3E2', 335],
+    ['라일락', 'linear-gradient(135deg,#7B3FE4 0%,#C9A7FF 28%,#F3E8FF 45%,#A066FF 62%,#D9C2FF 82%,#5B21B6 100%)', '#F7F1FF', '#3B1A6B', '#8B5CF6', '#7B3FE4', '#A066FF', '#F3E8FF', 265],
+    ['체리', 'linear-gradient(135deg,#B00020 0%,#FF4D6D 26%,#FFD6DE 44%,#E0002F 62%,#FF8FA3 82%,#8A0019 100%)', '#FFF3F3', '#5C0A17', '#E0002F', '#B00020', '#FF4D6D', '#FFD6DE', 350],
+    ['버터', 'linear-gradient(135deg,#FF5C93 0%,#FF8FB8 22%,#FFF7C2 44%,#FFE45C 62%,#FFB300 100%)', '#FFFBE8', '#5A1230', '#FF5C93', '#FF5C93', '#FFB300', '#FFF7C2', 45],
+    ['핫핑크', 'linear-gradient(135deg,#FFB300 0%,#FFE45C 26%,#FFFBE0 46%,#FFD23F 64%,#FFF3A8 100%)', '#FF5C93', '#fff', '#FFE45C', '#FFB300', '#FFE45C', '#FFFBE0', 48],
+    ['민트', 'linear-gradient(135deg,#FF5C93 0%,#FFC2D6 30%,#E9FFF7 48%,#7EE0C3 68%,#2BB894 100%)', '#F1FFFA', '#0F4A3A', '#2BB894', '#2BB894', '#FF8FB8', '#E9FFF7', 160]
+  ];
+  var HEART_D = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
+  function certData(R) {
+    if (!IB.ticket || !IB.labArtwork || !R.type) return null;
+    var key = R.names.join('|') + '|' + R.type.code + '|' + R.total, hsh = IB.labArtwork.fnv(key), r = IB.labArtwork.rng('couple|' + key);
+    var L = CERT_LOOKS[Math.floor(r() * CERT_LOOKS.length) % CERT_LOOKS.length], pick = r(), sh;
+    if (pick < .22) sh = { inner: '<path d="' + HEART_D + '"/>', tf: 'translate(14 -11) scale(12)', w: 316, h: 270, par: 'xMidYMid meet' };
+    else if (pick < .4) sh = { inner: '<path d="' + HEART_D + '" transform="translate(8 40) rotate(-12 80 90) scale(8.4)"/><path d="' + HEART_D + '" transform="translate(118 18) rotate(10 90 100) scale(8.4)"/>', w: 316, h: 270, par: 'xMidYMid meet' };
+    else sh = IB.labArtwork.math(r, 'auto', 'auto'); /* 칭호 카드와 같은 수학 도형 */
+    return { look: L, o: { type: '칭호', issuer: '단톡 칭호 심의위원회', rid: 'CP', title: R.type.code + ' ' + R.type.name, name: R.names[0] + ' ♥ ' + R.names[1], line: '',
+      sub: R.titles.map(function (t) { return t.title; }).join(' · '), detail: {}, look: { serial: 10000 + hsh % 89999, bg: L[1], ink: '#fff', finish: '' },
+      art: IB.labArtwork.shape(sh, L[1], false), artBg: 'transparent', paper: { bg: L[2], ink: L[3] }, edge: 0, titleFirst: true, foot2: true,
+      labFx: { kind: L[0] === '플럼' ? 'dark' : 'light', hue: L[8], tex: window.CardFx ? CardFx.texFor('couple|' + key) : 'grain', lo: L[5], hi: L[7], mid: L[6] } } };
+  }
+  function certHtml(d, big) { return '<div class="cp-cert' + (big ? ' big' : '') + '" data-ib-solo data-ib-tilt="' + (big ? 18 : 10) + '" style="--cpaper:' + d.look[2] + ';--cline:' + d.look[4] + '">' + IB.ticket(d.o) + '</div>'; }
+  function cert(R) { try { var d = certData(R); return d ? '<div class="cp-cert-tap" role="button" tabindex="0" aria-label="커플 인증서 크게 보기">' + certHtml(d) + '</div>' : ''; } catch (x) { return ''; } }
+  /* 가로 인증서를 칸 너비에 맞춰 통째로 줄이고 늘림(원래 600×380). 세로 카드용 자동 맞춤(360 기준)은 건너뜀 */
+  function certFit(root, max) {
+    [].forEach.call(root.querySelectorAll('.cp-cert .tk3d'), function (t) {
+      if (t._fit) return; t._fit = 1; var x = t.querySelector('.tkx'), z = function () { var w = t.clientWidth; if (w && x) x.style.zoom = Math.min(max || 1, w / 600).toFixed(4); };
+      if ('ResizeObserver' in window) new ResizeObserver(z).observe(t); z();
+    });
+  }
+  /* 크게 보기: 누르면 화면 가득(세로 휴대폰에서는 옆으로 눕혀 크게), 끌면 3D로 기울어짐 */
+  function certOpen(R) {
+    var d; try { d = certData(R); } catch (x) {} if (!d) return;
+    var v = document.createElement('div'); v.className = 'cp-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', '커플 인증서');
+    v.innerHTML = '<button type="button" class="cp-view-x" aria-label="닫기">✕</button><div class="cp-view-in">' + certHtml(d, true) + '</div>';
+    document.body.appendChild(v); certFit(v, 1.4);
+    var close = function () { v.remove(); removeEventListener('keydown', esc, true); }, esc = function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+    v.addEventListener('click', function (ev) { if (ev.target === v || ev.target.closest('.cp-view-x')) close(); }); addEventListener('keydown', esc, true);
+    v.querySelector('.cp-view-x').focus(); if (window.ibTrack) ibTrack('couple_cert_open');
   }
 
   /* ── 이야기 넘기기 ── */
@@ -258,11 +243,16 @@
     var S = build(R, mode, cards), stage = $('cpStage'), prog = $('cpProg'), i = 0, ms = 0, last = 0, hold = false, n = S.length, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     stage.innerHTML = S.join(''); prog.innerHTML = Array(n + 1).join('<span><i></i></span>');
     var els = [].slice.call(stage.children), bars = [].slice.call(prog.children);
-    /* 가로 인증서: 칸 너비에 맞춰 통째로 줄임(카드 원래 크기 600×380). 세로 카드용 자동 맞춤(360 기준)은 건너뜀 */
-    [].forEach.call(stage.querySelectorAll('.cp-cert .tk3d'), function (t) {
-      t._fit = 1; var x = t.querySelector('.tkx'), z = function () { var w = t.clientWidth; if (w && x) x.style.zoom = Math.min(1, w / 600).toFixed(4); };
-      if ('ResizeObserver' in window) new ResizeObserver(z).observe(t); z();
-    });
+    certFit(stage);
+    var tap = stage.querySelector('.cp-cert-tap');
+    if (tap) { /* 인증서 위에서는 장 넘김(누르기 · 밀기)을 막고, 누르면 크게 보기 · 끌면 기울이기 */
+      var moved = false, p0 = null;
+      tap.addEventListener('pointerdown', function (ev) { p0 = [ev.clientX, ev.clientY]; moved = false; });
+      tap.addEventListener('pointermove', function (ev) { if (p0 && Math.hypot(ev.clientX - p0[0], ev.clientY - p0[1]) > 8) moved = true; });
+      tap.addEventListener('click', function (ev) { ev.stopPropagation(); if (!moved) certOpen(R); });
+      tap.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); certOpen(R); } });
+      ['touchstart', 'touchend', 'touchcancel', 'mousedown'].forEach(function (t) { tap.addEventListener(t, function (ev) { ev.stopPropagation(); }, { passive: true }); });
+    }
     /* 통계 장: 화면을 넘치면 그림만 줄이고(글은 그대로), 그래도 넘치면 통째로 조금 줄임 — 스크롤 없음 */
     var fit = function () {
       if (IB.statCards && IB.statCards.fitBig) try { IB.statCards.fitBig(stage); } catch (x) {}
@@ -286,7 +276,7 @@
       document.documentElement.dataset.cp = els[i].className.match(/t-(\w+)/)[1];
       $('cpPrev').disabled = i === 0; $('cpNext').disabled = i === n - 1;
     };
-    var dur = function () { return i === n - 1 ? 0 : i === 0 ? 3200 : els[i].classList.contains('sl-drum') ? 1800 : els[i].classList.contains('sl-sum') ? 0 : 4500; /* 자동 넘김 30% 빠르게 (Hans 12-25) */ };
+    var dur = function () { return i === n - 1 ? 0 : i === 0 ? 3200 : els[i].classList.contains('sl-drum') ? 1800 : 4500; /* 자동 넘김 30% 빠르게 (Hans 12-25) */ };
     (function loop(now) {
       requestAnimationFrame(loop);
       var dt = last ? Math.min(100, now - last) : 0; last = now;
@@ -304,7 +294,6 @@
     addEventListener('keydown', function (ev) { if (story.hidden) return; if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); show(i + 1); } else if (ev.key === 'ArrowLeft') show(i - 1); });
     /* 공유 주소는 미리 압축해 둠(짧게): #s=c + deflate. 압축을 못 하는 브라우저는 예전 모양 그대로 */
     var shareUrl = '', shortUrl = ''; if (mode !== 'shared') zip(R).then(function (z) { if (z) shareUrl = location.origin + location.pathname + '#s=c' + z; });
-    card(R, mode);
     var sh = $('cpShare');
     if (sh) sh.onclick = function () {
       var title = R.names[0] + ' ♥ ' + R.names[1] + ' · 우리 연애 결산', base = location.origin + location.pathname, long = shareUrl || base + '#s=' + pack(JSON.parse(JSON.stringify(R)));
