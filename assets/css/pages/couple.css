@@ -207,8 +207,8 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 /* 커플 인증서 (Hans 12-25): 칭호 카드(ticket.css)를 가로로 긴 분홍 인증서로. 왼쪽 그림, 오른쪽 글 · 발급 번호 */
 .cp-cert{align-self:stretch;width:100%;max-width:600px;margin:0 auto}
 .cp-cert .tk3d{max-width:none;width:100%}
-.cp-cert .tk-card{width:600px;height:380px;display:grid;grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:28px;padding:26px 30px 26px 26px;border-radius:22px;text-align:left;box-shadow:inset 0 0 0 1px rgba(90,18,48,.1),inset 0 0 0 9px #FFF1F5,inset 0 0 0 10.5px rgba(232,49,111,.45)}
-.cp-cert .tk-card::before{content:'커플 인증서';grid-column:2;grid-row:1;margin-top:14px;font:800 13px/1 'Noto Sans KR',sans-serif;letter-spacing:.34em;color:#E8316F}
+.cp-cert .tk-card{width:600px;height:380px;display:grid;grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:28px;padding:26px 30px 26px 26px;border-radius:22px;text-align:left;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 0 0 9px var(--cpaper,#FFF1F5),inset 0 0 0 10.5px color-mix(in srgb,var(--cline,#E8316F) 60%,transparent)}
+.cp-cert .tk-card::before{content:'커플 인증서';grid-column:2;grid-row:1;margin-top:14px;font:800 13px/1 'Noto Sans KR',sans-serif;letter-spacing:.34em;color:var(--cline,#E8316F)}
 .cp-cert .tk-card>.tc-art{grid-column:1;grid-row:1/-1;align-self:center;width:100%;height:auto;aspect-ratio:316/270;min-height:0;flex:none}
 .cp-cert .tk-card .tc-name2{grid-column:2;grid-row:2;margin-top:14px;font-size:35px!important;line-height:1.16;-webkit-line-clamp:2}
 .cp-cert .tk-card .tc-title{grid-column:2;grid-row:3;margin-top:10px;font-family:'Noto Sans KR',sans-serif;font-size:19px;font-weight:800}
@@ -252,3 +252,24 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 .sc-l i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);box-sizing:border-box}.sc-l i.pa.on{background:var(--pa);border-color:var(--pa)}.sc-l i.pb.on{background:var(--pb);border-color:var(--pb)}
 @media (max-height:700px){.sc-l p{padding:4px 12px;font-size:13px}.sc-n{font-size:64px}}
 @media (max-height:700px){.sl-bf{gap:10px}.sl-bf .sl-big{font-size:44px}.bf{gap:5px}.bf-r{padding:8px 12px}.bf-r b{font-size:17px}.sl-bf .sl-q{margin-top:2px;padding:12px 16px;font-size:16px}}
+
+/* 인증서: 누르면 크게 · 끌면 기울어짐. 가만히 있을 때도 살짝 흔들려 입체로 보임 */
+.cp-cert-tap{align-self:stretch;cursor:pointer;border-radius:22px;outline-offset:6px}
+.cp-cert .tk3d{perspective:900px}
+@media (prefers-reduced-motion:no-preference){.cp-cert .tk3d:not(.tk-live) .tkx{animation:cpSway 5s ease-in-out infinite}}
+@keyframes cpSway{0%,100%{transform:rotateY(-7deg) rotateX(2deg)}50%{transform:rotateY(7deg) rotateX(-2deg)}}
+.cp-view{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(43,10,26,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:cpFade .25s ease both;overflow:hidden}
+@keyframes cpFade{from{opacity:0}}
+.cp-view-x{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;font-weight:900;cursor:pointer}
+.cp-view-in{width:min(92vw,800px)}
+.cp-view .cp-cert{max-width:none}
+@media (orientation:portrait) and (max-width:700px){.cp-view{display:block}.cp-view-in{position:absolute;left:50%;top:50%;width:min(80vh,calc((100vw - 36px) * 600 / 380));transform:translate(-50%,-50%) rotate(90deg)}}
+@media (prefers-reduced-motion:no-preference){.cp-view-in{animation:cpPop .45s cubic-bezier(.3,1.4,.5,1) both}@media (orientation:portrait) and (max-width:700px){.cp-view-in{animation:none}}}
+/* 두 사람 칭호 한 장 */
+.sl-titles{gap:14px}
+.tt{padding:18px 20px;border-radius:24px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.tt.pa{background:var(--pa);color:var(--pat)}.tt.pb{background:var(--pb);color:var(--pbt)}
+.tt span{font-size:15px;font-weight:800;opacity:.8}.tt b{font-size:clamp(26px,8vw,36px);font-weight:900;line-height:1.18;letter-spacing:-.03em;word-break:keep-all}
+.tt em{font-style:normal;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(43,10,26,.12);font-size:14px;font-weight:800}.tt em .hrt{width:13px;height:13px}
+@media (prefers-reduced-motion:no-preference){.sl.on .tt{animation:cpPop .55s cubic-bezier(.3,1.4,.5,1) .15s both}.sl.on .tt+.tt{animation-delay:.5s}}
+.cp-cert .tc-brand span,.cp-cert .tk-mono{color:inherit}
