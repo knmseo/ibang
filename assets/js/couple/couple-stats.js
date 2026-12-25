@@ -14,8 +14,9 @@
     heart: /[\u2661\u2665\u2764]|\u{1F493}|[\u{1F495}-\u{1F49F}]|[\u{1F9E1}\u{1FA77}\u{1F90D}\u{1F90E}\u{1FAF6}\u{1F970}\u{1F618}\u{1F60D}]/gu
   };
   /* 애칭: 낱말 목록에 있는 것만 셈. '자기'는 '자기 전에'와 헷갈려서 부르는 꼴만 */
-  var PET = [['자기', /(?:^|\s)(?:(?:자기|쟈기)(?:야|얌|양)|자갸|(?:자기|쟈기)(?=[~!?.,ㅠㅜㅎㅋ♥❤]|$))/], ['여보', /여보/], ['애기', /애기|애긔/], ['아가', /(?:^|\s)아가(?:야)?(?=[\s~!?.,]|$)/], ['내꺼', /내꺼|내 ?거야/],
-    ['공주', /공주/], ['왕자', /왕자/], ['허니', /허니|honey/i], ['베이비', /베이비|baby|babe/i], ['오빠', /오빠/], ['누나', /누나/], ['언니', /언니/], ['내사랑', /내 ?사랑/], ['이쁜이', /이쁜이|예쁜이/], ['귀요미', /귀요미/], ['바보', /바보/]];
+  var CALL = function (w) { return new RegExp('(?:^|\\s)(?:우리 ?(?:' + w + ')|(?:' + w + ')(?:야|얌|양|아)(?=[\\s~!?.,ㅠㅜㅎㅋ♥❤]|$))|^(?:' + w + ')[~!?.,ㅠㅜㅎㅋ♥❤\\s]*$'); }; /* '애기다 · 애기 이메일' 같은 그냥 낱말은 빼고, 부르는 꼴(우리 애기 · 애기야 · 애기!)만 */
+  var PET = [['자기', /(?:^|\s)(?:(?:자기|쟈기)(?:야|얌|양)|자갸|(?:자기|쟈기)(?=[~!?.,ㅠㅜㅎㅋ♥❤]|$))/], ['여보', CALL('여보')], ['애기', CALL('애기|애긔')], ['아가', /(?:^|\s)아가(?:야)?(?=[\s~!?.,]|$)/], ['내꺼', /내꺼|내 ?거야/],
+    ['공주', CALL('공주|공주님')], ['왕자', CALL('왕자|왕자님')], ['허니', /허니|honey/i], ['베이비', /베이비|baby|babe/i], ['오빠', /오빠/], ['누나', /누나/], ['내사랑', /내 ?사랑/], ['이쁜이', /이쁜이|예쁜이/], ['귀요미', CALL('귀요미')], ['바보', CALL('바보')]];
   var two = function () { return [0, 0]; };
   var median = function (a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
   var dateOf = function (day) { var d = new Date(BASE + day * 864e5); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCDay()]; };
@@ -58,32 +59,49 @@
     R.days = ds.length; R.span = ds[ds.length - 1] - ds[0] + 1; R.streak = best; R.perDay = Math.round(R.total / Math.max(1, R.days));
     R.first = dateOf(ds[0]); R.busy = { date: dateOf(top), n: days[top] };
     var ph = 0; hours.forEach(function (v, h) { if (v > hours[ph]) ph = h; }); R.peakHour = ph; R.hours = hours;
-    R.pet = pet.map(function (o) { var b = null; Object.keys(o).forEach(function (k) { if (o[k] >= 3 && (!b || o[k] > b[1])) b = [k, o[k]]; }); return b; });
+    R.pet = pet.map(function (o) { var b = null; Object.keys(o).forEach(function (k) { if (o[k] >= 5 && (!b || o[k] > b[1])) b = [k, o[k]]; }); return b; });
     /* 사귄 날(사용자가 적은 날짜)부터 며칠째 */
     if (opt.since && /^\d{4}-\d{2}-\d{2}$/.test(opt.since)) {
       var p = opt.since.split('-').map(Number), s = Date.UTC(p[0], p[1] - 1, p[2]), now = opt.now || Date.now(), today = new Date(now);
       var dd = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - s) / 864e5) + 1;
       if (dd >= 1 && dd < 40000) { R.dday = dd; R.since = opt.since; }
     }
-    R.titles = titles(R); R.line = oneLine(R);
+    R.titles = titles(R); R.line = oneLine(R); R.type = type(R);
     return R;
   }
 
   /* 칭호: 상대보다 가장 두드러진 것 하나씩(겹치지 않게). 근거 숫자와 함께 */
+  /* 우리 커플 MBTI (Hans 12-25): 진짜 MBTI가 아니라 대화 숫자 네 가지로 나눈 16가지 커플 유형.
+     시간 N(밤)/D(낮) · 표현 S(달달)/C(담백) · 속도 F(칼답)/L(느긋) · 수다 T(수다)/Q(조용) */
+  function type(R) {
+    var cl = function (v) { return Math.max(.04, Math.min(.96, v)); }, hs = R.hours || [], nt = 0; for (var h = 0; h < 24; h++) if (h >= 22 || h < 5) nt += hs[h] || 0;
+    var night = R.total ? nt / R.total : 0, sweet = (R.love[0] + R.love[1] + R.miss[0] + R.miss[1] + R.hearts[0] + R.hearts[1]) / Math.max(1, R.total) * 1000;
+    var rp = R.reply[0] != null && R.reply[1] != null ? (R.reply[0] + R.reply[1]) / 2 : 3;
+    var ax = [
+      { k: '시간', a: ['N', '밤'], b: ['D', '낮'], v: cl(night / .6) },
+      { k: '표현', a: ['S', '달달'], b: ['C', '담백'], v: cl(sweet / 16) },
+      { k: '속도', a: ['F', '칼답'], b: ['L', '느긋'], v: cl(1 - rp / 4) },
+      { k: '수다', a: ['T', '수다'], b: ['Q', '조용'], v: cl(R.perDay / 100) }
+    ], on = ax.map(function (x) { return x.v >= .5; }), code = ax.map(function (x, i) { return (on[i] ? x.a : x.b)[0]; }).join('');
+    var name = (on[0] ? (on[1] ? '새벽 꿀단지' : '심야 절친') : (on[1] ? '햇살 솜사탕' : '한낮 단짝')) + ' 커플';
+    var sub = on[2] ? (on[3] ? '보내자마자 답이 오는 수다 핑퐁형' : '짧고 빠르게 통하는 핑퐁형') : (on[3] ? '느긋하게 길게 떠드는 장거리형' : '말 안 해도 아는 이심전심형');
+    return { code: code, name: name, sub: sub, axes: ax.map(function (x, i) { return { k: x.k, a: x.a[1], b: x.b[1], v: Math.round(x.v * 100), on: on[i] ? 0 : 1 }; }) };
+  }
   function titles(R) {
     var cand = function (i) {
       var o = 1 - i, c = [], share = function (a) { var s = a[0] + a[1]; return s ? a[i] / s : 0; };
       var add = function (key, title, min, sc, why) { if (sc > .5 && min) c.push({ key: key, title: title, score: sc, why: why }); };
-      add('starts', '먼저 연락하는 직진러', R.starts[0] + R.starts[1] >= 10, share(R.starts), '먼저 건 대화 ' + R.starts[i] + '번');
+      add('starts', '선톡 장인', R.starts[0] + R.starts[1] >= 10, share(R.starts), '먼저 건 대화 ' + R.starts[i] + '번');
       add('love', '사랑해 자판기', R.love[0] + R.love[1] >= 8, share(R.love), '사랑해 ' + R.love[i] + '번');
-      add('miss', '보고싶어 전문가', R.miss[0] + R.miss[1] >= 8, share(R.miss), '보고싶어 ' + R.miss[i] + '번');
+      add('miss', '보고싶어 앓이 중', R.miss[0] + R.miss[1] >= 8, share(R.miss), '보고싶어 ' + R.miss[i] + '번');
       add('hearts', '하트 폭격기', R.hearts[0] + R.hearts[1] >= 20, share(R.hearts), '하트 ' + R.hearts[i] + '개');
-      add('late', '새벽 감성 담당', R.late[0] + R.late[1] >= 20, share(R.late), '새벽 메시지 ' + R.late[i] + '개');
-      add('laugh', 'ㅋㅋ 리액션 장인', R.laugh[0] + R.laugh[1] >= 30, share(R.laugh), '웃은 메시지 ' + R.laugh[i] + '개');
-      add('gn', '굿나잇 지킴이', R.gn[0] + R.gn[1] >= 10, share(R.gn), '잘 자 ' + R.gn[i] + '번');
-      add('sorry', '먼저 손 내미는 평화주의자', R.sorry[0] + R.sorry[1] >= 8, share(R.sorry), '미안해 ' + R.sorry[i] + '번');
-      if (R.reply[0] != null && R.reply[1] != null && R.reply[i] < R.reply[o]) c.push({ key: 'reply', title: '기다릴 틈 없는 칼답러', score: .5 + Math.min(.4, (R.reply[o] - R.reply[i]) / Math.max(1, R.reply[o] + R.reply[i]) * .5 + .08), why: '답장 보통 ' + mins(R.reply[i]) });
-      c.push(R.per[i] >= R.per[o] ? { key: 'talk', title: '이야기보따리 수다 담당', score: .5 + (share(R.per) - .5) * .6, why: '메시지 ' + R.per[i].toLocaleString('ko-KR') + '개' } : { key: 'listen', title: '다 들어 주는 든든한 편', score: .501, why: '메시지 ' + R.per[i].toLocaleString('ko-KR') + '개' });
+      add('late', '새벽 3시의 낭만파', R.late[0] + R.late[1] >= 20, share(R.late), '새벽 메시지 ' + R.late[i] + '개');
+      add('laugh', '웃음 버튼 고장난 사람', R.laugh[0] + R.laugh[1] >= 30, share(R.laugh), '웃은 메시지 ' + R.laugh[i] + '개');
+      add('gn', '잘 자 안 하면 못 자는 사람', R.gn[0] + R.gn[1] >= 10, share(R.gn), '잘 자 ' + R.gn[i] + '번');
+      add('photos', '남는 건 사진, 전속 찍사', R.photos[0] + R.photos[1] >= 30, share(R.photos) - .04, '사진 ' + R.photos[i] + '장');
+      add('sorry', '미안해 스피드왕', R.sorry[0] + R.sorry[1] >= 8, share(R.sorry), '미안해 ' + R.sorry[i] + '번');
+      if (R.reply[0] != null && R.reply[1] != null && R.reply[i] < R.reply[o]) c.push({ key: 'reply', title: '1초 칼답 대기조', score: .5 + Math.min(.4, (R.reply[o] - R.reply[i]) / Math.max(1, R.reply[o] + R.reply[i]) * .5 + .08), why: '답장 보통 ' + mins(R.reply[i]) });
+      c.push(R.per[i] >= R.per[o] ? { key: 'talk', title: 'TMI 방출 담당', score: .5 + (share(R.per) - .5) * .6, why: '메시지 ' + R.per[i].toLocaleString('ko-KR') + '개' } : { key: 'listen', title: '들어 주기 장인', score: .501, why: '메시지 ' + R.per[i].toLocaleString('ko-KR') + '개' });
       return c.sort(function (a, b) { return b.score - a.score; });
     };
     var a = cand(0), b = cand(1), ta = a[0], tb = b.filter(function (x) { return x.key !== ta.key; })[0] || b[0];
