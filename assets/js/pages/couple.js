@@ -106,7 +106,15 @@
       vs('hearts', '하트를 더 보낸 사람', '개', 20, '{w}의 하트는 무한 리필.');
     }
     /* 3. 둘만 아는 말 */
-    if (R.pet && (R.pet[0] || R.pet[1])) {
+    if (R.pets && R.pets.length) {
+      /* 애칭 한 낱말에 카드 하나: 누가 먼저 불렀고 상대가 며칠 뒤 따라 불렀는지 */
+      var p0 = R.pets[0], pcard = function (x) {
+        var row = function (i) { var lead = x.lead === i, n = x.n[i]; return '<p' + (n ? '' : ' class="none"') + '><span>' + e(R.names[i]) + '</span><em>' + (!n ? '아직 안 씀' : lead ? '먼저 시작' : x.gap === 0 ? '같은 날 따라 함' : num(x.gap) + '일 뒤부터') + '</em><b>' + (n ? num(n) + '번' : '') + '</b></p>'; };
+        return '<div class="pt"><b class="pt-w">“' + e(x.w) + '”</b>' + row(x.lead) + row(1 - x.lead) + '</div>';
+      };
+      sl('cream', '서로를 부르는 말', '', '', '<div class="pts">' + R.pets.map(pcard).join('') + '</div>',
+        p0.gap == null ? e(R.names[p0.lead]) + '만 부르는 말, 곧 옮을지도 몰라요.' : p0.gap === 0 ? '“' + e(p0.w) + '”, 한 사람이 부르자 그날 바로 옮았어요.' : e(R.names[p0.lead]) + '의 “' + e(p0.w) + '”, ' + num(p0.gap) + '일 만에 ' + e(R.names[1 - p0.lead]) + '에게 옮았어요.', 'sl-pet');
+    } else if (R.pet && (R.pet[0] || R.pet[1])) {
       var pc = function (i) { var p = R.pet[i]; return '<div class="pt' + (p ? '' : ' none') + '"><span>' + e(R.names[i]) + '의 말버릇</span><b>' + (p ? '“' + e(p[0]) + '”' : '이름 그대로') + '</b>' + (p ? '<small>' + num(p[1]) + '번</small>' : '') + '</div>'; };
       sl('cream', '서로를 부르는 말', '', '', '<div class="pts">' + pc(0) + pc(1) + '</div>', '부르는 말에 마음이 묻어 있어요.', 'sl-pet');
     }
@@ -130,11 +138,7 @@
     S.push('<section class="sl t-pink sl-drum"><p class="sl-k">마지막으로</p><div class="sl-big">올해의<br>칭호 발표</div><div class="drum">' + heart + heart + heart + '</div></section>');
     R.titles.forEach(function (t, i) { sl(i ? 'plum' : 'rose', e(R.names[i]) + '의 칭호', '<span class="ttl">' + e(t.title) + '</span>', '', '<div class="why">' + heart + e(t.why) + '</div>', '', 'sl-title'); });
     /* 7. 한 장 요약: 캡처해서 간직하기 좋은 한 화면 */
-    var ph = R.photos ? R.photos[0] + R.photos[1] : 0;
-    var lv = R.love ? R.love[0] + R.love[1] : 0, cell = function (k, v) { return '<div><span>' + k + '</span><b>' + v + '</b></div>'; };
-    S.push('<section class="sl t-cream sl-sum"><div class="sum"><p class="sum-k">2026 우리 연애 결산</p><div class="cv-n"><b>' + e(A) + '</b>' + heart + '<b>' + e(B) + '</b></div>' + (R.dday ? '<div class="sum-d">D+' + num(R.dday) + '</div>' : '') +
-      (R.type && R.type.code ? '<p class="sum-ty"><b>' + e(R.type.code) + '</b>' + e(R.type.name) + '</p>' : '') + '<div class="sum-g">' + cell('주고받은 말', num(R.total) + '개') + (lv >= 6 ? cell('사랑해', num(lv) + '번') : cell('대화한 날', num(R.days) + '일')) + (R.streak >= 3 ? cell('하루도 안 빠지고', num(R.streak) + '일') : cell('하루 평균', num(R.perDay) + '개')) + (ph >= 10 ? cell('주고받은 사진', num(ph) + '장') : cell('가장 떠든 시간', R.peakHour + '시')) + '</div>' +
-      '<div class="sum-t">' + R.titles.map(function (t, i) { return '<p><span>' + e(R.names[i]) + '</span><b>' + e(t.title) + '</b></p>'; }).join('') + '</div><p class="sum-f">' + IB.mark(16) + '이방뭐야 · thisbang.com/couple</p></div></section>');
+    S.push('<section class="sl t-plum sl-sum"><img class="sum-img" id="cpCard" alt="' + e(A) + ' ♥ ' + e(B) + ' 우리 연애 결산 카드" width="1080" height="1350"><button type="button" class="cp-btn go" id="cpCardSave">카드 저장 · 공유</button></section>');
     /* 색: 같은 색이 이어지지 않게 차례로 (그림 카드는 흰 글씨라 크림 제외) */
     var prev = '', ti = 0, TH = ['pink', 'plum', 'rose', 'cream'];
     S = S.map(function (x, k) {
@@ -148,6 +152,64 @@
       (mode === 'upload' ? '<a class="cp-link" href="stats.html?room=upload">이 대화 전체 통계도 보기</a>' : '') +
       (mode === 'shared' ? '' : '<a class="cp-link" href="couple.html">' + (mode === 'sample' ? '우리 대화로 해 보기' : '다른 대화로 다시 하기') + '</a>') + '</section>');
     return S;
+  }
+
+  /* 짧은 공유 주소: 꼭 필요한 숫자만 → deflate → base64url */
+  var b64u = function (u8) { var t = ''; for (var k = 0; k < u8.length; k++) t += String.fromCharCode(u8[k]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  var pipeZ = function (u8, S) { return new Response(new Blob([u8]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); };
+  function zip(R) {
+    if (typeof CompressionStream !== 'function') return Promise.resolve('');
+    var o = JSON.parse(JSON.stringify(R)); delete o.first; delete o.span; delete o.gm; delete o.laugh;
+    return pipeZ(new TextEncoder().encode(JSON.stringify(o)), CompressionStream).then(b64u).catch(function () { return ''; });
+  }
+  function unzip(z) { var t = atob(z.replace(/-/g, '+').replace(/_/g, '/')), u8 = new Uint8Array(t.length); for (var k = 0; k < t.length; k++) u8[k] = t.charCodeAt(k); return pipeZ(u8, DecompressionStream).then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }); }
+
+  /* ── 공유 카드 (Hans 12-25): 한 장 요약을 1080×1350 그림으로 그려 화면에 보여 주고, 그대로 저장 · 공유 ── */
+  function card(R, mode) {
+    var img = $('cpCard'); if (!img) return;
+    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'), F = '"Noto Sans KR",system-ui,sans-serif';
+    var INK = '#2B0A1A', PK = '#FF5C93', PKD = '#E8316F', YL = '#FFE45C';
+    var rr = function (x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    var box = function (x, y, w, h, r, fill, sh) { if (sh) { rr(x + sh, y + sh, w, h, r); g.fillStyle = INK; g.fill(); } rr(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (sh) { g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); } };
+    var hrt = function (cx, cy, s, col) { g.save(); g.translate(cx, cy); g.scale(s / 24, s / 24); g.translate(-12, -12); g.fillStyle = col; g.fill(new Path2D('M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z')); g.restore(); };
+    var txt = function (s, x, y, size, col, wt, maxW, align) { g.textAlign = align || 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; do { g.font = (wt || 900) + ' ' + size + 'px ' + F; size -= 2; } while (maxW && g.measureText(s).width > maxW && size > 18); g.fillText(s, x, y); return g.measureText(s).width; };
+    var draw = function () {
+      g.fillStyle = PK; g.fillRect(0, 0, W, H);
+      /* 바탕 하트 무늬 */
+      var sd = 7, rnd = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      for (var k = 0; k < 26; k++) { g.save(); var hx = rnd() * W, hy = rnd() * H, hs = 40 + rnd() * 110; g.translate(hx, hy); g.rotate((rnd() - .5) * .8); hrt(0, 0, hs, 'rgba(232,49,111,' + (.28 + rnd() * .3).toFixed(2) + ')'); g.restore(); }
+      /* 머리: 꼬리표 · 이름 */
+      var tag = '2026 우리 연애 결산' + (R.dday ? '  ·  D+' + num(R.dday) : ''); g.font = '800 34px ' + F; var tw = g.measureText(tag).width + 64;
+      box((W - tw) / 2, 78, tw, 68, 34, INK); txt(tag, W / 2, 124, 34, YL, 800);
+      g.font = '900 76px ' + F; var a = R.names[0], b = R.names[1], fs = 76, wa, wb; do { g.font = '900 ' + fs + 'px ' + F; wa = g.measureText(a).width; wb = g.measureText(b).width; fs -= 3; } while (wa + wb + 130 > W - 140 && fs > 34);
+      var x0 = (W - (wa + wb + 130)) / 2; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(a, x0, 262); hrt(x0 + wa + 65, 238, 70, YL); g.fillText(b, x0 + wa + 130, 262);
+      /* 커플 MBTI: 큰 네 글자 */
+      var y = 300;
+      if (R.type && R.type.code) {
+        g.font = '900 230px ' + F; g.textAlign = 'center'; g.lineJoin = 'round';
+        g.fillStyle = INK; g.fillText(R.type.code, W / 2 + 9, y + 219); g.lineWidth = 14; g.strokeStyle = INK; g.strokeText(R.type.code, W / 2, y + 210); g.fillStyle = YL; g.fillText(R.type.code, W / 2, y + 210);
+        txt(R.type.name, W / 2, y + 290, 52, '#fff', 900, W - 160); y += 340;
+      } else { txt(R.dday ? 'D+' + num(R.dday) : num(R.days) + '일', W / 2, y + 200, 200, YL, 900, W - 160); y += 280; }
+      /* 숫자 네 칸 */
+      var lv = R.love ? R.love[0] + R.love[1] : 0, ph = R.photos ? R.photos[0] + R.photos[1] : 0;
+      var cells = [['주고받은 말', num(R.total) + '개'], lv >= 6 ? ['사랑해', num(lv) + '번'] : ['대화한 날', num(R.days) + '일'], R.streak >= 3 ? ['하루도 안 빠지고', num(R.streak) + '일'] : ['하루 평균', num(R.perDay) + '개'], ph >= 10 ? ['주고받은 사진', num(ph) + '장'] : ['가장 떠든 시간', R.peakHour + '시']];
+      var px = 70, pw = W - 140, phh = 330; box(px, y, pw, phh, 44, '#fff', 12);
+      g.fillStyle = '#FFD3E2'; g.fillRect(W / 2 - 2, y + 34, 4, phh - 68); g.fillRect(px + 40, y + phh / 2 - 2, pw - 80, 4);
+      cells.forEach(function (cl, k) { var cx = px + pw / 4 + (k % 2) * pw / 2, cy = y + (k < 2 ? 0 : phh / 2); txt(cl[0], cx, cy + 62, 30, '#8A5A6E', 800); txt(cl[1], cx, cy + 128, 62, INK, 900, pw / 2 - 50); });
+      y += phh + 44;
+      /* 칭호 두 장 */
+      var tw2 = (pw - 28) / 2; R.titles.forEach(function (t, k) { var tx = px + k * (tw2 + 28); box(tx, y, tw2, 190, 36, INK, 0); txt(R.names[k], tx + tw2 / 2, y + 64, 30, '#FF8FB8', 800, tw2 - 50); txt(t.title, tx + tw2 / 2, y + 132, 46, '#fff', 900, tw2 - 44); });
+      txt('이방뭐야  ·  thisbang.com/couple', W / 2, H - 52, 32, '#fff', 800);
+      try { c.toBlob(function (bl) { if (!bl) return; img._blob = bl; img.src = URL.createObjectURL(bl); }, 'image/png'); } catch (x) {}
+    };
+    var ready = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 60px "Noto Sans KR"', '가A1'), document.fonts.load('800 30px "Noto Sans KR"', '가A1')]).catch(function () {}) : Promise.resolve();
+    Promise.race([ready, new Promise(function (r) { setTimeout(r, 2500); })]).then(draw);
+    var name = '우리 연애 결산.png', save = $('cpCardSave');
+    if (save) save.onclick = function () {
+      var bl = img._blob; if (!bl) return; var file = null; try { file = new File([bl], name, { type: 'image/png' }); } catch (x) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [file] }).then(function () { if (window.ibTrack) ibTrack('couple_card', { how: 'shared' }); }, function () {}); return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('카드를 저장했어요'); if (window.ibTrack) ibTrack('couple_card', { how: 'saved' });
+    };
   }
 
   /* ── 이야기 넘기기 ── */
@@ -194,13 +256,24 @@
     stage.addEventListener('mousedown', function () { hold = true; }); addEventListener('mouseup', function () { hold = false; });
     $('cpPrev').onclick = function () { show(i - 1); }; $('cpNext').onclick = function () { show(i + 1); };
     addEventListener('keydown', function (ev) { if (story.hidden) return; if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); show(i + 1); } else if (ev.key === 'ArrowLeft') show(i - 1); });
+    /* 공유 주소는 미리 압축해 둠(짧게): #s=c + deflate. 압축을 못 하는 브라우저는 예전 모양 그대로 */
+    var shareUrl = '', shortUrl = ''; if (mode !== 'shared') zip(R).then(function (z) { if (z) shareUrl = location.origin + location.pathname + '#s=c' + z; });
+    card(R, mode);
     var sh = $('cpShare');
     if (sh) sh.onclick = function () {
-      var o = JSON.parse(JSON.stringify(R)); var url = location.origin + location.pathname + '#s=' + pack(o), title = R.names[0] + ' ♥ ' + R.names[1] + ' · 우리 연애 결산';
+      var title = R.names[0] + ' ♥ ' + R.names[1] + ' · 우리 연애 결산', base = location.origin + location.pathname, long = shareUrl || base + '#s=' + pack(JSON.parse(JSON.stringify(R)));
       var done = function (how) { if (window.ibTrack) ibTrack('couple_share', { how: how }); };
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ url: url, title: title }).then(function () { done('shared'); }, function () {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('링크를 복사했어요'); done('copied'); }, function () { toast('링크를 복사하지 못했어요'); });
-      else toast('이 브라우저에서는 공유할 수 없어요');
+      var send = function (url) {
+        if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ url: url, title: title }).then(function () { done('shared'); }, function () {});
+        if (navigator.clipboard) return navigator.clipboard.writeText(url).then(function () { toast('링크를 복사했어요'); done('copied'); }, function () { toast('링크를 복사하지 못했어요'); });
+        toast('이 브라우저에서는 공유할 수 없어요');
+      };
+      /* 짧은 주소(couple.html#18자)로: 서버에는 암호문만 가고 여는 열쇠는 주소에만. 서버가 답하지 않으면 긴 주소(약 1,000자) 그대로 */
+      if (shortUrl) { send(shortUrl); return; }
+      var z = /#s=c(.+)$/.exec(long);
+      if (!z || !IB.shortenLink) { send(long); return; }
+      sh.disabled = true;
+      IB.shortenLink(base + '#k' + z[1]).then(function (u) { var h = /#([A-Za-z0-9]{18})$/.exec(u); if (!h) throw 0; shortUrl = base + '#' + h[1]; return shortUrl; }).catch(function () { return long; }).then(function (u) { sh.disabled = false; return send(u); });
     };
     home.hidden = true; load.hidden = true; story.hidden = false; document.documentElement.classList.add('cp-on'); show(0);
     if (window.ibTrack) ibTrack('couple_view', { mode: mode });
@@ -218,7 +291,7 @@
     var noRaw = function () { fail('대화를 다시 올려 주세요. 올린 대화는 이 브라우저에 하루만 남아요.'); };
     var local = function () { (mode === 'sample' ? Promise.resolve({ raw: CoupleStats.sample() }) : IB.readSession()).then(function (row) { if (!row || !row.raw) throw 0; R = CoupleStats.compute(row.raw, { since: since }); if (R.error) { var w = WHY[R.error] || WHY.short; fail(w[0], w[1], w[2]); } else go([]); }).catch(noRaw); };
     try {
-      var wk = new Worker('assets/js/couple/couple-worker.js?v=fbe5e5c7'), tm = setTimeout(function () { go([]); }, 12000);
+      var wk = new Worker('assets/js/couple/couple-worker.js?v=3f77f790'), tm = setTimeout(function () { go([]); }, 12000);
       wk.onerror = function () { clearTimeout(tm); wk.terminate(); if (R) go([]); else local(); };
       wk.onmessage = function (m) {
         var d = m.data;
@@ -231,7 +304,18 @@
   }
 
   /* ── 어느 화면으로 시작할지 ── */
-  if (hash) { try { var shared = unpack(hash[1]); if (!shared || !shared.names || !shared.titles) throw 0; play(shared, 'shared'); } catch (x) { fail('링크가 올바르지 않아요.'); } return; }
+  /* 짧은 공유 주소(#18자): 서버에서 암호문을 받아 이 브라우저에서 풂 */
+  if (IB.isShortHash && /^#[A-Za-z0-9]{18}$/.test(location.hash)) {
+    home.hidden = true; load.hidden = false;
+    IB.resolveShortLink(location.hash).then(function (f) { if (!/^#k/.test(f)) throw 0; return unzip(f.slice(2)); }).then(function (shared) { if (!shared || !shared.names || !shared.titles) throw 0; play(shared, 'shared'); }).catch(function () { fail('링크를 열 수 없어요. 주소가 잘렸거나 기한이 지났을 수 있어요.'); });
+    return;
+  }
+  if (hash) {
+    var open = function (shared) { if (!shared || !shared.names || !shared.titles) throw 0; home.hidden = true; play(shared, 'shared'); }, bad = function () { fail('링크가 올바르지 않아요.'); };
+    if (hash[1].charAt(0) === 'c' && typeof DecompressionStream === 'function') { home.hidden = true; load.hidden = false; unzip(hash[1].slice(1)).then(open).catch(function () { try { open(unpack(hash[1])); } catch (x) { bad(); } }); }
+    else { try { open(unpack(hash[1])); } catch (x) { bad(); } }
+    return;
+  }
   if (room === 'sample') { home.hidden = true; load.hidden = false; run('sample'); return; }
   if (room === 'upload') {
     home.hidden = true; load.hidden = false;

@@ -31,7 +31,7 @@
     var ix = {}; ix[order[0]] = 0; ix[order[1]] = 1;
     var names = [String(chat.people[order[0]] || '나'), String(chat.people[order[1]] || '너')];
     var R = { names: names, total: msgs.length, per: two(), starts: two(), love: two(), miss: two(), sorry: two(), laugh: two(), hearts: two(), late: two(), gn: two(), gm: two(), photos: two() };
-    var reply = [[], []], days = {}, hours = new Array(24).fill(0), pet = [{}, {}], prev = null;
+    var reply = [[], []], days = {}, hours = new Array(24).fill(0), pet = [{}, {}], petF = [{}, {}], prev = null;
     msgs.forEach(function (m) {
       var i = ix[m.a], day = Math.floor(m.t / DAY), h = Math.floor((m.t % DAY) / 60), tx = m.type === 'text' ? String(m.text || '') : '';
       R.per[i]++; days[day] = (days[day] || 0) + 1; hours[h]++;
@@ -47,7 +47,7 @@
         if (RX.night.test(tx)) R.gn[i]++;
         if (RX.morning.test(tx)) R.gm[i]++;
         var hm = tx.match(RX.heart); if (hm) R.hearts[i] += hm.length;
-        for (var k = 0; k < PET.length; k++) if (PET[k][1].test(tx)) pet[i][PET[k][0]] = (pet[i][PET[k][0]] || 0) + 1;
+        for (var k = 0; k < PET.length; k++) if (PET[k][1].test(tx)) { var pw = PET[k][0]; pet[i][pw] = (pet[i][pw] || 0) + 1; if (petF[i][pw] == null) petF[i][pw] = m.t; }
       }
       prev = m;
     });
@@ -59,7 +59,13 @@
     R.days = ds.length; R.span = ds[ds.length - 1] - ds[0] + 1; R.streak = best; R.perDay = Math.round(R.total / Math.max(1, R.days));
     R.first = dateOf(ds[0]); R.busy = { date: dateOf(top), n: days[top] };
     var ph = 0; hours.forEach(function (v, h) { if (v > hours[ph]) ph = h; }); R.peakHour = ph; R.hours = hours;
-    R.pet = pet.map(function (o) { var b = null; Object.keys(o).forEach(function (k) { if (o[k] >= 5 && (!b || o[k] > b[1])) b = [k, o[k]]; }); return b; });
+    R.pet = pet.map(function (o) { var b = null; Object.keys(o).forEach(function (k) { if (o[k] >= 3 && (!b || o[k] > b[1])) b = [k, o[k]]; }); return b; });
+    /* 애칭이 서로에게 옮는 모습 (Hans 12-25): 낱말마다 누가 먼저 불렀고, 상대가 며칠 뒤 따라 불렀는지. 둘이 합쳐 3번 이상인 것 가운데 많이 쓴 둘 */
+    var pk = {}; [0, 1].forEach(function (i) { Object.keys(pet[i]).forEach(function (w) { pk[w] = 1; }); });
+    R.pets = Object.keys(pk).map(function (w) {
+      var n = [pet[0][w] || 0, pet[1][w] || 0], f = [petF[0][w], petF[1][w]], both = f[0] != null && f[1] != null, lead = !both ? (f[0] != null ? 0 : 1) : f[0] <= f[1] ? 0 : 1;
+      return { w: w, n: n, lead: lead, gap: both ? Math.floor(f[1 - lead] / 1440) - Math.floor(f[lead] / 1440) : null };
+    }).filter(function (x) { var t = x.n[0] + x.n[1]; return x.gap != null ? t >= 3 : t >= 5; }) /* 한 사람만 쓴 말은 5번 이상일 때만(남 얘기일 수 있음) */.sort(function (a, b) { return (b.gap != null) - (a.gap != null) || (b.n[0] + b.n[1]) - (a.n[0] + a.n[1]); }).slice(0, 2);
     /* 사귄 날(사용자가 적은 날짜)부터 며칠째 */
     if (opt.since && /^\d{4}-\d{2}-\d{2}$/.test(opt.since)) {
       var p = opt.since.split('-').map(Number), s = Date.UTC(p[0], p[1] - 1, p[2]), now = opt.now || Date.now(), today = new Date(now);
