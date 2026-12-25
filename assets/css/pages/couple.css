@@ -273,3 +273,18 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 .tt em{font-style:normal;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(43,10,26,.12);font-size:14px;font-weight:800}.tt em .hrt{width:13px;height:13px}
 @media (prefers-reduced-motion:no-preference){.sl.on .tt{animation:cpPop .55s cubic-bezier(.3,1.4,.5,1) .15s both}.sl.on .tt+.tt{animation-delay:.5s}}
 .cp-cert .tc-brand span,.cp-cert .tk-mono{color:inherit}
+
+/* 멈춤 버튼 · 진행 막대 이정표 (Hans 12-25) */
+.cs-r{display:flex;align-items:center;gap:2px;pointer-events:auto}
+.cs-pause{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;padding:0}
+.cs-pause .i-play,.cs-pause.on .i-pause{display:none}.cs-pause.on .i-play{display:block}
+.cs-pause.on{background:rgba(255,255,255,.22)}html[data-cp=cream] .cs-pause.on{background:rgba(43,10,26,.12)}
+.cs-pause:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.cs-prog{align-items:center}
+.cs-prog span{position:relative;overflow:visible}.cs-prog span i{border-radius:2px}
+.cs-prog span.ms{flex:none;width:9px;height:9px;border-radius:50%;background:none;box-shadow:inset 0 0 0 2px var(--yl)}
+.cs-prog span.ms i{position:absolute;inset:0;border-radius:50%;background:var(--yl);transform-origin:50% 50%}
+.cs-prog span.ms b{position:absolute;top:12px;left:50%;translate:-50% 0;font-size:10px;font-weight:800;line-height:1;white-space:nowrap;color:var(--yl)}
+.cs-prog span.ms:last-child b{left:auto;right:0;translate:0 0}.cs-prog span.ms:nth-last-child(2) b{left:auto;right:30px;translate:0 0}
+html[data-cp=cream] .cs-prog span.ms{box-shadow:inset 0 0 0 2px var(--pk-d)}html[data-cp=cream] .cs-prog span.ms i{background:var(--pk-d)}html[data-cp=cream] .cs-prog span.ms b{color:var(--pk-d)}
+.cs-bar{margin-top:8px}

@@ -210,9 +210,20 @@
     if (!IB.ticket || !IB.labArtwork || !R.type) return null;
     var key = R.names.join('|') + '|' + R.type.code + '|' + R.total, hsh = IB.labArtwork.fnv(key), r = IB.labArtwork.rng('couple|' + key);
     var L = CERT_LOOKS[Math.floor(r() * CERT_LOOKS.length) % CERT_LOOKS.length], pick = r(), sh;
-    if (pick < .22) sh = { inner: '<path d="' + HEART_D + '"/>', tf: 'translate(14 -11) scale(12)', w: 316, h: 270, par: 'xMidYMid meet' };
-    else if (pick < .4) sh = { inner: '<path d="' + HEART_D + '" transform="translate(8 40) rotate(-12 80 90) scale(8.4)"/><path d="' + HEART_D + '" transform="translate(118 18) rotate(10 90 100) scale(8.4)"/>', w: 316, h: 270, par: 'xMidYMid meet' };
-    else sh = IB.labArtwork.math(r, 'auto', 'auto'); /* 칭호 카드와 같은 수학 도형 */
+    /* 그림은 또렷한 기호만 (Hans 12-25: 수학 도형은 가로 카드에서 잘리거나 뭉개져 보임). 전부 316×270 안에 들어가게 그려 잘림 없음 */
+    var H = function (tf) { return '<path d="' + HEART_D + '" transform="' + tf + '"/>'; }, SP = function (cx, cy, a) { var k = a * .13; return 'M' + cx + ' ' + (cy - a) + 'C' + (cx + k) + ' ' + (cy - k * 2.4) + ' ' + (cx + k * 2.4) + ' ' + (cy - k) + ' ' + (cx + a) + ' ' + cy + 'C' + (cx + k * 2.4) + ' ' + (cy + k) + ' ' + (cx + k) + ' ' + (cy + k * 2.4) + ' ' + cx + ' ' + (cy + a) + 'C' + (cx - k) + ' ' + (cy + k * 2.4) + ' ' + (cx - k * 2.4) + ' ' + (cy + k) + ' ' + (cx - a) + ' ' + cy + 'C' + (cx - k * 2.4) + ' ' + (cy - k) + ' ' + (cx - k) + ' ' + (cy - k * 2.4) + ' ' + cx + ' ' + (cy - a) + 'Z'; };
+    var ring = function (cx, cy, R1, R2) { var c = function (r, sw) { return 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 ' + sw + ' ' + (r * 2) + ' 0a' + r + ' ' + r + ' 0 1 ' + sw + ' ' + (-r * 2) + ' 0Z'; }; return c(R1, 1) + c(R2, 0); };
+    var petals = ''; for (var pt = 0; pt < 6; pt++) { var an = Math.PI / 3 * pt - Math.PI / 2; petals += '<circle cx="' + (158 + Math.cos(an) * 66).toFixed(1) + '" cy="' + (135 + Math.sin(an) * 66).toFixed(1) + '" r="46"/>'; }
+    var SHAPES = [
+      H('translate(14 -11) scale(12)'),                                                                 /* 하트 */
+      H('translate(4 34) rotate(-12 84 92) scale(8.6)') + H('translate(116 14) rotate(10 90 100) scale(8.6)'), /* 겹친 하트 */
+      H('translate(4 8) scale(10.6)') + H('translate(204 150) rotate(14 40 40) scale(4.4)'),             /* 큰 하트 + 작은 하트 */
+      '<path d="' + SP(158, 135, 122) + '"/>',                                                          /* 반짝이 */
+      '<path d="' + SP(128, 146, 104) + SP(246, 62, 46) + '"/>',                                        /* 반짝이 둘 */
+      '<path fill-rule="nonzero" d="' + ring(116, 135, 84, 58) + ring(200, 135, 84, 58) + '"/>',       /* 커플링 */
+      petals + '<circle cx="158" cy="135" r="40"/>'                                                     /* 꽃 */
+    ];
+    sh = { inner: SHAPES[Math.floor(pick * SHAPES.length) % SHAPES.length], w: 316, h: 270, par: 'xMidYMid meet' };
     return { look: L, o: { type: '칭호', issuer: '단톡 칭호 심의위원회', rid: 'CP', title: R.type.code + ' ' + R.type.name, name: R.names[0] + ' ♥ ' + R.names[1], line: '',
       sub: R.titles.map(function (t) { return t.title; }).join(' · '), detail: {}, look: { serial: 10000 + hsh % 89999, bg: L[1], ink: '#fff', finish: '' },
       art: IB.labArtwork.shape(sh, L[1], false), artBg: 'transparent', paper: { bg: L[2], ink: L[3] }, edge: 0, titleFirst: true, foot2: true,
@@ -241,7 +252,11 @@
   /* ── 이야기 넘기기 ── */
   function play(R, mode, cards) {
     var S = build(R, mode, cards), stage = $('cpStage'), prog = $('cpProg'), i = 0, ms = 0, last = 0, hold = false, n = S.length, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    stage.innerHTML = S.join(''); prog.innerHTML = Array(n + 1).join('<span><i></i></span>');
+    stage.innerHTML = S.join('');
+    /* 위 진행 막대의 이정표 (Hans 12-25): 스코어 · 칭호 · 인증서 자리를 점과 이름으로 표시 → 끝에 칭호가 기다리고 있음을 알림 */
+    var MS = [['sl-score', '스코어'], ['sl-titles', '칭호'], ['sl-end', '인증서']], marks = S.map(function (x) { var hd = x.slice(0, 80), m = MS.filter(function (k) { return hd.indexOf(k[0]) > 0; })[0]; return m ? m[1] : ''; });
+    if (mode === 'shared' || !/cp-cert/.test(S[n - 1])) marks[n - 1] = '';
+    prog.innerHTML = marks.map(function (m) { return '<span' + (m ? ' class="ms"' : '') + '><i></i>' + (m ? '<b>' + m + '</b>' : '') + '</span>'; }).join('');
     var els = [].slice.call(stage.children), bars = [].slice.call(prog.children);
     certFit(stage);
     var tap = stage.querySelector('.cp-cert-tap');
@@ -280,11 +295,14 @@
     (function loop(now) {
       requestAnimationFrame(loop);
       var dt = last ? Math.min(100, now - last) : 0; last = now;
-      if (reduce || hold || document.hidden || story.hidden) return; var d = dur(); if (!d) return;
+      if (reduce || hold || paused || document.hidden || story.hidden || document.querySelector('.cp-view')) return; var d = dur(); if (!d) return;
       ms += dt; bars[i].firstChild.style.transform = 'scaleX(' + Math.min(1, ms / d) + ')';
       if (ms >= d) show(i + 1);
     })(0);
     stage.addEventListener('click', function (ev) { if (ev.target.closest('a,button')) return; var r = stage.getBoundingClientRect(); show(i + ((ev.clientX - r.left) < r.width * .3 ? -1 : 1)); });
+    /* 잠깐 멈춤 버튼: 자동 넘김만 멈춤(직접 넘기기는 그대로) */
+    var paused = false, pb = $('cpPause');
+    if (pb) { pb.hidden = !!reduce; pb.onclick = function () { paused = !paused; pb.classList.toggle('on', paused); pb.setAttribute('aria-pressed', paused); pb.setAttribute('aria-label', paused ? '자동 넘김 다시 시작' : '자동 넘김 멈춤'); }; }
     var x0 = null;
     stage.addEventListener('touchstart', function (ev) { hold = true; x0 = ev.touches[0].clientX; }, { passive: true });
     stage.addEventListener('touchend', function (ev) { hold = false; if (x0 == null) return; var dx = ev.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { ev.preventDefault(); show(i + (dx < 0 ? 1 : -1)); } });
