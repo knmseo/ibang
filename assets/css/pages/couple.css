@@ -185,7 +185,7 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 /* 우리 커플 MBTI · 시간표 가장 뜨거운 칸 (Hans 12-25) */
 .sl-type .sl-big{font-size:clamp(64px,21vw,104px);letter-spacing:.02em}.sl-type .sl-sub{font-size:22px;font-weight:900;opacity:1;margin:0}
 .ty{display:flex;flex-direction:column;gap:14px;margin-top:6px}
-.ty-r{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;font-size:15px;font-weight:800}.ty-r span{opacity:.55}.ty-r span:last-child{text-align:right}.ty-r span.on{opacity:1;color:var(--ac);font-weight:900}
+.ty-r{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;gap:10px;font-size:15px;font-weight:800}.ty-r span{opacity:.55}.ty-r span:last-child{text-align:right}.ty-r span.on{opacity:1;color:var(--ac);font-weight:900}
 .ty-b{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.22)}.ty-b i{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--ac);border:3px solid #fff;box-sizing:border-box}
 .sum-ty{margin:0;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--pk);color:#fff;font-size:14px;font-weight:800}.sum-ty b{font-weight:900;letter-spacing:.06em}
 .st-card .vz-hg i.pk{outline:3px solid #fff;outline-offset:1px}
@@ -203,3 +203,23 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 .pt p span{font-size:16px;opacity:1;font-weight:900}.pt p em{font-style:normal;font-size:14px;color:var(--pk-d)}.pt p b{font-size:18px;color:var(--ink)}.pt p.none{opacity:.5}
 @media (max-height:700px){.pt{padding:12px 16px}.pt b.pt-w{font-size:28px}}
 .pt p span{grid-column:auto}.pt p{grid-template-columns:auto 1fr auto}.pt p em{justify-self:start}
+
+/* 커플 인증서 (Hans 12-25): 칭호 카드(ticket.css)를 가로로 긴 분홍 인증서로. 왼쪽 그림, 오른쪽 글 · 발급 번호 */
+.cp-cert{align-self:stretch;width:100%;max-width:600px;margin:0 auto}
+.cp-cert .tk3d{max-width:none;width:100%}
+.cp-cert .tk-card{width:600px;height:380px;display:grid;grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:28px;padding:26px 30px 26px 26px;border-radius:22px;text-align:left;box-shadow:inset 0 0 0 1px rgba(90,18,48,.1),inset 0 0 0 9px #FFF1F5,inset 0 0 0 10.5px rgba(232,49,111,.45)}
+.cp-cert .tk-card::before{content:'커플 인증서';grid-column:2;grid-row:1;margin-top:14px;font:800 13px/1 'Noto Sans KR',sans-serif;letter-spacing:.34em;color:#E8316F}
+.cp-cert .tk-card>.tc-art{grid-column:1;grid-row:1/-1;align-self:center;width:100%;height:auto;aspect-ratio:316/270;min-height:0;flex:none}
+.cp-cert .tk-card .tc-name2{grid-column:2;grid-row:2;margin-top:14px;font-size:35px!important;line-height:1.16;-webkit-line-clamp:2}
+.cp-cert .tk-card .tc-title{grid-column:2;grid-row:3;margin-top:10px;font-family:'Noto Sans KR',sans-serif;font-size:19px;font-weight:800}
+.cp-cert .tk-card .tc-sub{grid-column:2;grid-row:4;margin-top:8px;font-size:14px;font-weight:700;opacity:.75;word-break:keep-all}
+.cp-cert .tk-card .tc-foot{grid-column:2;grid-row:5;align-self:end;margin-top:0}
+.cp-cert .tk-sh::before{border-radius:22px}
+.sl-end{gap:14px}.sl-end .end-logo{margin-bottom:2px}
+/* 전 · 후 견주기 */
+.sl-bf .sl-big{font-size:clamp(46px,14vw,72px)}
+.bf{display:flex;flex-direction:column;gap:8px}
+.bf-h,.bf-r{display:grid;grid-template-columns:1fr 84px 22px 84px;align-items:center;gap:6px}
+.bf-h b{font-size:13px;font-weight:800;opacity:.7;text-align:center}
+.bf-r{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.16);font-weight:800}.bf-r span{font-size:15.5px}.bf-r b{text-align:center;font-size:19px;font-weight:900;opacity:.8}.bf-r b.on{opacity:1;color:var(--ac)}.bf-r i{font-style:normal;text-align:center;opacity:.6}
+.t-cream .bf-r{background:rgba(43,10,26,.07)}

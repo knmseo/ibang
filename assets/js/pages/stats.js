@@ -514,7 +514,7 @@
     /* 모바일 저절로 넘기기 (Hans 12-24): 카드 6.5초 · 장 표지 3초 · 한눈에 6.5초, 마지막 장에서 멈춤.
        위 단계 막대가 시간만큼 차오름. 누르고 있는 동안 · 상세보기 · 닫을 수 있는 광고 · 다른 탭일 땐 멈춤. 손으로 넘기면 그 장부터 다시 셈 */
     var ap = { el: null, ms: 0, last: 0, hold: false }, apAt = { cur: -1, at: 1, n: 1 };
-    var apDur = function (el) { if (!el || el.classList.contains('ch-end')) return 0; return el.classList.contains('ch-in') ? 3000 : 6500; };
+    var apDur = function (el) { if (!el || el.classList.contains('ch-end')) return 0; return el.classList.contains('ch-in') ? 2100 : 4500; }; /* 30% 빠르게 (Hans 12-25) */
     var apLoop = function (now) {
       requestAnimationFrame(apLoop);
       var dt = ap.last ? Math.min(100, now - ap.last) : 0; ap.last = now;
