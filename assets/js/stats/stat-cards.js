@@ -113,7 +113,7 @@
       case 'roomRank':return pk(['ほかのトークの人が見たらびっくりするはず。','ここまで来たら、静かなトークとはもう言えない。'],String(c.topPercent));
       case 'replySpeed':{const ps=c.people.slice().sort((a,b)=>avg(a)-avg(b)),f=ps[0]&&ps[0].name,z=ps.length>1&&ps[ps.length-1].name;return f?(z?pk(['急ぎの用は'+f+'に、'+z+'には心の余裕を。',f+'が既読スルーしたら、本当に忙しいということ。'],f):f+'の返信は、いつも早い。'):'';}
       case 'initiative':{const x=IB.initiativeIndex(c.people)[0];return x?pk([x.name+'が静かだと、トークも静か。','会話のスタートボタンは、いつも'+x.name+'。'],x.name):'';}
-      case 'styleMatch':{const x=c.pairs[0];return x?pk([x.a+'と'+x.b+'、一緒にいすぎて話し方まで似てきた。','名前を隠したら、'+x.a+'か'+x.b+'か分からない。'],x.a+x.b):'';}
+      case 'styleMatch':{const x=c.pairs[0],v=x?x.last||0:0;return !x?'':v>=70?pk([x.a+'と'+x.b+'、一緒にいすぎて話し方まで似てきた。','名前を隠したら、'+x.a+'か'+x.b+'か分からない。'],x.a+x.b):v>=40?pk([x.a+'と'+x.b+'、少しずつ話し方が似てきてる。','まだ見分けはつくけど、だんだん似てきた二人。'],x.a+x.b):pk(['これでもいちばん似てる二人。話し方はみんなバラバラ。',x.a+'と'+x.b+'、似てるのはまだ'+v+'%だけ。'],x.a+x.b);}
       case 'english':return c.name?pk([c.name+'の英語、みんなもう慣れっこ。','このトークの英語担当は'+c.name+'。'],c.name):'';
       case 'tagged':return c.name?pk(['このトークでいちばん忙しい名前、'+c.name+'。','なにかあると、みんなまず'+c.name+'を呼ぶ。'],c.name):'';
       case 'drip':return c.name?pk([c.name+'のこのひとこと、今でも思い出す。','このひとことには、みんな耐えられなかった。'],c.name):'';
@@ -151,7 +151,7 @@
       case 'roomRank':return pk(['다른 방 사람들이 보면 놀랄 거예요.','이 정도면 어디 가서 조용한 방이라고는 못 해요.'],String(c.topPercent));
       case 'replySpeed':{const ps=c.people.slice().sort((a,b)=>avg(a)-avg(b)),f=ps[0]&&ps[0].name,z=ps.length>1&&ps[ps.length-1].name;return f?(z?pk(['급한 일은 '+f+'에게, '+z+'에게는 마음의 여유를.',jo(f,'이','가')+' 읽씹하면 진짜 바쁜 거예요.'],f):jo(f,'이','가')+' 답장은 늘 빨라요.'):'';}
       case 'initiative':{const x=IB.initiativeIndex(c.people)[0];return x?pk([jo(x.name,'이','가')+' 조용하면 방도 조용해요.','대화 시작 버튼은 늘 '+x.name+'.'],x.name):'';}
-      case 'styleMatch':{const x=c.pairs[0];return x?pk([x.a+' · '+x.b+', 붙어 있더니 말투까지 닮았어요.','이름 가리면 '+x.a+'인지 '+x.b+'인지 몰라요.'],x.a+x.b):'';}
+      case 'styleMatch':{const x=c.pairs[0],v=x?x.last||0:0; /* 한 줄은 닮은 정도에 맞게 (Hans 12-25: 12%인데 '이름 가리면 몰라요'가 나옴) */return !x?'':v>=70?pk([x.a+' · '+x.b+', 붙어 있더니 말투까지 닮았어요.','이름 가리면 '+x.a+'인지 '+x.b+'인지 몰라요.'],x.a+x.b):v>=40?pk([x.a+' · '+x.b+', 조금씩 말투가 닮아 가는 중이에요.','아직은 구분되지만, 슬슬 닮아 가는 두 사람.'],x.a+x.b):pk(['이래 봬도 이 방에서 제일 닮은 둘. 말투는 다들 제각각이에요.',x.a+' · '+x.b+', 닮은 건 아직 '+v+'%뿐이에요.'],x.a+x.b);}
       case 'english':return c.name?pk([c.name+'의 영어, 다들 그러려니 해요.','이 방 영어는 '+c.name+' 담당.'],c.name):'';
       case 'tagged':return c.name?pk(['이 방에서 제일 바쁜 이름, '+c.name+'.','뭐만 하면 다들 '+c.name+'부터 찾아요.'],c.name):'';
       case 'drip':return c.name?pk([c.name+'의 이 한마디, 아직도 생각나요.','이 말에는 다들 참지 못했어요.'],c.name):'';
