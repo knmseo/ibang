@@ -110,7 +110,7 @@ html[data-cp=cream] .cs-bar{color:var(--ink)}
 /* 대화 올리기 */
 dialog.cp-pick{border:0;padding:0;background:transparent;width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink)}
 dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
-.pk{background:#fff;border:3px solid var(--ink);border-radius:26px;box-shadow:6px 6px 0 var(--ink);padding:20px 20px 18px;margin:0 6px 6px 0;display:flex;flex-direction:column;gap:12px}
+#pick .pk{background:#fff;border:3px solid var(--ink);border-radius:26px;box-shadow:6px 6px 0 var(--ink);padding:20px 20px 18px;margin:0 6px 6px 0;display:flex;flex-direction:column;gap:12px}
 .pk>div{display:flex;flex-direction:column;gap:12px}
 .pk header{display:flex;align-items:center;justify-content:space-between}.pk h2{margin:0;font-size:22px;font-weight:900;letter-spacing:-.02em}
 .pk-x{width:44px;height:44px;border:0;border-radius:50%;background:#F6EEF1;color:var(--ink);display:grid;place-items:center;cursor:pointer}
@@ -181,3 +181,13 @@ dialog.cp-pick::backdrop{background:rgba(43,10,26,.6)}
 @media (prefers-reduced-motion:no-preference){.sl.on .af-b i{animation:cpGrow .8s cubic-bezier(.2,.8,.2,1) .25s both}.sl.on .sum{animation:cpPop .6s cubic-bezier(.3,1.4,.5,1) both}}
 .pt{color:var(--ink)}
 @media (min-width:900px){.cp-art{margin-top:6px}}
+
+/* 우리 커플 MBTI · 시간표 가장 뜨거운 칸 (Hans 12-25) */
+.sl-type .sl-big{font-size:clamp(64px,21vw,104px);letter-spacing:.02em}.sl-type .sl-sub{font-size:22px;font-weight:900;opacity:1;margin:0}
+.ty{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.ty-r{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;font-size:15px;font-weight:800}.ty-r span{opacity:.55}.ty-r span:last-child{text-align:right}.ty-r span.on{opacity:1;color:var(--ac);font-weight:900}
+.ty-b{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.22)}.ty-b i{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--ac);border:3px solid #fff;box-sizing:border-box}
+.sum-ty{margin:0;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--pk);color:#fff;font-size:14px;font-weight:800}.sum-ty b{font-weight:900;letter-spacing:.06em}
+.st-card .vz-hg i.pk{outline:3px solid #fff;outline-offset:1px}
+@media (prefers-reduced-motion:no-preference){.sl.on .ty-b i{animation:cpPop .5s cubic-bezier(.3,1.5,.5,1) .35s both}}
+.t-cream .why{background:rgba(232,49,111,.12)}
