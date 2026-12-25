@@ -69,13 +69,16 @@
     /* 표지 */
     S.push('<section class="sl t-pink sl-cover"><p class="sl-k">2026 우리 연애 결산</p><div class="cv-n"><b>' + e(A) + '</b>' + heart + '<b>' + e(B) + '</b></div><div class="sl-big">' + (R.dday ? 'D+' + num(R.dday) : '함께 떠든 ' + num(R.days) + '일') + '</div><p class="sl-q">' + e(R.line) + '</p></section>');
     /* 누가 더 */
+    /* 1 대 1 (Hans 12-25): 맞대결은 전부 같은 틀 — 위에 '이름 VS 이름', 사람마다 정해진 색(첫 사람 노랑 · 둘째 사람 흰색/분홍), 이긴 쪽에 WIN. 결과는 rounds에 모아 마지막에 최종 스코어 */
+    var rounds = [], vsHead = '<div class="vs-h"><b class="pa">' + e(A) + '</b><i>VS</i><b class="pb">' + e(B) + '</b></div>';
     var vs = function (key, q, unit, min, line, lessWins, fmt) {
       var v = R[key]; if (!v || v[0] == null || v[1] == null) return;
       if (!lessWins && v[0] + v[1] < min) return;
       var w = v[0] === v[1] ? -1 : (lessWins ? v[0] < v[1] : v[0] > v[1]) ? 0 : 1, sum = v[0] + v[1] || 1;
-      var near = !lessWins && Math.abs(v[0] - v[1]) / sum < .06;
-      var col = function (i) { var sh = lessWins ? (w === i ? 1 : .62) : Math.max(.3, v[i] / Math.max(v[0], v[1])); return '<div class="vs-c' + (w === i ? ' win' : '') + '" style="--s:' + sh.toFixed(2) + '"><span class="vs-n">' + e(R.names[i]) + '</span><b>' + (fmt ? fmt(v[i]) : num(v[i]) + '<small>' + unit + '</small>') + '</b>' + (w === i ? '<span class="vs-w">' + heart + '</span>' : '') + '</div>'; };
-      S.push('<section class="sl t-' + ['pink', 'cream', 'rose', 'plum'][vsN++ % 4] + ' sl-vs"><p class="sl-k">누가 더</p><div class="sl-big vs-q">' + q + '</div><div class="sl-viz vs">' + col(0) + col(1) + '</div><p class="sl-q">' + (w < 0 || near ? '막상막하, 우열을 가릴 수 없어요.' : line.replace('{w}', e(R.names[w]))) + '</p></section>');
+      var near = !lessWins && Math.abs(v[0] - v[1]) / sum < .06; if (near) w = -1;
+      rounds.push({ q: q, w: w });
+      var col = function (i) { var sh = lessWins ? (w === i ? 1 : .62) : Math.max(.3, v[i] / Math.max(v[0], v[1])); return '<div class="vs-c p' + (i ? 'b' : 'a') + (w === i ? ' win' : w < 0 ? '' : ' lose') + '" style="--s:' + sh.toFixed(2) + '">' + (w === i ? '<span class="vs-w">' + heart + 'WIN</span>' : '') + '<b>' + (fmt ? fmt(v[i]) : num(v[i]) + '<small>' + unit + '</small>') + '</b></div>'; };
+      S.push('<section class="sl t-' + ['pink', 'cream', 'rose', 'plum'][vsN++ % 4] + ' sl-vs"><p class="sl-k">' + rounds.length + '라운드</p><div class="sl-big vs-q">' + q + '</div><div class="sl-viz">' + vsHead + '<div class="vs">' + col(0) + col(1) + '</div></div><p class="sl-q">' + (w < 0 ? '막상막하, 우열을 가릴 수 없어요.' : line.replace('{w}', e(R.names[w]))) + '</p></section>');
     };
     var vsN = 0;
     /* ── 순서 (Hans 12-25): 시작 → 누가 더 좋아하나 → 둘만 아는 말 → 우리의 시간 → 올해의 순간 → 칭호 발표 → 한 장 요약.
@@ -103,16 +106,18 @@
       '<div class="sp"><div class="sp-b"><i style="width:' + pa + '%"></i></div><div class="sp-l"><span><b>' + e(A) + '</b> ' + pa + '%</span><span>' + (100 - pa) + '% <b>' + e(B) + '</b></span></div></div>',
       Math.abs(pa - 50) <= 5 ? '주거니 받거니, 딱 반반.' : e(pa > 50 ? A : B) + ', 이야기보따리 담당.');
     /* 2. 누가 더 좋아하나 */
+    vs('per', '말이 더 많은 사람', '개', 30, '{w}, 이야기보따리 담당.');
     vs('starts', '먼저 연락하는 사람', '번', 10, '{w}의 “뭐 해?”가 하루를 엽니다.');
-    if (has && C.replySpeed) st('replySpeed'); else vs('reply', '답장이 더 빠른 사람', '', 0, '{w}의 답장은 기다릴 틈이 없어요.', true, function (m) { return CoupleStats.mins(m); });
+    vs('reply', '답장이 더 빠른 사람', '', 0, '{w}의 답장은 기다릴 틈이 없어요.', true, function (m) { return CoupleStats.mins(m); });
     /* 애정 표현 한 장: 사랑해 · 보고 싶어 · 하트를 한 화면에서 (비슷한 맞대결 세 장이 이어지지 않게) */
     var AF = [['love', '사랑해', '번', 6], ['miss', '보고 싶어', '번', 6], ['hearts', '하트', '개', 20]].filter(function (a) { var v = R[a[0]]; return v && v[0] + v[1] >= a[3]; });
     if (AF.length >= 2) {
       var wins = [0, 0], rows = AF.map(function (a) {
-        var v = R[a[0]], w = v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1, pct = Math.max(12, Math.min(88, Math.round(v[0] / (v[0] + v[1]) * 100))); if (w >= 0) wins[w]++;
-        return '<div class="af"><p>' + a[1] + '</p><div class="af-b"><i style="width:' + pct + '%"></i></div><div class="af-l"><span' + (w === 0 ? ' class="win"' : '') + '>' + (w === 0 ? heart : '') + num(v[0]) + a[2] + '</span><span' + (w === 1 ? ' class="win"' : '') + '>' + num(v[1]) + a[2] + (w === 1 ? heart : '') + '</span></div></div>';
+        var v = R[a[0]], w = v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1, pct = Math.max(10, Math.min(90, Math.round(v[0] / (v[0] + v[1]) * 100))); if (w >= 0) wins[w]++;
+        rounds.push({ q: a[1], w: w });
+        return '<div class="af"><p>' + a[1] + '</p><div class="af-row"><b class="pa' + (w === 0 ? ' win' : '') + '">' + num(v[0]) + '</b><div class="af-b"><i style="width:' + pct + '%"></i><u style="left:' + pct + '%"></u></div><b class="pb' + (w === 1 ? ' win' : '') + '">' + num(v[1]) + '</b></div></div>';
       }).join(''), aw = wins[0] === wins[1] ? -1 : wins[0] > wins[1] ? 0 : 1;
-      sl('rose', '누가 더', '<span class="vs-q">표현을 더 많이 한 사람</span>', '', '<div class="af-n"><b>' + e(A) + '</b><b>' + e(B) + '</b></div>' + rows, aw < 0 ? '표현도 주거니 받거니, 딱 좋아요.' : e(R.names[aw]) + ', 마음을 아끼지 않는 사람.', 'sl-af');
+      sl('rose', '애정 표현 대결', '<span class="vs-q">표현을 더 많이 한 사람</span>', '', vsHead + rows, aw < 0 ? '표현도 주거니 받거니, 딱 좋아요.' : e(R.names[aw]) + ', 마음을 아끼지 않는 사람.', 'sl-af sl-vs');
     } else {
       vs('love', '사랑한다고 더 말한 사람', '번', 6, '{w}, 사랑은 아끼지 않는 편.');
       vs('miss', '더 보고 싶어 한 사람', '번', 6, '{w}의 보고 싶다는 진심이에요.');
@@ -145,8 +150,16 @@
     if (R.streak >= 3) sl('pink', '하루도 안 빠지고', num(R.streak) + '<small>일</small>', '올해 가장 길게 이어진 대화', '<div class="dots">' + Array(Math.min(R.streak, 60) + 1).join('<i></i>') + '</div>', R.streak >= 30 ? '매일이 서로의 일과였어요.' : '끊길 듯 안 끊기는 사이.');
     /* 5. 올해의 순간 */
     if (has && C.peakPeriod) st('peakPeriod'); else { var bd = R.busy.date; sl('plum', '가장 많이 떠든 날', bd[1] + '월 ' + bd[2] + '일', '일월화수목금토'[bd[3]] + '요일 · 하루에 ' + num(R.busy.n) + '개', '', '그날, 할 말이 참 많았나 봐요.'); }
-    st('photos');
+    vs('photos', '사진을 더 보낸 사람', '장', 20, '{w}, 우리 사진첩 담당.');
     vs('sorry', '먼저 미안하다고 한 사람', '번', 8, '{w}, 먼저 손 내미는 사람.');
+    /* 최종 스코어: 라운드마다 누가 이겼는지 한 장에 */
+    if (rounds.length >= 3) {
+      var sc = [0, 0]; rounds.forEach(function (r) { if (r.w >= 0) sc[r.w]++; });
+      var fw = sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1;
+      S.push('<section class="sl t-plum sl-score"><p class="sl-k">최종 스코어</p>' + vsHead + '<div class="sc-n"><b class="pa' + (fw === 0 ? ' win' : '') + '">' + sc[0] + '</b><i>:</i><b class="pb' + (fw === 1 ? ' win' : '') + '">' + sc[1] + '</b></div>' +
+        '<div class="sc-l">' + rounds.slice(0, 10).map(function (r) { return '<p><i class="pa' + (r.w === 0 ? ' on' : '') + '"></i><span>' + r.q + '</span><i class="pb' + (r.w === 1 ? ' on' : '') + '"></i></p>'; }).join('') + '</div>' +
+        '<p class="sl-q">' + (fw < 0 ? '무승부. 그래서 더 잘 맞는 둘이에요.' : e(R.names[fw]) + ' 승! 그래도 진짜 승자는 둘 다예요.') + '</p></section>');
+    }
     /* 6. 칭호 발표 */
     S.push('<section class="sl t-pink sl-drum"><p class="sl-k">마지막으로</p><div class="sl-big">올해의<br>칭호 발표</div><div class="drum">' + heart + heart + heart + '</div></section>');
     R.titles.forEach(function (t, i) { sl(i ? 'plum' : 'rose', e(R.names[i]) + '의 칭호', '<span class="ttl">' + e(t.title) + '</span>', '', '<div class="why">' + heart + e(t.why) + '</div>', '', 'sl-title'); });
@@ -155,7 +168,7 @@
     /* 색: 같은 색이 이어지지 않게 차례로 (그림 카드는 흰 글씨라 크림 제외) */
     var prev = '', ti = 0, TH = ['pink', 'plum', 'rose', 'cream'];
     S = S.map(function (x, k) {
-      var stat = x.indexOf('sl-stat') > 0, fixed = /sl-cover|sl-sum|sl-drum|sl-type|sl-end/.test(x.slice(0, 60)), t;
+      var stat = x.indexOf('sl-stat') > 0, fixed = /sl-cover|sl-sum|sl-drum|sl-type|sl-end|sl-score/.test(x.slice(0, 60)), t;
       if (fixed) t = /t-(\w+)/.exec(x)[1]; else { do { t = TH[ti++ % 4]; } while (t === prev || (stat && t === 'cream')); }
       prev = t; return x.replace(/t-\w+/, 't-' + t);
     });
